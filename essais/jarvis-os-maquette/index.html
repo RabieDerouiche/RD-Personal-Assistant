@@ -6903,19 +6903,49 @@ void main(){
       {t: oui ? 'Attend ton oui' : 'Pris en charge', d: oui ? 'colle la phrase dans le chat de ' + (BOT[o.bot] ? BOT[o.bot].name : 'ce bot') : going ? 'en cours' : 'pas encore', ok: going || done, amber: oui},
       {t: 'Réponse', d: o.reply || 'pas encore', ok: !!o.reply || done}];
   }
+  /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Demandes comme la page des routines ; sur la planche du 28/11 : « des cartes
+     de texte toutes pareilles ») : chaque demande a un titre (son sujet : ce qui est entre guillemets, sinon ses premiers mots), ce qui est
+     demandé en deux lignes, d'où elle vient (« reprise d'Iris »), son état dans une pastille de couleur et ses quatre pas d'avancement
+     visibles sans l'ouvrir ; un résumé chiffré en tête. Ouverte, elle garde son suivi par étapes et son texte entier. */
+  function pendLire(o) {
+    const t = String(o.text || '').replace(/\s+/g, ' ').trim(), m = /^(?:À faire|A faire)\s*:\s*reprends la demande (?:d['’]|de )\s*([^\s(]+)[^(]*\(«\s*([^»]+?)\s*»\)\s*:?\s*(.*)$/i.exec(t), g = !m && /«\s*([^»]{4,90}?)\s*»/.exec(t);
+    let titre = m ? m[2] : g ? g[1] : t.replace(/^(?:À faire|A faire|Demande|Ordre)\s*:\s*/i, ''), reste = m ? m[3] : g ? t.replace(g[0], '').replace(/\(\s*\)/, '').replace(/\s+([:.,;])/g, '$1').trim() : '';
+    if (!m && !g) { const c = /^(.{12,70}?)(?:[.:;]|,| — | - )(?:\s|$)(.*)$/.exec(titre); if (c) { titre = c[1]; reste = c[2]; } else if (titre.length > 72) { reste = titre; titre = titre.slice(0, 68).replace(/\s+\S*$/, '') + '…'; } }
+    return {titre: titre.length > 80 ? titre.slice(0, 77).trimEnd() + '…' : titre, reste: reste.replace(/^(?:À faire|A faire)\s*:\s*/i, '').trim(), de: m ? 'reprise d’' + m[1].replace(/^[a-zà-ÿ]/, (c) => c.toUpperCase()) : ''};
+  }
   function pendPanel(pend, max) {
-    const list = SEL.pendAll || !max ? pend : pend.slice(0, max);
-    return panel('En cours chez tes bots', h('span', {class: 'aside', text: pend.length + ' demande' + (pend.length > 1 ? 's' : '')}),
-      h('ul', {class: 'pending pend-x'}, list.map((o) => {
-        const steps = pendSteps(o), nxt = steps.findIndex((x) => !x.ok);
-        return h('li', {style: botVars(o.bot)}, h('details', {},
-          h('summary', {}, h('b', {text: BOT[o.bot] ? BOT[o.bot].name : '?'}), h('span', {text: o.text.length > 110 ? o.text.slice(0, 107) + '…' : o.text}),
-            h('small', {text: (/^attend ton oui/i.test(o.status) ? 'Attend ton oui' : o.status) + (o.n ? ' · ' + (o.n === -1 ? 'hier' : o.n < -1 ? 'il y a ' + (-o.n) + ' j' : '') : '') + ' · touche pour le détail'})),
-          h('div', {class: 'pend-body'}, o.text.length > 110 ? h('p', {class: 'pend-full', text: o.text}) : null,
+    const list = SEL.pendAll || !max ? pend : pend.slice(0, max), hermes = typeof GOFF !== 'undefined' && GOFF.on;
+    const etat = (o) => (/^attend ton oui/i.test(o.status) ? ['Attend ton oui', 'oui'] : /^en cours/i.test(o.status) ? ['En cours', 'cours'] : [o.status || 'À faire', 'afaire']);
+    const nb = (re) => pend.filter((o) => re.test(String(o.status || ''))).length, oui = nb(/^attend ton oui/i), cours = nb(/^en cours/i), reste = pend.length - oui - cours, vieux = pend.reduce((a, o) => Math.min(a, typeof o.n === 'number' ? o.n : 0), 0);
+    const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
+    return panel(hermes ? 'En cours chez Hermes' : 'En cours chez tes bots', h('span', {class: 'aside', text: pend.length + ' demande' + (pend.length > 1 ? 's' : '')}),
+      pend.length ? h('div', {class: 'hr9-stats pd-stats'}, st(pend.length + (pend.length > 1 ? ' demandes' : ' demande')), oui ? st(oui + (oui > 1 ? ' attendent ton oui' : ' attend ton oui'), 'ko') : null, cours ? st(cours + ' en cours', 'ok') : null, reste ? st(reste + ' à faire') : null, vieux < -1 ? st('la plus ancienne : ' + (-vieux) + ' j', 'pr') : null) : null,
+      h('ul', {class: 'pending pend-x pd-list'}, list.map((o, k) => {
+        const steps = pendSteps(o), nxt = steps.findIndex((x) => !x.ok), L = pendLire(o), [et, cls] = etat(o), faits = steps.filter((x) => x.ok).length;
+        const quand = o.n ? (o.n === -1 ? 'hier' : o.n < -1 ? 'il y a ' + (-o.n) + ' j' : '') : '';
+        const li = h('li', {class: 'pd pd-' + cls, style: botVars(o.bot)}, h('details', {},
+          h('summary', {}, h('b', {text: BOT[o.bot] ? BOT[o.bot].name : '?'}), h('strong', {class: 'pd-t', text: L.titre}), L.reste ? h('span', {text: L.reste.length > 150 ? L.reste.slice(0, 147) + '…' : L.reste}) : null,
+            h('span', {class: 'pd-pied'}, h('i', {class: 'pd-ch ' + cls, text: et}), L.de ? h('i', {class: 'pd-de', text: L.de}) : null, quand ? h('i', {class: 'pd-q', text: quand}) : null,
+              h('i', {class: 'pd-pts', 'aria-label': faits + ' étapes sur 4', title: faits + ' étapes sur 4'}, steps.map((x, i) => h('i', {class: x.ok ? 'ok' : i === nxt ? 'nx' : ''})))),
+            h('small', {text: (/^attend ton oui/i.test(o.status) ? 'Attend ton oui' : o.status) + (quand ? ' · ' + quand : '') + ' · touche pour le détail'})),
+          h('div', {class: 'pend-body'}, h('p', {class: 'pend-full', text: o.text}),
             h('ol', {class: 'track'}, steps.map((x, i) => h('li', {class: 'trk' + (x.ok ? ' done' : i === nxt ? ' next' : '') + (x.amber ? ' is-amber' : '')}, h('span', {class: 'trk-dot'}), h('div', {}, h('b', {text: x.t}), h('small', {text: x.d}))))))));
+        li.style.setProperty('--pd', Math.round(faits / 4 * 100) + '%'); li.style.setProperty('--i', String(Math.min(k, 8))); return li;
       })),
       max && pend.length > max ? h('button', {type: 'button', class: 'link pend-more', onclick: () => { SEL.pendAll = !SEL.pendAll; renderView(true); }}, SEL.pendAll ? 'Réduire la liste' : 'Voir les ' + (pend.length - max) + ' autres') : null);
   }
+  document.head.append(h('style', {id: 'ux-0112', text: ''
+    + '.pd-stats{margin:2px 0 12px}.pd-list{display:grid;gap:11px}'
+    + '.pend-x.pd-list>li.pd{position:relative;box-sizing:border-box;border-radius:20px;border:1px solid rgba(var(--c1),.28);background:linear-gradient(165deg,rgba(var(--k7),.44),rgba(var(--k1),.84));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.28);overflow:hidden;animation:hr9in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}'
+    + '.pend-x.pd-list>li.pd::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,rgb(var(--c2)),rgb(var(--c4)))}.pend-x.pd-list>li.pd-oui{border-color:rgba(var(--warn),.55)}.pend-x.pd-list>li.pd-oui::before{background:rgb(var(--warn))}'
+    + '.pend-x.pd-list>li.pd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c4)));width:var(--pd,0%);opacity:.85;transition:width .6s ease}'
+    + '.pend-x.pd-list details>summary{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:13px 14px 14px 17px}.pend-x.pd-list summary>b{font:700 11px var(--display,inherit);letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--c2))}'
+    + '.pd-t{font:700 16px/1.3 var(--sans,inherit);color:var(--fg);overflow-wrap:anywhere}.pend-x.pd-list summary>span:not(.pd-pied){font-size:13.5px;line-height:1.42;color:var(--fg);opacity:.86;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+    + '.pd-pied{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:4px}.pd-pied>i{font-style:normal}.pd-ch{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(var(--c1),.34);background:rgba(var(--c1),.12)}'
+    + '.pd-ch.cours{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.09)}.pd-ch.oui{color:#fde68a;border-color:rgba(var(--warn),.5);background:rgba(var(--warn),.1)}.pd-de,.pd-q{font-size:12px;color:var(--muted)}.pd-de::before{content:"↺ "}'
+    + '.pd-pts{margin-left:auto;display:inline-flex;gap:5px;align-items:center}.pd-pts i{width:9px;height:9px;border-radius:50%;background:rgba(var(--c1),.28)}.pd-pts i.ok{background:linear-gradient(135deg,rgb(var(--c2)),rgb(var(--c4)));box-shadow:0 0 7px rgba(var(--c2),.5)}.pd-pts i.nx{box-shadow:0 0 0 2px rgba(var(--c2),.45);animation:hr9pouls 2.4s ease-in-out infinite}'
+    + '.pend-x.pd-list summary>small{display:none}.pend-x.pd-list .pend-body{padding:0 14px 14px 17px}'
+    + '@media (prefers-reduced-motion:reduce){.pend-x.pd-list>li.pd,.pd-pts i.nx{animation:none}}'}));
   /* ---------- l'accueil : le courrier arrivé depuis la veille d'Iris ---------- */
   const ACC0 = VIEWS.accueil;
   VIEWS.accueil = (el) => {

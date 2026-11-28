@@ -2562,6 +2562,21 @@ srv.listen(0, async () => {
         ok('0.111 humour à l’écrit : un écran vide reçoit une pique après son texte (qui ne change pas) ; un message d’indisponibilité ou un sujet sérieux n’en reçoit jamais', h1 && h1.v1.length > 8 && h1.base1 === 'Aucune sortie prévue.' && h1.v2 === '' && h1.v3 === '', JSON.stringify(h1 && [h1.v1, h1.v2, h1.v3, h1.base1]));
         const p2 = await pageWith({grokOff: true}, '#accueil'); await p2.waitForTimeout(6500); const h2 = await essai(p2); await p2.context().close();
         ok('0.111 humour à l’écrit : dans la maquette, sans le scénario « humour », rien ne change (les autres contrôles lisent les textes d’origine)', h2 && h2.on === false && h2.v1 === '' && /Hermes et JARVIS font tes routines\.$/.test(h2.mot), JSON.stringify(h2 && [h2.on, h2.v1, h2.mot.slice(-60)])); }
+      /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Demandes comme la page des routines ; sur la planche : « des cartes de texte
+         toutes pareilles ») : chaque demande a un titre (son sujet), ce qui est demandé en deux lignes, d'où elle vient, son état en couleur,
+         son avancement visible sans l'ouvrir ; un résumé chiffré en tête */
+      { const q = await pageWith({grokOff: true}, '#equipe'); await q.waitForTimeout(1200); await q.evaluate(() => { const x = document.querySelector('.ux-seg [data-f="dem"]'); if (x) x.click(); }); await q.waitForSelector('#view .pend-x li', {timeout: 9000}); await q.waitForTimeout(900);
+        const D = await q.evaluate(() => { const pn = document.querySelector('#view .pend-x').closest('section.panel'), W = document.documentElement.clientWidth, li = [...pn.querySelectorAll('.pend-x > li')];
+          return {titre: pn.querySelector('.panel-h h2').textContent, stats: [...pn.querySelectorAll('.pd-stats .hr9-st')].map((x) => x.textContent), n: li.length,
+            cartes: li.slice(0, 8).map((x) => ({t: (x.querySelector('.pd-t') || {}).textContent || '', quoi: (x.querySelector('summary > span') || {}).textContent || '', d: (x.querySelector('.pd-de') || {}).textContent || '', ch: (x.querySelector('.pd-ch') || {}).textContent || '', cls: (x.querySelector('.pd-ch') || {className: ''}).className, bar: x.style.getPropertyValue('--pd'), pas: x.querySelectorAll('.pd-pts i').length,
+              g: Math.round(x.getBoundingClientRect().left), dr: Math.round(W - x.getBoundingClientRect().right), h: Math.round(x.getBoundingClientRect().height), anim: getComputedStyle(x).animationName}))}; });
+        const rep = D.cartes.find((x) => /crèche/.test(x.t)) || {};
+        ok('0.112 Hermes › Demandes : le panneau dit « En cours chez Hermes », un résumé chiffré le coiffe ; chaque demande a un titre court (le sujet entre guillemets devient le titre), ce qui est demandé en dessous (sans répéter le titre), son état dans une pastille de couleur et quatre pas d’avancement visibles sans l’ouvrir ; mêmes marges des deux côtés',
+          D.titre === 'En cours chez Hermes' && D.stats.length >= 2 && /^\d+ demandes?$/.test(D.stats[0]) && D.n >= 5 && D.cartes.every((x) => x.t.length > 3 && x.t.length <= 80 && x.ch.length > 2 && /pd-ch (afaire|cours|oui)/.test(x.cls) && x.pas === 4 && /%$/.test(x.bar) && x.dr >= 8 && Math.abs(x.g - x.dr) <= 2 && !x.quoi.includes('« ' + x.t + ' »'))
+          && /^Garde pendant la fermeture de la crèche/.test(rep.t) && /Iris/.test(rep.d) && !/reprends la demande/.test(rep.quoi), JSON.stringify(D).slice(0, 1500));
+        await q.evaluate(() => document.querySelector('#view .pend-x > li summary').click()); await q.waitForTimeout(500);
+        ok('0.112 Hermes › Demandes : une demande touchée s’ouvre toujours sur son suivi par étapes et son texte entier', await q.evaluate(() => { const li = document.querySelector('#view .pend-x > li'); return li.querySelector('details').open && li.querySelectorAll('.track .trk').length === 4 && !!li.querySelector('.pend-body'); }));
+        await q.context().close(); }
       /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
          lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
       { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);
