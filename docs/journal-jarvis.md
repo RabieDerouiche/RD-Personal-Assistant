@@ -267,3 +267,10 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Fait dans la page** : `hrRoutines` pose les cartes de `hrLigne` (plus de `article.auto` ni de `.track` dans `#auto-hermes`) ; `ECRIT_PERSO` donné à la discussion écrite ; `HUD.titres`, `HUD.base`, `HUD.veille` et `mot()` (bloc 0.110) recomposent le mot de l'accueil ; dernier bloc avant `boot();` : `window.__PIQ` (accueil, écrans vides), observateur sur `#view` pour les `.empty`. Dans `jarvis-serveur.js` : variantes de « Bienvenue. ». Règles : `docs/jarvis-os.md`, 0.111.0.
 - **Reste à refaire (son QCM)** : Hermes › Demandes, Réglages (y mettre le bouton « Humour à l'écrit »), Pour moi › À faire. Une page à la fois, contrôles d'abord, image et film à l'appui.
 
+### 28/11/2026 : 0.112.0, Hermes › Demandes, Réglages, Pour moi › À faire
+
+- **Fait dans la page** : `pendLire` et `pendPanel` réécrits (classes `pd-*`, style `ux-0112`) ; `sysBox` rend un bloc (`.sys-tete` + `dl.sys.sys9`, style `ux-0112b`) ; l'interrupteur `#reg-humour` (dans le bloc 0.111.0) ; `pmCard` porte `data-due`, `data-since`, `data-exp` ; dernier bloc avant `boot();` : `VIEWS.demandes` enveloppé, `ranger()` (classes `pm-ligne`, `pm-urg`, style `ux-0112c`). Règles : `docs/jarvis-os.md`, 0.112.0.
+- **Vérifié** : contrôles vus rouges puis verts ; capture des trois pages (données inventées).
+- **Pas vérifié** : avec ses vraies demandes (la découpe titre / reste dépend de la façon dont la ligne est écrite) ; son avis sur l'iPhone.
+- **Son QCM « pages fades » est soldé** : les quatre pages choisies sont refaites. Ne pas en refaire d'autres sans lui.
+
