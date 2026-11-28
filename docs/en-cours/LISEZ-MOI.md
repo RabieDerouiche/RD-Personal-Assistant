@@ -27,6 +27,11 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 
 **Aucune demande au serveur en attente.** `/root/essai-14.out` attend son oui dans « Serveur JARVIS 2 ».
 
+**Ses réponses au QCM du 28/11, 22 h 30 (à faire, dans cet ordre ; chaque étape fusionnée avant la suivante)** :
+1. Note de frais de l'abonnement Grok Bot : « La retirer maintenant » (`fin` dans `NOTES` de `travail.mjs` ; voir si le kit du portail a une minuterie pour elle : si oui, demande au serveur).
+2. Pages à refaire comme celle des routines : Hermes › Routines (l'ancien onglet en frise : y mettre les nouvelles cartes), Hermes › Demandes, Réglages, Pour moi › À faire.
+3. Personnalité sarcastique **à l'écrit** (il inverse « la voix seulement » du 21/11) : réponses de JARVIS, accueil et brief, messages d'Hermes (sa consigne est posée par root : une demande au serveur), petits textes de l'app. **Jamais** dans les demandes de oui, les erreurs, l'argent, la santé, la famille (liste `SERIEUX` de `humour.mjs`).
+
 **Ce qu'il a tranché le 28/11** (QCM) : superpowers (plugin de Claude Code) : pas installé, ni pour Claude ni pour Hermes ; deux de ses règles reprises dans `CLAUDE.md` (prouver avant de dire « fait », le contrôle d'abord) ; l'atome ; l'ambre gardé pour ce qui attend son oui ; le banc du portail d'abord ; puis, sur les nouveautés de Claude : alléger `CLAUDE.md` et les docs, fermer le mode sans écran, plafonner les missions, sortie typée, « vérifie qu'il n'y a pas d'impact négatif sur l'existant ».
 - **Sortie typée (`--json-schema`) : pas posée.** Mesuré le 28/11 sur Claude Code 2.1.332 : 3 tours au lieu d'un et un coût multiplié par 4 pour une petite lecture. À ne reprendre que si une lecture JSON échoue vraiment souvent.
 - **Allègement fait** : `CLAUDE.md` 35 → 24 Ko (le détail, mot pour mot, dans `docs/instructions-detail.md`) ; `docs/jarvis-os.md` 320 → 98 Ko (versions 0.10.0 à 0.87.0 dans `docs/jarvis-os-historique.md`) ; ce fichier 31 → 4 Ko.
