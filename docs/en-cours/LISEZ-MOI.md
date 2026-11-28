@@ -29,7 +29,7 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 
 **Ses réponses au QCM du 28/11, 22 h 30 : où on en est**
 - Fait (0.111.0, dans main) : la note de frais de l'abonnement Grok Bot retirée de Travail ; Hermes › Routines avec les nouvelles cartes ; le sarcasme à l'écrit (discussion de JARVIS, brief, accueil, écrans vides, « Bienvenue »), et le ton d'Hermes écrit dans `SOUL.md`.
-- **Demande au serveur envoyée (un seul plan : `docs/demandes-serveur-en-attente.md`), attend son oui dans « Serveur JARVIS 2 »** : poser la nouvelle consigne d'Hermes, arrêter la note Grok Bot côté portail (`note-grok.conf`).
+- Sur le serveur depuis le 28/11 à 23 h 43 : le ton d'Hermes (`SOUL.md`). La note Grok Bot n'existait pas côté portail : rien à arrêter. **JARVIS du serveur : 0.108.0** ; les 0.109.0 à 0.112.0 l'attendent par « Mettre à jour ». Aucune demande au serveur en attente.
 - **Obsidian / second cerveau** (règle d'or dans `CLAUDE.md`) : étude rendue ; il a demandé le détail de l'option « sur le serveur de JARVIS » (dossier de notes + historique sur le serveur, outils MCP en lecture, un outil « proposer » dont l'écriture attend son oui dans « Pour moi », page « Cerveau », copie chiffrée la nuit ; Obsidian plus tard par un pont, car Obsidian iPhone n'ouvre pas un dossier distant). **Lieu du coffre : pas encore tranché (QCM à reposer).** Contenu voulu, validé note par note : lui, décisions et leçons, le système, foyer et proches.
 - **Pages** : les trois sont faites (0.112.0, dans main : Hermes › Demandes, Réglages avec l'interrupteur « Humour à l'écrit », Pour moi › À faire). Attendent son avis sur l'iPhone.
 
