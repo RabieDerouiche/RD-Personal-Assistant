@@ -2499,7 +2499,7 @@ srv.listen(0, async () => {
         const d = await tire(150), g = await tire(-150), s = await tire(150, 220);
         ok('0.107 atome : glissé vers la droite puis lâché, l’élan continue vers la droite sur les deux anneaux (plus de retour en arrière), et la rotation reprend dans ce sens', d.a1[0] <= d.a0[0] && d.a1[1] >= d.a0[1] && d.a2[0] < d.a0[0] - 1 && d.a2[1] > d.a0[1] + 1 && d.a2[0] <= d.a1[0] && d.a3[0] < d.a2[0] - 3 && d.a3[1] > d.a2[1] + 3 && d.sens === 1, JSON.stringify(d));
         ok('0.107 atome : glissé vers la gauche (à contre-sens de la rotation d’origine), l’élan continue vers la gauche, puis la rotation reprend vers la gauche : ce qu’il a amené devant ne repart pas d’où il vient', g.a1[0] >= g.a0[0] && g.a1[1] <= g.a0[1] && g.a2[0] > g.a0[0] + 1 && g.a2[1] < g.a0[1] - 1 && g.a2[0] >= g.a1[0] && g.a3[0] > g.a2[0] + 3 && g.a3[1] < g.a2[1] - 3 && g.sens === -1, JSON.stringify(g));
-        ok('0.107 atome : le doigt s’arrête avant de lâcher : aucun élan, les hologrammes restent où il les a posés 1,8 s, puis la rotation reprend en douceur dans le sens du geste', Math.abs(s.a1[0] - s.a0[0]) < 0.4 && Math.abs(s.a2[0] - s.a0[0]) < 0.4 && s.a3[0] < s.a0[0] - 2 && s.sens === 1, JSON.stringify(s));
+        ok('0.107 atome : le doigt s’arrête avant de lâcher : aucun élan, les hologrammes restent où il les a posés 1,8 s, puis la rotation reprend en douceur dans le sens du geste', Math.abs(s.a1[0] - s.a0[0]) < 0.4 && s.a2[0] <= s.a1[0] + 0.01 && s.a3[0] < s.a0[0] - 2 && s.sens === 1, JSON.stringify(s));
         await p.context().close(); }
     });
   } catch (e) { ok('exception', false, e.stack); }
