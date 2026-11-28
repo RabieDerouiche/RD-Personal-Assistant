@@ -218,6 +218,12 @@
      (« Mettre à jour », « Plus tard ») avant que l'app ne paraisse ; sinon il n'attend pas la réponse plus de 2 secondes. États en plus : maj
      (proposée), majcours (le serveur installe et redémarre). */
   const TITRES = {lien: 'Connexion à ton serveur…', scan: 'Vérification de ton identité…', attente: 'JARVIS est verrouillé', charge: 'Lecture de tes données…', maj: 'Nouvelle version disponible', majcours: 'Mise à jour en cours…', pret: 'Bienvenue.', injoignable: 'Le serveur ne répond pas'};
+  /* 0.111.0 (son choix au QCM du 28/11/2026 : le sarcasme aussi dans les petits textes de l'app) : le mot de la fin a ses variantes, une par
+     jour (pas à chaque ouverture) ; coupé par `localStorage['jarvis.humourEcrit'] = '0'`. Les états qui demandent quelque chose ou disent
+     une panne (verrouillé, version à installer, serveur injoignable) restent tels quels. */
+  const BIENV = ['Bienvenue.', 'Te revoilà. Essaie de ne rien casser.', 'Identité confirmée. Hélas, c’est bien toi.', 'Tout est prêt. J’ai fait le plus dur.'];
+  { let coupe = false; try { coupe = localStorage.getItem('jarvis.humourEcrit') === '0'; } catch (e) { coupe = false; }
+    if (!coupe) TITRES.pret = BIENV[Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % BIENV.length]; }
   const RIEN = ['', ''], JOINT = ['fait', 'joint'], VERIF = ['fait', 'vérifiée'];   /* une étape : [état, ce qui s'écrit à droite] ; null : l'étape Version, tenue par `vers` */
   const ETAPES = {lien: [['cours', 'connexion…'], RIEN, RIEN, RIEN], scan: [JOINT, ['cours', 'Face ID…'], RIEN, RIEN], attente: [JOINT, ['attend', 'à confirmer'], RIEN, RIEN],
     charge: [JOINT, VERIF, null, ['cours', 'lecture…']], maj: [JOINT, VERIF, null, RIEN], majcours: [JOINT, VERIF, null, RIEN], pret: [JOINT, VERIF, null, ['fait', 'à jour']], injoignable: [['rate', 'ne répond pas'], RIEN, RIEN, RIEN]};
@@ -572,6 +578,7 @@
     status: () => req('/api/status').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     update: () => req('/api/update', {}).then((r) => r.j).catch(() => ({ok: false, message: 'Serveur injoignable.'})),
     /* 0.27.0 : mise à jour proposée au lancement (comme Panier) — une version plus récente dans le dépôt ? ; l'empreinte du serveur (sans jeton) */
+    bienvenue: TITRES.pret,   /* 0.111.0 : le mot de la fin du jour (lu par le banc) */
     maj: (force) => (!force && vers.demande && !vers.lache ? Promise.resolve(null)   /* 0.106.0 : au lancement, l'écran d'ouverture s'en est chargé (à jour, proposée, ou « plus tard ») */
       : req('/api/maj' + (force ? '?force=1' : '')).then((r) => (r.status === 200 ? r.j : null)).catch(() => null)),
     sante0: () => fetch(BASE + '/api/health', {cache: 'no-store', headers: token() ? {authorization: 'Bearer ' + token()} : {}}).then((r) => (r.ok ? r.json() : null)).catch(() => null),   /* 0.102.0 : la version ne se donne plus qu'à un appareil relié */
