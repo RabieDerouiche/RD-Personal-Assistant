@@ -23,7 +23,7 @@
     let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
     if (r.status === 423 && j && j.verrou) montrerVerrou();   /* 0.75.0 : le serveur est verrouillé pour cet appareil */
     if (r.status === 401 && j && j.error === 'Appareil non relié.') montrerPorte();   /* 0.82.0 : jeton absent, retiré ou périmé : la porte, pas l'app vide */
-    if (r.status === 200 && !/^\/api\/(verrou|health)/.test(p)) donnees = true;   /* 0.102.0 : une première donnée est arrivée (l'écran d'accueil peut partir) */
+    if (r.status === 200 && !/^\/api\/(verrou|health|maj)/.test(p)) donnees = true;   /* 0.102.0 : une première donnée est arrivée (l'écran d'accueil peut partir) */
     return {status: r.status, j};
   };
   const fail = (code, server, message) => { throw {code, server, message: message || code}; };
@@ -208,28 +208,78 @@
        l'écran, puis du noir, puis l'app.
      États : lien (on joint le serveur), scan (Face ID en cours), attente (verrouillé : un toucher), charge (ouvert : on lit), pret, injoignable. */
   const AKEY = 'jarvis.accueil';   /* sessionStorage : « il vient de prouver » : le rechargement reprend l'écran à « lecture des données » */
-  const TITRES = {lien: 'Connexion à ton serveur…', scan: 'Vérification de ton identité…', attente: 'JARVIS est verrouillé', charge: 'Lecture de tes données…', pret: 'Bienvenue.', injoignable: 'Le serveur ne répond pas'};
-  const ETAPES = {lien: [['cours', 'connexion…'], ['', ''], ['', '']], scan: [['fait', 'joint'], ['cours', 'Face ID…'], ['', '']], attente: [['fait', 'joint'], ['attend', 'à confirmer'], ['', '']],
-    charge: [['fait', 'joint'], ['fait', 'vérifiée'], ['cours', 'lecture…']], pret: [['fait', 'joint'], ['fait', 'vérifiée'], ['fait', 'à jour']], injoignable: [['rate', 'ne répond pas'], ['', ''], ['', '']]};
+  /* 0.106.0 (sa demande du 28/11/2026 : « la mise à jour, ne serait-ce pas mieux de la détecter avant même l'auth […] ça devrait être dans le
+     premier écran avant d'arriver sur la page d'accueil ; tu peux rajouter une étape ») : une quatrième étape, « Version », entre Identité et
+     Données. Elle vient APRÈS la preuve, pas avant : verrouillé, le serveur ne répond à rien (423), ni « y a-t-il une version ? » ni « mets à
+     jour » (qui redémarre le serveur) ; et la feuille de Face ID couvrirait la question. Une version plus récente : l'écran reste et la propose
+     (« Mettre à jour », « Plus tard ») avant que l'app ne paraisse ; sinon il n'attend pas la réponse plus de 2 secondes. États en plus : maj
+     (proposée), majcours (le serveur installe et redémarre). */
+  const TITRES = {lien: 'Connexion à ton serveur…', scan: 'Vérification de ton identité…', attente: 'JARVIS est verrouillé', charge: 'Lecture de tes données…', maj: 'Nouvelle version disponible', majcours: 'Mise à jour en cours…', pret: 'Bienvenue.', injoignable: 'Le serveur ne répond pas'};
+  const RIEN = ['', ''], JOINT = ['fait', 'joint'], VERIF = ['fait', 'vérifiée'];   /* une étape : [état, ce qui s'écrit à droite] ; null : l'étape Version, tenue par `vers` */
+  const ETAPES = {lien: [['cours', 'connexion…'], RIEN, RIEN, RIEN], scan: [JOINT, ['cours', 'Face ID…'], RIEN, RIEN], attente: [JOINT, ['attend', 'à confirmer'], RIEN, RIEN],
+    charge: [JOINT, VERIF, null, ['cours', 'lecture…']], maj: [JOINT, VERIF, null, RIEN], majcours: [JOINT, VERIF, null, RIEN], pret: [JOINT, VERIF, null, ['fait', 'à jour']], injoignable: [['rate', 'ne répond pas'], RIEN, RIEN, RIEN]};
+  const vers = {demande: false, fini: false, lache: false, tard: false, dispo: null, e: '', txt: ''};
   const verrouille = () => !!ecran && (ecran.dataset.etat === 'scan' || ecran.dataset.etat === 'attente');   /* l'écran demande une preuve (les autres états ne bloquent rien) */
   const etatEcran = (e, ident) => {
     voulu = e; if (!ecran) return; ecran.dataset.etat = e; ecran.querySelector('.vx-etat').textContent = TITRES[e] || '';
-    const L = ETAPES[e] || []; ecran.querySelectorAll('.vx-etape').forEach((li, i) => { const x = L[i] || ['', '']; li.dataset.e = x[0]; li.querySelector('span').textContent = (i === 1 && ident && x[0] === 'fait' ? ident : x[1]); });
-    const btn = ecran.querySelector('#verrou-ouvrir'); if (btn) { btn.textContent = e === 'injoignable' ? 'Réessayer' : 'Déverrouiller'; btn.disabled = false; }
+    const L = ETAPES[e] || []; ecran.querySelectorAll('.vx-etape').forEach((li, i) => { const x = L[i] === null ? [vers.e, vers.txt] : (L[i] || RIEN); li.dataset.e = x[0]; li.querySelector('span').textContent = (i === 1 && ident && x[0] === 'fait' ? ident : x[1]); });
+    const btn = ecran.querySelector('#verrou-ouvrir'); if (btn) { btn.textContent = e === 'injoignable' ? 'Réessayer' : e === 'maj' ? 'Mettre à jour' : 'Déverrouiller'; btn.disabled = false; }
     ecran.setAttribute('aria-label', TITRES[e] || 'JARVIS'); placer(ecran);
   };
   /* l'écran s'efface sur l'app : « Bienvenue », puis un fondu */
   const partir = () => { if (!ecran) return; const x = ecran; etatEcran('pret', x.dataset.ident || ''); setTimeout(() => { x.classList.add('vx-part'); setTimeout(() => { if (ecran === x) cacherVerrou(); else x.remove(); }, 420); }, 260); };
   /* ouvert : on attend la première donnée lue (7 secondes au plus : l'app dira elle-même ce qui manque) */
   const attendreDonnees = (ident) => {
-    if (!ecran) return; ecran.dataset.ident = ident || ecran.dataset.ident || ''; etatEcran('charge', ecran.dataset.ident);
+    if (!ecran) return; ecran.dataset.ident = ident || ecran.dataset.ident || ''; verifierVersion(); etatEcran('charge', ecran.dataset.ident);
     if (attenteDonnees) return; attenteDonnees = true; const t0 = Date.now();
-    const tic = () => { if (!ecran || ecran.dataset.etat !== 'charge') { attenteDonnees = false; return; } if ((donnees && Date.now() - t0 > 350) || Date.now() - t0 > 7000) { attenteDonnees = false; partir(); return; } setTimeout(tic, 90); };
+    const tic = () => { if (!ecran || ecran.dataset.etat !== 'charge') { attenteDonnees = false; return; }
+      const dt = Date.now() - t0;
+      if (((donnees && dt > 350) || dt > 7000) && (vers.fini || dt > 2000)) { attenteDonnees = false; if (!vers.fini) { vers.lache = true; vers.e = ''; vers.txt = ''; } partir(); return; }   /* la réponse sur la version tarde : l'app la proposera elle-même */
+      setTimeout(tic, 90); };
     tic();
   };
+  /* l'étape Version : une seule question au serveur par lancement (il n'interroge le dépôt qu'une fois toutes les dix minutes) */
+  const versDit = (r) => (r && r.version && r.version !== r.actuelle ? r.version + ' disponible' : 'nouvelle version');
+  const verifierVersion = () => {
+    if (vers.demande) return; vers.demande = true; vers.e = 'cours'; vers.txt = 'vérification…';
+    req('/api/maj').then((r) => (r.status === 200 ? r.j : null)).catch(() => null).then((r) => {
+      const tard = vers.lache; vers.fini = true;
+      if (r && r.dispo && !r.erreur) {
+        vers.dispo = r; vers.e = 'attend'; vers.txt = versDit(r);
+        if (ecran && ecran.dataset.etat === 'charge' && !tard) etatEcran('maj', ecran.dataset.ident);
+        else { vers.lache = true; if (window.JarvisMaj && window.JarvisMaj.check) window.JarvisMaj.check(false).catch(() => {}); }   /* l'écran est déjà parti : la question se pose dans l'app, comme avant */
+        return;
+      }
+      vers.e = r && !r.erreur ? 'fait' : ''; vers.txt = r && !r.erreur ? (r.actuelle || 'à jour') : 'non vérifiée';
+      if (ecran && /^(charge|pret)$/.test(ecran.dataset.etat)) etatEcran(ecran.dataset.etat, ecran.dataset.ident);
+    });
+  };
+  /* « Plus tard » : vaut pour ce lancement ; l'écran reprend où il en était (les données ont continué de se lire dessous) */
+  const majPlusTard = () => { if (!ecran || ecran.dataset.etat !== 'maj') return; vers.tard = true; vers.e = ''; vers.txt = 'plus tard'; ecran.querySelector('[role=status]').textContent = ''; attendreDonnees(); };
+  /* « Mettre à jour » : le serveur tire le code et redémarre ; on attend deux réponses de suite du nouveau serveur (45 secondes au plus), puis la
+     page se recharge et le même écran reprend à « Lecture de tes données… » */
+  async function majLancer() {
+    if (!ecran || ecran.dataset.etat !== 'maj') return;
+    const msg = ecran.querySelector('[role=status]'), ident = ecran.dataset.ident; msg.textContent = '';
+    const dire = (t) => { vers.e = 'cours'; vers.txt = t; if (ecran) etatEcran('majcours', ident); };
+    const rate = (m) => { vers.e = 'attend'; vers.txt = versDit(vers.dispo); if (ecran) { etatEcran('maj', ident); msg.textContent = m; } };
+    dire('installation…');
+    const sante = () => fetch(BASE + '/api/health', {cache: 'no-store', headers: {authorization: 'Bearer ' + token()}}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const avant = await sante(), rep = await req('/api/update', {}).then((r) => r.j).catch(() => null);
+    if (!rep || !rep.ok) { rate((rep && rep.message) || 'Le serveur ne répond pas. Réessaie dans un instant.'); return; }
+    if (rep.changed) {
+      dire('redémarrage…');
+      const t0 = Date.now(), neuf = (x) => x && x.ok && (!avant || (x.commit && x.commit !== avant.commit) || x.version !== avant.version); let bons = 0, pret = false;
+      while (Date.now() - t0 < 45000) { await new Promise((z) => setTimeout(z, 700)); bons = neuf(await sante()) ? bons + 1 : 0; if (bons >= 2) { pret = true; break; } }
+      if (!pret) { rate('Le serveur met plus de temps que prévu à redémarrer. Rouvre JARVIS dans une minute.'); return; }
+    }
+    try { localStorage.setItem('jarvis.maj.faite', '1'); sessionStorage.setItem(AKEY, '2'); } catch (e) { /* stockage refusé : l'app se rechargera sans l'écran */ }
+    location.reload();
+  }
   async function ouvrirVerrou(auto) {
     if (!ecran || enPreuve) return;
     if (ecran.dataset.etat === 'injoignable') { location.reload(); return; }
+    if (ecran.dataset.etat === 'maj') { majLancer(); return; }
     if (!verrouille()) return;
     const btn = ecran.querySelector('#verrou-ouvrir'), msg = ecran.querySelector('[role=status]');
     if (!verrou.possible()) { etatEcran('attente'); if (!auto) msg.textContent = 'Cet appareil ne sait pas présenter de passkey ici.'; return; }
@@ -282,11 +332,13 @@
         + '#verrou-ecran .vx-etape[data-e=rate] i{border-color:#f87171}#verrou-ecran .vx-etape[data-e=rate] b,#verrou-ecran .vx-etape[data-e=rate] span{color:#fca5a5}'
         + '#verrou-ecran .vx-bas{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:calc(min(1.6vh,14px))}'
         + '#verrou-ouvrir{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;width:min(100%,318px);padding:13px 24px;font:600 16px var(--sans,system-ui,sans-serif);color:#fff;background:linear-gradient(90deg,#0ea5e9,#a855f7);box-shadow:0 6px 22px rgba(14,165,233,.28);cursor:pointer;transition:opacity .25s}'
-        + '#verrou-ecran:is([data-etat=scan],[data-etat=lien],[data-etat=charge],[data-etat=pret]) #verrou-ouvrir{opacity:0;pointer-events:none}'
+        + '#verrou-ecran:is([data-etat=scan],[data-etat=lien],[data-etat=charge],[data-etat=majcours],[data-etat=pret]) #verrou-ouvrir{opacity:0;pointer-events:none}'
         + '#verrou-ecran [role=status]{margin:0;min-height:1.4em;font-size:14px;color:#fca5a5}'
         + '@keyframes vx-tour{to{transform:rotate(360deg)}}'
         + '@media (prefers-reduced-motion:reduce){#verrou-ecran .vx-orbe::after,#verrou-ecran .vx-etape[data-e=cours] i{animation:none}#verrou-ecran .vx-bloc.vx-vif,#verrou-ecran .vx-vif .vx-orbe{transition:none}}';
       st.textContent = st.textContent.replace(/#verrou-ecran/g, ':is(#verrou-ecran,#porte-ecran)').replace(/#verrou-ouvrir/g, ':is(#verrou-ouvrir,#porte-relier)')
+        + '#verrou-tard{display:none;appearance:none;-webkit-appearance:none;border:1px solid rgba(125,211,252,.28);border-radius:999px;width:min(100%,318px);padding:11px 24px;font:600 15px var(--sans,system-ui,sans-serif);color:#c7d3e6;background:rgba(10,18,36,.55);cursor:pointer}'
+        + '#verrou-ecran[data-etat=maj] #verrou-tard{display:block}#verrou-ecran[data-etat=maj] [role=status]:empty{display:none}'
         + '#porte-ecran form{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}'
         + '#porte-code{width:min(100%,320px);box-sizing:border-box;padding:14px 16px;border-radius:14px;border:1px solid rgba(125,211,252,.35);background:rgba(10,16,32,.85);color:#e6edf7;font:600 20px var(--sans,system-ui,sans-serif);letter-spacing:.14em;text-align:center;text-transform:uppercase}'
         + '#porte-code::placeholder{font-weight:500;font-size:15px;letter-spacing:.02em;text-transform:none;color:#7f8ea8}'
@@ -344,7 +396,7 @@
     const vv = window.visualViewport, H = Math.round((vv && vv.height) || window.innerHeight || 0), S = orbe.offsetHeight; if (!H || !S) return;
     const e = comme || fond.dataset.comme || fond.dataset.etat, auVerrou = fond.id === 'verrou-ecran', feuille = auVerrou && e === 'scan', liste = bloc.querySelector('.vx-etapes');
     const haut = (parseFloat(getComputedStyle(fond).paddingTop) || 0) + 34;
-    const plein = auVerrou && liste && /^(scan|lien|charge|pret)$/.test(e) ? liste.offsetTop + liste.offsetHeight : bloc.offsetHeight;   /* le bouton caché ne compte pas */
+    const plein = auVerrou && liste && /^(scan|lien|charge|majcours|pret)$/.test(e) ? liste.offsetTop + liste.offsetHeight : bloc.offsetHeight;   /* le bouton caché ne compte pas */
     const reste = plein - S, bas = feuille ? Math.round(H * 0.56) : H - 40;
     const k = Math.max(0.55, Math.min(feuille ? 1 : 1.28, (bas - haut - reste) / S)), h = reste + S * k;
     const y = Math.max(haut, Math.round(feuille ? bas - h : (H - h) * 0.45));
@@ -424,11 +476,12 @@
       styleAccueil();
       const fond = document.createElement('div'); fond.id = 'verrou-ecran'; fond.setAttribute('role', 'dialog'); fond.setAttribute('aria-modal', 'true');
       const {el, centre, bloc} = corpsAccueil(fond), liste = el('ul', 'vx-etapes'); liste.setAttribute('aria-label', 'Où en est l’ouverture');
-      for (const nom of ['Serveur', 'Identité', 'Données']) { const li = el('li', 'vx-etape'); li.append(el('i'), el('b', '', nom), el('span')); liste.append(li); }
+      for (const nom of ['Serveur', 'Identité', 'Version', 'Données']) { const li = el('li', 'vx-etape'); li.append(el('i'), el('b', '', nom), el('span')); liste.append(li); }
       const msg = el('p'); msg.setAttribute('role', 'status');
       const btn = el('button', '', 'Déverrouiller'); btn.type = 'button'; btn.id = 'verrou-ouvrir';
       btn.addEventListener('click', () => ouvrirVerrou(false));
-      const bas = el('div', 'vx-bas'); bas.append(btn, msg);
+      const tard = el('button', '', 'Plus tard'); tard.type = 'button'; tard.id = 'verrou-tard'; tard.addEventListener('click', majPlusTard);
+      const bas = el('div', 'vx-bas'); bas.append(btn, tard, msg);
       centre.append(liste); bloc.append(bas);
       document.body.append(fond); ecran = fond; etatEcran(voulu); installer(fond, comme);
       if (verrouille()) autoVerrou(); else if (voulu === 'charge') attendreDonnees();
@@ -456,8 +509,8 @@
        Verrouillée, ses demandes reviennent en 423 et l'écran se pose aussitôt. */
     /* 0.102.0 : l'écran d'abord. Il vient de prouver (rechargement) : la suite du même écran, « lecture de tes données ». Lancement de l'app
        avec le verrou actif : « connexion à ton serveur », avant que rien de l'app ne se voie ; deux nouveaux essais si le serveur ne répond pas. */
-    let vient = false; try { vient = sessionStorage.getItem(AKEY) === '1'; sessionStorage.removeItem(AKEY); } catch (e) { vient = false; }
-    if (vient) poserEcran('charge', 'scan'); else if (drapeau() && !mem()) poserEcran('lien');   /* 0.105.0 : il revient de Face ID : le bloc repart d'où il était, et glisse au milieu */
+    let vient = ''; try { vient = sessionStorage.getItem(AKEY) || ''; sessionStorage.removeItem(AKEY); } catch (e) { vient = ''; }
+    if (vient) poserEcran('charge', vient === '1' ? 'scan' : ''); else if (drapeau() && !mem()) poserEcran('lien');   /* 0.105.0 : il revient de Face ID : le bloc repart d'où il était, et glisse au milieu */
     const retour = (essai) => req('/api/verrou/retour', {}).then((r) => { const e = r.j && typeof r.j.actif === 'boolean' ? r.j : null; if (e && e.actif && e.ouvert) mem(true); if (!e && voulu === 'lien' && !porte) throw new Error('sans réponse'); lire(e); })
       .catch(() => { if (voulu !== 'lien') return; if (essai < 2) setTimeout(() => retour(essai + 1), 1200); else etatEcran('injoignable'); });
     if (drapeau()) retour(0); else verifierVerrou();
@@ -511,7 +564,8 @@
     status: () => req('/api/status').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     update: () => req('/api/update', {}).then((r) => r.j).catch(() => ({ok: false, message: 'Serveur injoignable.'})),
     /* 0.27.0 : mise à jour proposée au lancement (comme Panier) — une version plus récente dans le dépôt ? ; l'empreinte du serveur (sans jeton) */
-    maj: (force) => req('/api/maj' + (force ? '?force=1' : '')).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+    maj: (force) => (!force && vers.demande && !vers.lache ? Promise.resolve(null)   /* 0.106.0 : au lancement, l'écran d'ouverture s'en est chargé (à jour, proposée, ou « plus tard ») */
+      : req('/api/maj' + (force ? '?force=1' : '')).then((r) => (r.status === 200 ? r.j : null)).catch(() => null)),
     sante0: () => fetch(BASE + '/api/health', {cache: 'no-store', headers: token() ? {authorization: 'Bearer ' + token()} : {}}).then((r) => (r.ok ? r.json() : null)).catch(() => null),   /* 0.102.0 : la version ne se donne plus qu'à un appareil relié */
     voiceInstall: () => req('/api/voice/install', {}).then((r) => r.j).catch(() => null),
     /* 0.22.0 : l'écoute Whisper du serveur (bouton de Réglages) et son état */

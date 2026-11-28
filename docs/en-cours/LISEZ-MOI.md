@@ -17,7 +17,9 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 **Sur le serveur** : JARVIS 0.104.0 (`6864a92`), déployée et vérifiée le 28/11 à 15 h 35 (compte rendu : `docs/jarvis-os.md`, « Déploiement du 28/11/2026 (0.104.0) »). Réglages fermés de Claude Code **allumés** (`jarvis.service.d/sources.conf`), plafond d'une mission à 5 $, connecteurs inchangés. À savoir : la fermeture n'empêche pas Claude Code de relire un `CLAUDE.md` posé dans un dossier de travail (seul le garde-fou de la 0.102.0 l'empêche d'en écrire un).
 
 **Dans main, pas encore sur le serveur** :
-- 0.105.0 : l'écran de connexion réagencé après sa capture du 28/11 (bloc au-dessus de la feuille pendant Face ID, au milieu sinon, marque en pied d'écran, fond vivant). App seulement : il la prend par « Mettre à jour ». **Attend son avis sur l'iPhone** (`docs/journal-jarvis.md`, dernière entrée : la valeur à régler s'il le trouve encore trop haut ou trop bas).
+- 0.105.0 : l'écran de connexion réagencé après sa capture du 28/11 (bloc au-dessus de la feuille pendant Face ID, au milieu sinon, marque en pied d'écran, fond vivant). **Attend son avis sur l'iPhone** (`docs/journal-jarvis.md` : la valeur à régler s'il le trouve encore trop haut ou trop bas).
+- 0.106.0 : une étape « Version » sur ce même écran, après Face ID : une version plus récente s'y propose (« Mettre à jour », « Plus tard ») avant l'app. Rien avant la preuve : `/api/maj` et `/api/update` restent derrière le verrou.
+- Les deux ne touchent que l'app : il les prend par « Mettre à jour » (encore l'ancienne feuille de l'app pour cette fois ; l'écran d'ouverture proposera la suivante).
 
 **Aucune demande au serveur en attente.** `/root/essai-14.out` attend son oui dans « Serveur JARVIS 2 ».
 

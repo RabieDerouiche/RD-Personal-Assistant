@@ -174,6 +174,7 @@ try {
     const {authenticatorId} = await cdp.send('WebAuthn.addVirtualAuthenticator', {options: {protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
     await p.addInitScript((j) => { try { if (!localStorage.getItem('jarvis.settings')) localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: j})); if (!localStorage.getItem('jarvis.reglages.onglet')) localStorage.setItem('jarvis.reglages.onglet', 'securite'); } catch (e) { /* rien */ } }, jeton);   /* Réglages, onglet « Sécurité » */
     const ecran = () => p.locator('#verrou-ecran').count(), carte = p.locator('#verrou-card');
+    const parti = () => p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).catch(() => {});   /* 0.106.0 : l'écran d'ouverture s'efface à la première donnée lue (7 s au plus) : on l'attend, au lieu d'un délai fixe trop court machine chargée */
     await p.goto(LOC + '/?serveur#reglages'); await p.waitForSelector('#verrou-card', {timeout: 20000});
     ok('carte « Verrou de l\'app » : désactivé, un bouton pour l\'activer avec une passkey', await carte.getAttribute('data-etat') === 'eteint' && /Désactivé/.test(await carte.textContent()) && await ecran() === 0, await carte.textContent());
     await carte.getByRole('button', {name: /Activer avec une passkey/}).tap();
@@ -210,12 +211,12 @@ try {
     await p.locator('#verrou-ouvrir').tap(); await p.waitForFunction(() => document.querySelector('#verrou-ecran [role=status]').textContent.length > 3, null, {timeout: 20000});
     ok('bouton « Déverrouiller », Face ID refusé : l\'écran reste, un message le dit, le serveur reste fermé', await ecran() === 1 && await etatDe(A) === 423, await p.locator('#verrou-ecran').textContent());
     await verifie(true);
-    await p.locator('#verrou-ouvrir').tap(); await p.waitForSelector('#verrou-card', {timeout: 20000}); await p.waitForTimeout(1500);
+    await p.locator('#verrou-ouvrir').tap(); await p.waitForSelector('#verrou-card', {timeout: 20000}); await p.waitForTimeout(1500); await parti();
     ok('bouton « Déverrouiller », Face ID réussi : l\'écran part, l\'app est rechargée et ouverte', await ecran() === 0 && await etatDe(A) === 200 && await carte.getAttribute('data-etat') === 'actif');
     /* sans relance : il quitte l'app et revient, délai « tout de suite » */
     await verifie(false); await quitter(400); await p.waitForSelector('#verrou-ecran', {timeout: 20000}); await p.waitForTimeout(1500);
     ok('délai « tout de suite » : il quitte l\'app et revient, elle est verrouillée (écran, 423)', await ecran() === 1 && await etatDe(A) === 423);
-    await verifie(true); await quitter(300); await p.waitForSelector('#verrou-card', {timeout: 20000}); await p.waitForTimeout(1500);
+    await verifie(true); await quitter(300); await p.waitForSelector('#verrou-card', {timeout: 20000}); await p.waitForTimeout(1500); await parti();
     ok('il revient sur l\'écran de verrou : Face ID repart tout seul et ouvre', await ecran() === 0 && await etatDe(A) === 200);
     /* d. verrouillé à la main : Face ID ne repart pas tout seul */
     await carte.getByRole('button', {name: 'Verrouiller maintenant'}).tap(); await p.waitForSelector('#verrou-ecran', {timeout: 20000}); await p.waitForTimeout(2000);
