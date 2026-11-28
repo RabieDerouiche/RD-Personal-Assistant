@@ -1901,8 +1901,8 @@ srv.listen(0, async () => {
         await ouvrir('veille-du-matin'); let f = await feuille();
         ok('0.96 : toucher une routine ouvre SA feuille (la feuille du bas) : son nom, son état en clair, son moment, son mode, dernier et prochain passage',
           f.ouverte && f.titre === 'Veille du matin' && f.kicker === 'Routine d’Hermes' && f.etat === 'Active' && f.codeEtat === 'active' && f.faits['Quand'] === 'Du lundi au vendredi à 7 h 40' && f.faits['Mode'] === 'en réel' && /à 07:40 · réussi$/.test(f.faits['Dernier']) && /à 07:40$/.test(f.faits['Prochain']), JSON.stringify(f));
-        ok('0.96 : la feuille : les gestes (Lancer maintenant, Mettre en pause), puis « Ce qu’elle a fait » (le dernier compte rendu), « Changer l’horaire », « Historique » ; pas d’« erreur en détail » quand tout va bien',
-          f.boutons.slice(0, 2).join() === 'lancer,pause' && f.sections === 'fait,horaire,historique' && f.erreur === null && /Trois mails à voir signalés, agenda du jour relu/.test(f.fait), JSON.stringify([f.boutons, f.sections, f.fait]));
+        ok('0.96 : la feuille : « Dernier résultat » (0.109.0), les gestes (Lancer maintenant, Mettre en pause), puis « Ce qu’elle a fait » (le dernier compte rendu), « Changer l’horaire », « Historique » ; pas d’« erreur en détail » quand tout va bien',
+          f.boutons.slice(0, 2).join() === 'lancer,pause' && f.sections === 'resultat,fait,horaire,historique' && f.erreur === null && /Trois mails à voir signalés, agenda du jour relu/.test(f.fait), JSON.stringify([f.boutons, f.sections, f.fait]));
         ok('0.96 : historique : les passages (date, résultat, durée, comment il a été lancé), le taux de réussite et la durée moyenne', f.passages.length === 6 && /^.+ à 07:4\d \| réussi \| \d+ min( \d\d)? · programmé$/.test(f.passages[0]) && /^6 passages · 100 % réussis · durée moyenne \d+ min( \d\d)?$/.test(f.stats), JSON.stringify([f.passages, f.stats]));
         await q.click('#sheet .ra-hist .ra-p:first-child .ra-pb'); await q.waitForTimeout(250); f = await feuille();
         ok('0.96 : toucher un passage montre ce qu’il a fait (son compte rendu)', /Trois mails à voir signalés/.test(f.detailPassage), f.detailPassage);
@@ -1943,7 +1943,7 @@ srv.listen(0, async () => {
         /* une routine en erreur : l'erreur en détail ; le réveil : lancé aussi sur un événement */
         await ouvrir('prix-suivis'); const e1 = await feuille();
         ok('0.96 : une routine en erreur : « L’erreur en détail » avec la cause en clair, ce qu’il peut faire (« reprise vers 17 h 40, elle repartira seule ») et le texte de l’erreur',
-          e1.titre === 'Prix suivis' && /^En erreur au dernier passage : limite du forfait$/.test(e1.etat) && e1.sections === 'erreur,fait,horaire,historique' && /^L’ERREUR EN DÉTAIL\n+Limite du forfait · .+ à 09:0\d\n+La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule\.\n+RuntimeError: You've hit your 5-hour limit/i.test(e1.erreur || '')
+          e1.titre === 'Prix suivis' && /^En erreur au dernier passage : limite du forfait$/.test(e1.etat) && e1.sections === 'resultat,erreur,fait,horaire,historique' && /^L’ERREUR EN DÉTAIL\n+Limite du forfait · .+ à 09:0\d\n+La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule\.\n+RuntimeError: You've hit your 5-hour limit/i.test(e1.erreur || '')
           && /en erreur : limite du forfait/.test(e1.passages[0]) && /83 % réussis/.test(e1.stats), JSON.stringify([e1.etat, e1.sections, e1.erreur, e1.passages[0], e1.stats]));
         await q.click('#sheet .ra-hist .ra-p:first-child .ra-pb'); await q.waitForTimeout(250); const e2 = await feuille();
         ok('0.96 : … toucher le passage en erreur dans l’historique montre aussi son erreur', /RuntimeError: You've hit your 5-hour limit/.test(e2.detailPassage), e2.detailPassage);
