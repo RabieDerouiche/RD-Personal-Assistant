@@ -192,6 +192,15 @@ try {
 
   /* ---------- JARVIS n'écrit que des ordres ---------- */
   const src = fs.readFileSync(new URL('../hermes-admin.mjs', import.meta.url), 'utf8');
+  /* 0.109.0 (sa demande du 28/11/2026 : la feuille d'une routine « contient aussi le dernier résultat de la routine, genre la veille ou le
+     dernier bilan de la semaine ») : routine_fin peut joindre le rendu complet ; JARVIS garde le dernier de chaque routine */
+  { const {adm: a9, S: S9} = neuf(); ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, {})); resume();
+    a9.noterResume('veille-du-matin', 'Veille faite : 2 points.'); const g1 = a9.noterRendu('veille-du-matin', '  Veille du jour\r\n\r\n\r\n\r\n1. Agenda : rien\n2. Courrier : une réponse à lire\n' + 'x'.repeat(9000));
+    const d9 = a9.detail('veille-du-matin').body, l9 = a9.liste(), v9 = l9.routines.find((x) => x.nom === 'veille-du-matin'), r9 = l9.routines.find((x) => x.nom === 'reveil');
+    ok('0.109 rendu : le résultat complet du dernier passage est gardé (retours à la ligne conservés, lignes vides resserrées, 6000 caractères au plus) et donné par la feuille ; la liste donne « ce qu’elle a fait » en une phrase',
+      g1 === true && d9.rendu && d9.rendu.texte.startsWith('Veille du jour\n\n1. Agenda : rien\n2. Courrier : une réponse à lire\n') && d9.rendu.texte.length === 6000 && Number.isFinite(d9.rendu.at) && v9.dit === 'Veille faite : 2 points.' && !('dit' in r9 && r9.dit) && a9.detail('reveil').body.rendu === null, JSON.stringify([g1, d9.rendu && d9.rendu.texte.slice(0, 70), v9.dit, r9.dit]));
+    const g2 = a9.noterRendu('veille-du-matin', 'Solde du compte : 12 €'), g3 = a9.noterRendu('pirate', 'x'.repeat(40)), g4 = a9.noterRendu('veille-du-matin', ''), g5 = a9.noterRendu('veille-du-matin', 'Deuxième rendu, complet.');
+    ok('0.109 rendu : bancaire refusé sans rien changer, routine inconnue ou texte vide ignorés ; le suivant remplace le précédent (un seul gardé par routine)', g2 === false && g3 === false && g4 === false && g5 === true && a9.detail('veille-du-matin').body.rendu.texte === 'Deuxième rendu, complet.' && JSON.stringify(S9.hermesAdmin.rendus).length < 200, JSON.stringify([g2, g3, g4, g5, a9.detail('veille-du-matin').body.rendu])); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);
   ok('dossier des ordres remplacé par un lien : rien n’est posé (503)', neuf().adm.poser({nom: 'reveil', action: 'pause'}).status === 503 && !fs.readdirSync(DIR).some((x) => /^ordre-/.test(x)));

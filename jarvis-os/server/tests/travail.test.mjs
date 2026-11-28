@@ -148,6 +148,20 @@ try {
       && /^CRA signé reçu\. Attention : il vient de quelqu\.un@ailleurs\.invalid, .* Le PDF correspond à la saisie .* Hermes vérifie le portail…$/.test(c6.signe.dit) && !c2.signe.inconnu, JSON.stringify([c5.attend, c5.toi, c6.signe.dit]));
     ok('0.98 : conforme et déposé sans attendre : « CRA signé conforme à la saisie : Hermes le dépose… sans attendre ton oui », rien ne l’attend', /^CRA signé conforme à la saisie : Hermes le dépose sur le portail \(dans le quart d’heure\), sans attendre ton oui\.$/.test(c4.signe.dit) && !c4.attend.some((t) => /CRA signé/.test(t)) && !c4.signe.empreinte, JSON.stringify(c4.signe));
     delete jours.signe; }
+  /* 0.109.0 (sa capture du 28/11/2026 : « Note de télétravail … Dernière : 18/11 · CRA … semaine du 16/11 · par Chronos », « Box … Dernière :
+     17/11 · Routines de Chronos ») : une ligne du Journal qui ne fait que CITER la box ou le télétravail dans son détail n'est pas la dernière
+     exécution de cette note ; et une note arrêtée (abonnement résilié) quitte la page après sa date de fin. */
+  { const J9 = [{bot: 'Chronos', ymd: '2026-11-17', at: Date.parse('2026-11-17T09:10:00Z'), sujet: 'Routines de Chronos', detail: 'Note de frais box internet le 15, abonnement le 4.'},
+      {bot: 'Chronos', ymd: '2026-11-18', at: Date.parse('2026-11-18T09:10:00Z'), sujet: 'CRA de la semaine du 16/11', detail: 'Trois jours de télétravail, deux sur site.'},
+      {bot: 'Chronos', ymd: '2026-11-04', at: Date.parse('2026-11-04T09:10:00Z'), sujet: 'Note de frais Grok Bot', detail: 'Créée.'}];
+    const j9 = {...jours, brut: () => ({semaines: {}, teletravail: {}, notes: {}})}, f9 = path.join(DIR, 'travail-9.json'), de = (e9, id) => e9.routines.find((x) => x.id === id);
+    fs.writeFileSync(f9, '{}'); const e9 = await createTravail({file: f9, jours: j9, retours: RET, journal: async () => J9, now: () => T}).etat();
+    ok('0.109 notes : une ligne du Journal qui cite la box ou le télétravail dans son détail seulement n’est pas leur « dernière » ; la ligne dont le SUJET nomme la note l’est', de(e9, 'box').derniere === null && de(e9, 'teletravail').derniere === null && de(e9, 'grok').derniere && de(e9, 'grok').derniere.quand === '04/11', JSON.stringify([de(e9, 'box').derniere, de(e9, 'teletravail').derniere, de(e9, 'grok').derniere]));
+    fs.writeFileSync(f9, JSON.stringify({notes: {grok: {fin: '2026-11-25'}}})); const eA = await createTravail({file: f9, jours: j9, retours: RET, journal: async () => J9, now: () => T}).etat();
+    fs.writeFileSync(f9, JSON.stringify({notes: {grok: {fin: '2026-12-04'}}})); const eB = await createTravail({file: f9, jours: j9, retours: RET, journal: async () => J9, now: () => T}).etat();
+    fs.writeFileSync(f9, JSON.stringify({notes: {grok: {fin: '2026-12-04'}}})); const eC = await createTravail({file: f9, jours: j9, retours: RET, journal: async () => J9, now: () => Date.parse('2026-12-05T09:00:00Z')}).etat();
+    ok('0.109 note arrêtée (« fin » dans travail.json) : passée, sa carte et sa ligne de frise disparaissent ; à venir, elle reste jusqu’à sa dernière date, puis part',
+      !de(eA, 'grok') && !eA.frise.some((x) => /Grok/.test(x.quoi)) && !!de(eA, 'box') && !!de(eB, 'grok') && de(eB, 'grok').prochaine === 'ven. 04/12' && !de(eC, 'grok') && !!de(eC, 'box'), JSON.stringify([!!de(eA, 'grok'), de(eB, 'grok') && de(eB, 'grok').prochaine, !!de(eC, 'grok')])); }
 } catch (err) { ok('exception', false, (err && err.stack) || String(err)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n'));

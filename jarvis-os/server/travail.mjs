@@ -54,7 +54,8 @@ export function createTravail({file, jours, retours = '/var/lib/hermes-portail-r
     if (jours.lireRetours) await jours.lireRetours().catch((e) => log('travail : comptes rendus : ' + ((e && e.message) || e)));
     const C = lireConf(), t = paris(new Date(now())), auj = t.ymd, y = +auj.slice(0, 4), m = +auj.slice(5, 7), ym = auj.slice(0, 7), dern = ymdDe(y, m, dernierJour(y, m));
     const J = (await passages()) || [];
-    const derChronos = (re) => { const rx = new RegExp(re, 'i'); const l = J.filter((x) => /chronos|medusa/i.test(x.bot) && rx.test(x.sujet + ' ' + x.detail)).sort((a, b) => b.at - a.at)[0]; return l ? {quand: jjmm(l.ymd), quoi: TXT(l.sujet || l.detail, 60), par: 'Chronos', ok: !/échec|bloqu|ko\b|erreur/i.test(l.sujet + ' ' + l.detail)} : null; };
+    /* 0.109.0 : `sujet` = ne lire que le sujet de la ligne (les notes de frais) : une ligne qui cite la box ou le télétravail dans son détail n'est pas leur dernière exécution */
+    const derChronos = (re, sujet) => { const rx = new RegExp(re, 'i'); const l = J.filter((x) => /chronos|medusa/i.test(x.bot) && rx.test(sujet ? String(x.sujet || '') : x.sujet + ' ' + x.detail)).sort((a, b) => b.at - a.at)[0]; return l ? {quand: jjmm(l.ymd), quoi: TXT(l.sujet || l.detail, 60), par: 'Chronos', ok: !/échec|bloqu|ko\b|erreur/i.test(l.sujet + ' ' + l.detail)} : null; };
     const routines = [], frise = [];
     const ev = (date, quoi, qui, toi) => { if (date >= auj && date <= plusJour(auj, 14)) frise.push({date, quand: court(date), quoi, qui, toi: !!toi}); };
 
@@ -134,8 +135,10 @@ export function createTravail({file, jours, retours = '/var/lib/hermes-portail-r
     /* les notes de frais */
     for (const N0 of NOTES) {
       const N = Object.assign({}, N0, ((C.notes || {})[N0.id]) || {}), jr = N.jour === 'dernier' ? dernierJour(y, m) : +N.jour;
+      /* 0.109.0 : une note arrêtée (abonnement résilié) : « fin » (AAAA-MM-JJ) dans NOTES ou dans travail.json ; passée, la note quitte la page */
+      if (typeof N.fin === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(N.fin) && auj > N.fin) continue;
       const ce = ymdDe(y, m, Math.min(jr, dernierJour(y, m))), suiv = auj <= ce ? ce : (() => { const y2 = m === 12 ? y + 1 : y, m2 = m === 12 ? 1 : m + 1; return ymdDe(y2, m2, N.jour === 'dernier' ? dernierJour(y2, m2) : Math.min(jr, dernierJour(y2, m2))); })();
-      let etapes = N.etapes, derniere = derChronos(N.journal), toi = '', note = null;
+      let etapes = N.etapes, derniere = derChronos(N.journal, true), toi = '', note = null;
       if (N.piece) {   /* une note d'Hermes : la plus récente posée par root (jusqu'au mois en cours) */
         const NS = (jours.brut() || {}).notes || {}, k = Object.keys(NS).filter((x) => x.startsWith(N.id + ':') && x.slice(-7) <= ym).sort().pop(), n = k ? NS[k] : null;
         const deja = Object.keys(NS).some((x) => x.startsWith(N.id + ':') && ['creee', 'deja'].includes(NS[x].etat) && NS[x].oui);
