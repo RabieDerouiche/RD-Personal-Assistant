@@ -2472,6 +2472,36 @@ srv.listen(0, async () => {
         ok('0.103 accueil : l’orbite d’avant est gardée derrière « ?orbite=1 » (son arc, ses deux ellipses), et tourne', o1.n === 6 && o1.arc !== 'none' && /o2/.test(o1.anneaux) && o1.pos !== o2.pos, JSON.stringify([o1.anneaux, o1.arc, o1.pos === o2.pos]));
         await ob.context().close(); }
     });
+    await seg(86, async () => {
+      /* 0.107.0 (sa capture du 28/11/2026 : « les blocs dépassent un petit peu à droite, il y a une régression, on aurait dû la voir ») : les cartes
+         de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
+         chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
+      { const p = await page('#accueil'); const dep = {};
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+          await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(1300);
+          const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = [], vue = document.getElementById('view');
+            const hors = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1) return true; if (x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return true;
+              if (vue.contains(x) && x !== vue && !x.classList.contains('view-in') && (o === 'hidden' || o === 'clip') && x.getBoundingClientRect().right <= W + 3) return true; }   /* un décor rogné par son propre cadre, lui-même dans l'écran */
+              return false; };
+            for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
+            return [...new Set(out)].slice(0, 6); });
+          if (r.length) dep[v] = r; }
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
+        ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
+        await p.context().close(); }
+      /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
+         lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
+      { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);
+        const tire = (dx, pose) => p.evaluate(async ([dx, pose]) => { const core = document.querySelector('.hud-core'), k = core.getBoundingClientRect(), y = k.top + k.height * 0.84, x0 = k.left + k.width / 2 - dx / 2, dort = (ms) => new Promise((z) => setTimeout(z, ms)), ev = (t, x) => core.dispatchEvent(new PointerEvent(t, {clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: 'touch'}));
+          ev('pointerdown', x0); for (let i = 1; i <= 8; i++) { await dort(16); ev('pointermove', x0 + dx * i / 8); } if (pose) await dort(pose); ev('pointerup', x0 + dx);
+          const a0 = core._atome.ang.slice(); await dort(280); const a1 = core._atome.ang.slice(); await dort(900); const a2 = core._atome.ang.slice(); await dort(3600); const a3 = core._atome.ang.slice(); return {a0, a1, a2, a3, sens: core._atome.sens}; }, [dx, pose || 0]);
+        const d = await tire(150), g = await tire(-150), s = await tire(150, 220);
+        ok('0.107 atome : glissé vers la droite puis lâché, l’élan continue vers la droite sur les deux anneaux (plus de retour en arrière), et la rotation reprend dans ce sens', d.a1[0] <= d.a0[0] && d.a1[1] >= d.a0[1] && d.a2[0] < d.a0[0] - 1 && d.a2[1] > d.a0[1] + 1 && d.a2[0] <= d.a1[0] && d.a3[0] < d.a2[0] - 3 && d.a3[1] > d.a2[1] + 3 && d.sens === 1, JSON.stringify(d));
+        ok('0.107 atome : glissé vers la gauche (à contre-sens de la rotation d’origine), l’élan continue vers la gauche, puis la rotation reprend vers la gauche : ce qu’il a amené devant ne repart pas d’où il vient', g.a1[0] >= g.a0[0] && g.a1[1] <= g.a0[1] && g.a2[0] > g.a0[0] + 1 && g.a2[1] < g.a0[1] - 1 && g.a2[0] >= g.a1[0] && g.a3[0] > g.a2[0] + 3 && g.a3[1] < g.a2[1] - 3 && g.sens === -1, JSON.stringify(g));
+        ok('0.107 atome : le doigt s’arrête avant de lâcher : aucun élan, les hologrammes restent où il les a posés 1,8 s, puis la rotation reprend en douceur dans le sens du geste', Math.abs(s.a1[0] - s.a0[0]) < 0.4 && s.a2[0] <= s.a1[0] + 0.01 && s.a3[0] < s.a0[0] - 2 && s.sens === 1, JSON.stringify(s));
+        await p.context().close(); }
+    });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne
      relance que les segments dont le texte a changé quand la page et le commun n'ont pas bougé */

@@ -174,7 +174,7 @@ try {
     const {authenticatorId} = await cdp.send('WebAuthn.addVirtualAuthenticator', {options: {protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
     await p.addInitScript((j) => { try { if (!localStorage.getItem('jarvis.settings')) localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: j})); if (!localStorage.getItem('jarvis.reglages.onglet')) localStorage.setItem('jarvis.reglages.onglet', 'securite'); } catch (e) { /* rien */ } }, jeton);   /* Réglages, onglet « Sécurité » */
     const ecran = () => p.locator('#verrou-ecran').count(), carte = p.locator('#verrou-card');
-    const parti = () => p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).catch(() => {});   /* 0.106.0 : l'écran d'ouverture s'efface à la première donnée lue (7 s au plus) : on l'attend, au lieu d'un délai fixe trop court machine chargée */
+    const parti = () => p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 12000}).catch(() => {});   /* 0.106.0 : l'écran d'ouverture s'efface à la première donnée lue (7 s au plus) : on l'attend, au lieu d'un délai fixe trop court machine chargée */
     await p.goto(LOC + '/?serveur#reglages'); await p.waitForSelector('#verrou-card', {timeout: 20000});
     ok('carte « Verrou de l\'app » : désactivé, un bouton pour l\'activer avec une passkey', await carte.getAttribute('data-etat') === 'eteint' && /Désactivé/.test(await carte.textContent()) && await ecran() === 0, await carte.textContent());
     await carte.getByRole('button', {name: /Activer avec une passkey/}).tap();

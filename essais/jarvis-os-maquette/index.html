@@ -10909,7 +10909,7 @@ void main(){
       + '.trv-ev b{display:block;font:600 12.5px var(--display);letter-spacing:.04em;color:rgb(var(--c2))}.trv-ev span{display:block;font-weight:600;font-size:14px;line-height:1.25}.trv-ev small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}'
       + '.trv-ev.toi{border-color:rgba(var(--warn),.6)}.trv-ev.toi b{color:#fde68a}'
       + '.trv-h{margin:18px 2px 8px;font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}'
-      + '.trv-card{display:block;width:100%;margin:0 0 12px;padding:15px;text-align:left;font:inherit;color:var(--fg);cursor:pointer;border-radius:20px;border:1px solid rgba(var(--c1),.24);background:linear-gradient(170deg,rgba(var(--k7),.42),rgba(var(--k1),.82));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.3)}'
+      + '.trv-card{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:15px;text-align:left;font:inherit;color:var(--fg);cursor:pointer;border-radius:20px;border:1px solid rgba(var(--c1),.24);background:linear-gradient(170deg,rgba(var(--k7),.42),rgba(var(--k1),.82));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.3)}'
       + '.trv-card:active{transform:scale(.985)}.trv-card.toi{border-color:rgba(var(--warn),.6)}'
       + '.trv-tete{display:flex;align-items:center;gap:8px}.trv-tete h3{flex:1;min-width:0;margin:0;font:700 17.5px/1.25 var(--display);overflow-wrap:anywhere}'
       + '.trv-qui{padding:3px 9px;border-radius:99px;font:600 11.5px var(--display);letter-spacing:.03em;white-space:nowrap;border:1px solid rgba(148,163,184,.45);color:#cbd5e1}'
@@ -12996,7 +12996,7 @@ void main(){
       const MODE = (() => { try { const m = new URLSearchParams(location.search).get('orbite'); return ['1', '2', '3', '4'].includes(m) ? m : '2'; } catch (e) { return '2'; } })();
       function autreMoteur(C) {
         const {core, svg, e1, e2, e3, ping, chips, items, auPoint, reduit} = C, n = chips.length, NS = 'http://www.w3.org/2000/svg';
-        const st = {last: 0, f: 1, zmax: 0, ang: [20, 200], elan: 0, sens: 1, doigt: null, bouge: false, off: chips.map(() => [0, 0, 0, 0]), pos: chips.map(() => [0, 0, 0])};
+        const st = {last: 0, f: 1, zmax: 0, ang: [20, 200], elan: 0, sens: 1, repos: 0, doigt: null, bouge: false, off: chips.map(() => [0, 0, 0, 0]), pos: chips.map(() => [0, 0, 0])};
         let W = 0, H = 0, cx = 0, cy = 0, a = 0, Rg = 0;
         const mesure = () => { W = core.clientWidth; H = core.clientHeight; cx = W / 2; cy = H / 2 + 4; a = Math.min(W / 2 - 50, 178); Rg = Math.min(W, H) * 0.255; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); };
         /* 0.103.0 : au lancement de l'app, les hologrammes sortent du globe l'un après l'autre (comme dans l'orbite d'avant) */
@@ -13007,14 +13007,19 @@ void main(){
         const ressorts = (dt) => { const k = dt / 16; st.off.forEach((o) => { o[2] += (-o[0] * 0.014 - o[2] * 0.13) * k; o[3] += (-o[1] * 0.014 - o[3] * 0.13) * k; o[0] += o[2] * k; o[1] += o[3] * k; }); };
         const onde = (force) => { GST.choc = performance.now(); ping.classList.remove('va'); void ping.offsetWidth; ping.classList.add('va'); st.pos.forEach((p, i) => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1; st.off[i][2] += dx / d * force; st.off[i][3] += dy / d * force; }); };
         const devant = () => { let d = 0, m = -9; st.pos.forEach((p, i) => { if (p[2] > m) { m = p[2]; d = i; } }); st.zmax = m; if (d !== ORB.front) auPoint(d); };
+        /* 0.107.0 (son retour du 28/11/2026 : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») :
+           l'élan du lâcher partait à l'envers du geste (signe inversé), et la rotation propre reprenait aussitôt dans son sens à elle. Désormais
+           l'élan prolonge le geste, la rotation attend 1,8 s puis reprend en douceur, et dans le sens qu'il vient de donner (`st.sens`). */
+        const reprise = (t) => (st.repos ? Math.max(0, Math.min(1, (t - st.repos) / 1200)) : 1);
+        core._atome = st;   /* lu par le banc */
         let image = null, dansGlobe = (e) => { const k = core.getBoundingClientRect(); return Math.hypot(e.clientX - k.left - cx, e.clientY - k.top - cy) < Rg * 1.05; };
         if (MODE === '2') {
           e3.style.display = 'none'; const INC = 1.2, cI = Math.cos(INC), sI = Math.sin(INC), qui = chips.map((c, i) => i % 2), rang = chips.map((c, i) => Math.floor(i / 2)), par = [Math.ceil(n / 2), Math.floor(n / 2)];
           image = (t) => { if (!core.isConnected) { ORB.raf = 0; return; } const dt = st.last ? Math.min(64, t - st.last) : 16; st.last = t; mesure();
             const tb = reduit ? 0 : t, alpha = [0.44 + 0.13 * Math.sin(tb / 4300), -0.44 + 0.13 * Math.sin(tb / 5100 + 1)];   /* « réduire les animations » : les plans ne se balancent pas non plus */
             [e1, e2].forEach((e, r) => { e.setAttribute('class', 'o1'); e.setAttribute('cx', cx); e.setAttribute('cy', cy); e.setAttribute('rx', a); e.setAttribute('ry', a * cI); e.setAttribute('transform', 'rotate(' + (alpha[r] * 180 / Math.PI).toFixed(2) + ' ' + cx + ' ' + cy + ')'); });
-            st.f += ((st.zmax > 0.93 ? 0.22 : 1) - st.f) * 0.05; st.elan *= Math.pow(0.95, dt / 16);
-            if (!st.doigt && !reduit) { st.ang[0] -= dt * (0.0105 * st.f) + st.elan; st.ang[1] += dt * (0.0086 * st.f) + st.elan * 0.8; }
+            st.f += ((st.zmax > 0.93 ? 0.22 : 1) - st.f) * 0.05; st.elan *= Math.pow(0.95, dt / 16); const g = reprise(t);
+            if (!st.doigt && !reduit) { const el = st.elan * dt / 16; st.ang[0] -= st.sens * dt * (0.0105 * st.f) * g + el; st.ang[1] += st.sens * dt * (0.0086 * st.f) * g + el * 0.8; }   /* l'élan compté au temps écoulé, pas à l'image : le même sur tous les écrans */
             chips.forEach((c, i) => { const r = qui[i], th = (st.ang[r] + rang[i] * 360 / par[r]) * Math.PI / 180, x0 = Math.cos(th), y0 = Math.sin(th) * cI, z = Math.sin(th), ca = Math.cos(alpha[r]), sa = Math.sin(alpha[r]);
               poser(i, x0 * ca - y0 * sa, x0 * sa + y0 * ca + (reduit ? 0 : Math.sin(t / 900 + i * 1.9) * 0.018), z * sI); });
             ressorts(dt); devant(); ORB.raf = requestAnimationFrame(image); };
@@ -13041,7 +13046,7 @@ void main(){
             [[e1, a, b, 0], [e2, a * 0.86, b * 1.5, -24]].forEach(([e, rx, ry, ro]) => { e.setAttribute('cx', cx); e.setAttribute('cy', cy); e.setAttribute('rx', rx); e.setAttribute('ry', ry); e.setAttribute('transform', 'rotate(' + ro + ' ' + cx + ' ' + cy + ')'); });
             e3.setAttribute('d', 'M' + (cx - a * 0.5).toFixed(1) + ' ' + (cy + b * 0.866).toFixed(1) + ' A' + a + ' ' + b + ' 0 0 0 ' + (cx + a * 0.5).toFixed(1) + ' ' + (cy + b * 0.866).toFixed(1));
             st.f += ((st.zmax > 0.95 ? 0.18 : 1) - st.f) * 0.05; st.elan *= Math.pow(0.955, dt / 16);
-            if (!st.doigt && !reduit) st.ang[0] -= st.sens * dt * 0.0105 * st.f + st.elan;
+            if (!st.doigt && !reduit) st.ang[0] -= st.sens * dt * 0.0105 * st.f * reprise(t) + st.elan * dt / 16;
             chips.forEach((c, i) => { const th = (st.ang[0] + i * pas) * Math.PI / 180; poser(i, Math.cos(th), Math.sin(th) * 0.37 + (reduit ? 0 : Math.sin(t / 950 + i * 1.9) * 0.02), Math.sin(th)); });
             ressorts(dt); devant();
             if (!reduit) {
@@ -13056,12 +13061,13 @@ void main(){
             ORB.raf = requestAnimationFrame(image); };
         }
         /* le doigt : de l'élan (2 et 4), une répulsion (3) ; un appui sur le globe : une onde (3 et 4), et le sens s'inverse (4) */
-        let x0 = null, xa = 0, ta = 0, ang0 = [0, 0];
-        core.addEventListener('pointerdown', (e) => { const k = core.getBoundingClientRect(); x0 = e.clientX; xa = e.clientX; ta = performance.now(); ang0 = st.ang.slice(); st.bouge = false; C.glisser(false); if (MODE === '3') st.doigt = [e.clientX - k.left, e.clientY - k.top]; });
+        let x0 = null, xa = 0, ta = 0, ang0 = [0, 0], dxd = 0;
+        core.addEventListener('pointerdown', (e) => { const k = core.getBoundingClientRect(); x0 = e.clientX; xa = e.clientX; ta = performance.now(); ang0 = st.ang.slice(); st.bouge = false; st.elan = 0; dxd = 0; C.glisser(false); if (MODE === '3') st.doigt = [e.clientX - k.left, e.clientY - k.top]; });
         core.addEventListener('pointermove', (e) => { const k = core.getBoundingClientRect(); if (MODE === '3') { if (x0 != null || e.pointerType === 'mouse') st.doigt = [e.clientX - k.left, e.clientY - k.top]; if (x0 != null && Math.abs(e.clientX - x0) > 7) { st.bouge = true; C.glisser(true); } return; }
           if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 7) { st.bouge = true; C.glisser(true); st.doigt = [0, 0]; }
-          if (st.bouge) { st.ang[0] = ang0[0] - dx * 0.42; st.ang[1] = ang0[1] + dx * 0.34; const maintenant = performance.now(); st.elan = (xa - e.clientX) / Math.max(8, maintenant - ta) * 6.5; xa = e.clientX; ta = maintenant; } });
+          if (st.bouge) { st.ang[0] = ang0[0] - dx * 0.42; st.ang[1] = ang0[1] + dx * 0.34; const maintenant = performance.now(); st.elan = (e.clientX - xa) / Math.max(8, maintenant - ta) * 6.5; dxd = dx; xa = e.clientX; ta = maintenant; } });   /* 0.107.0 : l'élan dans le sens du doigt */
         const fin = (e) => { if (x0 == null) { if (MODE === '3') st.doigt = null; return; } const tape = !st.bouge; x0 = null; st.doigt = null; setTimeout(() => C.glisser(false), 60);
+          if (!tape && MODE !== '3') { const t = performance.now(); if (t - ta > 90) st.elan = 0; st.elan = Math.max(-9, Math.min(9, st.elan)); const d = Math.abs(st.elan) > 0.05 ? st.elan : dxd; if (d) st.sens = d > 0 ? 1 : -1; st.repos = t + 1800; }   /* doigt arrêté avant de lâcher : pas d'élan ; la rotation reprendra dans le sens du geste */
           if (tape && e && e.type === 'pointerup' && MODE !== '2' && !(e.target.closest && e.target.closest('.orb-c')) && dansGlobe(e)) { if (MODE === '4') st.sens *= -1; onde(MODE === '3' ? 11 : 6); } };
         core.addEventListener('pointerup', fin); core.addEventListener('pointercancel', fin); core.addEventListener('pointerleave', fin);
         mesure(); if (ORB.raf) cancelAnimationFrame(ORB.raf); ORB.front = -1; ORB.raf = requestAnimationFrame(image);

@@ -19,7 +19,8 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 **Dans main, pas encore sur le serveur** :
 - 0.105.0 : l'écran de connexion réagencé après sa capture du 28/11 (bloc au-dessus de la feuille pendant Face ID, au milieu sinon, marque en pied d'écran, fond vivant). **Attend son avis sur l'iPhone** (`docs/journal-jarvis.md` : la valeur à régler s'il le trouve encore trop haut ou trop bas).
 - 0.106.0 : une étape « Version » sur ce même écran, après Face ID : une version plus récente s'y propose (« Mettre à jour », « Plus tard ») avant l'app. Rien avant la preuve : `/api/maj` et `/api/update` restent derrière le verrou.
-- Les deux ne touchent que l'app : il les prend par « Mettre à jour » (encore l'ancienne feuille de l'app pour cette fois ; l'écran d'ouverture proposera la suivante).
+- 0.107.0 : cartes de Travail qui dépassaient à droite (corrigé, le banc mesure maintenant les dépassements dans toutes les vues) ; atome : l'élan prolonge le geste et la rotation reprend dans son sens ; l'écran d'ouverture attend que les demandes du lancement soient revenues (accueil préchargé, plafond 3 s). **Attend son avis** sur le geste et sur la durée de l'écran.
+- Les trois ne touchent que l'app : il les prend par « Mettre à jour » (encore l'ancienne feuille de l'app pour cette fois ; l'écran d'ouverture proposera la suivante).
 
 **Aucune demande au serveur en attente.** `/root/essai-14.out` attend son oui dans « Serveur JARVIS 2 ».
 

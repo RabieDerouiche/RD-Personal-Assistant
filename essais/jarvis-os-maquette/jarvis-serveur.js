@@ -16,11 +16,14 @@
   const BASE = location.origin;
   const token = () => settings().serverToken || '';
   /* 0.73.0 : un réseau coupé ou un serveur injoignable donne un message en français (avant : « Load failed » de Safari, affiché tel quel) */
+  /* 0.107.0 : le compte des demandes de données parties et pas encore revenues (l'écran d'ouverture attend qu'elles soient toutes revenues) */
+  const VOL = {n: 0, lues: 0, fin: 0};
   const req = async (p, body, method) => {
-    let r;
+    let r; const compte = !/^\/api\/(verrou|health|maj)/.test(p); if (compte) VOL.n++;
     try { r = await fetch(BASE + p, {method: method || (body ? 'POST' : 'GET'), headers: {'content-type': 'application/json', authorization: 'Bearer ' + token()}, body: body ? JSON.stringify(body) : undefined}); }
-    catch (e) { throw new Error('Serveur JARVIS injoignable'); }
+    catch (e) { if (compte) { VOL.n--; VOL.fin = Date.now(); } throw new Error('Serveur JARVIS injoignable'); }
     let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
+    if (compte) { VOL.n--; VOL.fin = Date.now(); if (r.status === 200) VOL.lues++; }
     if (r.status === 423 && j && j.verrou) montrerVerrou();   /* 0.75.0 : le serveur est verrouillé pour cet appareil */
     if (r.status === 401 && j && j.error === 'Appareil non relié.') montrerPorte();   /* 0.82.0 : jeton absent, retiré ou périmé : la porte, pas l'app vide */
     if (r.status === 200 && !/^\/api\/(verrou|health|maj)/.test(p)) donnees = true;   /* 0.102.0 : une première donnée est arrivée (l'écran d'accueil peut partir) */
@@ -231,10 +234,15 @@
   /* ouvert : on attend la première donnée lue (7 secondes au plus : l'app dira elle-même ce qui manque) */
   const attendreDonnees = (ident) => {
     if (!ecran) return; ecran.dataset.ident = ident || ecran.dataset.ident || ''; verifierVersion(); etatEcran('charge', ecran.dataset.ident);
-    if (attenteDonnees) return; attenteDonnees = true; const t0 = Date.now();
+    if (attenteDonnees) return; attenteDonnees = true; const t0 = Date.now(); let t1 = 0;
+    /* 0.107.0 (son idée du 28/11/2026 : « quand tu arrives sur le dashboard, tout est déjà préchargé ») : l'écran ne part plus à la PREMIÈRE
+       donnée lue, mais quand toutes les demandes du lancement sont revenues (plus rien en vol depuis 350 ms) : l'app est remplie dessous quand
+       il s'efface. Jamais plus de 3 secondes après la première donnée, ni plus de 8 en tout ; l'étape Données compte ce qui est lu. */
     const tic = () => { if (!ecran || ecran.dataset.etat !== 'charge') { attenteDonnees = false; return; }
-      const dt = Date.now() - t0;
-      if (((donnees && dt > 350) || dt > 7000) && (vers.fini || dt > 2000)) { attenteDonnees = false; if (!vers.fini) { vers.lache = true; vers.e = ''; vers.txt = ''; } partir(); return; }   /* la réponse sur la version tarde : l'app la proposera elle-même */
+      const t = Date.now(), dt = t - t0; if (donnees && !t1) t1 = t;
+      const sp = ecran.querySelectorAll('.vx-etape span')[3]; if (sp && VOL.lues) sp.textContent = VOL.lues + (VOL.lues > 1 ? ' lues' : ' lue');
+      const calme = donnees && dt > 350 && VOL.n <= 0 && t - VOL.fin > 350, assez = calme || (t1 && t - t1 > 3000) || dt > 8000;
+      if (assez && (vers.fini || dt > 2000)) { attenteDonnees = false; if (!vers.fini) { vers.lache = true; vers.e = ''; vers.txt = ''; } partir(); return; }   /* la réponse sur la version tarde : l'app la proposera elle-même */
       setTimeout(tic, 90); };
     tic();
   };

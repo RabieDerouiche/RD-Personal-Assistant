@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json'};
 const res = []; let ko = 0;
 const ok = (nom, cond, detail) => { if (!cond) ko++; res.push((cond ? 'OK    ' : 'ÉCHEC ') + nom + (cond || detail === undefined ? '' : ' :: ' + String(detail).slice(0, 600))); };
-const E = {actif: true, ouvert: false, lentMs: 0, donneesMs: 0, panne: false, appels: [], maj: {dispo: false}, majMs: 0, commit: 'aaa', majs: 0};
+const E = {actif: true, ouvert: false, lentMs: 0, donneesMs: 0, panne: false, appels: [], maj: {dispo: false}, majMs: 0, commit: 'aaa', majs: 0, vol: 0, rendues: 0};
 const srv = http.createServer((q, r) => {
   const p = q.url.split('?')[0];
   const json = (st, o, ms = 0) => setTimeout(() => { r.writeHead(st, {'content-type': 'application/json'}); r.end(JSON.stringify(o)); }, ms + E.lentMs);
@@ -31,7 +31,7 @@ const srv = http.createServer((q, r) => {
     if (E.actif && !E.ouvert) return json(423, {verrou: true, error: 'Verrouillé.'});
     if (p === '/api/maj') return json(200, {...E.maj, actuelle: '0.105.0', commit: E.commit}, E.majMs);   /* derrière le verrou, comme le vrai serveur */
     if (p === '/api/update') { E.majs++; setTimeout(() => { E.commit = 'bbb'; E.maj = {dispo: false}; }, 900); return json(200, {ok: true, changed: true}); }
-    return json(200, {}, E.donneesMs);
+    E.vol++; setTimeout(() => { E.vol--; E.rendues++; }, E.donneesMs + E.lentMs); return json(200, {}, E.donneesMs);   /* une donnée : en vol jusqu'à sa réponse */
   }
   let f = path.join(ROOT, decodeURIComponent(p)); if (f.endsWith('/')) f += 'index.html';
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); r.end(d); });
@@ -86,7 +86,7 @@ srv.listen(0, async () => {
     Object.assign(E, {ouvert: false, donneesMs: 2200, appels: [], caches: 0});
     ({ctx, p} = await neuf({passkey: 'oui'})); await p.goto(base + '/?serveur'); await etat(p, 'scan');
     const ch = await p.waitForFunction(() => { const e = document.getElementById('verrou-ecran'); return !!e && e.dataset.etat === 'charge' && sessionStorage.getItem('jarvis.accueil') === null; }, null, {timeout: 15000}).then(() => true, () => false); x = await lu(p);
-    ok('preuve acceptée : après le rechargement, l’écran est là avant l’app (posé pendant le chargement), sur « Lecture de tes données… », Serveur joint, Identité vérifiée, Version vérifiée (ou en cours), Données en cours ; Face ID n’est pas redemandé', ch && x.vu && x.vu.etat === 'charge' && x.vu.page === 'loading' && x.titre === 'Lecture de tes données…' && /^fait Serveur joint \| fait Identité vérifiée \| (cours Version vérification…|fait Version 0\.105\.0) \| cours Données lecture…$/.test(x.etapes) && x.passkey === 0 && x.basBouton === null, JSON.stringify(x));
+    ok('preuve acceptée : après le rechargement, l’écran est là avant l’app (posé pendant le chargement), sur « Lecture de tes données… », Serveur joint, Identité vérifiée, Version vérifiée (ou en cours), Données en cours ; Face ID n’est pas redemandé', ch && x.vu && x.vu.etat === 'charge' && x.vu.page === 'loading' && x.titre === 'Lecture de tes données…' && /^fait Serveur joint \| fait Identité vérifiée \| (cours Version vérification…|fait Version 0\.105\.0) \| cours Données (lecture…|\d+ lues?)$/.test(x.etapes) && x.passkey === 0 && x.basBouton === null, JSON.stringify(x));
     await p.waitForTimeout(900); x = await lu(p);
     ok('à travers le rechargement, le bloc repart d’où il était pendant Face ID (bas des étapes vers 56 %) puis glisse au milieu de l’écran : pas de saut', x && x.vu && x.vu.bas >= 50 && x.vu.bas <= 58.5 && x.milieu >= 40 && x.milieu <= 52 && x.basEtapes > x.vu.bas + 6, JSON.stringify(x && [x.vu, x.milieu, x.basEtapes]));
     ok('le rechargement qui suit la preuve ne dit pas au serveur que l’app a quitté l’écran (avec le délai « Tout de suite », il reverrouillerait : Face ID en boucle)', !E.caches, String(E.caches || 0));
@@ -100,7 +100,7 @@ srv.listen(0, async () => {
     Object.assign(E, {ouvert: true, donneesMs: 900, lentMs: 300, appels: []});
     ({ctx, p} = await neuf()); await p.goto(base + '/?serveur', {waitUntil: 'commit'}); await etat(p, 'lien', 5000); const c5 = await etat(p, 'charge', 6000); x = await lu(p);
     const parti5 = await p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).then(() => true, () => false);
-    ok('lancement, session encore ouverte : « connexion », puis « Lecture de tes données… » (Identité : session ouverte), puis l’app ; Face ID n’est jamais demandé', c5 && x && /fait Identité session ouverte \| (cours Version vérification…|fait Version 0\.105\.0) \| cours Données lecture…/.test(x.etapes) && parti5 && await p.evaluate(() => window.__passkey) === 0, JSON.stringify(x && x.etapes));
+    ok('lancement, session encore ouverte : « connexion », puis « Lecture de tes données… » (Identité : session ouverte), puis l’app ; Face ID n’est jamais demandé', c5 && x && /fait Identité session ouverte \| (cours Version vérification…|fait Version 0\.105\.0) \| cours Données (lecture…|\d+ lues?)/.test(x.etapes) && parti5 && await p.evaluate(() => window.__passkey) === 0, JSON.stringify(x && x.etapes));
     await ctx.close();
     /* 6. le serveur ne répond pas : trois essais, puis c'est dit, avec « Réessayer » */
     Object.assign(E, {ouvert: false, lentMs: 0, panne: true, appels: []});
@@ -153,7 +153,22 @@ srv.listen(0, async () => {
     ({ctx, p} = await neuf()); const t11 = Date.now(); await p.goto(base + '/?serveur', {waitUntil: 'commit'}); await etat(p, 'charge', 8000); const tc = Date.now();
     const parti11 = await p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).then(() => true, () => false), dur = Date.now() - tc;
     const tardive = await p.waitForFunction(() => { const m = document.getElementById('maj'); return !!m && !m.hidden; }, null, {timeout: 12000}).then(() => true, () => false);
-    ok('la réponse sur la version tarde (4,5 s) : l’écran s’efface quand même en 3,5 s au plus, et la question est posée ensuite dans l’app', parti11 && dur < 3500 && tardive, JSON.stringify([parti11, dur, tardive, Date.now() - t11]));
+    ok('la réponse sur la version tarde (4,5 s) : l’écran ne l’attend pas (il s’efface dès les données lues, en 4,4 s au plus), et la question est posée ensuite dans l’app', parti11 && dur < 4400 && tardive, JSON.stringify([parti11, dur, tardive, Date.now() - t11]));
+    await ctx.close();
+    /* 12. 0.107.0 : préchargé. L'écran ne part plus à la première donnée : il attend que les demandes du lancement soient toutes revenues */
+    Object.assign(E, {actif: true, ouvert: true, donneesMs: 120, lentMs: 0, appels: [], maj: {dispo: false}, majMs: 0, vol: 0, rendues: 0});   /* une trentaine de demandes en vagues : 1,5 s environ, sous le plafond de 3 s */
+    ({ctx, p} = await neuf()); await p.goto(base + '/?serveur', {waitUntil: 'commit'}); await etat(p, 'charge', 8000);
+    const compte = await p.waitForFunction(() => { const e = document.getElementById('verrou-ecran'), s = e && e.querySelectorAll('.vx-etape span')[3]; return !!s && /^\d+ lues?$/.test(s.textContent) && s.textContent; }, null, {timeout: 6000}).then((h) => h.jsonValue(), () => '');
+    const r1 = E.rendues; await p.waitForFunction(() => { const e = document.getElementById('verrou-ecran'); return !e || e.dataset.etat === 'pret'; }, null, {timeout: 9000}).catch(() => {}); const auDepart = {vol: E.vol, rendues: E.rendues};
+    await p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 4000}).catch(() => {}); await p.waitForTimeout(1200); const apres = E.rendues;
+    ok('préchargé : l’étape Données compte ce qui est lu, l’écran reste après la première donnée, et quand il s’efface plus aucune demande du lancement n’est en vol (l’app est remplie dessous)', !!compte && auDepart.vol === 0 && auDepart.rendues > r1 && auDepart.rendues >= 5 && apres - auDepart.rendues <= 1, JSON.stringify([compte, r1, auDepart, apres]));
+    await ctx.close();
+    /* serveur lent (chaque donnée met 1,6 s, et elles s'enchaînent) : l'écran ne retient pas l'app plus de 3 secondes après la première donnée */
+    Object.assign(E, {ouvert: true, donneesMs: 1600, appels: [], vol: 0, rendues: 0});
+    ({ctx, p} = await neuf()); await p.goto(base + '/?serveur', {waitUntil: 'commit'}); await etat(p, 'charge', 8000);
+    await p.waitForFunction(() => { const e = document.getElementById('verrou-ecran'), s = e && e.querySelectorAll('.vx-etape span')[3]; return !e || (!!s && /lue/.test(s.textContent)); }, null, {timeout: 9000}).catch(() => {}); const tl = Date.now();
+    const parti12 = await p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).then(() => true, () => false), d12 = Date.now() - tl;
+    ok('serveur lent : l’écran ne retient pas l’app plus de 3 secondes après la première donnée lue (fondu compris : 4,2 s)', parti12 && d12 < 4200 && E.vol >= 0, JSON.stringify([parti12, d12, E.vol]));
     await ctx.close();
   } catch (e) { ok('exception', false, (e && e.stack) || e); }
   await b.close(); srv.close();
