@@ -2594,6 +2594,18 @@ srv.listen(0, async () => {
         ok('0.112 Réglages : « Humour à l’écrit » est un interrupteur : allumé par défaut, un appui le coupe (plus aucune pique nulle part), un second le rallume ; il dit où il n’y a jamais de pique',
           H && H.av.coche === 'true' && H.av.on === true && H.ap.coche === 'false' && H.ap.on === false && H.ap.cle === '0' && H.re.coche === 'true' && H.re.on === true && H.re.cle === null && /jamais/.test(H.texte) && /erreur/.test(H.texte), JSON.stringify(H));
         await q.context().close(); }
+      /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Pour moi › À faire, « des lignes plus lisibles, ce qui presse d'abord ») : les tâches à
+         faire en lignes compactes, rangées par urgence (en retard, aujourd'hui, sous trois jours, datées, sans date), un liseré de couleur selon
+         l'urgence, un résumé de ce qui presse en tête ; « À décider » garde ses cartes */
+      { const q = await pageWith({grokOff: true}, '#demandes'); await q.waitForSelector('#pm-todo .pm-list > *', {timeout: 9000}); await q.waitForTimeout(900);
+        const T = await q.evaluate(() => { const sec = document.getElementById('pm-todo'), W = document.documentElement.clientWidth, L = [...sec.querySelectorAll('.pm-list > .pm-card')], dec = [...document.querySelectorAll('#pm-dec .pm-list > .pm-card')];
+          return {n: L.length, urg: L.map((x) => +x.dataset.urg), lignes: L.every((x) => x.classList.contains('pm-ligne')), h: L.map((x) => Math.round(x.getBoundingClientRect().height)), ask: L.map((x) => { const a = x.querySelector('.pm-ask'); return a ? Math.round(a.getBoundingClientRect().height / parseFloat(getComputedStyle(a).lineHeight)) : 0; }),
+            marges: L.every((x) => { const r = x.getBoundingClientRect(); return r.left >= 8 && Math.abs(r.left - (W - r.right)) <= 2; }), liseres: L.map((x) => getComputedStyle(x, '::before').backgroundColor), chips: [...sec.querySelectorAll('.pm-urg .hr9-st')].map((x) => x.textContent), boutons: L.every((x) => !!x.querySelector('.pm-row .btn')), decLigne: dec.some((x) => x.classList.contains('pm-ligne')), decH: dec.map((x) => Math.round(x.getBoundingClientRect().height))}; });
+        ok('0.112 Pour moi › À faire : des lignes compactes (la demande en deux lignes au plus, moins de 230 points de haut), rangées de ce qui presse le plus à ce qui presse le moins, un liseré par urgence, un résumé en tête ; chaque ligne garde son bouton ; « À décider » garde ses cartes',
+          T.n >= 3 && T.lignes && T.urg.every((x, i, a) => x >= 0 && x <= 4 && (!i || a[i - 1] <= x)) && T.ask.every((x) => x <= 2.2) && T.h.every((x) => x < 230) && T.marges && T.liseres.every((x) => x && x !== 'rgba(0, 0, 0, 0)') && T.chips.length >= 1 && /^\d+ à faire$/.test(T.chips[0]) && T.boutons && !T.decLigne, JSON.stringify(T));
+        await q.evaluate(() => document.querySelector('#pm-todo .pm-list > .pm-card').click()); await q.waitForTimeout(600);
+        ok('0.112 Pour moi › À faire : une ligne touchée ouvre toujours sa feuille', await q.evaluate(() => { const s = document.getElementById('sheet'); return !!s && !s.hidden; }));
+        await q.context().close(); }
       /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
          lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
       { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);
