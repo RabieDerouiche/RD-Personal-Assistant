@@ -11755,14 +11755,12 @@ void main(){
         const s = ok ? hrSuivant(v) : null;
         const puce = h('button', {type: 'button', class: 'aj hr-aj', onclick: () => { const t = document.getElementById('auto-hermes'); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); }},
           h('span', {}, h('b', {text: 'Hermes'}), h('small', {text: ok ? (v.routines.length > 1 ? v.routines.length + ' routines · ' : '') + (s ? hrQuand(s.prochain) : 'en direct') : v ? 'indisponible' : 'lecture…'})));
-        const cartes = ok ? v.routines.map((r) => { const [res] = hrRes(r), bon = r.posee && r.active;
-          return h('article', {class: 'auto card', 'data-hr': r.nom},
-            h('div', {class: 'auto-h'}, h('b', {text: r.libelle}), h('span', {class: 'pill' + (bon ? ' is-ok' : ' is-demande'), text: !r.posee ? 'Pas posée' : !r.active ? 'En pause' : r.mode === 'réel' ? 'En réel' : 'En double'})),
-            h('ol', {class: 'track'}, hrPas('Programmée', hrMaj(r.moment) || 'horaire inconnu', 'done'),
-              hrPas('Dernier passage', (r.dernier ? hrQuand(r.dernier) + ' · ' : '') + res, r.resultat === 'ok' ? 'done' : 'todo'),
-              hrPas('Prochain passage', hrProchain(r), 'next'))); }) : [hrIndispo(v)];
+        /* 0.111.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Routines comme la page des routines) : les mêmes cartes que sur la page
+           d'Hermes (ce que fait la routine, anneau, « dans … », dernière phrase) à la place de la frise « Programmée / Dernier / Prochain » */
+        const cartes = ok ? [h('ul', {class: 'hmh-r hr-list'}, v.routines.map(hrLigne))] : [hrIndispo(v)];
         const pn = Object.assign(panel('Hermes', h('span', {class: 'aside', text: ok ? 'en direct · à jour à ' + hm(new Date(v.at)) : v ? 'indisponible' : ''}), cartes), {id: 'auto-hermes'});
         if (nav) { nav.prepend(puce); nav.after(pn); } else el.append(pn);
+        if (ok) { const sv = hrSuivant(v), lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv'); }
       }
       const VEQ92 = VIEWS.equipe;
       VIEWS.equipe = (el) => {
