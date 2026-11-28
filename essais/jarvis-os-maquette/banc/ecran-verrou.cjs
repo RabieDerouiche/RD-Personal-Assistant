@@ -170,6 +170,16 @@ srv.listen(0, async () => {
     const parti12 = await p.waitForFunction(() => !document.getElementById('verrou-ecran'), null, {timeout: 9000}).then(() => true, () => false), d12 = Date.now() - tl;
     ok('serveur lent : l’écran ne retient pas l’app plus de 3 secondes après la première donnée lue (fondu compris : 4,2 s)', parti12 && d12 < 4200 && E.vol >= 0, JSON.stringify([parti12, d12, E.vol]));
     await ctx.close();
+    /* 13. 0.111.0 (son choix du 28/11 : le sarcasme aussi dans les petits textes) : le mot de la fin (« Bienvenue. ») a ses variantes, une par
+       jour ; coupé par le réglage `jarvis.humourEcrit` = 0. Les autres états (verrouillé, panne, version) ne changent pas. */
+    Object.assign(E, {actif: true, ouvert: true, donneesMs: 120, lentMs: 0, appels: [], maj: {dispo: false}, majMs: 0, vol: 0, rendues: 0});
+    const LISTE = ['Bienvenue.', 'Te revoilà. Essaie de ne rien casser.', 'Identité confirmée. Hélas, c’est bien toi.', 'Tout est prêt. J’ai fait le plus dur.'];
+    const fin = async (coupe) => { const o = await neuf(); if (coupe) await o.ctx.addInitScript(() => { try { localStorage.setItem('jarvis.humourEcrit', '0'); } catch (e) { /* rien */ } });
+      await o.p.goto(base + '/?serveur', {waitUntil: 'commit'}); await etat(o.p, 'charge', 8000);
+      const vu = await o.p.waitForFunction(() => { const e = document.getElementById('verrou-ecran'); return e && e.dataset.etat === 'pret' ? e.querySelector('.vx-etat').textContent : !e ? '(parti)' : false; }, null, {timeout: 9000, polling: 50}).then((h) => h.jsonValue(), () => '');
+      const dit = await o.p.evaluate(() => (window.JarvisServeur && window.JarvisServeur.bienvenue) || ''); await o.ctx.close(); return {vu, dit}; };
+    const f1 = await fin(false), f2 = await fin(true);
+    ok('0.111 : le mot de la fin de l’écran d’ouverture est une des variantes écrites d’avance (une par jour), et c’est bien lui qui s’affiche ; réglage coupé : « Bienvenue. » tout court', LISTE.includes(f1.dit) && (f1.vu === f1.dit || f1.vu === '(parti)') && f2.dit === 'Bienvenue.' && (f2.vu === 'Bienvenue.' || f2.vu === '(parti)'), JSON.stringify([f1, f2]));
   } catch (e) { ok('exception', false, (e && e.stack) || e); }
   await b.close(); srv.close();
   console.log(res.join('\n')); console.log(ko ? 'ÉCHECS : ' + ko + ' (' + res.length + ' vérifications)' : 'Tout passe (' + res.length + ' vérifications).');

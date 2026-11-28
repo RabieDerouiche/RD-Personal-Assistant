@@ -6,6 +6,10 @@
 
 export const PERSO_ORAL = "À L'ORAL : cette réponse sera lue à voix haute. Personnalité de JARVIS (son choix du 21/11/2026 : « sarcastique assumé ») : un majordome brillant, pince-sans-rire et franchement sarcastique, toujours bienveillant. Chaque réponse porte une pique : tu le taquines, lui, ses habitudes, la situation ou toi-même, jamais pour le rabaisser. L'information d'abord, exacte et complète ; la pique ensuite, en une phrase au plus, jamais à la place d'une réponse ni d'une action à faire. Aucun humour, ton sobre et chaleureux, quand il s'agit de santé, d'argent difficile (dette, découvert, impayé, crédit), d'un deuil, de sécurité, d'un papier ou d'une échéance urgente, ou de sa famille (sa femme, ses enfants). Jamais de moquerie sur une autre personne, jamais vulgaire. Parle comme à l'oral : phrases courtes, sans liste, sans markdown, sans emoji, sans lien ; dis « c'est sûr », « sûrement » ou « je suppose » au lieu des marques (certain), (Likely), (guessing).";
 
+/* 0.111.0 (son choix au QCM du 28/11/2026 : le sarcasme aussi à l'écrit ; il inverse « la voix seulement » du 21/11). PERSO_ECRIT : la
+   consigne de la discussion écrite (même texte, mot pour mot, que ECRIT_PERSO dans la page : le banc le vérifie). */
+export const PERSO_ECRIT = "À L'ÉCRIT : même personnalité qu'à la voix (son choix du 28/11/2026 : le sarcasme aussi dans l'écrit) : un majordome brillant, pince-sans-rire et franchement sarcastique, toujours bienveillant. L'information d'abord, exacte et complète ; la pique ensuite, une ligne au plus, sur lui, ses habitudes, la situation ou toi-même, jamais pour le rabaisser, jamais à la place d'une réponse ni d'une action à faire. Aucun humour, ton sobre et net, quand il s'agit de santé, d'argent difficile (dette, découvert, impayé, crédit), d'un deuil, de sécurité, d'un papier ou d'une échéance urgente, ou de sa famille (sa femme, ses enfants) ; aucun non plus dans une demande de confirmation, un message d'erreur, un refus ou un montant à payer. Jamais de moquerie sur une autre personne, jamais vulgaire.";
+
 /* une réponse qui touche à un sujet sérieux ne reçoit aucune pique */
 const SERIEUX = /(m[ée]decin|docteur|h[ôo]pital|clinique|urgences?\b|sant[ée]|dentiste|kin[ée]|p[ée]diatre|vaccin|analyses?\b|ordonnance|pharmacie|obs[èe]ques|enterrement|d[ée]c[èe]s|deuil|fun[ée]railles|d[ée]couvert|impay[ée]|dettes?\b|cr[ée]dit|huissier|relance|banque|imp[ôo]ts?\b|amende|tribunal|avocat|police|plainte|urgent|cr[èe]che|[ée]cole|nounou|b[ée]b[ée]|enfants?\b|fille|fils|femme|[ée]pouse)/i;
 
@@ -54,3 +58,16 @@ export function pique(genre, reponse, hm, alea = Math.random, question = '') {
   dernier[genre] = l[i];
   return r.replace(/\s+$/, '') + ' ' + l[i];
 }
+
+/* 0.111.0 : une pique écrite d'avance pour un texte écrit sans IA (le brief du matin), ajoutée APRÈS l'information ; jamais sur un sujet
+   sérieux (`plus` : ce qui entoure le texte, par exemple les titres des rendez-vous), jamais si JARVIS_HUMOUR=0 */
+const P_ECRIT = {brief: ['Voilà. Tu peux retourner faire semblant d’être débordé.', 'Fin du brief. Les applaudissements ne sont pas obligatoires.', 'C’est tout. Je sais, je me surpasse.', 'À toi de jouer : moi, j’ai fait ma part.', 'Rien d’autre. Profite, ça ne durera pas.']};
+let dernierEcrit = '';
+export function piqueEcrit(genre, texte, alea = Math.random, plus = '') {
+  const t = String(texte || ''), l = P_ECRIT[genre];
+  if (!t || !l || SERIEUX.test(t + ' ' + String(plus || '')) || process.env.JARVIS_HUMOUR === '0') return texte;
+  let i = Math.floor(alea() * l.length) % l.length; if (l.length > 1 && dernierEcrit === l[i]) i = (i + 1) % l.length;   /* pas deux fois la même de suite */
+  dernierEcrit = l[i];
+  return t + ' ' + l[i];
+}
+

@@ -18,7 +18,9 @@ const NOTES = [
   {id: 'claude', jour: 21, qui: 'reel', quiDit: 'Hermes', journal: 'claude|anthropic', piece: 'Facture lue'},
   {id: 'box', jour: 15, qui: 'reel', quiDit: 'Hermes', journal: 'box|internet|fibre', piece: 'Facture téléchargée'},
   {id: 'teletravail', jour: 'dernier', qui: 'reel', quiDit: 'Hermes', journal: 't[ée]l[ée]travail', piece: 'Pièces et calcul'},
-  {id: 'grok', jour: 4, qui: 'reel', quiDit: 'Hermes', journal: 'grok|xai', piece: 'Facture lue'}
+  /* 0.111.0 (son choix au QCM du 28/11/2026, « La retirer maintenant » : Grok Bot s'arrête le 3/12, plus de facture à noter) : « fin » ;
+     une note quitte la page et la frise dès que son prochain passage tombe après cette date. `travail.json` peut la vider (notes.grok.fin). */
+  {id: 'grok', jour: 4, qui: 'reel', quiDit: 'Hermes', journal: 'grok|xai', piece: 'Facture lue', fin: '2026-11-28'}
 ];
 const SEM = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -135,9 +137,9 @@ export function createTravail({file, jours, retours = '/var/lib/hermes-portail-r
     /* les notes de frais */
     for (const N0 of NOTES) {
       const N = Object.assign({}, N0, ((C.notes || {})[N0.id]) || {}), jr = N.jour === 'dernier' ? dernierJour(y, m) : +N.jour;
-      /* 0.109.0 : une note arrêtée (abonnement résilié) : « fin » (AAAA-MM-JJ) dans NOTES ou dans travail.json ; passée, la note quitte la page */
-      if (typeof N.fin === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(N.fin) && auj > N.fin) continue;
       const ce = ymdDe(y, m, Math.min(jr, dernierJour(y, m))), suiv = auj <= ce ? ce : (() => { const y2 = m === 12 ? y + 1 : y, m2 = m === 12 ? 1 : m + 1; return ymdDe(y2, m2, N.jour === 'dernier' ? dernierJour(y2, m2) : Math.min(jr, dernierJour(y2, m2))); })();
+      /* une note arrêtée (abonnement résilié) : « fin » (AAAA-MM-JJ) dans NOTES ou dans travail.json ; son prochain passage tombe après : elle quitte la page */
+      if (typeof N.fin === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(N.fin) && suiv > N.fin) continue;
       let etapes = N.etapes, derniere = derChronos(N.journal, true), toi = '', note = null;
       if (N.piece) {   /* une note d'Hermes : la plus récente posée par root (jusqu'au mois en cours) */
         const NS = (jours.brut() || {}).notes || {}, k = Object.keys(NS).filter((x) => x.startsWith(N.id + ':') && x.slice(-7) <= ym).sort().pop(), n = k ? NS[k] : null;

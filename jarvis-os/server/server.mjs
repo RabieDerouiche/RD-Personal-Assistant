@@ -29,7 +29,7 @@ import {createRadar} from './radar.mjs';
 import {createJours} from './jours.mjs';
 import {createTravail} from './travail.mjs';
 import {createCourrier, createReveil} from './courrier.mjs';   /* routines de Grok Bot reprises (26/11/2026) : le courrier à son arrivée, le réveil d'Hermes */
-import {pique, PERSO_ORAL} from './humour.mjs';   /* 21/11/2026 : sa personnalité à l'oral (« sarcastique assumé ») */
+import {pique, PERSO_ORAL, piqueEcrit} from './humour.mjs';   /* 21/11/2026 : sa personnalité à l'oral (« sarcastique assumé ») */
 import {createAudio, typeSon, silence} from './audio.mjs';   /* 0.64.0 : le message vocal d'un proche, mis au format de l'écoute */
 import {createCoffreLien} from './coffre-lien.mjs';   /* 0.74.0 : le coffre en mémoire, ouvert depuis l'app */
 import {createVerrou} from './verrou.mjs';   /* 0.75.0 : le verrou de l'app par passkey */
@@ -41,7 +41,7 @@ import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer 
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.110.0';
+const VERSION = '0.111.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1333,6 +1333,8 @@ async function briefData() {
   if (rl.length) add('relances', 'Relances du jour : ' + rl.slice(0, 3).map((x) => clip(x.quoi, 70)).join(' ; ') + '.');
   /* 0.110.0 (sa demande du 28/11/2026) : ce que les veilles d'Hermes ont rendu de pertinent (la veille du jour, un courrier qui l'attend, une baisse de prix…), sans IA */
   { const vb = await essai(() => HERMES_ADMIN.veilles()); if (vb) add('veilles', vb); }
+  /* 0.111.0 (son choix du 28/11/2026 : le sarcasme aussi à l'écrit) : une pique à la fin, sauf si le brief parle d'un sujet sérieux */
+  { const avant = out.join(' '), avec = piqueEcrit('brief', avant); if (avec !== avant) add('pique', avec.slice(avant.length + 1)); }
   return {texte: out.join(' '), parts};
 }
 const ROUT = createRoutines({S, save, now, paris, log: (t) => { S.routinesErr = {at: now(), t: String(t).slice(0, 300)}; },

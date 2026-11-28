@@ -262,3 +262,8 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Pas vérifié** : avec ses vraies veilles (elles ne portent leurs points qu'à partir de leur prochain passage ; d'ici là, c'est leur phrase).
 - **Sa demande du même soir, pas faite : une personnalité sarcastique pour JARVIS et Hermes « dans les écrits et tout ».** Le 21/11 il avait choisi « sarcastique assumé », mais « la voix seulement, l'écrit reste sobre » (`humour.mjs`). L'étendre à l'écrit : QCM du 28/11 au soir (où, et où jamais). La consigne d'Hermes est posée par root : demande au serveur.
 
+### 28/11/2026 : 0.111.0, onglet Routines, humour à l'écrit
+
+- **Fait dans la page** : `hrRoutines` pose les cartes de `hrLigne` (plus de `article.auto` ni de `.track` dans `#auto-hermes`) ; `ECRIT_PERSO` donné à la discussion écrite ; `HUD.titres`, `HUD.base`, `HUD.veille` et `mot()` (bloc 0.110) recomposent le mot de l'accueil ; dernier bloc avant `boot();` : `window.__PIQ` (accueil, écrans vides), observateur sur `#view` pour les `.empty`. Dans `jarvis-serveur.js` : variantes de « Bienvenue. ». Règles : `docs/jarvis-os.md`, 0.111.0.
+- **Reste à refaire (son QCM)** : Hermes › Demandes, Réglages (y mettre le bouton « Humour à l'écrit »), Pour moi › À faire. Une page à la fois, contrôles d'abord, image et film à l'appui.
+
