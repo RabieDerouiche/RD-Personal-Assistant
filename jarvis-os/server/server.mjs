@@ -41,7 +41,7 @@ import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer 
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.107.0';
+const VERSION = '0.108.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -2087,7 +2087,17 @@ function majVerifie(force) {
   })();
   return majVerif;
 }
-async function update() {
+/* 0.108.0 : le relais du verrou à travers le redémarrage d'une mise à jour (verrou.mjs, `passer` / `reprendre`). Un fichier du dossier de
+   données, lisible par le seul service, sans jeton (l'empreinte de l'appareil seulement), valable 2 minutes, lu une fois puis retiré. Tout
+   autre redémarrage (panne, systemctl, kit) reverrouille tout le monde, comme avant. */
+const PASSAGE = path.join(DATA, 'verrou-passage.json'), PASSAGE_VIE = 120000;
+function passageEcrit(d) { try { const r = d ? VERROU.passer(d) : null; try { fs.unlinkSync(PASSAGE); } catch { /* absent */ } if (r) fs.writeFileSync(PASSAGE, JSON.stringify({...r, exp: now() + PASSAGE_VIE}), {mode: 0o600, flag: 'wx'}); } catch { /* sans relais : il reprouvera, comme avant */ } }
+function passageLu() {
+  let brut = null; try { brut = fs.readFileSync(PASSAGE, 'utf8'); } catch { return; }
+  try { fs.unlinkSync(PASSAGE); } catch { return; }   /* pas retirable : pas repris (il ne doit servir qu'une fois) */
+  try { const r = JSON.parse(brut), t = now(); if (r && Number.isFinite(r.exp) && r.exp > t && r.exp - t <= PASSAGE_VIE) VERROU.reprendre(r, (h) => S.tokens.some((k) => k.hash === h)); } catch { /* illisible : ignoré */ }
+}
+async function update(d) {
   if (majEnCours) return {ok: false, message: 'Mise à jour déjà en cours.'};
   majEnCours = true;
   try {
@@ -2097,6 +2107,7 @@ async function update() {
     const after = (await git(['rev-parse', 'HEAD'])).out;
     if (before === after) return {ok: true, changed: false, message: 'Déjà à jour (version ' + VERSION + ').'};
     try { save(); } catch { /* l'état est déjà écrit à chaque changement */ }
+    passageEcrit(d);
     setTimeout(() => process.exit(0), 500);   /* systemd relance le service avec le nouveau code : un seul redémarrage par version, pour tous les appareils */
     return {ok: true, changed: true, message: 'Mis à jour. Le serveur redémarre : quelques secondes.'};
   } finally { majEnCours = false; }
@@ -2591,7 +2602,7 @@ const server = http.createServer(async (req, res) => {
         catch (e) { return json(res, e.code === 'server_not_connected' ? 409 : e.code === 'not_in_manifest' ? 404 : 502, {error: {code: e.code || 'tool_error', message: e.message, status: e.status || 0}}); }
       }
       if (p === '/api/status') { const cs = await claudeStatus(); if (cs.loggedIn && (!MCP.at || now() - MCP.at > 600000)) mcpListFond();   /* 0.35.0 : relue en fond (elle prenait plusieurs secondes et retardait l'orbe) */ return json(res, 200, {version: VERSION, commit, claude: cs, connectors: connSummary(), google: (({configured, linked, account}) => ({configured, linked, account}))(GG.status('')), grokPauseUntil: await grokPauseMs().then((v) => (v ? new Date(v).toISOString() : '')).catch(() => S.config.grokPauseUntil), usage: S.usage, tache: {running: TACHE.running, last: TACHE.last}, push: {count: S.push.subs.length, last: S.push.last || null, prefs: S.push.prefs}, session: !!S.session, timing: S.lastTiming || null, page: FLUX.etat(), tts: voixPrete(), voixServeur: googleChoisie() ? 'google' : 'pierre', voiceInstall: VOICE_INSTALL.state, ecoute: ECOUTE.ready(), ecouteMoteur: ECOUTE.moteur(), ecouteInstall: ECOUTE_INSTALL.state, finDeTour: ECOUTE.ready() && TOUR.ready()}); }
-      if (p === '/api/update' && req.method === 'POST') return json(res, 200, await update());
+      if (p === '/api/update' && req.method === 'POST') return json(res, 200, await update(appareil(req)));
       if (p === '/api/maj') return json(res, 200, await majVerifie(url.searchParams.get('force') === '1'));   /* 0.27.0 : une version plus récente ? */
       /* notifications : clé publique, abonnement de cet appareil, essai, préférences, vérification immédiate */
       if (p === '/api/push') return json(res, 200, PUSH.status());
@@ -2863,6 +2874,7 @@ setTimeout(() => { mcpList().then(() => console.log('Connecteurs Google : ' + (r
   if (stuck.length) save(); }
 server.listen(PORT, HOST, () => {
   console.log('JARVIS OS serveur ' + VERSION + ' sur http://' + HOST + ':' + PORT);
+  passageLu();   /* 0.108.0 : à l'écoute, avant la première demande traitée */
   ECOUTE.warm();   /* 0.22.0 : Whisper chargé une fois, pas à la première phrase */
   TOUR.warm();   /* 0.36.0 : Smart Turn aussi */
   ROUT.demarrer(+process.env.JARVIS_ROUTINES_MS || 30000);   /* 0.41.0 : l'horloge des routines */
