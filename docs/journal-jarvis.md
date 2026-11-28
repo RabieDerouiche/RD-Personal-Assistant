@@ -231,3 +231,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Pas vérifié** : la hauteur réelle de la feuille de la passkey sur son iPhone, et le flou sous la barre d'état (ni l'un ni l'autre ne se reproduit dans le navigateur du banc). S'il dit « encore trop haut » ou « ça passe sous la feuille » : la valeur `0.56` de `placer`.
 - **Reste** : son avis sur l'iPhone, après « Mettre à jour ».
 
+### 28/11/2026 : 0.106.0, la mise à jour proposée sur l'écran d'ouverture
+
+- **Sa demande** : « la mise à jour, ne serait-ce pas mieux de la détecter avant même l'auth, ou est-ce pas sécurisé ? en tout cas ça devrait être dans le premier écran avant d'arriver sur la page d'accueil […] tu peux rajouter une étape dans tes étapes du premier écran si tu es d'accord avec ma logique ».
+- **Tranché** : d'accord pour le premier écran, pas pour « avant l'auth » : la détection et la mise à jour restent derrière le verrou (règle et raison dans `docs/jarvis-os.md`, 0.106.0). L'étape « Version » vient donc après Identité.
+- **Fait** (`jarvis-serveur.js` seulement) : étapes Serveur, Identité, Version, Données ; états `maj` et `majcours` ; boutons « Mettre à jour » et « Plus tard » ; reprise du même écran après le redémarrage (`jarvis.accueil` = `2` : le bloc revient au milieu, sans glissement depuis le haut) ; l'app ne repose pas la question.
+- **Vérifié** : banc `ecran-verrou.cjs` (31 vérifications), captures des trois états et film Face ID → proposition → mise à jour → app, avec un faux serveur.
+- **Pas vérifié** : sur le vrai serveur (le redémarrage réel et la tenue du verrou à travers lui). Sa première vraie mise à jour par cet écran sera celle qui suit la 0.106.0 : la 0.105.0 et la 0.106.0 lui arrivent encore par l'ancienne feuille de l'app.
+
