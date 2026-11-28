@@ -3,7 +3,7 @@
    en détail. Les routes (appareil relié, invité, jeton MCP, Raccourci, notification) sont dans server.test.mjs ; l'écran, dans banc.cjs. */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {createHermesRoutines, formeHoraire, momentDe} from '../hermes-routines.mjs';
-import {createHermesAdmin, texteErreur} from '../hermes-admin.mjs';
+import {createHermesAdmin, texteErreur, pointsDe, aLaUne, veillesBrief} from '../hermes-admin.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-admin-'));
@@ -201,6 +201,29 @@ try {
       g1 === true && d9.rendu && d9.rendu.texte.startsWith('Veille du jour\n\n1. Agenda : rien\n2. Courrier : une réponse à lire\n') && d9.rendu.texte.length === 6000 && Number.isFinite(d9.rendu.at) && v9.dit === 'Veille faite : 2 points.' && !('dit' in r9 && r9.dit) && a9.detail('reveil').body.rendu === null, JSON.stringify([g1, d9.rendu && d9.rendu.texte.slice(0, 70), v9.dit, r9.dit]));
     const g2 = a9.noterRendu('veille-du-matin', 'Solde du compte : 12 €'), g3 = a9.noterRendu('pirate', 'x'.repeat(40)), g4 = a9.noterRendu('veille-du-matin', ''), g5 = a9.noterRendu('veille-du-matin', 'Deuxième rendu, complet.');
     ok('0.109 rendu : bancaire refusé sans rien changer, routine inconnue ou texte vide ignorés ; le suivant remplace le précédent (un seul gardé par routine)', g2 === false && g3 === false && g4 === false && g5 === true && a9.detail('veille-du-matin').body.rendu.texte === 'Deuxième rendu, complet.' && JSON.stringify(S9.hermesAdmin.rendus).length < 200, JSON.stringify([g2, g3, g4, g5, a9.detail('veille-du-matin').body.rendu])); }
+  /* 0.110.0 (sa demande du 28/11/2026 : « intégrer des parties de la veille du matin, voire les autres veilles, dans ton brief du matin selon
+     la pertinence […] celui de JARVIS dans la page d'accueil, et la page d'accueil elle-même ») : la liste donne, pour chaque routine, les
+     points de son dernier rendu (ce qui est à faire d'abord, jamais l'agenda que l'accueil montre déjà), quand, et s'il porte un signal */
+  { const V = 'Veille du jour\n\nAgenda :\n- 10 h, point d’équipe\n- 14 h 30, dentiste\n\nÀ faire avant ce soir :\n1. Répondre au syndic (brouillon prêt)\n2. Valider les jours du mois\n\nRien d’urgent dans le courrier.';
+    const p1 = pointsDe(V), p2 = pointsDe('Digest\n- Un\n- Deux\n- Trois\n- Quatre'), p3 = pointsDe('Tout est calme ce matin. Rien à signaler de plus.'), p4 = pointsDe('Prix\n- ' + 'x'.repeat(300));
+    ok('0.110 points d’un rendu : d’abord ce qui est sous « À faire » (pas l’agenda) ; sinon les premières puces (3 au plus) ; sans puce, la première phrase ; chaque point tient en 120 caractères',
+      JSON.stringify(p1) === JSON.stringify(['Répondre au syndic (brouillon prêt)', 'Valider les jours du mois']) && JSON.stringify(p2) === JSON.stringify(['Un', 'Deux', 'Trois']) && JSON.stringify(p3) === JSON.stringify(['Tout est calme ce matin.']) && p4.length === 1 && p4[0].length <= 120 && pointsDe('').length === 0, JSON.stringify([p1, p2, p3, p4.map((x) => x.length)]));
+    const {adm: b0} = neuf(); ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, {})); resume();
+    b0.noterResume('veille-du-matin', 'Veille envoyée : 2 points.'); b0.noterRendu('veille-du-matin', V); b0.noterResume('reveil', 'Deux courriers traités.'); b0.noterRendu('prix-suivis', 'Prix suivis\n- Robot : baisse de 60 euros, sous ton seuil');
+    const L = b0.liste().routines, de = (n) => L.find((x) => x.nom === n);
+    ok('0.110 liste : « points », « renduAt » et « signal » pour une routine qui a un rendu ; « dit » et « ditAt » pour une routine qui n’a que sa phrase ; rien pour les autres ; « Rien d’urgent » n’est pas un signal, « baisse … sous ton seuil » en est un',
+      JSON.stringify(de('veille-du-matin').points) === JSON.stringify(p1) && Number.isFinite(de('veille-du-matin').renduAt) && de('veille-du-matin').signal === false && de('prix-suivis').signal === true && de('prix-suivis').points.length === 1
+      && de('reveil').dit === 'Deux courriers traités.' && Number.isFinite(de('reveil').ditAt) && !de('reveil').points && !de('bilan-hebdo').points && !de('bilan-hebdo').dit, JSON.stringify(L.map((x) => [x.nom, x.points, x.signal, x.dit]))); }
+  /* 0.110.0 : ce qui remonte à l'accueil et dans le brief, « selon la pertinence » : la veille du jour ; un courrier qui l'attend (4 heures) ;
+     une vraie baisse de prix du jour ; le digest et le bilan le jour où ils passent ; les sorties du jeudi au samedi. Rien d'hier. */
+  { const J = Date.parse('2026-11-27T09:00:00Z') /* vendredi 27, 10 h à Paris */, h = 3600e3, r = (nom, plus) => ({nom, libelle: NOMS[nom] || nom, ...plus});
+    const tout = [r('bilan-hebdo', {points: ['23 passages'], renduAt: J - 1 * h, signal: false}), r('veille-du-matin', {points: ['Répondre au syndic', 'Valider les jours'], renduAt: J - 2 * h, signal: false}), r('prix-suivis', {points: ['Robot : baisse de 60 euros'], renduAt: J - 1 * h, signal: true}),
+      r('reveil', {dit: 'Un courrier attend ta réponse.', ditAt: J - 1 * h}), r('sorties-du-week-end', {points: ['Spectacle samedi', 'Ferme dimanche'], renduAt: J - 15 * h, signal: false}), r('digest-ia', {points: ['Vieux digest'], renduAt: J - 4 * 24 * h, signal: false})];
+    const u = aLaUne(tout, J).map((x) => x.nom).join(), hier = aLaUne([r('veille-du-matin', {points: ['Hier'], renduAt: J - 26 * h, signal: false}), r('prix-suivis', {points: ['Stable'], renduAt: J - 1 * h, signal: false}), r('reveil', {dit: 'Deux courriers traités.', ditAt: J - 1 * h}), r('sorties-du-week-end', {points: ['Idée'], renduAt: J - 15 * h + 4 * 24 * h * 0, signal: false})], J - 3 * 24 * h).map((x) => x.nom).join();
+    const b = veillesBrief(tout, J), vide = veillesBrief([], J);
+    ok('0.110 à la une : la veille du jour d’abord, puis le courrier qui l’attend, la baisse de prix, le bilan du jour, les sorties (jeudi à samedi) ; pas le digest de lundi dernier ; une veille d’hier, des prix stables, un courrier simplement traité ou des sorties un mardi ne remontent pas',
+      u === 'veille-du-matin,reveil,prix-suivis,bilan-hebdo,sorties-du-week-end' && hier === '', JSON.stringify([u, hier]));
+    ok('0.110 brief : une phrase par veille à la une, deux points au plus chacune, trois veilles au plus, 320 caractères au plus ; rien à dire : rien', /^Veille du matin : Répondre au syndic ; Valider les jours\. Réveil : Un courrier attend ta réponse\. Prix suivis : Robot : baisse de 60 euros\.$/.test(b) && vide === '' && b.length <= 320, b); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);
   ok('dossier des ordres remplacé par un lien : rien n’est posé (503)', neuf().adm.poser({nom: 'reveil', action: 'pause'}).status === 503 && !fs.readdirSync(DIR).some((x) => /^ordre-/.test(x)));

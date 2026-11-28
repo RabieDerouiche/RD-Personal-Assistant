@@ -58,6 +58,51 @@ export function texteErreur(v, sain = () => true) {
   return sain(t) ? t : '(détail masqué : il contenait un mot réservé)';
 }
 
+/* 0.110.0 (sa demande du 28/11/2026 : des parties de la veille du matin, voire des autres veilles, dans le mot de JARVIS sur la page d'accueil
+   et sur l'accueil lui-même, « selon la pertinence ») : les points d'un rendu, sans IA. D'abord les puces rangées sous un intertitre « à
+   faire / à voir / à décider / attend » ; sinon les premières puces, hors celles d'un intertitre « agenda » (l'accueil le montre déjà) ; sans
+   puce, la première phrase. Trois points au plus, 120 caractères chacun. `signalDe` : le rendu annonce-t-il quelque chose qui mérite
+   d'être remonté (une baisse sous son seuil, un oui attendu) ? « Rien d'urgent » n'en est pas un. */
+const PUCE = /^(?:\d{1,2}[.)]|[-•*–])\s+/;
+export function pointsDe(texte) {
+  const lignes = String(texte || '').split('\n').map((x) => x.trim()).filter(Boolean), court = (x) => { const y = x.replace(/\s+/g, ' ').replace(/[.;\s]+$/, ''); return y.length > 120 ? y.slice(0, 117).trimEnd() + '…' : y; };
+  let titre = ''; const faire = [], autres = [];
+  for (const l of lignes) {
+    if (PUCE.test(l)) { const p = court(l.replace(PUCE, '')); if (!p) continue; if (/à faire|a faire|à voir|à décider|à valider|attend|pour toi/i.test(titre)) faire.push(p); else if (!/agenda|rendez-vous|météo/i.test(titre)) autres.push(p); }
+    else titre = l;
+  }
+  if (faire.length) return faire.slice(0, 3);
+  if (autres.length) return autres.slice(0, 3);
+  const corps = lignes.filter((l) => !PUCE.test(l) && !(l.length < 46 && (/:$/.test(l) || lignes.length > 1 && l === lignes[0] && !/[.!?]$/.test(l)))).join(' ');
+  const m = /^(.{8,200}?[.!?…])(?=\s|$)/.exec(corps); return m ? [court(m[1]) + (/[.!?…]$/.test(m[1]) ? m[1].slice(-1) : '')].map((x) => x.replace(/([.!?…])\1$/, '$1')) : corps ? [court(corps)] : [];
+}
+export const signalDe = (texte) => /\b(baisse|sous (?:ton|le) seuil|bon prix|alerte|ton oui|à valider|attend ta réponse)\b/i.test(String(texte || ''));
+
+/* ce qui remonte à l'accueil et dans le brief (0.110.0), dans l'ordre : la veille du matin du jour ; le réveil des 4 dernières heures s'il
+   dit que quelque chose l'attend ; les prix du jour s'ils annoncent une vraie baisse ; le digest et le bilan le jour où ils passent ; les
+   sorties, du jeudi au samedi, tant qu'elles ont moins de trois jours. Chaque entrée : {nom, libelle, points, at}. Heure de Paris. */
+const jourParis = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
+const semParis = (ms) => new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Paris', weekday: 'short'}).format(new Date(ms));
+const UNE = {'veille-du-matin': 1, reveil: 2, 'prix-suivis': 3, 'digest-ia': 4, 'bilan-hebdo': 5, 'sorties-du-week-end': 6};
+export function aLaUne(routines, t) {
+  const out = [];
+  for (const r of Array.isArray(routines) ? routines : []) {
+    const rang = UNE[r && r.nom]; if (!rang) continue;
+    const at = Number.isFinite(r.renduAt) ? r.renduAt : Number.isFinite(r.ditAt) ? r.ditAt : null, points = Array.isArray(r.points) && r.points.length ? r.points : r.dit ? [String(r.dit)] : [];
+    if (at === null || at > t + 60000 || !points.length) continue;
+    const jour = jourParis(at) === jourParis(t), signal = r.signal === true || signalDe(points.join(' '));
+    const oui = r.nom === 'reveil' ? t - at <= 4 * 3600e3 && signal : r.nom === 'prix-suivis' ? jour && signal : r.nom === 'sorties-du-week-end' ? t - at <= 72 * 3600e3 && ['Thu', 'Fri', 'Sat'].includes(semParis(t)) : jour;
+    if (oui) out.push({nom: r.nom, libelle: String(r.libelle || r.nom), points: points.slice(0, 3), at, rang});
+  }
+  return out.sort((a, b) => a.rang - b.rang).map(({rang, ...x}) => x);
+}
+/* la phrase du brief du matin : trois veilles au plus, deux points chacune */
+export function veillesBrief(routines, t) {
+  const u = aLaUne(routines, t).slice(0, 3); if (!u.length) return '';
+  let s = ''; for (const x of u) { const p = x.libelle + ' : ' + x.points.slice(0, 2).join(' ; ').replace(/[.\s]+$/, '') + '.'; if ((s + ' ' + p).trim().length > 320) break; s = (s + ' ' + p).trim(); }
+  return s;
+}
+
 export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, log = () => {}}) {
   const A = () => { if (!S.hermesAdmin || typeof S.hermesAdmin !== 'object') S.hermesAdmin = {}; const a = S.hermesAdmin; if (!Array.isArray(a.ordres)) a.ordres = []; if (!a.resumes || typeof a.resumes !== 'object') a.resumes = {}; return a; };
   const h = (ms) => heureParis(ms, now()).replace(/^(\d)/, 'à $1');
@@ -248,8 +293,11 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (!r.disponible) return r;
     const root = A().ordres.length ? ordresRoot() : null;
     /* 0.109.0 : « dit » = ce qu'elle a fait à son dernier passage, en une phrase (le résumé de routine_fin), pour la carte de la liste */
-    return {...r, routines: r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), dit = res.length ? res[res.length - 1].texte : '';
-      return {...x, ...(dit ? {dit} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; })};
+    /* 0.110.0 : pour l'accueil, les points du dernier rendu (`points`, `renduAt`, `signal`) ; à défaut la phrase et son heure (`ditAt`) */
+    const rs = r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
+      return {...x, ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
+    const une = aLaUne(rs, now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
+    return {...r, routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
