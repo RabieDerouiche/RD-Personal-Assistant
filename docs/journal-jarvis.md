@@ -254,3 +254,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Tour des pages (planche du 28/11)** : les plus pauvres visuellement sont Hermes › « Demandes » (des cartes de texte toutes pareilles), Hermes › « Routines » (l'ancienne vue en frise, qui double désormais la nouvelle liste), Réglages (une liste nue) et le bas de « Pour moi » (« À faire »). **Lesquelles revoir : sa réponse au QCM du 28/11 au soir.** Ne pas en refaire d'autres sans elle.
 - **Pas vérifié** : qu'Hermes joint bien « rendu » (premier passage réel de chaque routine) ; l'allure sur son iPhone.
 
+### 28/11/2026 : 0.110.0, les veilles d'Hermes à l'accueil
+
+- **Sa demande** : des parties de la veille du matin, voire des autres veilles, dans le brief de JARVIS sur la page d'accueil et sur l'accueil lui-même, selon la pertinence.
+- **Fait dans la page** (dernier bloc avant `boot();`) : `VIEWS.accueil` enveloppé ; `#hud-veille` (« Les veilles d'Hermes », lignes `.hud-vr[data-vl]`) posé après `.hud` ; la phrase ajoutée à `HUD.txt`. Les règles de pertinence sont au serveur (`une`) : `docs/jarvis-os.md`, 0.110.0.
+- **Vérifié** : contrôles vus rouges puis verts ; capture de l'accueil avec une veille du jour et une baisse de prix.
+- **Pas vérifié** : avec ses vraies veilles (elles ne portent leurs points qu'à partir de leur prochain passage ; d'ici là, c'est leur phrase).
+- **Sa demande du même soir, pas faite : une personnalité sarcastique pour JARVIS et Hermes « dans les écrits et tout ».** Le 21/11 il avait choisi « sarcastique assumé », mais « la voix seulement, l'écrit reste sobre » (`humour.mjs`). L'étendre à l'écrit : QCM du 28/11 au soir (où, et où jamais). La consigne d'Hermes est posée par root : demande au serveur.
+
