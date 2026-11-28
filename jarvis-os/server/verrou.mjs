@@ -90,6 +90,18 @@ export function createVerrou({S, save, now, journal = () => {}, inactif = 0, dur
         cles: confirmees().map((k) => ({id: court(k.id), nom: k.nom, at: k.at, vu: k.vu || 0}))};
     },
     verrouiller(appareil) { ouvertures.delete(appareil); },
+    /* 0.108.0 (son retour du 28/11/2026 : « après m'être authentifié, s'il y a mise à jour et redémarrage, je dois me réauthentifier ») :
+       les ouvertures ne vivent qu'en mémoire, donc tout redémarrage reverrouille. Seule exception : le redémarrage d'une mise à jour, pour
+       l'appareil qui vient de la demander (ouvert à ce moment-là, puisque la demande passe derrière le verrou). `passer` rend son ouverture,
+       `reprendre` la repose dans le serveur relancé : mêmes dates (ni la durée de 12 h ni la preuve « récente » ne sont rajeunies), appareil
+       encore relié, verrou encore actif. Le serveur écrit ce relais dans un fichier lu une fois puis retiré (server.mjs). */
+    passer(appareil) { const x = V.actif ? o(appareil) : null; return x ? {appareil, depuis: x.depuis, vu: x.vu, preuve: x.preuve} : null; },
+    reprendre(r, relie) {
+      const t = now(), date = (n) => Number.isFinite(n) && n > 0 && n <= t;
+      if (!V.actif || !r || typeof r.appareil !== 'string' || !relie(r.appareil) || !date(r.depuis) || !date(r.vu) || !date(r.preuve) || r.preuve < r.depuis || t - r.depuis > duree) return false;
+      ouvertures.set(r.appareil, {depuis: r.depuis, vu: t, preuve: r.preuve}); journal('verrou : ouverture gardée à travers la mise à jour, pour l’appareil qui l’a demandée');
+      return true;
+    },
     /* l'app passe à l'arrière-plan (le compte de l'absence commence, une seule fois) ; elle revient (dans les temps : le compte s'efface) */
     cacher(appareil) { const x = ouvertures.get(appareil); if (x && x.cache == null) x.cache = now(); },
     retour(appareil) { const x = o(appareil); if (!x) return false; x.cache = null; x.vu = now(); return true; },

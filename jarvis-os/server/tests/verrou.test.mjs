@@ -152,6 +152,34 @@ try {
   /* 7. redémarrage : tout le monde reverrouillé ; secours en ligne de commande */
   await arrete(); await lance();
   ok('redémarrage du serveur : le verrou tient, toutes les ouvertures sont tombées', await etatDe(A) === 423 && await etatDe(B) === 423 && (await prouver(A, K)).status === 200 && await etatDe(A) === 200);
+  /* 7 bis. 0.108.0 (son retour du 28/11/2026 : « après m'être authentifié, s'il y a mise à jour et redémarrage, je dois me réauthentifier,
+     c'est pas top ») : le redémarrage d'une mise à jour garde ouvert l'appareil qui l'a demandée, et lui seul, une seule fois. Un vrai dépôt
+     git de test, comme dans server.test.mjs ; le serveur est relancé après son arrêt, comme le fait systemd. */
+  { const R = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-verrou-maj-')), ORI = path.join(R, 'origine.git'), SRC = path.join(R, 'source'), CLO = path.join(R, 'serveur'), F = path.join(DATA, 'verrou-passage.json');
+    const GENV = {GIT_AUTHOR_NAME: 'banc', GIT_AUTHOR_EMAIL: 'banc@exemple.invalid', GIT_COMMITTER_NAME: 'banc', GIT_COMMITTER_EMAIL: 'banc@exemple.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null'};
+    const g = (cwd, ...a) => execFileSync('git', a, {cwd, stdio: ['ignore', 'pipe', 'pipe'], env: {...process.env, ...GENV}}).toString().trim();
+    const ecris = (n, t) => { fs.mkdirSync(path.dirname(path.join(SRC, n)), {recursive: true}); fs.writeFileSync(path.join(SRC, n), t); };
+    const pousse = (m) => { g(SRC, 'add', '-A'); g(SRC, 'commit', '-q', '-m', m); g(SRC, 'push', '-q', 'origin', 'main'); };
+    fs.mkdirSync(SRC, {recursive: true}); g(R, 'init', '-q', '--bare', '-b', 'main', ORI); g(SRC, 'init', '-q', '-b', 'main'); g(SRC, 'remote', 'add', 'origin', ORI);
+    ecris('jarvis-os/server/server.mjs', "const VERSION = '1.0.0';\n"); pousse('départ'); g(R, 'clone', '-q', ORI, CLO);
+    const MAJ = {...GENV, JARVIS_REPO: CLO, JARVIS_MAJ: '1', JARVIS_VERROU_INACTIF_MS: '300000'}, jetonA = A.authorization.slice(7), hA = sha(jetonA).toString('hex');
+    const majEtRelance = async (h) => { const sorti = new Promise((z) => srv.once('exit', z)); const u = await post('/api/update', h); const fin = await Promise.race([sorti, pause(6000).then(() => 'pas arrêté')]);
+      const pose = fs.existsSync(F), brut = pose ? fs.readFileSync(F, 'utf8') : '', mode = pose ? fs.statSync(F).mode & 0o777 : 0; srv = null; await lance(MAJ); return {u: u.body, fin, pose, brut, mode}; };
+    await arrete(); await lance(MAJ); const pA = await prouver(A, K), pB = await prouver(B, K);
+    ecris('jarvis-os/server/server.mjs', "const VERSION = '2.0.0';\n"); pousse('version 2'); await pause(1700);   /* la preuve a plus de 1,5 s : elle n'est plus « récente » */
+    const m1 = await majEtRelance(A), eA = await c('/api/verrou', {headers: A}), sA = await etatDe(A), sB = await etatDe(B), desA = await post('/api/verrou/desactiver', A);
+    ok('0.108 mise à jour : le serveur redémarre, et l’appareil qui l’a demandée reste ouvert sans nouvelle preuve (plus de Face ID après « Mettre à jour »)', pA.status === 200 && pB.status === 200 && m1.u && m1.u.ok && m1.u.changed === true && m1.fin === 0 && sA === 200 && eA.body.ouvert === true, JSON.stringify([m1.u, m1.fin, sA, eA.body && eA.body.ouvert]));
+    ok('0.108 mise à jour : lui seul (l’autre appareil, ouvert lui aussi, doit reprouver), et sa preuve n’est pas rajeunie (désactiver le verrou reste refusé sans nouvelle preuve)', sB === 423 && eA.body.recente === false && desA.status === 403, JSON.stringify([sB, eA.body && eA.body.recente, desA.status]));
+    ok('0.108 le relais entre les deux serveurs : un fichier lisible par le seul service, sans le jeton de l’appareil, retiré dès qu’il est lu', m1.pose && m1.mode === 0o600 && !m1.brut.includes(jetonA) && !fs.existsSync(F), JSON.stringify([m1.pose, m1.mode.toString(8), fs.existsSync(F)]));
+    await arrete(); await lance(MAJ);
+    ok('0.108 usage unique : un redémarrage ordinaire, juste après, reverrouille tout le monde', await etatDe(A) === 423 && await etatDe(B) === 423);
+    const faux = async (rec) => { await arrete(); fs.writeFileSync(F, typeof rec === 'string' ? rec : JSON.stringify(rec), {mode: 0o600}); await lance(MAJ); const r = [await etatDe(A), fs.existsSync(F)]; return r[0] === 423 && r[1] === false; };
+    const t = Date.now(), bon = {appareil: hA, depuis: t - 5000, vu: t - 1000, preuve: t - 5000};
+    ok('0.108 un relais périmé, trop long (plus de 2 minutes), pour un appareil inconnu, d’une ouverture trop vieille, ou illisible : ignoré et retiré, tout reste verrouillé',
+      await faux({...bon, exp: t - 1000}) && await faux({...bon, exp: Date.now() + 3600e3}) && await faux({...bon, appareil: 'a'.repeat(64), exp: Date.now() + 60000}) && await faux({...bon, depuis: t - 13 * 3600e3, preuve: t - 13 * 3600e3, exp: Date.now() + 60000}) && await faux('{pas du json') && await faux({exp: Date.now() + 60000}));
+    ok('0.108 (contrôle du contrôle) le même relais, valide, ouvre bien : les refus ci-dessus viennent de leurs défauts', !(await faux({...bon, depuis: Date.now() - 5000, vu: Date.now() - 500, preuve: Date.now() - 5000, exp: Date.now() + 60000})) && await etatDe(A) === 200);
+    await arrete(); await lance(); fs.rmSync(R, {recursive: true, force: true});
+    await prouver(A, K); }
   const des0 = await post('/api/verrou/desactiver', B), des1 = await post('/api/verrou/desactiver', A);
   ok('désactiver : refusé à l\'appareil verrouillé, fait par celui qui vient de prouver ; l\'autre appareil rouvre sans preuve', des0.status === 423 && des1.status === 200 && des1.body.actif === false && await etatDe(B) === 200);
   await prouver(A, K); await post('/api/verrou/activer', A);
