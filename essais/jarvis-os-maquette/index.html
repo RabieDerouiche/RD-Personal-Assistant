@@ -11689,12 +11689,42 @@ void main(){
       const hrSuivant = (v) => v.routines.filter((r) => r.active && r.prochain).sort((a, b) => (a.prochain < b.prochain ? -1 : 1))[0];
       const hrIndispo = (v) => h('p', {class: 'empty hr-indispo', text: v ? 'Routines d’Hermes indisponibles : ' + v.raison + '.' : 'Lecture des routines d’Hermes…'});
       /* 1. la page « Hermes et ses routines » : sa carte (passerelle, garde du forfait, dernier et prochain passage) et ses routines, en direct */
-      const hrLigne = (r) => { const [res, cls] = hrRes(r);
-        return h('li', {class: 'hr-li' + (r.resultat === 'erreur' || !r.posee ? ' ko' : ''), 'data-hr': r.nom},
+      /* 0.109.0 (sa capture du 28/11/2026 : « l'affichage des routines est trop fade, il mériterait un revamp afin de montrer ce que ça fait,
+         mettre cette page en valeur, et indiquer que ce sont les routines web car on a d'autres routines, travail, etc. ») : chaque routine dit
+         ce qu'elle FAIT, porte un anneau (le temps écoulé vers son prochain passage) et son icône, « dans 3 h », et sa dernière phrase ; un
+         titre et une phrase disent ce que sont ces routines et renvoient celles du travail vers Travail. Rien n'est retiré : l'horaire, le
+         dernier et le prochain passage restent, dans les mêmes éléments. */
+      const HR9 = {'veille-du-matin': ['<circle cx="12" cy="12" r="3.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>', 'Ton agenda, tes échéances et ce qui t’attend, avant ta journée.'],
+        'bilan-hebdo': ['<path d="M5 19V10M10 19V5M15 19v-7M20 19v-11"/>', 'La semaine passée en un coup d’œil : passages, silences, forfait.'],
+        reveil: ['<rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M4.5 8l7.5 5.5L19.5 8"/>', 'Lit le courrier arrivé et tes demandes : traite ce qu’il peut, te demande le reste.'],
+        'digest-ia': ['<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/>', 'Les nouveautés IA et .NET de la semaine qui te servent vraiment.'],
+        'prix-suivis': ['<path d="M4 12.5V5.5A1.5 1.5 0 0 1 5.5 4h7L20 11.5 12.5 19z"/><circle cx="8.5" cy="8.5" r="1.3"/>', 'Relève les prix que tu suis et te prévient d’une vraie baisse.'],
+        'sorties-du-week-end': ['<path d="M12 20s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="10" r="2.2"/>', 'Des idées de sorties pour le week-end, selon la météo et ton agenda.']};
+      const hr9Svg = (p, s) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+      const hr9Dans = (iso) => { const ms = iso ? Date.parse(iso) - Date.now() : NaN; if (!(ms > 0)) return ''; const m = Math.round(ms / 60000); return 'dans ' + (m < 60 ? Math.max(1, m) + ' min' : m < 36 * 60 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' j'); };
+      const hr9Part = (r) => { const a = r.dernier ? Date.parse(r.dernier) : NaN, b = r.prochain ? Date.parse(r.prochain) : NaN; return !r.active || !(b > a) ? (r.dernier ? 1 : 0) : Math.max(0.04, Math.min(1, (Date.now() - a) / (b - a))); };
+      /* l'anneau : `t` = sa taille ; la part parcourue en dégradé cyan → violet (les couleurs de la progression dans Travail) */
+      const hr9Orbe = (r, t) => { const q = HR9[r.nom] || ['<circle cx="12" cy="12" r="7"/><path d="M12 8v4l2.5 2"/>', ''], R = 45, C = 2 * Math.PI * R, part = hr9Part(r);
+        return h('span', {class: 'hr9-orb', 'aria-hidden': 'true', style: 'width:' + t + 'px;height:' + t + 'px', html: '<svg class="an" viewBox="0 0 100 100"><defs><linearGradient id="hr9-deg-' + r.nom + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(var(--c2))"/><stop offset="1" stop-color="rgb(var(--c4))"/></linearGradient></defs><circle class="f" cx="50" cy="50" r="' + R + '"/><circle class="p" cx="50" cy="50" r="' + R + '" stroke="url(#hr9-deg-' + r.nom + ')" stroke-dasharray="' + (C * part).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="ic">' + hr9Svg(q[0], Math.round(t * 0.4)) + '</span>'}); };
+      const hrLigne = (r, i) => { const [res, cls] = hrRes(r), q = HR9[r.nom], dans = r.posee && r.active ? hr9Dans(r.prochain) : '', part = hr9Part(r);
+        const li = h('li', {class: 'hr-li hr9' + (r.resultat === 'erreur' || !r.posee ? ' ko' : '') + (r.enCours ? ' cours' : '') + (r.pause || (r.posee && !r.active) ? ' pause' : ''), 'data-hr': r.nom},
+          hr9Orbe(r, 54),
           h('div', {class: 'hr-t'}, h('b', {text: r.libelle}), h('span', {class: 'pill hr-mode' + (r.mode === 'réel' ? ' is-ok' : ''), text: r.mode === 'réel' ? 'réel' : 'en double'})),
+          q && q[1] ? h('p', {class: 'hr9-quoi', text: q[1]}) : null,
           h('small', {class: 'hr-m', text: hrMaj(r.moment)}),
+          h('div', {class: 'hr9-fil'}, h('i', {class: 'hr9-b'}, h('i')), dans ? h('span', {class: 'hr9-dans', text: dans}) : null),
           h('small', {class: 'hr-d'}, 'Dernier passage : ' + (r.dernier ? hrQuand(r.dernier) + ' · ' : ''), h('span', {class: 'hr-res ' + cls, text: res})),
-          h('small', {class: 'hr-p', text: 'Prochain passage : ' + hrProchain(r)})); };
+          h('small', {class: 'hr-p', text: 'Prochain passage : ' + hrProchain(r)}),
+          r.dit ? h('p', {class: 'hr9-dit', text: r.dit}) : null);
+        li.style.setProperty('--p', Math.round(part * 100) + '%'); li.style.setProperty('--i', String(i || 0)); return li; };
+      function hr9Tete(pn, v) {
+        const t = pn.querySelector('.panel-h h2'); if (t) t.textContent = 'Routines de l’assistant';
+        const R = v.routines, ok = R.filter((r) => r.resultat === 'ok').length, ko = R.filter((r) => r.resultat === 'erreur').length, pa = R.filter((r) => r.pause || (r.posee && !r.active)).length, s = hrSuivant(v);
+        const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
+        return [h('p', {class: 'hr9-intro'}, 'Ce qu’Hermes fait seul, sur le web et dans ta boîte : veille, courrier, prix, sorties. Tes routines de travail (CRA, notes de frais) sont dans ',
+            h('button', {type: 'button', class: 'hr9-lien', onclick: (e) => { e.stopPropagation(); go('travail'); }}, 'Travail ›')),
+          h('div', {class: 'hr9-stats'}, st(R.length + (R.length > 1 ? ' routines' : ' routine')), ok ? st(ok + (ok > 1 ? ' réussies' : ' réussie'), 'ok') : null, ko ? st(ko + ' en erreur', 'ko') : null, pa ? st(pa + ' en pause', 'pa') : null,
+            s ? st('Prochaine : ' + s.libelle + ', ' + hr9Dans(s.prochain), 'pr') : null)]; }
       function hrPage(el) {
         const hero = el.querySelector('.hm-hermes'); if (!hero) return;
         const v = hrVue(), dl = hero.querySelector('.hmh-l'), lignes = [];
@@ -11713,7 +11743,9 @@ void main(){
         const as = pn.querySelector('.panel-h .aside'), ok = !!v && v.disponible;
         if (as) as.textContent = ok ? v.routines.length + ' · à jour à ' + hm(new Date(v.at)) : v ? 'indisponible' : '';
         pn.id = 'hr-routines';
+        if (ok) pn.append(...hr9Tete(pn, v));   /* 0.109.0 */
         pn.append(ok ? (v.routines.length ? h('ul', {class: 'hmh-r hr-list'}, v.routines.map(hrLigne)) : h('p', {class: 'empty', text: 'Aucune routine posée chez Hermes.'})) : hrIndispo(v));
+        const sv = ok ? hrSuivant(v) : null, lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv');   /* la prochaine à passer : son icône bat */
       }
       /* 2. Équipe › Routines : les lignes d'Hermes viennent du direct (un panneau « Hermes »), plus jamais de Pilotage ; celles de JARVIS restent */
       const hrPas = (label, txt, cls) => h('li', {class: 'trk ' + cls}, h('span', {class: 'trk-dot'}), h('div', {}, h('b', {text: label}), h('small', {text: txt})));
@@ -11754,7 +11786,25 @@ void main(){
         tv.textContent = n + (n > 1 ? ' routines' : ' routine');
         ts.textContent = v.passerelle !== 'active' ? 'passerelle ' + (HR_PAS[v.passerelle] || 'état inconnu') : err.length ? 'en erreur : ' + err.map((r) => r.libelle).join(', ') : s ? 'prochaine : ' + s.libelle + ', ' + hrQuand(s.prochain) : 'en direct';
       };
-      window.__HR92 = {vue: hrVue, load: hrLoad, quand: hrQuand};   /* 0.96.0 : le bloc suivant (la feuille d'une routine) lit le même résumé */
+      window.__HR92 = {vue: hrVue, load: hrLoad, quand: hrQuand, orbe: hr9Orbe, dans: hr9Dans};   /* 0.96.0 : le bloc suivant (la feuille d'une routine) lit le même résumé */
+      document.head.append(h('style', {id: 'ux-0109', text: ''
+        + '.hr9-intro{margin:2px 0 10px;font-size:14px;line-height:1.45;color:var(--fg);opacity:.9}.hr9-lien{appearance:none;-webkit-appearance:none;border:0;background:none;padding:2px 0;font:700 14px var(--sans,inherit);color:rgb(var(--c2));cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
+        + '.hr9-stats{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.hr9-st{padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid rgba(var(--c1),.3);background:rgba(var(--c1),.1)}'
+        + '.hr9-st.ok{color:var(--green);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}.hr9-st.ko,.hr9-st.pa{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.08)}.hr9-st.pr{border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c2),.14),rgba(var(--c4),.16))}'
+        + '#hr-routines .hr-list{gap:12px}'
+        + '.hmh-r li.hr9{position:relative;grid-template-columns:54px minmax(0,1fr);column-gap:13px;row-gap:3px;align-items:start;padding:14px 14px 13px;border-radius:20px;border:1px solid rgba(var(--c1),.28);background:linear-gradient(165deg,rgba(var(--k7),.44),rgba(var(--k1),.84));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.28);overflow:hidden;animation:hr9in .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);cursor:pointer;-webkit-tap-highlight-color:transparent}'
+        + '.hmh-r li.hr9>*{grid-column:2;min-width:0}.hmh-r li.hr9>.hr9-orb{grid-column:1;grid-row:1 / span 4}'
+        + '.hmh-r li.hr9::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 32%,rgba(var(--c2),.09) 48%,transparent 64%);transform:translateX(-110%);animation:hr9lum 6.5s ease-in-out infinite;animation-delay:calc(var(--i,0)*.7s + 1s);pointer-events:none}'
+        + '.hmh-r li.hr9:active{transform:scale(.985)}.hmh-r li.hr9.ko{border-color:rgba(var(--warn),.55)}.hmh-r li.hr9.suiv{border-color:rgba(var(--c4),.55);box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.28),0 0 22px rgba(var(--c4),.16)}'
+        + '.hr9-orb{position:relative;display:grid;place-items:center;color:rgb(var(--c2));flex:none}.hr9-orb svg.an{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.hr9-orb circle{fill:none;stroke-width:6}.hr9-orb circle.f{stroke:rgba(var(--c1),.2)}.hr9-orb circle.p{stroke-linecap:round;transition:stroke-dasharray .8s ease}'
+        + '.hr9-orb .ic{width:66%;height:66%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,rgba(var(--c2),.34),rgba(var(--c4),.14) 62%,rgba(var(--k1),.2));box-shadow:0 0 16px rgba(var(--c2),.22)}'
+        + '.hr9.suiv .hr9-orb .ic,.ra9-hero.cours .hr9-orb .ic{animation:hr9pouls 2.4s ease-in-out infinite}.hr9.cours .hr9-orb svg.an,.ra9-hero.cours .hr9-orb svg.an{animation:hr9tour 1.6s linear infinite}.hr9.pause .hr9-orb,.hr9.pause .hr9-quoi{opacity:.55}.hr9.ko .hr9-orb{color:#fcd34d}'
+        + '.hr9-quoi{margin:1px 0 3px;font-size:13.5px;line-height:1.38;color:var(--fg);opacity:.9}'
+        + '.hr9-fil{display:flex;align-items:center;gap:9px;margin:5px 0 3px}.hr9-b{flex:1;height:4px;border-radius:9px;background:rgba(var(--c1),.18);overflow:hidden;display:block}.hr9-b i{display:block;height:100%;width:var(--p,0%);border-radius:9px;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c4)));animation:hr9bar .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms + .2s)}'
+        + '.hr9-dans{flex:none;font:700 12px var(--display,inherit);letter-spacing:.02em;color:rgb(var(--c2))}'
+        + '.hr9-dit{margin:7px 0 0;padding:7px 10px;border-radius:12px;border-left:2px solid rgb(var(--c2));background:rgba(var(--c2),.07);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+        + '@keyframes hr9in{from{opacity:0;transform:translateY(14px) scale(.97)}}@keyframes hr9lum{0%,62%{transform:translateX(-110%)}100%{transform:translateX(110%)}}@keyframes hr9pouls{50%{box-shadow:0 0 26px rgba(var(--c4),.5);transform:scale(1.07)}}@keyframes hr9tour{to{transform:rotate(270deg)}}@keyframes hr9bar{from{width:0}}'
+        + '@media (prefers-reduced-motion:reduce){.hmh-r li.hr9,.hmh-r li.hr9::before,.hr9-b i,.hr9 .hr9-orb .ic,.hr9 .hr9-orb svg.an,.ra9-hero .hr9-orb .ic,.ra9-hero .hr9-orb svg.an,.ra9-hero,.ra9-res,.ra9-pts i{animation:none!important}}'}));
       document.head.append(h('style', {id: 'ux-0920', text: ''
         + '.hr-li .hr-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.hr-li .hr-t b{min-width:0}.hr-li.ko{border-color:rgba(var(--warn),.5)}'
         + '.hr-li .hr-mode{flex:0 0 auto}.hr-res.is-ok{color:var(--green);font-weight:600}.hr-res.is-demande{color:#fde68a;font-weight:600}'
@@ -11861,6 +11911,24 @@ void main(){
         if (d.vide) { b.replaceChildren(h('p', {class: 'empty hr-indispo', text: 'Routine illisible : ' + d.raison + '.'})); return; }
         const r = d.routine, o = d.ordre, [et, cls] = raEtat(d), k = [], enPause = d.etat === 'en pause', posee = !!r.posee;
         const garde = a && b.contains(a) && a.dataset ? a.dataset.ra || '' : '';
+        /* 0.109.0 (sa demande : « une belle popup plus vivante, animée, chaleureuse, et qui contient aussi le dernier résultat de la routine, genre
+           la veille ou le dernier bilan de la semaine ») : en tête, l'anneau de la routine et une phrase ; puis son dernier résultat, complet */
+        const q9 = (x) => (x ? P92.quand(x) : ''), cause9 = r.cause && r.cause !== 'erreur' ? ' (' + r.cause + ')' : '';
+        const dit9 = d.etat === 'en cours' ? 'Elle travaille en ce moment : son résultat arrive.' : d.etat === 'en pause' ? 'En pause : elle ne passera pas tant que tu ne la reprends pas.' : d.etat === 'pas posée' ? 'Elle n’est pas posée chez Hermes : rien ne passera.'
+          : d.etat === 'en erreur' ? 'Son dernier passage, ' + q9(r.dernier) + ', a échoué' + cause9 + '.' + (r.prochain ? ' Elle réessaiera ' + q9(r.prochain) + '.' : '')
+          : r.dernier ? 'Passée ' + q9(r.dernier) + ', tout s’est bien passé.' + (r.prochain ? ' Prochain passage ' + q9(r.prochain) + '.' : '') : 'Pas encore passée.' + (r.prochain ? ' Premier passage ' + q9(r.prochain) + '.' : '');
+        const dans9 = posee && !enPause && P92.dans ? P92.dans(r.prochain) : '';
+        k.push(h('div', {class: 'ra9-hero ' + cls, 'data-ra': 'hero'}, P92.orbe ? P92.orbe(Object.assign({}, r, {active: posee && !enPause}), 76) : null,
+          h('div', {class: 'ra9-h'}, h('p', {class: 'ra9-dit', text: dit9}), dans9 ? h('span', {class: 'hr9-dans', text: dans9}) : null)));
+        { const rd = d.rendu && d.rendu.texte ? d.rendu : null, rs = d.resume && d.resume.texte ? d.resume : null, src = rd || rs, kids = [];
+          if (src) { const blocs = String(src.texte).split(/\n{2,}/), corps = h('div', {class: 'ra9-txt'});
+            blocs.forEach((bl) => { const lignes = bl.split('\n').map((x) => x.trim()).filter(Boolean), puce = /^(?:\d{1,2}[.)]|[-•*–])\s+/; let liste = null;
+              lignes.forEach((ln) => { if (puce.test(ln)) { if (!liste) { liste = h('ul', {}); corps.append(liste); } liste.append(h('li', {text: ln.replace(puce, '')})); } else { liste = null; corps.append(h(/^#{1,3}\s/.test(ln) || (ln.length < 46 && /:$/.test(ln)) ? 'h4' : 'p', {text: ln.replace(/^#{1,3}\s+/, '')})); } }); });
+            kids.push(corps);
+            if (String(src.texte).length > 700) { corps.classList.add('serre'); const plus = h('button', {type: 'button', class: 'hm-plus', 'data-ra': 'tout-lire', 'aria-expanded': String(!!RA.vus.rendu), text: RA.vus.rendu ? 'Replier' : 'Tout lire'}); if (RA.vus.rendu) corps.classList.remove('serre'); plus.addEventListener('click', () => { RA.vus.rendu = !RA.vus.rendu; raPeindre(true); }); kids.push(plus); }
+            if (!rd) kids.push(h('p', {class: 'ra-note', text: 'C’est sa dernière phrase. Le résultat complet s’affichera ici à partir de son prochain passage.'})); }
+          else kids.push(h('p', {class: 'ra-note', text: r.mode === 'réel' ? 'Son résultat s’affichera ici après son prochain passage.' : 'En double, la routine ne rend pas son résultat ici : il s’affichera ici quand elle passera en réel.'}));
+          k.push(h('section', {class: 'ra-sec ra9-res', 'data-ra-sec': 'resultat'}, h('h3', {}, h('span', {text: 'Dernier résultat'}), src ? h('small', {class: 'ra9-quand', text: P92.quand(new Date(src.at).toISOString())}) : null), kids)); }
         k.push(h('p', {class: 'ra-etat ' + cls, 'data-ra': 'etat', 'data-etat': d.etat}, h('i', {class: 'ra-dot'}), h('span', {text: et})));
         if (!d.disponible && d.raison) k.push(h('p', {class: 'empty hr-indispo', text: 'Routines d’Hermes indisponibles : ' + d.raison + '.'}));
         k.push(h('dl', {class: 'sheet-facts ra-faits'}, [
@@ -11890,6 +11958,7 @@ void main(){
         if (posee) k.push(raHoraire(r));
         const hist = d.historique || [], st = d.stats || {};
         k.push(h('section', {class: 'ra-sec', 'data-ra-sec': 'historique'}, h('h3', {text: 'Historique'}),
+          hist.length ? h('div', {class: 'ra9-pts', 'aria-hidden': 'true'}, hist.slice(0, 30).reverse().map((p, i) => { const x = h('i', {class: p.resultat === 'ok' ? 'ok' : p.resultat === 'erreur' ? 'ko' : ''}); x.style.setProperty('--i', String(i)); return x; })) : null,   /* 0.109.0 : les passages en pastilles, du plus ancien au plus récent */
           st.passages ? h('p', {class: 'ra-stats', 'data-ra': 'stats', text: st.passages + (st.passages > 1 ? ' passages' : ' passage') + ' · ' + st.taux + ' % réussis' + (st.dureeMoyenne !== null && st.dureeMoyenne !== undefined ? ' · durée moyenne ' + raDuree(st.dureeMoyenne) : '')}) : null,
           hist.length ? h('ul', {class: 'ra-hist'}, hist.map(raPassage)) : h('p', {class: 'ra-note', text: 'Aucun passage noté pour le moment (le serveur les relève toutes les 10 minutes).'})));
         b.replaceChildren(...k);
@@ -11904,6 +11973,16 @@ void main(){
         openSheet(RA.cfg); raPeindre(true); raCharger().then(raSuite);
       }
       window.__RA96 = {ouvrir: raOuvrir};
+      document.head.append(h('style', {id: 'ux-0109b', text: ''
+        + '.sheet-head:empty{display:none}'   /* un cadre vide en tête de feuille (vu sur la feuille d'une routine) */
+        + '.ra9-hero{display:flex;align-items:center;gap:15px;margin:2px 0 12px;padding:14px;border-radius:20px;border:1px solid rgba(var(--c4),.4);background:radial-gradient(120% 140% at 0% 0%,rgba(var(--c2),.16),rgba(var(--c4),.1) 45%,rgba(var(--k1),.5));animation:hr9in .5s cubic-bezier(.2,.8,.2,1) both}'
+        + '.ra9-hero.ko{border-color:rgba(var(--warn),.55)}.ra9-hero.pause .hr9-orb{opacity:.55}.ra9-h{min-width:0;display:grid;gap:5px}.ra9-dit{margin:0;font:600 15.5px/1.4 var(--sans,inherit);color:var(--fg)}'
+        + '.ra9-res{margin:0 0 12px;padding:13px 14px;border-radius:18px;border:1px solid rgba(var(--c1),.3);background:rgba(var(--k7),.3);animation:hr9in .55s cubic-bezier(.2,.8,.2,1) .08s both}'
+        + '.ra9-res h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px}.ra9-quand{font:500 12.5px var(--sans,inherit);color:var(--muted);letter-spacing:0;text-transform:none}'
+        + '.ra9-txt{font-size:14.5px;line-height:1.5;display:grid;gap:7px;overflow-wrap:anywhere}.ra9-txt p,.ra9-txt h4{margin:0}.ra9-txt h4{font:700 13px var(--display,inherit);letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--c2));margin-top:4px}'
+        + '.ra9-txt ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.ra9-txt li{position:relative;padding-left:17px}.ra9-txt li::before{content:"";position:absolute;left:2px;top:.58em;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,rgb(var(--c2)),rgb(var(--c4)));box-shadow:0 0 8px rgba(var(--c2),.5)}'
+        + '.ra9-txt.serre{max-height:15.5em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}'
+        + '.ra9-pts{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.ra9-pts i{width:10px;height:10px;border-radius:50%;background:rgba(var(--c1),.3);animation:hr9in .4s both;animation-delay:calc(var(--i,0)*28ms)}.ra9-pts i.ok{background:var(--green);box-shadow:0 0 7px rgba(52,211,153,.5)}.ra9-pts i.ko{background:#fbbf24;box-shadow:0 0 7px rgba(251,191,36,.5)}'}));
       /* dans la liste : chaque routine s'ouvre d'un appui (ou Entrée) et porte une pastille quand elle n'est pas simplement active */
       const raPastille = (r) => (r.ordre && r.ordre.etat !== 'fait' ? [r.ordre.action === 'lancer' ? 'Lancement demandé' : 'Ordre en route', 'cours'] : r.enCours ? ['En cours', 'cours'] : r.pause || (r.posee && !r.active) ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : null);
       function raListe(el) {

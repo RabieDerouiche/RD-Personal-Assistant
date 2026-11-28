@@ -246,3 +246,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Leçon pour le banc** : une régression de mise en page ne se voit que si on mesure. Le segment 86 mesure maintenant les dépassements dans toutes les vues ; à étendre si une vue s'ajoute.
 - **Pas vérifié** : sur son iPhone (le geste réel sur l'atome ; le temps réel de préchargement avec ses vraies données : s'il trouve l'écran d'ouverture trop long, le plafond est la valeur `3000` dans `attendreDonnees`).
 
+### 28/11/2026 : 0.109.0, routines de l'assistant, feuille avec le dernier résultat, comptes rendus courts
+
+- **Ses retours** (21 h, trois captures) : compte rendu du CRA de la semaine trop long ; « pourquoi dans les routines j'ai encore la routine Grok Bot ? » ; feuille d'une routine « plus vivante, animée, chaleureuse », avec le dernier résultat ; liste des routines « trop fade », à mettre en valeur, en disant que ce sont les routines web ; « check si on a d'autres pages trop fades […] et revamp-les ».
+- **Fait dans la page** : `hmCourt` / `hmRendu` (compte rendu en une phrase ou en étapes, « Tout lire ») ; `hrLigne` refait (classes `hr9-*` : anneau, icône, ce qu'elle fait, « dans … », dernière phrase), `hr9Tete` (titre « Routines de l'assistant », phrase d'introduction avec le lien vers Travail, résumé chiffré) ; dans la feuille : `ra9-hero`, section « Dernier résultat » (`data-ra-sec="resultat"`), pastilles `ra9-pts` ; `.sheet-head:empty` caché. Détail et règles : `docs/jarvis-os.md`, 0.109.0.
+- **Vérifié** : contrôles écrits et vus rouges d'abord, puis verts ; captures de la liste et de la feuille, film ; passage complet du banc de l'app.
+- **Tour des pages (planche du 28/11)** : les plus pauvres visuellement sont Hermes › « Demandes » (des cartes de texte toutes pareilles), Hermes › « Routines » (l'ancienne vue en frise, qui double désormais la nouvelle liste), Réglages (une liste nue) et le bas de « Pour moi » (« À faire »). **Lesquelles revoir : sa réponse au QCM du 28/11 au soir.** Ne pas en refaire d'autres sans elle.
+- **Pas vérifié** : qu'Hermes joint bien « rendu » (premier passage réel de chaque routine) ; l'allure sur son iPhone.
+

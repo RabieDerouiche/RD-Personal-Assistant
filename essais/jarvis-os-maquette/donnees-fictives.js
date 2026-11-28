@@ -636,11 +636,14 @@
       const suite = (m) => (m.length === 1 ? m[0] : m.slice(0, -1).join(', ') + ' et ' + m[m.length - 1]), NOMJ = {lun: 'lundi', mar: 'mardi', mer: 'mercredi', jeu: 'jeudi', ven: 'vendredi', sam: 'samedi', dim: 'dimanche'};
       const moment = (f) => (f.jours === 'tous' ? 'chaque jour ' : f.jours === 'ouvres' ? 'du lundi au vendredi ' : suite(f.jours.map((x) => 'le ' + NOMJ[x])) + ' ') + 'à ' + suite(f.heures.map((x) => +x.slice(0, 2) + ' h' + (+x.slice(3) ? ' ' + x.slice(3) : '')));
       const E = {hist: {}, ordres: {}, lances: {}, res: {}};
+      /* 0.109.0 : le rendu complet du dernier passage (inventé), tel que routine_fin le joint */
+      const RENDUS = {'veille-du-matin': 'Veille du jour\n\nAgenda :\n- 10 h, point d’équipe (visio)\n- 14 h 30, dentiste\n\nÀ faire avant ce soir :\n1. Répondre au syndic (réponse préparée en brouillon)\n2. Valider les jours du mois dans JARVIS\n\nRien d’urgent dans le courrier. Aucune échéance sous deux jours.',
+        'bilan-hebdo': 'Bilan de la semaine\n\nPassages : 23 prévus, 22 réussis.\nSilences : aucun.\nForfait : 41 % de la semaine utilisés.\n\nÀ améliorer :\n- La veille du mardi a mis 6 minutes (un mail très long).\n- Prix suivis : une source ne répond plus.'};
       R.forEach((r, k) => { E.hist[r.nom] = []; if (!r.dernier) return;
         for (let i = 5; i >= 0; i--) { const fin = Date.parse(r.dernier) - i * (r._j && r._j.length === 1 ? 7 : 1) * 864e5 + 95000, duree = 80 + ((k * 37 + i * 53) % 160), der = i === 0, ko = der && r.resultat === 'erreur';
           E.hist[r.nom].push({fin: iso(fin), debut: iso(fin - duree * 1000), duree, mode: r.mode, resultat: ko ? 'erreur' : 'ok', cause: ko ? r.cause : null, lance: r.nom === 'reveil' && i === 2 ? 'reveil' : 'programme', ordre: null,
             erreur: ko ? 'RuntimeError: You\'ve hit your 5-hour limit · resets 5:40pm (Europe/Paris)\nFile "claude_subscription.py", line 212, in complete' : null, resume: !ko && r.mode === 'réel' ? FAITS[r.nom] || null : null}); }
-        if (r.mode === 'réel' && FAITS[r.nom]) E.res[r.nom] = {at: Date.parse(E.hist[r.nom].filter((p) => p.resume).slice(-1)[0].fin) - 4000, texte: FAITS[r.nom]}; });
+        if (r.mode === 'réel' && FAITS[r.nom] && E.hist[r.nom].some((p) => p.resume)) { E.res[r.nom] = {at: Date.parse(E.hist[r.nom].filter((p) => p.resume).slice(-1)[0].fin) - 4000, texte: FAITS[r.nom]}; r.dit = FAITS[r.nom]; } });   /* 0.109.0 : « dit », la dernière phrase, dans la liste */
       const prochain = (r) => hrOcc(r.forme && r.forme.jours !== 'tous' ? (r.forme.jours === 'ouvres' ? [1, 2, 3, 4, 5] : r.forme.jours.map((j) => HR_JOURS.indexOf(j))) : null, (r.forme ? r.forme.heures : ['09:00']).map((x) => [+x.slice(0, 2), +x.slice(3)]), 1);
       const etatDe = (r) => (!r.posee ? 'pas posée' : r.pause || !r.active ? 'en pause' : r.enCours ? 'en cours' : r.resultat === 'erreur' ? 'en erreur' : 'active');
       const refus = (r, action) => { const o = E.ordres[r.nom];
@@ -655,7 +658,7 @@
         const hist = E.hist[nom].slice(-30).map((p) => Object.assign({}, p, {lanceDit: LANCES[p.lance]})).reverse(), finis = hist.length, ok = hist.filter((p) => p.resultat === 'ok').length, ko = r.resultat === 'erreur' ? hist.find((p) => p.resultat === 'erreur') : null, rf = refus(r, 'lancer');
         const pub = Object.assign({}, r); delete pub._j; delete pub._h; delete pub.ordre;
         return JSON.parse(JSON.stringify({disponible: true, raison: null, at: Date.now(), passerelle: 'active', garde: window.__HERMES_ROUTINES.garde, routine: pub, etat: etatDe(r), ordre: E.ordres[nom] || null, peut: {lancer: !rf, raison: rf},
-          resume: E.res[nom] || null, historique: hist, stats: {passages: finis, reussis: ok, taux: finis ? Math.round(ok / finis * 100) : null, dureeMoyenne: finis ? Math.round(hist.reduce((s, p) => s + p.duree, 0) / finis) : null},
+          resume: E.res[nom] || null, rendu: RENDUS[nom] && E.res[nom] ? {at: E.res[nom].at, texte: RENDUS[nom]} : null, historique: hist, stats: {passages: finis, reussis: ok, taux: finis ? Math.round(ok / finis * 100) : null, dureeMoyenne: finis ? Math.round(hist.reduce((s, p) => s + p.duree, 0) / finis) : null},
           erreur: r.resultat === 'erreur' ? {cause: r.cause, quand: r.dernier, detail: ko ? ko.erreur : null, conseil: r.cause === 'limite du forfait' ? 'La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule.' : 'Erreur pendant le passage. Si elle se répète, change ce qu’il faut puis relance-la.', relancer: true} : null,
           plafonds: {lancersParJour: 12, ecartMinutes: 5, horairesParJour: 6}})); };
       const ordre = (b) => { const r = R.find((x) => x.nom === (b && b.nom)), action = b && b.action;
