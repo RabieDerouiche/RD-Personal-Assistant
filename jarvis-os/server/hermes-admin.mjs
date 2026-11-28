@@ -325,5 +325,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (p === '/api/hermes/routines/ordre' && req.method === 'POST') { const b = await readBody(req); return tout(String((b && b.action) || '')); }
     return null;
   }
-  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu};
+  /* 0.110.0 : la phrase des veilles pour le brief du matin (rien d'autre de la liste n'en sort) */
+  const veilles = () => { const r = liste(); return r && r.disponible ? veillesBrief(r.routines, now()) : ''; };
+  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu, veilles};
 }

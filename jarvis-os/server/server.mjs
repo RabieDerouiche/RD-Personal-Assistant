@@ -37,7 +37,7 @@ import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /*
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
-import {createHermesAdmin, veillesBrief} from './hermes-admin.mjs';   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
+import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
@@ -1332,7 +1332,7 @@ async function briefData() {
   const rl = (S.relances || []).filter((x) => x.statut === 'prevue' && x.quand < fin);
   if (rl.length) add('relances', 'Relances du jour : ' + rl.slice(0, 3).map((x) => clip(x.quoi, 70)).join(' ; ') + '.');
   /* 0.110.0 (sa demande du 28/11/2026) : ce que les veilles d'Hermes ont rendu de pertinent (la veille du jour, un courrier qui l'attend, une baisse de prix…), sans IA */
-  { const vb = await essai(() => veillesBrief((HERMES_ADMIN.liste().routines) || [], now())); if (vb) add('veilles', vb); }
+  { const vb = await essai(() => HERMES_ADMIN.veilles()); if (vb) add('veilles', vb); }
   return {texte: out.join(' '), parts};
 }
 const ROUT = createRoutines({S, save, now, paris, log: (t) => { S.routinesErr = {at: now(), t: String(t).slice(0, 300)}; },
