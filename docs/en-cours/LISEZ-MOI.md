@@ -24,7 +24,7 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 
 **Aucune demande au serveur en attente.** `/root/essai-14.out` attend son oui dans « Serveur JARVIS 2 ».
 
-**Ce qu'il a tranché le 28/11** (QCM) : l'atome ; l'ambre gardé pour ce qui attend son oui ; le banc du portail d'abord ; puis, sur les nouveautés de Claude : alléger `CLAUDE.md` et les docs, fermer le mode sans écran, plafonner les missions, sortie typée, « vérifie qu'il n'y a pas d'impact négatif sur l'existant ».
+**Ce qu'il a tranché le 28/11** (QCM) : superpowers (plugin de Claude Code) : pas installé, ni pour Claude ni pour Hermes ; deux de ses règles reprises dans `CLAUDE.md` (prouver avant de dire « fait », le contrôle d'abord) ; l'atome ; l'ambre gardé pour ce qui attend son oui ; le banc du portail d'abord ; puis, sur les nouveautés de Claude : alléger `CLAUDE.md` et les docs, fermer le mode sans écran, plafonner les missions, sortie typée, « vérifie qu'il n'y a pas d'impact négatif sur l'existant ».
 - **Sortie typée (`--json-schema`) : pas posée.** Mesuré le 28/11 sur Claude Code 2.1.332 : 3 tours au lieu d'un et un coût multiplié par 4 pour une petite lecture. À ne reprendre que si une lecture JSON échoue vraiment souvent.
 - **Allègement fait** : `CLAUDE.md` 35 → 24 Ko (le détail, mot pour mot, dans `docs/instructions-detail.md`) ; `docs/jarvis-os.md` 320 → 98 Ko (versions 0.10.0 à 0.87.0 dans `docs/jarvis-os-historique.md`) ; ce fichier 31 → 4 Ko.
 
