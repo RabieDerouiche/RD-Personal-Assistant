@@ -625,6 +625,10 @@
         hr('digest-ia', 'Digest IA et .NET', 'le lundi à 9 h 10', 'double', [1], [[9, 10]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(+now - 26 * 3600e3).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),
         hr('prix-suivis', 'Prix suivis', 'chaque jour à 9 h', 'réel', null, [[9, 0]], {resultat: 'erreur', cause: 'limite du forfait'}),
         hr('sorties-du-week-end', 'Sorties du week-end', 'le jeudi à 19 h', 'réel', [4], [[19, 0]])]};
+    /* 0.110.0 : SCEN.veilles : la veille du matin a passé aujourd'hui et les prix annoncent une baisse (ce qui remonte à l'accueil) */
+    if (SCEN.veilles && window.__HERMES_ROUTINES.disponible) { const Rv = window.__HERMES_ROUTINES.routines, de = (n) => Rv.find((x) => x.nom === n);
+      Object.assign(de('veille-du-matin'), {points: ['Répondre au syndic (réponse préparée en brouillon)', 'Valider les jours du mois dans JARVIS'], renduAt: +now - 3600e3, signal: false, une: 1});
+      Object.assign(de('prix-suivis'), {resultat: 'ok', cause: null, points: ['Robot Alpha X7 : baisse de 60 €, sous ton seuil'], renduAt: +now - 1800e3, signal: true, une: 2}); }
     /* 0.96.0 : l'administration des routines dans la maquette (données inventées, mêmes formes que GET /api/hermes/routine et les deux
        routes d'ordre). Elle joue JARVIS et root : un ordre est « posé », root répond 0,7 s plus tard ; un passage lancé dure 3,4 s.
        SCEN.hermesRefus : root refuse le lancement (limite du forfait, avec l'heure de reprise). */

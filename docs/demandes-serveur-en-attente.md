@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**Aucune (28/11/2026, 17 h).** La 0.104.0 est déployée (compte rendu : `docs/jarvis-os.md`, « Déploiement du 28/11/2026 (0.104.0) »). Les 0.105.0 à 0.109.0 (les deux dernières touchent le serveur, mais sans commande à passer) : il les prend par « Mettre à jour ».
+**Aucune (28/11/2026, 17 h).** La 0.104.0 est déployée (compte rendu : `docs/jarvis-os.md`, « Déploiement du 28/11/2026 (0.104.0) »). Les 0.105.0 à 0.110.0 (les trois dernières touchent le serveur, mais sans commande à passer) : il les prend par « Mettre à jour ».
 
 À garder en tête pour la prochaine demande (session « Serveur JARVIS 2 », `session_01JvDfwzJbpLqSKJPKSk65Mq`) :
 

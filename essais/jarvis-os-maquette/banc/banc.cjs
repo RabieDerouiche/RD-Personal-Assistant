@@ -2536,6 +2536,20 @@ srv.listen(0, async () => {
         await q.evaluate(() => document.querySelector('#hr-routines .hr9-intro button').click()); await q.waitForTimeout(700);
         ok('0.109 routines : « Travail » dans la phrase d’introduction mène à Travail', await q.evaluate(() => location.hash === '#travail'));
         await q.context().close(); }
+      /* 0.110.0 (sa demande du 28/11/2026 : « intégrer des parties de la veille du matin, voire les autres veilles, dans ton brief du matin selon la
+         pertinence […] celui de JARVIS dans la page d'accueil, et la page d'accueil elle-même ») */
+      { const q = await pageWith({grokOff: true, veilles: true}, '#accueil'); await q.waitForSelector('#hud-veille', {timeout: 9000}).catch(() => {}); await q.waitForTimeout(7000);   /* le mot de JARVIS finit de s'écrire */
+        const A = await q.evaluate(() => { const c = document.getElementById('hud-veille'), W = document.documentElement.clientWidth, hud = document.querySelector('.hud');
+          return {mot: (document.querySelector('.hud-say') || {}).textContent || '', titre: c ? c.querySelector('h2').textContent : '', lignes: c ? [...c.querySelectorAll('.hud-vr')].map((x) => ({nom: x.dataset.vl, t: x.querySelector('b').textContent, quand: (x.querySelector('small') || {}).textContent || '', pts: [...x.querySelectorAll('li')].map((y) => y.textContent), orbe: !!x.querySelector('.hr9-orb circle.p')})) : [],
+            apres: !!c && !!hud && !!(hud.compareDocumentPosition(c) & 4), d: c ? Math.round(W - c.getBoundingClientRect().right) : -1, g: c ? Math.round(c.getBoundingClientRect().left) : -1}; });
+        ok('0.110 accueil : le mot de JARVIS dit ce que la veille du matin a rendu d’important (ses points « à faire », pas l’agenda) ; sous le globe, « Les veilles d’Hermes » : la veille du jour puis la baisse de prix, deux points au plus chacune, avec leur anneau et leur heure ; rien d’autre ne remonte ; mêmes marges des deux côtés',
+          /Veille de ce matin : Répondre au syndic \(réponse préparée en brouillon\) ; Valider les jours du mois dans JARVIS\.$/.test(A.mot) && !/point d’équipe/.test(A.mot) && A.titre === 'Les veilles d’Hermes' && A.lignes.map((x) => x.nom).join() === 'veille-du-matin,prix-suivis' && A.lignes[0].t === 'Veille de ce matin' && A.lignes[0].pts.length === 2 && A.lignes[1].pts.length === 1 && /baisse/.test(A.lignes[1].pts[0]) && A.lignes.every((x) => x.orbe && x.quand) && A.apres && A.d >= 8 && Math.abs(A.d - A.g) <= 2, JSON.stringify(A));
+        await q.evaluate(() => document.querySelector('#hud-veille .hud-vr[data-vl="veille-du-matin"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(500);
+        ok('0.110 accueil : une veille touchée ouvre la feuille de sa routine, sur son dernier résultat', await q.evaluate(() => { const r = document.getElementById('ra'); return !!r && r.dataset.raNom === 'veille-du-matin' && !!r.querySelector('[data-ra-sec="resultat"] .ra9-txt li'); }));
+        await q.context().close();
+        const q2 = await pageWith({grokOff: true}, '#accueil'); await q2.waitForTimeout(6500);
+        ok('0.110 accueil : rien de pertinent (pas de veille du jour, aucun signal) : ni bloc ni phrase en plus', await q2.evaluate(() => !document.getElementById('hud-veille') && !/Veille|Prix :|Digest|Sorties :/.test((document.querySelector('.hud-say') || {}).textContent || '') && /Hermes et JARVIS font tes routines\.$/.test(document.querySelector('.hud-say').textContent)));
+        await q2.context().close(); }
       /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
          lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
       { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);

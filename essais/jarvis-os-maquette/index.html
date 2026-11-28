@@ -13308,6 +13308,43 @@ void main(){
     { const b = $('gs-btn'); if (b) { b.setAttribute('aria-label', 'Chercher ou lancer une commande'); b.title = 'Chercher ou lancer une commande'; } }
   }
 
+  /* ================= 0.110.0 (28/11/2026) : les veilles d'Hermes à l'accueil =================
+     Sa demande : « intégrer des parties de la veille du matin, voire les autres veilles, dans ton brief du matin selon la pertinence […] celui
+     de JARVIS dans la page d'accueil, et la page d'accueil elle-même ». Le serveur dit ce qui remonte (`une`, dans la liste des routines :
+     la veille du jour, un courrier qui l'attend, une vraie baisse de prix, le digest et le bilan le jour où ils passent, les sorties du jeudi
+     au samedi) et en donne les points. Ici : le mot de JARVIS finit par la première ; sous le globe, « Les veilles d'Hermes », trois au plus,
+     deux points chacune ; un appui ouvre la feuille de la routine, sur son dernier résultat. Rien de pertinent : ni bloc, ni phrase. */
+  {
+    const VA110 = VIEWS.accueil, P = () => window.__HR92 || null;
+    const ETIQ = {'veille-du-matin': 'Veille de ce matin', reveil: 'Courrier', 'prix-suivis': 'Prix', 'digest-ia': 'Digest de la semaine', 'bilan-hebdo': 'Bilan de la semaine', 'sorties-du-week-end': 'Sorties'};
+    const pts = (r) => (Array.isArray(r.points) && r.points.length ? r.points : r.dit ? [r.dit] : []).map((x) => String(x));
+    const unes = () => { const p = P(), v = p && p.vue ? p.vue() : null; return v && v.disponible && Array.isArray(v.routines) ? v.routines.filter((r) => r.une && pts(r).length).sort((a, b) => a.une - b.une).slice(0, 3) : []; };
+    function poser(el) {
+      const hud = el && el.querySelector('.hud'), vieux = el && el.querySelector('#hud-veille'); if (!hud) { if (vieux) vieux.remove(); return; }
+      const U = unes(), p = P(); if (!U.length) { if (vieux) vieux.remove(); return; }
+      const ligne = (r, i) => { const at = r.renduAt || r.ditAt, b = h('button', {type: 'button', class: 'hud-vr', 'data-vl': r.nom, 'aria-label': (ETIQ[r.nom] || r.libelle) + ' : ouvrir', onclick: () => { if (window.__RA96) window.__RA96.ouvrir(r.nom); }},
+          p && p.orbe ? p.orbe(r, 40) : null,
+          h('span', {class: 'hud-vc'}, h('span', {class: 'hud-vt'}, h('b', {text: ETIQ[r.nom] || r.libelle}), at && p ? h('small', {text: p.quand(new Date(at).toISOString())}) : null), h('ul', {}, pts(r).slice(0, 2).map((x) => h('li', {text: x})))));
+        b.style.setProperty('--i', String(i)); return b; };
+      const cle = U.map((r) => r.nom + '|' + (r.renduAt || r.ditAt) + '|' + pts(r).join('¦')).join('#');
+      if (!vieux || vieux.dataset.cle !== cle) { const neuf = h('section', {class: 'hud-vl', id: 'hud-veille', 'aria-label': 'Les veilles d’Hermes', 'data-cle': cle}, h('header', {}, h('h2', {text: 'Les veilles d’Hermes'}), h('span', {class: 'aside', text: 'ce qui compte'})), U.map(ligne)); if (vieux) vieux.replaceWith(neuf); else hud.after(neuf); }
+      /* le mot de JARVIS : la première veille à la une, deux points au plus (jamais pendant « lecture » ni sur un message d'erreur) */
+      if (typeof HUD === 'object' && HUD && HUD.txt && HUD.A && HUD.txt.length > HUD.A.length && !/Je n’arrive pas/.test(HUD.txt)) {
+        const ph = (ETIQ[U[0].nom] || U[0].libelle) + ' : ' + pts(U[0]).slice(0, 2).join(' ; ').replace(/[.\s]+$/, '') + '.';
+        if (!HUD.txt.includes(ph)) { HUD.txt += ' ' + ph; if (HUD.done && HUD.say) HUD.say.textContent = HUD.txt.slice(HUD.A.length + 1); }
+      }
+    }
+    VIEWS.accueil = (el) => { VA110(el); const p = P(); if (!GOFF.on || !p) return; poser(el);
+      try { const l = p.load && p.load(); if (l && l.then) l.then(() => { if (TAB === 'accueil') poser($('view')); }).catch(() => {}); } catch (e) { /* la liste des routines reste comme elle est */ } };
+    document.head.append(h('style', {id: 'ux-0110', text: ''
+      + '.hud-vl{margin:14px 0 6px;padding:13px 14px 12px;border-radius:20px;border:1px solid rgba(var(--c4),.4);background:radial-gradient(130% 150% at 0% 0%,rgba(var(--c2),.14),rgba(var(--c4),.09) 46%,rgba(var(--k1),.5));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.26);animation:hr9in .55s cubic-bezier(.2,.8,.2,1) both}'
+      + '.hud-vl header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px}.hud-vl h2{margin:0;font:700 12px var(--display,inherit);letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--c2))}.hud-vl .aside{font-size:12px;color:var(--muted)}'
+      + '.hud-vr{appearance:none;-webkit-appearance:none;display:flex;align-items:flex-start;gap:12px;width:100%;box-sizing:border-box;margin:0;padding:9px 0;border:0;border-top:1px solid rgba(var(--c1),.16);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:hr9in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms + .12s)}'
+      + '.hud-vl header+.hud-vr{border-top:0}.hud-vr:active{opacity:.75}.hud-vc{flex:1;min-width:0;display:grid;gap:4px}.hud-vt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.hud-vt b{font:700 15px var(--sans,inherit)}.hud-vt small{flex:none;font-size:12px;color:var(--muted)}'
+      + '.hud-vr ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}.hud-vr li{position:relative;padding-left:15px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.hud-vr li::before{content:"";position:absolute;left:1px;top:.6em;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,rgb(var(--c2)),rgb(var(--c4)));box-shadow:0 0 7px rgba(var(--c2),.5)}'
+      + '@media (prefers-reduced-motion:reduce){.hud-vl,.hud-vr{animation:none}}'}));
+  }
+
   boot();
 })();
 </script>
