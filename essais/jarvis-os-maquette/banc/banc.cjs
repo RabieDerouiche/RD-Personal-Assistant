@@ -2490,6 +2490,21 @@ srv.listen(0, async () => {
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
+      /* 0.109.0 (sa capture du 28/11/2026, le compte rendu du CRA de la semaine sur douze lignes : « c'est bien de me dire ce qu'il a fait mais trop
+         long ; s'il y a des étapes ordonnées faites il les énumère, sinon il indique brièvement que c'est bon ») */
+      { const p = await page('#accueil');
+        const LONG = 'Les quantités n’ont pas changé : 1 du lundi au vendredi, rien le samedi ni le dimanche. Le total de la ligne est 5.00. J’ai cliqué « Submit » une fois. Le portail a répondu « The Submit was successful ». Je n’ai pas pu relire le tableau d’état après la soumission, car la page de confirmation n’avait plus la grille. État : soumise (message de confirmation du portail) Résultat : soumise';
+        const r = await p.evaluate((LONG) => { const f = window.__HM_COURT, g = window.__HM_RENDU; if (!f || !g) return null;
+          const a = f(LONG), b = f('1. Quantités vérifiées : 5 jours. 2. « Submit » cliqué une fois. 3. Confirmation du portail reçue. Résultat : soumise'), c = f('Semaine soumise.');
+          const n = g(LONG, true); document.body.append(n); const avant = {court: n.querySelector('.hm-court').textContent, plus: n.querySelector('.hm-plus').textContent, cache: n.querySelector('.hm-long').hidden, h: n.getBoundingClientRect().height};
+          n.querySelector('.hm-plus').click(); const apres = {cache: n.querySelector('.hm-long').hidden, long: n.querySelector('.hm-long').textContent, plus: n.querySelector('.hm-plus').textContent, h: n.getBoundingClientRect().height};
+          const e = g('1. Quantités vérifiées : 5 jours. 2. « Submit » cliqué une fois. 3. Confirmation du portail reçue. Résultat : soumise', true), ko = g(LONG, false); n.remove();
+          return {a, b, c, avant, apres, liste: [...e.querySelectorAll('ol.hm-etapes li')].map((x) => x.textContent), koEntier: !ko.querySelector('.hm-plus') && ko.textContent.includes('la grille')}; }, LONG);
+        ok('0.109 compte rendu d’Hermes : un long récit réussi tient en une phrase (la première), sans la queue technique « État : … Résultat : … », avec « Tout lire » ; un texte court reste tel quel',
+          r && r.a.long === true && r.a.court === 'Les quantités n’ont pas changé : 1 du lundi au vendredi, rien le samedi ni le dimanche.' && !r.a.etapes.length && r.c.long === false && r.c.court === 'Semaine soumise.' && r.avant.court === r.a.court && r.avant.plus === 'Tout lire' && r.avant.cache === true, JSON.stringify(r && [r.a, r.c, r.avant]));
+        ok('0.109 compte rendu d’Hermes : des étapes numérotées sont rendues en liste ordonnée (trois lignes courtes) ; « Tout lire » déplie le texte entier et se referme ; un échec reste entier, jamais replié',
+          r && r.b.etapes.length === 3 && r.liste.length === 3 && r.liste[1] === '« Submit » cliqué une fois' && r.apres.cache === false && r.apres.long.includes('la grille') && r.apres.plus === 'Replier' && r.apres.h > r.avant.h && r.koEntier === true, JSON.stringify(r && [r.b, r.liste, r.apres.plus, r.koEntier]));
+        await p.context().close(); }
       /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
          lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
       { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);

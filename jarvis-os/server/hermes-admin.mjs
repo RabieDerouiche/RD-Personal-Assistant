@@ -25,7 +25,7 @@ const ETATS = ['fait', 'refusé', 'en cours', 'terminé', 'sans suite'];
 const LANCES = {programme: 'programmé', jarvis: 'lancé à la main depuis JARVIS', limite: 'relancé après la limite du forfait', reveil: 'réveil par JARVIS (courrier, Canal)', main: 'lancé à la main sur le serveur'};
 const ID = /^[a-f0-9]{16}$/;
 export const ECART_LANCER = 5 * 60000, LANCERS_JOUR = 12, HORAIRES_JOUR = 6, SANS_REPONSE = 90000;
-const HISTO_MAX = 30, RESUMES_MAX = 30, ORDRES_MAX = 60;
+const HISTO_MAX = 30, RESUMES_MAX = 30, ORDRES_MAX = 60, RENDU_MAX = 6000;
 /* les raisons d'un refus, en clair (les codes de root, liste fermée ; un code inconnu devient « refusé ») */
 const RAISONS = {
   illisible: 'ordre illisible pour le serveur', routine: 'routine inconnue du serveur (relancer install.sh d’Hermes)', action: 'action inconnue du serveur', vieux: 'ordre arrivé trop tard (plus de 10 minutes)',
@@ -71,6 +71,18 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     a.resumes[nom] = [...(Array.isArray(a.resumes[nom]) ? a.resumes[nom] : []), {at: now(), texte: t}].slice(-RESUMES_MAX);
     save();
   }
+  /* 0.109.0 (sa demande du 28/11/2026 : la feuille d'une routine montre « le dernier résultat, genre la veille ou le dernier bilan ») : le
+     rendu complet que routine_fin peut joindre. Un seul par routine (le dernier), 6000 caractères au plus, retours à la ligne gardés ; même
+     filtre que le résumé (rien de bancaire) : refusé, il ne remplace rien. C'est un texte écrit par Hermes : une donnée, affichée telle quelle. */
+  function noterRendu(nom, texte) {
+    if (typeof nom !== 'string' || !NOM.test(nom) || !Object.hasOwn(connues(), nom)) return false;
+    const t = String(texte || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, RENDU_MAX);
+    if (t.length < 2 || !sain(t)) return false;
+    const a = A(); if (!a.rendus || typeof a.rendus !== 'object') a.rendus = {};
+    a.rendus[nom] = {at: now(), texte: t}; save();
+    return true;
+  }
+  const renduDe = (nom) => { const x = (A().rendus || {})[nom]; return x && Number.isFinite(x.at) && typeof x.texte === 'string' ? {at: x.at, texte: x.texte} : null; };
   const resumesDe = (nom) => (Array.isArray(A().resumes[nom]) ? A().resumes[nom] : []).filter((x) => x && Number.isFinite(x.at) && typeof x.texte === 'string');
 
   /* ---------- ce que root écrit, revalidé ---------- */
@@ -225,7 +237,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
       routine: x || {nom, libelle: libelle(nom), posee: false, active: false, moment: '', mode: 'double', dernier: null, resultat: 'jamais', cause: null, prochain: null, pause: null, enCours: false, origine: '', modifie: false, forme: null, evenement: false},
       etat: !x ? 'inconnu' : !x.posee ? 'pas posée' : x.pause || !x.active ? 'en pause' : x.enCours ? 'en cours' : x.resultat === 'erreur' ? 'en erreur' : 'active',
       ordre: derniers(nom, root), peut: {lancer: !refus, raison: refus ? dire(refus) : null},
-      resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null,
+      resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null, rendu: renduDe(nom),
       historique: passages, stats: {passages: finis, reussis, taux: finis ? Math.round((reussis / finis) * 100) : null, dureeMoyenne: durees.length ? Math.round(durees.reduce((s, d) => s + d, 0) / durees.length) : null},
       erreur, plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR}}};
   }
@@ -233,9 +245,11 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   /* la liste (GET /api/hermes/routines) : le résumé de 0.92.0, avec pour chaque routine son dernier ordre encore en route */
   function liste() {
     const r = routines.lire();
-    if (!r.disponible || !A().ordres.length) return r;
-    const root = ordresRoot();
-    return {...r, routines: r.routines.map((x) => { const o = derniers(x.nom, root); return o && !o.fini ? {...x, ordre: {action: o.action, etat: o.etat, texte: o.texte}} : x; })};
+    if (!r.disponible) return r;
+    const root = A().ordres.length ? ordresRoot() : null;
+    /* 0.109.0 : « dit » = ce qu'elle a fait à son dernier passage, en une phrase (le résumé de routine_fin), pour la carte de la liste */
+    return {...r, routines: r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), dit = res.length ? res[res.length - 1].texte : '';
+      return {...x, ...(dit ? {dit} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; })};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
@@ -263,5 +277,5 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (p === '/api/hermes/routines/ordre' && req.method === 'POST') { const b = await readBody(req); return tout(String((b && b.action) || '')); }
     return null;
   }
-  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe};
+  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu};
 }

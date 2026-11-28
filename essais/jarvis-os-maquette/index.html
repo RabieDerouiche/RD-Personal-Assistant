@@ -10810,6 +10810,33 @@ void main(){
      puis Hermes saisit et soumet ; son compte rendu revient ici (et en notification, la première fois pour qu'il vérifie). */
   const CRA = {force: '', busy: false, msg: '', ouvert: false};
   const CRA_ETAT = {a_valider: 'à confirmer', valide: 'confirmé, Hermes s’en occupe', soumise: 'soumis', deja: 'déjà soumis', a_la_main: 'à faire à la main'};
+  /* 0.109.0 (sa capture du 28/11/2026 : « c'est bien de me dire ce qu'il a fait mais trop long ; s'il y a des étapes ordonnées faites il les
+     énumère, sinon il indique brièvement que c'est bon ») : un compte rendu d'Hermes réussi se lit en une phrase, ou en étapes numérotées s'il
+     en a écrit ; le texte entier reste derrière « Tout lire ». Un échec n'est jamais replié : c'est là qu'on a besoin du détail. */
+  function hmCourt(texte) {
+    const t = String(texte == null ? '' : texte).replace(/\s+/g, ' ').trim();
+    const corps = t.replace(/\s+(?:État|Etat|Résultat|Resultat)\s*:.*$/i, '').replace(/\s+Première exécution\s*:.*$/i, '').trim() || t;
+    /* des étapes numérotées « 1. … 2. … 3. … » (ou « 1) ») qui se suivent */
+    const pts = []; let m; const re = /(?:^|\s)(\d{1,2})[.)]\s+/g; while ((m = re.exec(corps))) pts.push({n: +m[1], i: m.index, f: m.index + m[0].length});
+    const suite = []; for (const x of pts) { if (x.n === suite.length + 1) suite.push(x); }
+    if (suite.length >= 2) { const etapes = suite.map((x, k) => corps.slice(x.f, k + 1 < suite.length ? suite[k + 1].i : corps.length).trim().replace(/[.;,\s]+$/, '')).map((x) => (x.length > 110 ? x.slice(0, 107).trimEnd() + '…' : x));
+      return {court: '', etapes, long: t.length > etapes.join(' ').length + etapes.length * 4 + 12, entier: t}; }
+    const p = /^(.{12,170}?[.!?…])(?=\s|$)/.exec(corps), court = p ? p[1] : corps.length > 150 ? corps.slice(0, 147).trimEnd() + '…' : corps;
+    return {court, etapes: [], long: t.length > court.length + 4, entier: t};
+  }
+  function hmRendu(texte, reussi, qui) {
+    const c = hmCourt(texte), n = h('div', {class: 'hm-cr ' + (reussi ? 'jrs-ok' : 'jrs-alerte')});
+    if (!reussi || !c.long) { n.append(h('p', {class: 'hm-court'}, h('b', {text: (qui || 'Hermes') + ' : '}), c.entier)); return n; }
+    const long = h('p', {class: 'hm-long', text: c.entier}), plus = h('button', {type: 'button', class: 'hm-plus', 'aria-expanded': 'false', text: 'Tout lire'}); long.hidden = true;
+    plus.addEventListener('click', () => { long.hidden = !long.hidden; plus.textContent = long.hidden ? 'Tout lire' : 'Replier'; plus.setAttribute('aria-expanded', String(!long.hidden)); });
+    if (c.etapes.length) n.append(h('p', {class: 'hm-qui'}, h('b', {text: (qui || 'Hermes') + ' : '}), 'c’est fait.'), h('ol', {class: 'hm-etapes'}, c.etapes.map((x) => h('li', {text: x}))), h('p', {class: 'hm-court', hidden: ''}));
+    else n.append(h('p', {class: 'hm-court-l'}, h('b', {text: (qui || 'Hermes') + ' : '}), h('span', {class: 'hm-court', text: c.court})));
+    n.append(plus, long); return n;
+  }
+  window.__HM_COURT = hmCourt; window.__HM_RENDU = hmRendu;
+  document.head.append(h('style', {id: 'ux-hmcr', text: '.hm-cr{margin:8px 0 0}.hm-cr p{margin:0}.hm-etapes{margin:6px 0 0;padding:0 0 0 0;list-style:none;counter-reset:hme;display:grid;gap:5px}'
+    + '.hm-etapes li{counter-increment:hme;display:flex;gap:9px;align-items:baseline;font-size:.95em}.hm-etapes li::before{content:counter(hme);flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--display,inherit);color:#04121f;background:linear-gradient(135deg,rgb(var(--c2)),rgb(var(--c4)));transform:translateY(2px)}'
+    + '.hm-plus{appearance:none;-webkit-appearance:none;margin:6px 0 0;padding:4px 0;border:0;background:none;font:600 13px var(--sans,inherit);color:rgb(var(--c2));cursor:pointer;text-decoration:underline;text-underline-offset:3px}.hm-long{margin:6px 0 0!important;font-size:.92em;opacity:.86}.hm-long[hidden]{display:none}'}));
   const craSem = () => { const s = JRS.data && JRS.data.semaine; return s && (!CRA.force || s.lundi === CRA.force) ? s : null; };
   function craCharger(lundi) {
     const api = joursAPI();
@@ -10841,7 +10868,8 @@ void main(){
       h('b', {text: d.jour.replace(/^(\S{3})\S*/, '$1')}), h('span', {text: d.bloque ? 'à voir' : nom(d)}), h('em', {text: d.bloque ? '?' : d.q === 1 ? '1' : 'rien'})))));
     s.jours.filter((d) => d.bloque).forEach((d) => kids.push(h('p', {class: 'jrs-alerte'}, h('b', {text: d.jour + ' : '}), d.bloque + '.')));
     if (s.erreur) kids.push(h('p', {class: 'jrs-alerte', text: s.erreur}));
-    if (s.retour) kids.push(h('p', {class: s.retour.resultat === 'soumise' || s.retour.resultat === 'deja' ? 'jrs-ok' : 'jrs-alerte'}, h('b', {text: 'Hermes : '}), s.retour.texte || s.retour.resultat, s.retour.premiere ? ' Première exécution : vérifie sur le portail ce qui a été saisi.' : ''));
+    if (s.retour) { const bon = s.retour.resultat === 'soumise' || s.retour.resultat === 'deja';   /* 0.109.0 : court s'il a réussi */
+      kids.push(hmRendu(s.retour.texte || s.retour.resultat, bon)); if (s.retour.premiere) kids.push(h('p', {class: bon ? 'jrs-ok' : 'jrs-alerte', text: 'Première exécution : vérifie sur le portail ce qui a été saisi.'})); }
     else if (s.etat === 'valide') kids.push(h('p', {class: 'jrs-ok', text: 'Confirmé : Hermes saisit et soumet ta semaine dans les minutes qui viennent.'}));
     /* 27/11/2026 (sa capture) : « Confirmé : Hermes saisit… » ne reste pas sous un compte rendu d'échec : dès qu'Hermes a rendu, c'est son compte rendu qui parle */
     if (CRA.msg && !(s.retour && s.etat !== 'valide' && /^Confirmé/.test(CRA.msg))) kids.push(h('p', {class: 'jrs-msg', role: 'status', text: CRA.msg}));

@@ -41,7 +41,7 @@ import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer 
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.108.0';
+const VERSION = '0.109.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1639,13 +1639,14 @@ MCP_OUTILS.push(...[
      réelle »), et deux titres sont partis sans ce préfixe. Désormais la routine appelle routine_fin à la fin de chaque passage EN RÉEL ; JARVIS
      garde la liste des routines déjà signalées (S.mcp.premieres) et envoie lui-même, la première fois seulement, « Hermes : Première exécution
      réelle : <routine> ». Liste fermée : les routines de jarvis-os/hermes/routines.conf (nom et libellé « Routine « … » » de leur consigne). */
-  {name: 'routine_fin', title: 'Fin d’un passage réel d’une routine', description: 'À appeler à la fin de CHAQUE passage EN RÉEL d’une de tes routines (jamais « en double » ni à blanc) : « routine » = son nom (' + Object.keys(routinesHermes()).join(', ') + '), « resume » = ce que tu as fait, en une ou deux phrases. La première fois, JARVIS envoie lui-même au propriétaire « Première exécution réelle : <routine> » avec ce résumé, et le note ; les fois suivantes, il ne fait rien. Tes notifications ordinaires (jarvis_notifier) ne changent pas.',
-    inputSchema: {type: 'object', properties: {routine: {type: 'string', description: 'Le nom de la routine (ex. « prix-suivis »)'}, resume: {type: 'string', description: 'Ce que tu as fait, une ou deux phrases'}}, required: ['routine', 'resume']}, annotations: {...EXE_ECRIT, openWorldHint: true}, profils: EXE_ET_VEILLEUR,
+  {name: 'routine_fin', title: 'Fin d’un passage réel d’une routine', description: 'À appeler à la fin de CHAQUE passage EN RÉEL d’une de tes routines (jamais « en double » ni à blanc) : « routine » = son nom (' + Object.keys(routinesHermes()).join(', ') + '), « resume » = ce que tu as fait, en une phrase courte (« Veille envoyée : 2 points. ») ; « rendu » = le résultat complet de ce passage, tel que tu l’as remis au propriétaire (la veille, le bilan, le digest, la liste des prix ou des sorties), en texte simple : JARVIS le garde et le lui montre dans la feuille de la routine. La première fois, JARVIS envoie lui-même au propriétaire « Première exécution réelle : <routine> » avec ce résumé, et le note ; les fois suivantes, il ne fait rien. Tes notifications ordinaires (jarvis_notifier) ne changent pas.',
+    inputSchema: {type: 'object', properties: {routine: {type: 'string', description: 'Le nom de la routine (ex. « prix-suivis »)'}, resume: {type: 'string', description: 'Ce que tu as fait, une phrase courte'}, rendu: {type: 'string', description: 'Le résultat complet du passage, en texte simple (6000 caractères au plus) ; rien de bancaire'}}, required: ['routine', 'resume']}, annotations: {...EXE_ECRIT, openWorldHint: true}, profils: EXE_ET_VEILLEUR,
     run: async (a, client) => {
       const r = routinesHermes(), nom = exeCle(a.routine).replace(/^jarvis-/, '').trim(), lib = r[nom];
       if (!lib) throw new Error('Routine inconnue : ' + clip(a.routine, 40) + '. Tes routines : ' + Object.keys(r).join(', ') + '.');
       const resume = clip(a.resume, 300); if (resume.length < 2) throw new Error('« resume » est demandé : ce que tu as fait, en une ou deux phrases.');
       exeSain(resume);
+      if (a.rendu !== undefined && a.rendu !== null) HERMES_ADMIN.noterRendu(nom, String(a.rendu));   /* 0.109.0 : le résultat complet, pour la feuille de la routine (refusé s'il porte du bancaire : le résumé reste) */
       HERMES_ADMIN.noterResume(nom, resume);   /* 0.96.0 : « ce qu'elle a fait », gardé pour la feuille de la routine (les 30 derniers, déjà filtrés : rien de bancaire) */
       if (!S.mcp.premieres || typeof S.mcp.premieres !== 'object') S.mcp.premieres = {};
       const deja = S.mcp.premieres[nom]; if (deja) return 'Première exécution réelle de « ' + lib + ' » déjà signalée le ' + exeQuand(deja.at) + ' : rien à faire.';
