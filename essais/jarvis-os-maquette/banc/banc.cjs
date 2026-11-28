@@ -2577,6 +2577,23 @@ srv.listen(0, async () => {
         await q.evaluate(() => document.querySelector('#view .pend-x > li summary').click()); await q.waitForTimeout(500);
         ok('0.112 Hermes › Demandes : une demande touchée s’ouvre toujours sur son suivi par étapes et son texte entier', await q.evaluate(() => { const li = document.querySelector('#view .pend-x > li'); return li.querySelector('details').open && li.querySelectorAll('.track .trk').length === 4 && !!li.querySelector('.pend-body'); }));
         await q.context().close(); }
+      /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Réglages ; sur la planche : « une liste nue ») : l'état des systèmes en tuiles (ce qui
+         marche en vert, ce qui cloche en ambre ou en rouge, en premier et en grand), un résumé « n sur m en marche », et le bouton
+         « Humour à l'écrit » (0.111.0) */
+      { const q = await pageWith({grokOff: true, humour: true}, '#reglages'); await q.waitForSelector('#view .sys .sys-row', {timeout: 9000}); await q.waitForTimeout(900);
+        const R = await q.evaluate(() => { const sys = document.querySelector('#view .sys'), W = document.documentElement.clientWidth, rows = [...sys.querySelectorAll('.sys-row')], cs = getComputedStyle(sys), tete = sys.parentElement.querySelector('.sys-tete');
+          const etat = (x) => (x.className.match(/is-(ok|warn|bad|wait)/) || [])[1], ok = rows.filter((x) => etat(x) === 'ok').length;
+          return {grille: cs.display, cols: cs.gridTemplateColumns.split(' ').length, n: rows.length, ok, tete: tete ? tete.textContent : '', anneau: !!(tete && tete.querySelector('circle.p')), etats: rows.map(etat).join(), ordre: rows.map(etat),
+            dep: rows.filter((x) => x.getBoundingClientRect().right > W + 1 || x.getBoundingClientRect().left < 0).length, pleines: rows.filter((x) => etat(x) === 'bad').every((x) => x.getBoundingClientRect().width > W * 0.7), hum: !!document.getElementById('reg-humour')}; });
+        const rang = {bad: 0, warn: 1, wait: 2, ok: 3};
+        ok('0.112 Réglages : l’état des systèmes est une grille de tuiles sur deux colonnes, coiffée d’un résumé « n sur m en marche » avec son anneau ; ce qui cloche vient en premier (rouge, ambre, en attente, puis ce qui marche) et une tuile rouge prend toute la largeur ; rien ne dépasse',
+          R.grille === 'grid' && R.cols === 2 && R.n >= 6 && new RegExp('^' + R.ok + ' sur ' + R.n + ' en marche').test(R.tete) && R.anneau && R.ordre.every((x, i, a) => !i || rang[a[i - 1]] <= rang[x]) && R.dep === 0 && R.pleines, JSON.stringify(R));
+        const H = await q.evaluate(async () => { const b = document.querySelector('#reg-humour [role="switch"]'); if (!b) return null; const av = {coche: b.getAttribute('aria-checked'), on: window.__PIQ.on(), cle: localStorage.getItem('jarvis.humourEcrit')};
+          b.click(); await new Promise((z) => setTimeout(z, 300)); const b2 = document.querySelector('#reg-humour [role="switch"]'), ap = {coche: b2.getAttribute('aria-checked'), on: window.__PIQ.on(), cle: localStorage.getItem('jarvis.humourEcrit')};
+          b2.click(); await new Promise((z) => setTimeout(z, 300)); const b3 = document.querySelector('#reg-humour [role="switch"]'); return {av, ap, re: {coche: b3.getAttribute('aria-checked'), on: window.__PIQ.on(), cle: localStorage.getItem('jarvis.humourEcrit')}, texte: document.getElementById('reg-humour').textContent}; });
+        ok('0.112 Réglages : « Humour à l’écrit » est un interrupteur : allumé par défaut, un appui le coupe (plus aucune pique nulle part), un second le rallume ; il dit où il n’y a jamais de pique',
+          H && H.av.coche === 'true' && H.av.on === true && H.ap.coche === 'false' && H.ap.on === false && H.ap.cle === '0' && H.re.coche === 'true' && H.re.on === true && H.re.cle === null && /jamais/.test(H.texte) && /erreur/.test(H.texte), JSON.stringify(H));
+        await q.context().close(); }
       /* 0.107.0 (son retour : « dès que je lâche du doigt, ça refait une animation dans le sens inverse, ça rebrousse le chemin ») : l'élan du
          lâcher prolonge le geste, et la rotation reprend ensuite dans le sens qu'il a donné, jamais à rebours */
       { const p = await pageWith({grokOff: true, sujets: true, reponses: true, sansOrbite: false}, '#accueil'); await p.waitForTimeout(2600);

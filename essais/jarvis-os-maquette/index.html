@@ -8529,9 +8529,31 @@ void main(){
     rows.push(['Page', 'J.A.R.V.I.S OS (page ' + VERSION + ')', 'ok']);
     return rows;
   }
+  /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Réglages ; sur la planche : « une liste nue ») : l'état des systèmes en tuiles sur deux
+     colonnes ; ce qui cloche d'abord (rouge, ambre, en attente, puis ce qui marche), une tuile rouge sur toute la largeur ; en tête, un
+     anneau et « n sur m en marche ». Les lignes gardent leurs éléments (sys-row, dt, dd). */
   function sysBox() {
-    return h('dl', {class: 'sys'}, sysRows().map(([k, v, s]) => h('div', {class: 'sys-row is-' + s}, h('i', {'aria-hidden': 'true'}), h('dt', {text: k}), h('dd', {text: v}))));
+    const rang = {bad: 0, warn: 1, wait: 2, ok: 3}, rows = sysRows().map((r, i) => [r, i]).sort((a, b) => (rang[a[0][2]] - rang[b[0][2]]) || (a[1] - b[1])).map((x) => x[0]);
+    const n = rows.length, ok = rows.filter((r) => r[2] === 'ok').length, ko = rows.filter((r) => r[2] === 'bad').length, C = 2 * Math.PI * 45;
+    const tete = h('div', {class: 'sys-tete' + (ko ? ' ko' : ok === n ? ' ok' : '')},
+      h('span', {class: 'sys-an', 'aria-hidden': 'true', html: '<svg viewBox="0 0 100 100"><defs><linearGradient id="sys-deg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(var(--c2))"/><stop offset="1" stop-color="rgb(var(--c4))"/></linearGradient></defs><circle class="f" cx="50" cy="50" r="45"/><circle class="p" cx="50" cy="50" r="45" stroke="url(#sys-deg)" stroke-dasharray="' + (C * (n ? ok / n : 0)).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>'}),
+      h('span', {class: 'sys-dit'}, h('b', {text: ok + ' sur ' + n + ' en marche'}), h('small', {text: ko ? ko + (ko > 1 ? ' points à regarder, en rouge' : ' point à regarder, en rouge') : ok === n ? 'Tout ce qui doit marcher marche.' : 'Le reste se connecte ou attend.'})));
+    return h('div', {class: 'sys-bloc'}, tete, h('dl', {class: 'sys sys9'}, rows.map(([k, v, s], i) => { const d = h('div', {class: 'sys-row is-' + s}, h('i', {'aria-hidden': 'true'}), h('dt', {text: k}), h('dd', {text: v})); d.style.setProperty('--i', String(i)); return d; })));
   }
+  document.head.append(h('style', {id: 'ux-0112b', text: ''
+    + '.sys-tete{display:flex;align-items:center;gap:13px;margin:2px 0 12px;padding:12px 14px;border-radius:18px;border:1px solid rgba(var(--c4),.4);background:radial-gradient(120% 140% at 0% 0%,rgba(var(--c2),.15),rgba(var(--c4),.09) 46%,rgba(var(--k1),.5))}.sys-tete.ko{border-color:rgba(248,113,113,.5)}'
+    + '.sys-an{position:relative;flex:none;width:46px;height:46px}.sys-an svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.sys-an circle{fill:none;stroke-width:9}.sys-an circle.f{stroke:rgba(var(--c1),.2)}.sys-an circle.p{stroke-linecap:round}'
+    + '.sys-dit{display:grid;gap:2px;min-width:0}.sys-dit b{font:700 16px var(--sans,inherit)}.sys-dit small{font-size:13px;color:var(--muted)}'
+    + 'dl.sys.sys9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0}'
+    + 'dl.sys.sys9 .sys-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-content:start;box-sizing:border-box;margin:0;padding:11px 12px 11px 13px;border-radius:16px;border:1px solid rgba(var(--c1),.24);background:linear-gradient(165deg,rgba(var(--k7),.4),rgba(var(--k1),.8));overflow:hidden;animation:hr9in .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}'
+    + 'dl.sys.sys9 .sys-row>i{position:absolute;right:11px;top:12px;width:9px;height:9px;border-radius:50%;margin:0;background:rgb(148,163,184);box-shadow:none}'
+    + 'dl.sys.sys9 .sys-row.is-ok>i{background:var(--green);box-shadow:0 0 9px rgba(52,211,153,.7)}dl.sys.sys9 .sys-row.is-warn>i{background:#fbbf24;box-shadow:0 0 9px rgba(251,191,36,.7)}dl.sys.sys9 .sys-row.is-bad>i{background:#f87171;box-shadow:0 0 10px rgba(248,113,113,.8);animation:hr9pouls 1.8s ease-in-out infinite}dl.sys.sys9 .sys-row.is-wait>i{animation:hr9pouls 2.4s ease-in-out infinite}'
+    + 'dl.sys.sys9 .sys-row dt{margin:0;padding-right:18px;font:700 14px var(--sans,inherit);color:var(--fg)}dl.sys.sys9 .sys-row dd{margin:0;font-size:12.5px;line-height:1.38;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
+    + 'dl.sys.sys9 .sys-row.is-bad{grid-column:1 / -1;border-color:rgba(248,113,113,.55);background:linear-gradient(165deg,rgba(248,113,113,.12),rgba(var(--k1),.82))}dl.sys.sys9 .sys-row.is-bad dd{color:var(--fg);-webkit-line-clamp:5}dl.sys.sys9 .sys-row.is-warn{border-color:rgba(var(--warn),.45)}'
+    + '.reg-hum{display:flex;align-items:center;justify-content:space-between;gap:14px}.reg-hum p{margin:0;font-size:13.5px;line-height:1.45;color:var(--fg);opacity:.9}.reg-hum small{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}'
+    + '.reg-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:54px;height:32px;border-radius:999px;border:1px solid rgba(var(--c1),.4);background:rgba(var(--c1),.16);cursor:pointer;transition:background .25s,border-color .25s}.reg-sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#e6edf7;transition:transform .25s cubic-bezier(.2,.8,.2,1)}'
+    + '.reg-sw[aria-checked=true]{border-color:rgba(var(--c4),.7);background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c4)))}.reg-sw[aria-checked=true]::after{transform:translateX(22px)}'
+    + '@media (prefers-reduced-motion:reduce){dl.sys.sys9 .sys-row,dl.sys.sys9 .sys-row>i{animation:none!important}.reg-sw,.reg-sw::after{transition:none}}'}));
   function sysSheet() {
     const bad = sysRows().filter((r) => r[2] === 'bad').length;
     openSheet({bot: 'claude', kicker: 'Centre de commandes', title: 'État des systèmes', say: bad ? bad + ' point' + (bad > 1 ? 's' : '') + ' à regarder, en rouge.' : 'Tout ce qui doit marcher marche.', extra: sysBox, actions: []});
@@ -13406,6 +13428,17 @@ void main(){
     let att = 0; const plusTard = () => { if (att) return; att = setTimeout(() => { att = 0; orner(); }, 120); };
     try { new MutationObserver(plusTard).observe($('view'), {childList: true, subtree: true}); } catch (e) { /* pas de vue : rien à orner */ }
     document.head.append(h('style', {id: 'ux-0111', text: '.jv-piq{font-style:italic;opacity:.78}'}));
+    /* 0.112.0 : son interrupteur, dans Réglages (à côté de l'état des systèmes, même onglet) */
+    const coupe = () => { try { return localStorage.getItem('jarvis.humourEcrit') === '0'; } catch (e) { return false; } };
+    const VR111 = VIEWS.reglages;
+    VIEWS.reglages = (el) => { VR111(el);
+      const sys = [...el.querySelectorAll('section.panel')].find((x) => { const t = x.querySelector('.panel-h h2'); return !!t && t.textContent.trim() === 'État des systèmes'; });
+      const sw = h('button', {type: 'button', class: 'reg-sw', role: 'switch', 'aria-checked': String(!coupe()), 'aria-label': 'Humour à l’écrit',
+        onclick: () => { try { if (coupe()) localStorage.removeItem('jarvis.humourEcrit'); else localStorage.setItem('jarvis.humourEcrit', '0'); } catch (e) { /* stockage refusé : rien ne change */ } renderView(true); }});
+      const p = h('section', {class: 'panel', id: 'reg-humour', 'data-onglet': sys ? sys.dataset.onglet || 'general' : 'general'}, h('header', {class: 'panel-h'}, h('h2', {text: 'Personnalité'}), h('span', {class: 'aside', text: coupe() ? 'sobre' : 'sarcastique'})),
+        h('div', {class: 'reg-hum'}, h('p', {}, h('b', {text: 'Humour à l’écrit'}), ' : une pique après l’information, dans les réponses de JARVIS, le brief, l’accueil et les écrans vides.',
+          h('small', {text: 'Il n’y en a jamais dans une demande de oui, une erreur, un refus, ni quand il s’agit d’argent, de santé ou de ta famille. Hermes et le brief se règlent sur le serveur.'})), sw));
+      if (sys) { p.hidden = sys.hidden; sys.before(p); } else el.append(p); };
   }
 
   boot();
