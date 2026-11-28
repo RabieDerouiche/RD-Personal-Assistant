@@ -239,3 +239,10 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié** : banc `ecran-verrou.cjs` (31 vérifications), captures des trois états et film Face ID → proposition → mise à jour → app, avec un faux serveur.
 - **Pas vérifié** : sur le vrai serveur (le redémarrage réel et la tenue du verrou à travers lui). Sa première vraie mise à jour par cet écran sera celle qui suit la 0.106.0 : la 0.105.0 et la 0.106.0 lui arrivent encore par l'ancienne feuille de l'app.
 
+### 28/11/2026 : 0.107.0, cartes de Travail, atome sous le doigt, accueil préchargé
+
+- **Ses retours** (19 h, capture de Travail) : « les blocs ça dépasse un petit peu à droite, il y a une régression, on aurait dû la voir » ; atome : « presque parfait, sauf que […] dès que je lâche du doigt, ça refait une animation dans le sens inverse […] si j'essaye de tourner pour avoir un truc qui est derrière pour le placer devant […] ça gâche un petit peu » ; puis l'idée : « un peu de chargement pendant la page de connexion, pour que quand tu arrives sur le dashboard tout soit déjà préchargé ».
+- **Fait** : `.trv-card` en `box-sizing:border-box` ; dans `autreMoteur` : signe de l'élan, `st.sens` (sens repris du geste), `st.repos` (1,8 s de repos puis reprise sur 1,2 s), `core._atome` pour le banc ; dans `jarvis-serveur.js` : `VOL` (demandes en vol, lues), l'écran d'ouverture part quand tout est revenu.
+- **Leçon pour le banc** : une régression de mise en page ne se voit que si on mesure. Le segment 86 mesure maintenant les dépassements dans toutes les vues ; à étendre si une vue s'ajoute.
+- **Pas vérifié** : sur son iPhone (le geste réel sur l'atome ; le temps réel de préchargement avec ses vraies données : s'il trouve l'écran d'ouverture trop long, le plafond est la valeur `3000` dans `attendreDonnees`).
+
