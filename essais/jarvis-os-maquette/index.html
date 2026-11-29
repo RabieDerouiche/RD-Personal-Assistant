@@ -13570,34 +13570,40 @@ void main(){
     const crvTitre = (c) => { const n = crvNotes().find((x) => x.chemin === c); return n ? n.titre : c.replace(/\.md$/, '').split('/').pop(); };
     const SVGNS = 'http://www.w3.org/2000/svg', sv = (tag, attrs, ...kids) => { const e = document.createElementNS(SVGNS, tag); for (const k in (attrs || {})) { if (k === 'text') e.textContent = attrs[k]; else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c && e.append(c)); return e; };
     function crvGraphe(T) {
-      const W = 340, H = 300, M = 26, N = T.V.map((n, i) => ({c: n.chemin, i, deg: T.voisins(n.chemin).length, d: crvDossier(n.chemin)}));
-      N.forEach((n) => { n.r = 6 + Math.min(n.deg, 6) * 1.5; });
+      /* un grand coffre (« dense », plus de 16 notes) : un cadre plus haut, des points plus petits, seuls les noms des notes les plus reliées */
+      const nb = T.V.length, dense = nb > 16, W = 340, H = nb <= 12 ? 300 : nb <= 30 ? 380 : 440, M = 26, N = T.V.map((n, i) => ({c: n.chemin, i, deg: T.voisins(n.chemin).length, d: crvDossier(n.chemin)}));
+      N.forEach((n) => { n.r = dense ? 3.2 + Math.min(n.deg, 12) * 0.42 : 6 + Math.min(n.deg, 6) * 1.5; });
       const par = {}; N.forEach((n) => { par[n.c] = n; });
       /* une place pour chacun : les notes se repoussent, un lien les rapproche, le centre les retient ; calculé une fois, gardé tant que le coffre ne change pas */
       const cle = N.map((n) => n.c).join('|') + '#' + T.traits.length;
       if (CRV.pos.cle !== cle) {
         N.forEach((n) => { const a = (n.i / Math.max(1, N.length)) * Math.PI * 2 + 0.6, ray = n.deg ? 70 : 118; n.x = W / 2 + Math.cos(a) * ray; n.y = H / 2 + Math.sin(a) * ray * 0.82; n.vx = 0; n.vy = 0; });
-        for (let it = 0; it < 320; it++) {
+        for (let it = 0; it < (dense ? 520 : 320); it++) {
           for (let a = 0; a < N.length; a++) for (let b = a + 1; b < N.length; b++) { const p = N[a], q = N[b]; let dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy; if (d2 < 1) { dx = 0.5 + a * 0.1; dy = 0.3; d2 = 1; }
             const f = Math.min(6, 2600 / d2), d = Math.sqrt(d2); p.vx += (dx / d) * f; p.vy += (dy / d) * f; q.vx -= (dx / d) * f; q.vy -= (dy / d) * f; }
-          T.traits.forEach(([a, b]) => { const p = par[a], q = par[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 92) * 0.035; p.vx += (dx / d) * f; p.vy += (dy / d) * f; q.vx -= (dx / d) * f; q.vy -= (dy / d) * f; });
+          T.traits.forEach(([a, b]) => { const p = par[a], q = par[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - (dense ? 58 : 92)) * (dense ? 0.02 : 0.035); p.vx += (dx / d) * f; p.vy += (dy / d) * f; q.vx -= (dx / d) * f; q.vy -= (dy / d) * f; });
           N.forEach((n) => { n.vx += (W / 2 - n.x) * (n.deg ? 0.012 : 0.004); n.vy += (H / 2 - n.y) * (n.deg ? 0.014 : 0.005); n.vx *= 0.8; n.vy *= 0.8; n.x = Math.max(M + 26, Math.min(W - M - 26, n.x + n.vx)); n.y = Math.max(M, Math.min(H - M - 14, n.y + n.vy)); });
         }
         /* la toile remplit son cadre : peu de notes ne restent pas serrées au milieu (agrandie au plus 2,4 fois, jamais déformée) */
         if (N.length > 1) { const x0 = Math.min(...N.map((n) => n.x)), x1 = Math.max(...N.map((n) => n.x)), y0 = Math.min(...N.map((n) => n.y)), y1 = Math.max(...N.map((n) => n.y));
           const lx = W - 2 * (M + 34), ly = H - 2 * M - 22, k = Math.min(2.4, lx / Math.max(1, x1 - x0), ly / Math.max(1, y1 - y0));
           N.forEach((n) => { n.x = W / 2 + (n.x - (x0 + x1) / 2) * k; n.y = (H - 10) / 2 + (n.y - (y0 + y1) / 2) * k; }); }
+        /* aucun point sur un autre : ceux qui se touchent s'écartent, sans sortir du cadre */
+        for (let it = 0; it < 40; it++) { let bouge = false;
+          for (let a = 0; a < N.length; a++) for (let b = a + 1; b < N.length; b++) { const p = N[a], q = N[b]; let dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy); const min = p.r + q.r + (dense ? 7 : 12); if (d >= min) continue; if (d < 0.01) { dx = 1; dy = 0.4 * (a % 2 ? 1 : -1); d = 1; }
+            const e = (min - d) / 2 + 0.2; p.x -= (dx / d) * e; p.y -= (dy / d) * e; q.x += (dx / d) * e; q.y += (dy / d) * e; bouge = true; }
+          N.forEach((n) => { n.x = Math.max(M + 4, Math.min(W - M - 4, n.x)); n.y = Math.max(M - 4, Math.min(H - M - 12, n.y)); }); if (!bouge) break; }
         CRV.pos = {cle}; N.forEach((n) => { CRV.pos[n.c] = [n.x, n.y]; });
       } else N.forEach((n) => { n.x = CRV.pos[n.c][0]; n.y = CRV.pos[n.c][1]; });
       N.forEach((n) => { n.bx = n.x; n.by = n.y; });
-      const court = (t) => (t.length > 19 ? t.slice(0, 18).trimEnd() + '…' : t), tous = N.length <= 16;
+      const court = (t) => (t.length > 19 ? t.slice(0, 18).trimEnd() + '…' : t), forts = new Set(N.slice().sort((a, b) => b.deg - a.deg).slice(0, 7).map((n) => n.c)), tous = !dense;
       const L = T.traits.map(([a, b]) => ({a: par[a], b: par[b], el: sv('line', {class: 'crv-l'})}));
       const G = N.map((n) => { n.el = sv('g', {class: 'crv-n', 'data-chemin': n.c, style: '--crv:' + crvCouleur(n.d), tabindex: '0', role: 'button', 'aria-label': crvTitre(n.c),
         onclick: (ev) => { ev.stopPropagation(); if (CRV.sel === n.c) { crvOuvrir(n.c); return; } CRV.sel = n.c; peindre(); }},
-        sv('circle', {class: 'crv-halo', r: n.r + 6}), sv('circle', {class: 'crv-c', r: n.r}), sv('circle', {class: 'crv-touche', r: 19}),
-        sv('text', {class: 'crv-nom' + (tous || n.deg >= 2 ? '' : ' discret'), y: n.r + 13, 'text-anchor': 'middle', text: court(crvTitre(n.c))})); return n.el; });
+        sv('circle', {class: 'crv-halo', r: n.r + (dense ? 3.5 : 6)}), sv('circle', {class: 'crv-c', r: n.r}), sv('circle', {class: 'crv-touche', r: 19}),
+        sv('text', {class: 'crv-nom' + (tous || forts.has(n.c) ? '' : ' discret'), y: n.r + 13, 'text-anchor': 'middle', text: court(crvTitre(n.c))})); return n.el; });
       const sel = h('div', {class: 'crv-sel', hidden: true});
-      const svg = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'La toile de tes notes : ' + N.length + ' notes, ' + T.traits.length + ' liens', onclick: () => { if (CRV.sel) { CRV.sel = null; peindre(); } }}, L.map((l) => l.el), G);
+      const svg = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, class: dense ? 'dense' : '', style: 'aspect-ratio:' + W + '/' + H, role: 'group', 'aria-label': 'La toile de tes notes : ' + N.length + ' notes, ' + T.traits.length + ' liens', onclick: () => { if (CRV.sel) { CRV.sel = null; peindre(); } }}, L.map((l) => l.el), G);
       function placer() { N.forEach((n) => n.el.setAttribute('transform', 'translate(' + n.x.toFixed(1) + ' ' + n.y.toFixed(1) + ')')); L.forEach((l) => { l.el.setAttribute('x1', l.a.x.toFixed(1)); l.el.setAttribute('y1', l.a.y.toFixed(1)); l.el.setAttribute('x2', l.b.x.toFixed(1)); l.el.setAttribute('y2', l.b.y.toFixed(1)); }); }
       function peindre() {
         const s = CRV.sel && par[CRV.sel] ? CRV.sel : null, vo = s ? T.voisins(s) : [];
@@ -13611,7 +13617,7 @@ void main(){
       placer(); peindre();
       /* la toile respire : chaque note flotte autour de sa place (rien ne se recalcule) ; arrêtée dès que la vue change ou que l'écran dort */
       if (!reduced) { const t0 = performance.now(); const vie = (t) => { if (!svg.isConnected) return; if (!document.hidden) { const k = (t - t0) / 1000;
-        N.forEach((n) => { n.x = n.bx + Math.sin(k * 0.55 + n.i * 1.7) * 5.5; n.y = n.by + Math.cos(k * 0.43 + n.i * 2.3) * 4.5; }); placer(); } requestAnimationFrame(vie); };
+        N.forEach((n) => { n.x = n.bx + Math.sin(k * 0.55 + n.i * 1.7) * (dense ? 1.6 : 5.5); n.y = n.by + Math.cos(k * 0.43 + n.i * 2.3) * (dense ? 1.4 : 4.5); }); placer(); } requestAnimationFrame(vie); };
         requestAnimationFrame(() => requestAnimationFrame(vie)); }
       return h('div', {class: 'crv-graphe'}, svg, sel);
     }
@@ -13709,6 +13715,7 @@ void main(){
       + '.crv-n{cursor:pointer;outline:none;transition:opacity .25s}.crv-c{fill:var(--crv);stroke:rgba(255,255,255,.55);stroke-width:.8}.crv-halo{fill:var(--crv);opacity:.2;transform-box:fill-box;transform-origin:center;animation:crvhalo 3.2s ease-in-out infinite}.crv-touche{fill:transparent}'
       + '@keyframes crvhalo{50%{opacity:.05;transform:scale(1.5)}}'
       + '.crv-nom{font:600 9.5px var(--sans,system-ui);fill:var(--fg);opacity:.86;paint-order:stroke;stroke:rgba(4,10,24,.85);stroke-width:2.6px;pointer-events:none}.crv-nom.discret{opacity:0}'
+      + '.crv-graphe svg.dense .crv-l{stroke-opacity:.2;stroke-width:.7}.crv-graphe svg.dense .crv-nom{font-size:8.5px}.crv-graphe svg.dense.a-choix .crv-l.on{stroke-opacity:.95;stroke-width:1.4}'
       + '.a-choix .crv-n{opacity:.3}.a-choix .crv-n.choisi,.a-choix .crv-n.voisin{opacity:1}.crv-n.choisi .crv-nom,.crv-n.voisin .crv-nom{opacity:1}.crv-n.choisi .crv-c{stroke:#fff;stroke-width:1.8}.crv-n.choisi .crv-halo{opacity:.42}'
       + '.crv-sel{display:flex;align-items:center;gap:11px;margin:0;padding:11px 13px;border-top:1px solid rgba(var(--c1),.22);background:rgba(var(--k1),.72)}.crv-sel[hidden]{display:none}.crv-sel .btn{flex:none}'
       + '.crv-sansliens{margin:0 0 14px;padding:11px 13px;border-radius:14px;border:1px dashed rgba(var(--c1),.3);font-size:13.5px;line-height:1.45;color:var(--muted)}'
