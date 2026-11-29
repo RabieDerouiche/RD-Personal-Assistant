@@ -13470,6 +13470,171 @@ void main(){
       + '@media (prefers-reduced-motion:reduce){.pm-card.pm-ligne{animation:none}}'}));
   }
 
+  /* ================= 0.115.0 (29/11/2026) : l'espace « Second cerveau », en lecture seule =================
+     Ses mots du 29/11 : « ne puis-je pas les lire dans JARVIS ? », « rajoute un espace second cerveau ». Le coffre de notes (0.113.0) se lit ici :
+     la liste rangée par dossier, une note touchée s'ouvre mise en forme, les liens entre notes mènent à la note, les derniers changements disent
+     leur « pourquoi ». RIEN ne s'écrit d'ici : sa règle d'or reste dans la conversation (Claude montre le changement, il dit oui, Claude écrit).
+     Le texte d'une note est une donnée : il n'est jamais passé à innerHTML (ni balise, ni image, ni lien web : du texte et rien d'autre). */
+  {
+    TITLES.cerveau = 'Second cerveau'; NAVLBL.cerveau = 'Second cerveau';
+    ICONS.cerveau = '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="8" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.2 7.4l7.5.4M7.2 9l3.6 6.6M16.8 10l-3.6 5.6"/>';
+    const CRV = {data: null, at: 0, loading: null, note: null, textes: {}, lecture: null, err: '', errDe: null};
+    const cerveauAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.cerveau ? window.JarvisServeur.cerveau : null);
+    const cerveauOn = () => (SRV_OS ? !!cerveauAPI() : !!window.__CERVEAU);
+    function cerveauLoad(force) {
+      const api = cerveauAPI();
+      if (!cerveauOn() || CRV.loading || (!force && Date.now() - CRV.at < (CRV.data ? 30000 : 4000))) return CRV.loading;
+      CRV.loading = (api ? api.index() : Promise.resolve({notes: window.__CERVEAU.notes.map((n) => ({chemin: n.chemin, titre: n.titre, maj: n.maj, taille: n.taille})), historique: window.__CERVEAU.historique}))
+        .then((d) => { if (!d || !Array.isArray(d.notes)) return; CRV.data = d;
+          /* une note changée depuis sa dernière lecture est relue */
+          Object.keys(CRV.textes).forEach((c) => { const n = d.notes.find((x) => x.chemin === c); if (!n || n.maj !== CRV.textes[c].maj) delete CRV.textes[c]; }); })
+        .catch(() => {}).finally(() => { CRV.at = Date.now(); CRV.loading = null; if (TAB === 'cerveau' || TAB === 'espaces') renderView(true); });
+      return CRV.loading;
+    }
+    function cerveauLire(c) {
+      if (CRV.textes[c] || CRV.lecture === c || CRV.errDe === c) return;
+      const api = cerveauAPI(); CRV.lecture = c;
+      (api ? api.lire(c) : Promise.resolve((() => { const n = (window.__CERVEAU.notes || []).find((x) => x.chemin === c); return n ? {chemin: c, texte: n.texte, maj: n.maj} : null; })()))
+        .then((d) => { if (d && typeof d.texte === 'string') { CRV.textes[c] = {texte: d.texte, maj: d.maj}; CRV.errDe = null; } else { CRV.errDe = c; CRV.err = String((d && d.error) || 'Note introuvable.').slice(0, 160); } })
+        .catch(() => { CRV.errDe = c; CRV.err = 'Serveur JARVIS injoignable.'; }).finally(() => { CRV.lecture = null; if (TAB === 'cerveau') renderView(true); });
+    }
+    const crvNotes = () => (CRV.data && CRV.data.notes) || [];
+    const crvDossier = (c) => (c.indexOf('/') < 0 ? '' : c.split('/')[0]);
+    const CRV_COULEUR = {'': '#22d3ee', Toi: '#a78bfa', 'Décisions': '#60a5fa', 'Système': '#2dd4bf', Foyer: '#f472b6', Corbeille: '#94a3b8'};
+    const crvCouleur = (d) => CRV_COULEUR[d] || '#818cf8';
+    const crvNom = (d) => d || 'Entrée du coffre';
+    const crvQuand = (ms) => { if (!ms) return ''; const d = new Date(ms), j = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400000);
+      return j <= 0 ? 'aujourd’hui à ' + fmt(d, {hour: '2-digit', minute: '2-digit'}) : j === 1 ? 'hier' : j < 7 ? 'il y a ' + j + ' jours' : 'le ' + fmt(d, {day: 'numeric', month: 'short'}).replace('.', ''); };
+    const crvHaut = () => { const sc = $('scroller'); if (sc) sc.scrollTop = 0; else window.scrollTo(0, 0); };
+    const crvOuvrir = (c) => { CRV.note = c; if (CRV.errDe === c) CRV.errDe = null; renderView(true); crvHaut(); };
+    const crvListe = () => { CRV.note = null; renderView(true); crvHaut(); };
+
+    /* ---- le Markdown d'une note, rendu en éléments (jamais en HTML) : titres, listes, gras, code, tableaux, liens [[entre notes]] ---- */
+    const crvExiste = (c) => crvNotes().some((n) => n.chemin === c);
+    function crvInline(t) {
+      const out = [], re = /\*\*([^*]+)\*\*|`([^`]+)`|\[\[([^\]]+)\]\]/g; let m, i = 0;
+      while ((m = re.exec(t))) {
+        if (m.index > i) out.push(t.slice(i, m.index));
+        if (m[1] != null) out.push(h('b', {text: m[1]}));
+        else if (m[2] != null) out.push(h('code', {text: m[2]}));
+        else { const brut = m[3].split('|'), cible = brut[0].trim().replace(/\.md$/, '') + '.md', lib = (brut[1] || brut[0]).trim().replace(/\.md$/, '').split('/').pop();
+          out.push(crvExiste(cible) ? h('button', {type: 'button', class: 'crv-lien', 'data-vers': cible, text: lib, onclick: () => crvOuvrir(cible)}) : h('span', {class: 'crv-absent', text: lib})); }
+        i = re.lastIndex;
+      }
+      if (i < t.length) out.push(t.slice(i));
+      return out;
+    }
+    function crvMd(texte) {
+      const L = String(texte || '').replace(/\r/g, '').split('\n'), out = [], trait = (c) => /^:?-{2,}:?$/.test(c);
+      const cases = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim());
+      const AUTRE = /^(#{1,4}\s|```|\s*\||\s*[-*]\s+|\s*\d+[.)]\s+)/;
+      let i = 0, premier = true;
+      while (i < L.length) {
+        const l = L[i];
+        if (!l.trim()) { i++; continue; }
+        if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; out.push(h('pre', {class: 'crv-pre'}, h('code', {text: b.join('\n')}))); premier = false; continue; }
+        const t = /^(#{1,4})\s+(.*)$/.exec(l);
+        if (t) { i++; if (t[1].length === 1 && premier) { premier = false; continue; } premier = false; out.push(h(t[1].length <= 2 ? 'h3' : 'h4', {class: 'crv-h'}, crvInline(t[2]))); continue; }   /* le premier titre est déjà en tête de page */
+        premier = false;
+        if (/^\s*\|/.test(l)) {
+          const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(cases(L[i++]));
+          const tete = rows.length > 1 && rows[1].every(trait) ? rows[0] : null, corps = rows.filter((r, k) => !r.every(trait) && !(tete && k === 0));
+          if (!corps.length) continue;
+          const n = Math.max(tete ? tete.length : 0, ...corps.map((r) => r.length));
+          /* deux colonnes : des lignes « terme, explication », lisibles sur un téléphone ; plus : un vrai tableau, qui défile dans son cadre */
+          if (n <= 2) { if (tete) out.push(h('p', {class: 'crv-dlt', text: tete.join(' · ')})); out.push(h('dl', {class: 'crv-dl'}, corps.map((r) => h('div', {}, h('dt', {}, crvInline(r[0] || '')), h('dd', {}, crvInline(r[1] || '')))))); }
+          else out.push(h('div', {class: 'crv-tw'}, h('table', {}, tete ? h('thead', {}, h('tr', {}, tete.map((c) => h('th', {}, crvInline(c))))) : null, h('tbody', {}, corps.map((r) => h('tr', {}, r.map((c) => h('td', {}, crvInline(c)))))))));
+          continue;
+        }
+        if (/^\s*[-*]\s+/.test(l)) { const it = []; while (i < L.length && /^\s*[-*]\s+/.test(L[i])) it.push(L[i++].replace(/^\s*[-*]\s+/, '')); out.push(h('ul', {class: 'crv-ul'}, it.map((x) => h('li', {}, crvInline(x))))); continue; }
+        if (/^\s*\d+[.)]\s+/.test(l)) { const it = []; while (i < L.length && /^\s*\d+[.)]\s+/.test(L[i])) it.push(L[i++].replace(/^\s*\d+[.)]\s+/, '')); out.push(h('ol', {class: 'crv-ul'}, it.map((x) => h('li', {}, crvInline(x))))); continue; }
+        const p = []; while (i < L.length && L[i].trim() && !AUTRE.test(L[i])) p.push(L[i++].trim());
+        if (!p.length) p.push(L[i++].trim());
+        out.push(h('p', {}, crvInline(p.join(' '))));
+      }
+      return out;
+    }
+
+    const crvCarte = (n, k) => { const d = crvDossier(n.chemin);
+      return h('button', {type: 'button', class: 'crv-carte', 'data-chemin': n.chemin, style: '--crv:' + crvCouleur(d) + ';--i:' + k, onclick: () => crvOuvrir(n.chemin)},
+        h('span', {class: 'crv-pt', 'aria-hidden': 'true'}), h('span', {class: 'crv-ct'}, h('b', {text: n.titre}), h('small', {text: 'modifiée ' + crvQuand(n.maj)})), h('span', {class: 'ic', html: icon('next', 16)})); };
+    const crvRegle = () => h('p', {class: 'crv-regle'}, h('b', {text: 'Lecture seule.'}), ' Pour changer une note, demande à Claude : il te montre le changement, tu dis oui, il l’écrit.');
+
+    VIEWS.cerveau = (el) => {
+      cerveauLoad();
+      if (!CRV.data) { el.append(h('p', {class: 'empty', text: cerveauOn() ? 'Lecture de ton coffre…' : 'Le second cerveau vient du serveur JARVIS.'})); return; }
+      const N = crvNotes();
+      /* ---- une note ouverte ---- */
+      if (CRV.note) {
+        const n = N.find((x) => x.chemin === CRV.note), d = crvDossier(CRV.note);
+        el.append(h('button', {type: 'button', class: 'crv-retour', onclick: crvListe}, h('span', {class: 'ic', html: icon('back', 16)}), 'Toutes les notes'));
+        if (!n) { el.append(h('p', {class: 'empty', text: 'Cette note n’est plus dans le coffre.'})); return; }
+        cerveauLire(n.chemin);
+        const tx = CRV.textes[n.chemin];
+        el.append(h('header', {class: 'crv-tete', style: '--crv:' + crvCouleur(d)}, h('span', {class: 'crv-dos', text: crvNom(d)}), h('h2', {class: 'crv-titre', text: n.titre}), h('small', {text: 'modifiée ' + crvQuand(n.maj)})));
+        if (tx) el.append(h('article', {class: 'crv-note', style: '--crv:' + crvCouleur(d)}, crvMd(tx.texte)));
+        else if (CRV.errDe === n.chemin) el.append(h('p', {class: 'empty', text: CRV.err}), h('div', {class: 'row-actions'}, btn('Réessayer', () => { CRV.errDe = null; renderView(true); }, 'sm')));
+        else el.append(h('p', {class: 'empty', text: 'Lecture de la note…'}));
+        el.append(crvRegle());
+        return;
+      }
+      /* ---- la liste, par dossier ---- */
+      const vives = N.filter((n) => crvDossier(n.chemin) !== 'Corbeille'), corb = N.filter((n) => crvDossier(n.chemin) === 'Corbeille');
+      if (!N.length) { el.append(h('p', {class: 'empty', text: 'Ton coffre est vide. Demande à Claude de le commencer.'}), crvRegle()); return; }
+      const ORDRE = ['', 'Toi', 'Décisions', 'Système', 'Foyer'], dossiers = [...new Set(vives.map((n) => crvDossier(n.chemin)))].sort((a, b) => { const ia = ORDRE.indexOf(a), ib = ORDRE.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'fr'); });
+      const dernier = N.reduce((m, n) => Math.max(m, n.maj || 0), 0), st = (t) => h('span', {class: 'hr9-st', text: t});
+      el.append(h('p', {class: 'crv-lead', text: 'Ce que Claude sait de toi, de tes choix et de ton système. Il le relit avant de travailler.'}),
+        h('div', {class: 'hr9-stats crv-stats'}, st(vives.length + (vives.length > 1 ? ' notes' : ' note')), st(dossiers.filter(Boolean).length + (dossiers.filter(Boolean).length > 1 ? ' dossiers' : ' dossier')), dernier ? st('dernier changement ' + crvQuand(dernier)) : null));
+      let k = 0;
+      dossiers.forEach((d) => el.append(h('section', {class: 'crv-groupe', style: '--crv:' + crvCouleur(d)}, h('h3', {class: 'crv-gt', text: crvNom(d)}), h('div', {class: 'crv-cartes'}, vives.filter((n) => crvDossier(n.chemin) === d).map((n) => crvCarte(n, k++))))));
+      const H = ((CRV.data && CRV.data.historique) || []).slice(0, 6);
+      if (H.length) el.append(panel('Derniers changements', null, h('ol', {class: 'crv-hist'}, H.map((x) => h('li', {}, h('b', {text: crvQuand(Date.parse(x.quand)) || ''}), h('span', {text: String(x.pourquoi || '')}))))));
+      if (corb.length) el.append(h('details', {class: 'crv-corb', style: '--crv:' + crvCouleur('Corbeille')}, h('summary', {text: 'Corbeille : ' + corb.length + (corb.length > 1 ? ' notes rangées' : ' note rangée') + ', rien n’est effacé'}), h('div', {class: 'crv-cartes'}, corb.map((n) => crvCarte(n, k++)))));
+      el.append(crvRegle());
+    };
+
+    /* la tuile dans Espaces (à la fin : rien de ce qui existe ne bouge) */
+    { const VE115 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE115(el); cerveauLoad();
+        const g = el.querySelector('.esp-grid'); if (!g || !cerveauOn()) return;
+        const N = crvNotes().filter((n) => crvDossier(n.chemin) !== 'Corbeille'), dernier = N.reduce((m, n) => Math.max(m, n.maj || 0), 0);
+        g.append(h('button', {type: 'button', class: 'esp-tile', 'data-go': 'cerveau', onclick: () => { CRV.note = null; go('cerveau'); }}, h('span', {class: 'esp-ic', html: icon('cerveau', 18)}), h('span', {class: 'esp-n', text: 'Second cerveau'}),
+          h('b', {class: 'esp-v', text: CRV.data ? N.length + (N.length > 1 ? ' notes' : ' note') : 'Coffre'}), h('span', {class: 'esp-s', text: CRV.data ? (dernier ? 'modifié ' + crvQuand(dernier) : 'tes notes, tenues par Claude') : 'lecture de ton coffre…'})));
+      }; }
+
+    document.head.append(h('style', {id: 'ux-0115', text: ''
+      + '.crv-lead{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--fg);opacity:.9}.crv-stats{margin:0 0 14px}'
+      + '.crv-groupe{margin:0 0 16px}.crv-gt{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--crv)}'
+      + '.crv-gt::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--crv);box-shadow:0 0 10px var(--crv)}.crv-gt::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--crv),transparent);opacity:.45}'
+      + '.crv-cartes{display:grid;gap:9px}'
+      + '.crv-carte{position:relative;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:58px;padding:12px 13px 12px 17px;border-radius:18px;text-align:left;font:inherit;color:var(--fg);cursor:pointer;overflow:hidden;'
+      + 'border:1px solid color-mix(in srgb,var(--crv) 34%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--crv) 13%,transparent),rgba(var(--k1),.78) 62%);box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 8px 22px rgba(0,0,0,.3);animation:hr9in .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .12s}'
+      + '.crv-carte:active{transform:scale(.985)}.crv-carte::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--crv);box-shadow:0 0 14px var(--crv)}'
+      + '.crv-pt{flex:none;width:9px;height:9px;border-radius:50%;background:var(--crv);box-shadow:0 0 0 4px color-mix(in srgb,var(--crv) 18%,transparent);animation:crvpouls 2.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*230ms)}'
+      + '@keyframes crvpouls{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--crv) 0%,transparent),0 0 14px var(--crv)}}'
+      + '.crv-ct{flex:1;min-width:0;display:grid;gap:2px}.crv-ct b{font-size:16px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.crv-ct small{font-size:12.5px;color:var(--muted)}.crv-carte>.ic{flex:none;opacity:.6}'
+      + '.crv-hist{list-style:none;margin:0;padding:0;display:grid;gap:9px}.crv-hist li{display:grid;gap:2px;padding:0 0 9px;border-bottom:1px solid rgba(var(--c1),.14);font-size:13.5px;line-height:1.42;overflow-wrap:anywhere}.crv-hist li:last-child{border-bottom:0;padding-bottom:0}.crv-hist b{font-size:12px;font-weight:700;letter-spacing:.04em;color:rgb(var(--c2))}'
+      + '.crv-corb{margin:4px 0 14px;padding:11px 13px;border-radius:16px;border:1px dashed rgba(var(--c1),.3)}.crv-corb>summary{cursor:pointer;font-size:13.5px;color:var(--muted)}.crv-corb[open]>summary{margin-bottom:10px}'
+      + '.crv-regle{margin:14px 0 4px;padding:11px 13px;border-radius:14px;border:1px solid rgba(var(--c1),.2);background:rgba(var(--c1),.06);font-size:13px;line-height:1.45;color:var(--muted)}.crv-regle b{color:var(--fg);font-weight:650}'
+      + '.crv-retour{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 0 10px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid rgba(var(--c1),.3);background:rgba(var(--c1),.1);color:var(--fg);font:600 14px var(--sans,inherit);cursor:pointer}'
+      + '.crv-tete{position:relative;display:grid;gap:4px;margin:0 0 12px;padding:16px 16px 15px;border-radius:22px;overflow:hidden;border:1px solid color-mix(in srgb,var(--crv) 40%,transparent);background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--crv) 26%,transparent),transparent 62%),linear-gradient(180deg,rgba(var(--k7),.42),rgba(var(--k1),.86))}'
+      + '.crv-tete::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--crv) 22%,transparent) 50%,transparent 70%);transform:translateX(-110%);animation:hr9lum 5.5s ease-in-out infinite;pointer-events:none}'
+      + '.crv-dos{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--crv)}.crv-titre{margin:0;font-size:24px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}.crv-tete small{font-size:12.5px;color:var(--muted)}'
+      + '.crv-note{font-size:15px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word;min-width:0}.crv-note>*:first-child{margin-top:0}.crv-note p{margin:0 0 11px}'
+      + '.crv-note .crv-h{display:flex;align-items:center;gap:8px;margin:20px 0 9px;line-height:1.3}.crv-note h3.crv-h{font-size:17px;font-weight:700}.crv-note h4.crv-h{font-size:14.5px;font-weight:700;color:var(--crv)}'
+      + '.crv-note h3.crv-h::before{content:"";flex:none;width:4px;height:18px;border-radius:2px;background:var(--crv);box-shadow:0 0 10px var(--crv)}'
+      + '.crv-ul{margin:0 0 12px;padding:0 0 0 2px;list-style:none;display:grid;gap:7px}.crv-ul li{position:relative;padding-left:17px;min-width:0}.crv-ul li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--crv);opacity:.85}ol.crv-ul{counter-reset:crv}ol.crv-ul li{padding-left:24px;counter-increment:crv}ol.crv-ul li::before{content:counter(crv);width:auto;height:auto;top:0;left:0;background:none;color:var(--crv);font-weight:700;font-size:13px}'
+      + '.crv-note b{font-weight:700;color:var(--fg)}.crv-note code{font:500 .9em ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:7px;background:rgba(var(--c1),.14);overflow-wrap:anywhere;word-break:break-all}'
+      + '.crv-pre{margin:0 0 12px;padding:11px 13px;border-radius:14px;background:rgba(var(--k1),.9);border:1px solid rgba(var(--c1),.2);overflow-x:auto;-webkit-overflow-scrolling:touch}.crv-pre code{padding:0;background:none;white-space:pre;word-break:normal;overflow-wrap:normal}'
+      + '.crv-dlt{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'
+      + '.crv-dl{margin:0 0 13px;display:grid;gap:8px}.crv-dl>div{display:grid;gap:3px;padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--c1),.18);background:rgba(var(--c1),.06);min-width:0}.crv-dl dt{font-weight:700;color:var(--crv);overflow-wrap:anywhere}.crv-dl dd{margin:0;overflow-wrap:anywhere}'
+      + '.crv-tw{margin:0 0 13px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid rgba(var(--c1),.18)}.crv-tw table{border-collapse:collapse;min-width:100%;font-size:13.5px}.crv-tw th,.crv-tw td{padding:8px 11px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(var(--c1),.12);min-width:110px}.crv-tw th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--crv);white-space:nowrap}.crv-tw tr:last-child td{border-bottom:0}'
+      + '.crv-lien{appearance:none;-webkit-appearance:none;display:inline;border:0;background:none;padding:0;font:inherit;font-weight:650;color:rgb(var(--c2));text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}.crv-absent{color:var(--muted);border-bottom:1px dotted currentColor}'
+      + '@media (prefers-reduced-motion:reduce){.crv-carte,.crv-pt,.crv-tete::after{animation:none}}'}));
+    if (cerveauOn()) setTimeout(() => cerveauLoad(true), 1700);
+  }
+
   boot();
 })();
 </script>

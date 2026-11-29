@@ -2477,7 +2477,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu', 'cerveau' /* 0.115.0 */]) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(1300);
           const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = [], vue = document.getElementById('view');
             const hors = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1) return true; if (x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return true;
@@ -2486,7 +2486,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu, Second cerveau), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -2562,6 +2562,40 @@ srv.listen(0, async () => {
         ok('0.111 humour à l’écrit : un écran vide reçoit une pique après son texte (qui ne change pas) ; un message d’indisponibilité ou un sujet sérieux n’en reçoit jamais', h1 && h1.v1.length > 8 && h1.base1 === 'Aucune sortie prévue.' && h1.v2 === '' && h1.v3 === '', JSON.stringify(h1 && [h1.v1, h1.v2, h1.v3, h1.base1]));
         const p2 = await pageWith({grokOff: true}, '#accueil'); await p2.waitForTimeout(6500); const h2 = await essai(p2); await p2.context().close();
         ok('0.111 humour à l’écrit : dans la maquette, sans le scénario « humour », rien ne change (les autres contrôles lisent les textes d’origine)', h2 && h2.on === false && h2.v1 === '' && /Hermes et JARVIS font tes routines\.$/.test(h2.mot), JSON.stringify(h2 && [h2.on, h2.v1, h2.mot.slice(-60)])); }
+      /* 0.115.0 (ses mots du 29/11/2026 : « ne puis-je pas les lire dans JARVIS ? », « rajoute un espace second cerveau ») : un espace de plus,
+         en lecture seule : la liste des notes du coffre rangée par dossier, une note touchée s'ouvre mise en forme (jamais le Markdown brut,
+         jamais rien d'exécutable), les liens entre notes mènent à la note, et rien ne s'écrit d'ici (la règle d'or reste dans la conversation) */
+      { const q = await page('#espaces'); await q.waitForTimeout(1500);
+        const t = await q.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="cerveau"]'); return b ? {n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent} : null; });
+        ok('0.115 Espaces : une tuile « Second cerveau » dit combien de notes le coffre contient (la Corbeille ne compte pas)', !!t && t.n === 'Second cerveau' && t.v === '4 notes', JSON.stringify(t));
+        if (t) { await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="cerveau"]').click()); await q.waitForTimeout(1300); }
+        const L = await q.evaluate(() => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), C = [...v.querySelectorAll('.crv-carte')], d = v.querySelector('details.crv-corb');
+          return {titre: document.getElementById('view-title').textContent, hash: location.hash, n: C.length, groupes: [...v.querySelectorAll('.crv-groupe > .crv-gt')].map((x) => x.textContent.trim()), corb: d ? {ouvert: d.open, n: d.querySelectorAll('.crv-carte').length} : null,
+            marges: C.filter((c) => c.offsetParent).every((c) => { const r = c.getBoundingClientRect(); return r.left >= 8 && r.right <= W - 8; }), saisie: v.querySelectorAll('input, textarea, select, [contenteditable]').length, seule: /Lecture seule/.test(v.textContent),
+            hist: [...v.querySelectorAll('.crv-hist li')].map((x) => x.textContent), brut: /\.md\b/.test(C.map((c) => c.textContent).join(' '))}; });
+        ok('0.115 Second cerveau : la liste des notes rangée par dossier (l’entrée du coffre d’abord, la Corbeille repliée à la fin), les derniers changements avec leur « pourquoi », « Lecture seule » dit, aucun champ de saisie, aucun nom de fichier brut',
+          L.titre === 'Second cerveau' && L.hash === '#cerveau' && L.n === 5 && L.groupes.join('|') === 'Entrée du coffre|Toi|Décisions' && L.corb && L.corb.ouvert === false && L.corb.n === 1 && L.marges && L.saisie === 0 && L.seule && L.hist.length === 3 && /plan du coffre/.test(L.hist[2]) && !L.brut, JSON.stringify(L));
+        const lire = () => q.evaluate(() => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), a = v.querySelector('.crv-note'); if (!a) return null;
+          const dep = [...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); if (!k.width || k.right <= W + 1) return false; for (let x = e.parentElement; x && x !== v; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll') return false; } return true; }).map((e) => e.tagName.toLowerCase() + ' ' + Math.round(e.getBoundingClientRect().right) + '/' + W);
+          return {titre: (v.querySelector('.crv-titre') || {}).textContent, h3: [...a.querySelectorAll('h3')].map((x) => x.textContent), h4: a.querySelectorAll('h4').length, dl: a.querySelectorAll('.crv-dl > div').length, tw: a.querySelectorAll('.crv-tw table tr').length, li: a.querySelectorAll('li').length, gras: !!a.querySelector('b'), code: a.querySelectorAll('code').length, pre: !!a.querySelector('pre'),
+            liens: [...a.querySelectorAll('button.crv-lien')].map((x) => x.dataset.vers), brut: /\*\*|\[\[|\]\]|\|---|```/.test(a.textContent) || /^#/m.test(a.textContent), dep, exec: a.querySelectorAll('script, img, iframe, a[href], [onerror]').length, texteHtml: /<script>alert\(1\)<\/script>/.test(a.textContent),
+            retour: !!v.querySelector('.crv-retour'), saisie: v.querySelectorAll('input, textarea, select, [contenteditable]').length, cartes: v.querySelectorAll('.crv-carte').length}; });
+        if (L.n) { await q.evaluate(() => document.querySelector('#view .crv-carte[data-chemin="Accueil.md"]').click()); await q.waitForTimeout(900); }
+        const N = await lire();
+        ok('0.115 Second cerveau : une note touchée s’ouvre mise en forme (titres, listes, gras, code, un tableau à deux colonnes rendu en lignes lisibles), sans signe de Markdown brut ; un lien vers une note qui existe est un bouton, vers une note absente un simple texte',
+          N && N.titre === 'Accueil' && N.h3.join('|') === 'Les dossiers|Les conventions' && N.h4 === 1 && N.dl === 3 && N.li === 4 && N.gras && N.code === 3 && N.liens.join() === 'Toi/Goûts.md' && !N.brut && N.retour && N.cartes === 0, JSON.stringify(N));
+        ok('0.115 Second cerveau : ce qu’une note contient reste du texte (une balise script ou une image écrites dans la note s’affichent telles quelles, rien n’est exécuté ni chargé), aucun champ de saisie, et rien ne dépasse de l’écran, même un mot très long',
+          N && N.exec === 0 && N.texteHtml && N.saisie === 0 && N.dep.length === 0, JSON.stringify(N && [N.exec, N.texteHtml, N.saisie, N.dep]));
+        if (N && N.liens.length) { await q.evaluate(() => document.querySelector('#view button.crv-lien').click()); await q.waitForTimeout(900); }
+        const N2 = await lire();
+        ok('0.115 Second cerveau : un lien entre notes mène à la note ; un bloc de code défile dans son cadre sans pousser la page', N2 && N2.titre === 'Goûts' && N2.pre && N2.dep.length === 0, JSON.stringify(N2));
+        await q.evaluate(() => { location.hash = '#espaces'; }); await q.waitForTimeout(900); await q.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="cerveau"]'); if (b) b.click(); }); await q.waitForTimeout(900);
+        if (await q.evaluate(() => !!document.querySelector('#view .crv-carte[data-chemin="Toi/Façon de travailler.md"]'))) { await q.evaluate(() => document.querySelector('#view .crv-carte[data-chemin="Toi/Façon de travailler.md"]').click()); await q.waitForTimeout(900); }
+        const N3 = await lire();
+        ok('0.115 Second cerveau : revenir par la tuile rend la liste ; un tableau de trois colonnes reste un tableau, dans un cadre qui défile, et la page ne dépasse pas', N3 && N3.titre === 'Façon de travailler' && N3.tw === 3 && N3.dl === 0 && N3.dep.length === 0, JSON.stringify(N3));
+        if (N3) { await q.evaluate(() => document.querySelector('#view .crv-retour').click()); await q.waitForTimeout(700); }
+        ok('0.115 Second cerveau : « Toutes les notes » rend la liste', await q.evaluate(() => document.querySelectorAll('#view .crv-carte').length === 5 && !document.querySelector('#view .crv-note')));
+        await q.context().close(); }
       /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Demandes comme la page des routines ; sur la planche : « des cartes de texte
          toutes pareilles ») : chaque demande a un titre (son sujet), ce qui est demandé en deux lignes, d'où elle vient, son état en couleur,
          son avancement visible sans l'ouvrir ; un résumé chiffré en tête */

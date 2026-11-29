@@ -693,6 +693,17 @@
           liste(); touche(); return Promise.resolve({ok: true, action, faits, refus: ref}); }};
     }
   }
+  /* 0.115.0 : l'espace « Second cerveau » de la maquette : un coffre inventé (rien de son vrai coffre n'est dans ce dépôt), même forme que
+     GET /api/cerveau (les notes sans leur texte, les derniers changements) et GET /api/cerveau/note (le texte d'une note). Une note porte
+     exprès du HTML et un mot sans espace très long : ils doivent s'afficher comme du texte, dans l'écran. */
+  window.__CERVEAU = {notes: [
+    {chemin: 'Accueil.md', titre: 'Accueil', maj: now - 3 * 86400000, texte: '# Accueil\n\nLe plan du coffre inventé. À lire en **premier**, puis seulement les notes utiles.\n\n## Les dossiers\n\n| Dossier | Ce qu\'on y range |\n|---|---|\n| `Toi/` | Tes goûts inventés, ta façon de travailler |\n| `Décisions/` | Ce que tu as tranché, avec la date |\n| `Corbeille/` | Les notes retirées : rien ne s\'efface |\n\n## Les conventions\n\n- Une note, un sujet.\n- Liens entre notes : [[Toi/Goûts]] et [[Absente]].\n- Rien d\'exécutable : <script>alert(1)</script> <img src=x onerror=alert(2)> reste du texte.\n- UnmottrèslongsansaucunespacepourvoirsilanotedépassedelécranàdroitequandonlalitsuruniPhoneétroit.\n\n### Qui écrit\n\nClaude, après ton oui.\n'},
+    {chemin: 'Décisions/Grandes décisions.md', titre: 'Grandes décisions', maj: now - 86400000, texte: '# Grandes décisions\n\n## Décisions\n\n- 01/11/2026 : une décision inventée.\n- 02/11/2026 : une autre, qui remplace la première.\n\n## Leçons\n\n- Une leçon inventée.\n'},
+    {chemin: 'Toi/Façon de travailler.md', titre: 'Façon de travailler', maj: now - 2 * 86400000, texte: '# Façon de travailler\n\nComment tu veux que l\'on travaille (inventé).\n\n## Te répondre\n\n- La réponse d\'abord.\n- Des phrases courtes.\n\n## Un tableau large\n\n| Règle | Depuis | Pourquoi |\n|---|---|---|\n| Toujours en QCM | 15/11/2026 | Un aller-retour de moins |\n| Prouver avant de dire fait | 28/11/2026 | Une régression non vue |\n'},
+    {chemin: 'Toi/Goûts.md', titre: 'Goûts', maj: now - 7200000, texte: '# Goûts\n\nDu vivant, du futuriste (inventé).\n\n```\nun bloc de code assez long pour devoir défiler dans son cadre sans pousser la page vers la droite\n```\n'},
+    {chemin: 'Corbeille/Vieille note.md', titre: 'Vieille note', maj: now - 9 * 86400000, texte: '# Vieille note\n\nRangée, jamais effacée.\n'}
+  ].map((n) => ({...n, taille: n.texte.length})),
+    historique: [{quand: new Date(now - 7200000).toISOString(), pourquoi: 'Goûts : une ligne de plus, validée dans la conversation'}, {quand: new Date(now - 86400000).toISOString(), pourquoi: 'Création de la note des grandes décisions'}, {quand: new Date(now - 3 * 86400000).toISOString(), pourquoi: 'Création du plan du coffre'}]};
   /* 0.85.0 : l'espace « Travail » de la maquette (données inventées, même forme que GET /api/travail) */
   /* 0.86.0 : une note de frais d'Hermes à valider (données inventées, même forme que GET /api/jours/notes) */
   if (SCEN.notes) window.__NOTES = {notes: [{cle: 'box:2026-11', sorte: 'box', mois: '2026-11', nom: 'Note de la box', etat: 'a_valider', valide: false, montant: 39, date: '2026-11-05', jours: null,
