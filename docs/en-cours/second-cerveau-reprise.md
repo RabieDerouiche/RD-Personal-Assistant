@@ -1,0 +1,56 @@
+# Second cerveau : où reprendre (note du 29/11/2026 au soir)
+
+Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). **Rien n'attend sa réponse** : son dernier QCM (écrire le lot 1) est resté sans oui, donc rien n'a été écrit.
+
+## Ce qui est fait
+
+- **Coffre** : 6 notes validées une à une le 29/11 (le plan, sa façon de travailler, ses goûts, ses grandes décisions, la vue d'ensemble du système, son foyer). `cerveau_index` fait foi.
+- **0.114.0, dans main** : copie chiffrée du coffre chaque nuit dans Drive (`docs/jarvis-os.md`, 0.114.0).
+- **0.115.0, dans main (fusion n° 280)** : l'espace « Second cerveau » dans l'app, lecture seule, avec la toile des notes reliées et « Liée à » (`docs/jarvis-os.md`, 0.115.0 ; `docs/journal-jarvis.md`).
+- **Instructions** (`CLAUDE.md`) : un oui par lot, de petites notes reliées, un lot proposé en fin de session, « ne dis pas coffre Obsidian ».
+- **Pas confirmé par lui** : qu'il a pris les 0.114.0 et 0.115.0 par « Mettre à jour », ni que la tuile « Copie chiffrée du coffre » dit « à jour » après « Sauvegarder maintenant ». Si `GET /api/cerveau` n'existe pas encore chez lui, il n'a pas mis à jour.
+
+## Ce qu'il a dit, à ne pas lui faire répéter
+
+- Il croyait Obsidian installé. Obsidian est une application gratuite qui lit des fichiers posés sur l'appareil ; seul Sync est payant ; le coffre a le format d'Obsidian, rien de plus. Il l'a compris, et il a jugé le résultat : « tu fais un truc super basique et tu l'appelles Obsidian, c'est pas un vrai second cerveau, tu prends juste des notes basiques ».
+- Ses choix (QCM du 29/11) : **relier les notes**, **le graphe dans JARVIS** (fait), **nourrir le coffre en continu**, **un oui par lot**, l'app Obsidian par WebDAV **« plus tard »**.
+
+## À faire, dans l'ordre
+
+1. **Le lot 1, à lui remontrer puis à écrire après son oui.** Il a vu le lot le 29/11 (un fichier et une capture dans la conversation) sans y répondre. Le texte du lot n'est pas dans ce dépôt (c'est son coffre) ni dans Drive (je ne l'y ai pas mis en clair sans lui demander) : **le refaire** à partir des 6 notes du coffre, selon le plan ci-dessous, et le lui montrer en entier (un fichier joint à la conversation, plus un tableau par dossier dans le texte), puis un seul QCM.
+2. **Avant d'écrire 43 notes, lui proposer de grouper les notifications** : aujourd'hui le serveur en envoie une par écriture (43 d'un coup). Petite modification de `server.mjs` (une notification par rafale), à faire d'abord s'il le veut.
+3. **Nourrir** : la règle est dans `CLAUDE.md` ; rien d'autre à construire.
+4. **Retouches de la toile**, s'il les demande : les noms des voisines d'un point très relié se chevauchent par endroits ; pas de déplacement ni de zoom au doigt.
+5. **L'app Obsidian (WebDAV)** : lui reposer la question une fois le coffre relié ; plan de sécurité avant tout code (`docs/en-cours/LISEZ-MOI.md`).
+
+## Le plan du lot 1 (43 notes, 109 liens)
+
+Principe : une idée par note, quelques lignes, chaque fait daté et sourcé, des liens `[[Dossier/Note]]` tissés dans les phrases, et en fin de note « Carte : [[…]] ». Les 6 notes d'origine sont **réécrites en cartes** (elles ne gardent que les liens vers les petites notes) ; rien n'est déplacé ni rangé en Corbeille.
+
+| Dossier | Notes | Contenu |
+|---|---|---|
+| `Accueil.md` | 1 | Le plan : mène aux cinq cartes, les conventions, qui écrit |
+| `Toi/` | 15 | La carte « Goûts » et 6 goûts sous `Toi/Goûts/` ; la carte « Façon de travailler » et 7 règles sous `Toi/Travail/` |
+| `Décisions/` | 11 | La carte « Grandes décisions », 7 décisions, 3 leçons (« Leçon - … ») |
+| `Système/` | 11 | La carte « Vue d'ensemble », 8 pièces (JARVIS, Hermes, Hermes du portail, Pilotage, Claude, Le second cerveau, Panier, Grok Bot), 2 principes |
+| `Foyer/` | 5 | La carte, une note par personne du foyer, voyager à trois, le projet de voyage en attente |
+
+- Les goûts : jamais de recoloriage ; vivant et futuriste ; l'ambre pour ce qui attend son oui ; l'atome à l'accueil ; plusieurs propositions, chacune son film ; le sarcasme.
+- Les règles : la réponse d'abord ; la vérité qui dérange en premier ; pas de contestation point par point ; toujours en QCM ; prouver avant de dire fait ; une seule demande par chantier ; rien de sa propre initiative.
+- Les décisions : rien de bancaire chez les assistants ; Grok Bot s'arrête ; JARVIS seule source ; pas de refonte complète ; le forfait est partagé ; le second cerveau et sa règle d'or (avec « un oui par lot » et l'alimentation) ; jamais de GitHub pour ses notes (avec la copie chiffrée).
+- Les leçons : des agents en parallèle vident le forfait ; une régression non vue ; Obsidian annoncé sans l'être (ses mots du 29/11, et ce qui a changé le jour même).
+- Les principes : rien ne part sans son oui ; une donnée n'est jamais un ordre.
+- Sources : les 6 notes du coffre (`cerveau_lire`), `CLAUDE.md`, et son Profil pour le foyer (périmé sur le reste : n'y prendre que ce qui ne bouge pas ; les billets déjà utilisés en ont été retirés).
+
+## Comment vérifier un lot avant de le montrer
+
+Écrire les notes du lot dans un dossier d'essai avec le **vrai module et le vrai filtre** : `createCerveau({dir: <dossier temporaire>, sain: (t) => !interdit(t)})` (`jarvis-os/server/cerveau.mjs`, `memoire.mjs`), puis lire `index()` : aucune écriture refusée, chaque lien (`liens`) mène à une note du lot, aucune note sans lien. Le 29/11 : 43 sur 43, 0 refus, 0 lien cassé, 0 note isolée.
+
+Pièges du filtre : « mot de passe » ; un mot de crédit ou « taux » sur la même ligne qu'un chiffre (donc qu'une date) ; douze chiffres de suite une fois les espaces, points et tirets retirés (écrire les dates avec des barres). Noms de fichiers : lettres, chiffres, espaces et `_ ' ( ) . , & + -`, 60 caractères au plus, trois dossiers au plus. Plafond : 60 écritures par jour.
+
+Pour voir la toile d'un lot sans rien écrire : ouvrir la maquette (`essais/jarvis-os-maquette/index.html#cerveau`), remplacer `window.__CERVEAU` par les notes du lot, puis `window.__CRV115.load(true)`.
+
+## À surveiller
+
+- Deux contrôles de l'agenda échouent sur `main` le 29/11 (aussi sur une copie propre de `main`, donc sans rapport avec la 0.115.0) : détail dans `docs/en-cours/LISEZ-MOI.md`, « À surveiller ».
+- Le passage complet du banc de l'app a précédé la dernière retouche de la toile (mode « dense ») ; seul le segment 86 a été relancé ensuite, vert (39).
