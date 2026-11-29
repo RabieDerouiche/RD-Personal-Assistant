@@ -14,19 +14,35 @@ const SEG = /^[\p{L}\p{N}][\p{L}\p{N} _'’().,&+-]{0,59}$/u;
 const TAILLE = 20000, PROFONDEUR = 3;
 const plie = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/* un chemin de note, fermé : « Dossier/Sous-dossier/Note.md » */
+function chemin(c) {
+  const s = typeof c === 'string' ? c.normalize('NFC') : '';
+  if (!s || s.length > 200 || /[\\\u0000-\u001f]/.test(s)) throw new Error('Chemin refusé.');
+  const segs = s.split('/');
+  if (segs.length < 1 || segs.length > PROFONDEUR + 1 || !segs.every((x) => SEG.test(x) && x !== '..' && !/\.$/.test(x.replace(/\.md$/, ''))) || !/\.md$/.test(segs[segs.length - 1]) || segs.slice(0, -1).some((x) => /\.md$/i.test(x)))
+    throw new Error('Chemin refusé : une note s’appelle « Dossier/Note.md » (lettres, chiffres, espaces ; trois dossiers au plus ; rien de caché).');
+  return segs;
+}
+/* 0.114.0 : ce que contient une copie du coffre (cerveau-copie.mjs) : toutes les notes et, si git l'a donné, tout l'historique en un paquet.
+   Vérifiée en entier avant qu'une restauration n'écrive quoi que ce soit : chemins fermés comme pour une écriture, tailles bornées. */
+export const GENRE_COPIE = 'jarvis-cerveau';
+const MAX_NOTES = 5000, MAX_PAQUET = 24 * 1024 * 1024;
+export function validerCopie(x) {
+  if (!x || typeof x !== 'object' || x.genre !== GENRE_COPIE || x.v !== 1 || !Array.isArray(x.notes)) throw new Error('Ce fichier n’est pas une copie du coffre.');
+  if (!x.notes.length || x.notes.length > MAX_NOTES) throw new Error('Copie du coffre refusée : ' + (x.notes.length ? 'trop de notes.' : 'aucune note.'));
+  const vus = new Set(), notes = x.notes.map((n) => {
+    const c = chemin(n && n.chemin).join('/'), t = n && typeof n.texte === 'string' ? n.texte : null;
+    if (t === null || Buffer.byteLength(t) > TAILLE * 4 || vus.has(c)) throw new Error('Copie du coffre refusée : note abîmée, démesurée ou en double.');
+    vus.add(c); return {chemin: c, texte: t, maj: Number.isFinite(+n.maj) && +n.maj > 0 ? Math.round(+n.maj) : 0};
+  });
+  const bundle = typeof x.bundle === 'string' && x.bundle.length <= MAX_PAQUET * 1.4 && /^[A-Za-z0-9+/=]*$/.test(x.bundle) ? x.bundle : '';
+  return {genre: GENRE_COPIE, v: 1, notes, bundle};
+}
+
 export function createCerveau({dir, now = () => Date.now(), sain = () => true, parJour = 60, log = () => {}}) {
   const jourDe = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
   let compte = {jour: '', n: 0};
 
-  /* un chemin de note, fermé : « Dossier/Sous-dossier/Note.md » */
-  function chemin(c) {
-    const s = typeof c === 'string' ? c.normalize('NFC') : '';
-    if (!s || s.length > 200 || /[\\\u0000-\u001f]/.test(s)) throw new Error('Chemin refusé.');
-    const segs = s.split('/');
-    if (segs.length < 1 || segs.length > PROFONDEUR + 1 || !segs.every((x) => SEG.test(x) && x !== '..' && !/\.$/.test(x.replace(/\.md$/, ''))) || !/\.md$/.test(segs[segs.length - 1]) || segs.slice(0, -1).some((x) => /\.md$/i.test(x)))
-      throw new Error('Chemin refusé : une note s’appelle « Dossier/Note.md » (lettres, chiffres, espaces ; trois dossiers au plus ; rien de caché).');
-    return segs;
-  }
   /* aucun dossier du chemin n'est un lien ; la note, si elle existe, est un vrai fichier */
   function verifie(segs, creer) {
     let d = dir;
@@ -132,5 +148,48 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
     const r = await git(args);
     return r.ok ? r.out.split('\n').filter(Boolean).map((l) => { const i = l.indexOf('\t'); return {quand: l.slice(0, i), pourquoi: l.slice(i + 1)}; }) : [];
   }
-  return {index, lire, chercher, ecrire, deplacer, historique};
+  const combien = () => toutes().length;   /* le nombre de notes */
+  /* 0.114.0 : tout le coffre pour la copie chiffrée de la nuit : les notes (Corbeille comprise) et l'historique git en un paquet (« bundle »),
+     écrit un instant dans .git (hors des notes) puis retiré. Sans git, ou paquet démesuré : les notes seules. null si le coffre est vide. */
+  async function instantane() {
+    const notes = toutes().map((c) => { try { const {texte, maj} = texteDe(path.join(dir, c)); return {chemin: c, texte, maj}; } catch { return null; } }).filter(Boolean);
+    if (!notes.length) return null;
+    let bundle = ''; const f = path.join(dir, '.git', 'copie.bundle');
+    if (fs.existsSync(path.join(dir, '.git'))) {
+      try { fs.rmSync(f, {force: true}); if ((await git(['bundle', 'create', f, '--all'])).ok && fs.statSync(f).size <= MAX_PAQUET) bundle = fs.readFileSync(f).toString('base64'); }
+      catch { bundle = ''; } finally { try { fs.rmSync(f, {force: true}); } catch { /* rien */ } }
+    }
+    return {genre: GENRE_COPIE, v: 1, notes, bundle};
+  }
+  /* 0.114.0 : remettre une copie dans un coffre VIDE (la commande « cerveau restaurer » range d'abord l'ancien à côté). L'historique revient du
+     paquet quand il y en a un et que git l'accepte ; les notes de la copie font foi dans tous les cas (réécrites si elles diffèrent). */
+  async function restaurer(x) {
+    const c = validerCopie(x);
+    if (toutes().length || fs.existsSync(path.join(dir, '.git'))) throw new Error('Refusé : le coffre n’est pas vide (rien n’est changé).');
+    fs.mkdirSync(dir, {recursive: true, mode: 0o700}); fs.chmodSync(dir, 0o700);
+    let hist = false;
+    if (c.bundle) {
+      const f = path.join(dir, '.git', 'copie.bundle');
+      try {
+        if ((await git(['init', '-q'])).ok) {
+          fs.writeFileSync(f, Buffer.from(c.bundle, 'base64'), {mode: 0o600});
+          const refs = (await git(['fetch', '-q', f, '+refs/heads/*:refs/copie/*'])).ok ? (await git(['for-each-ref', '--format=%(refname)', 'refs/copie'])).out.split('\n').filter(Boolean) : [];
+          if (refs.length) { hist = (await git(['reset', '-q', '--hard', refs[0]])).ok; for (const r of refs) await git(['update-ref', '-d', r]); }
+        }
+      } catch { hist = false; } finally { try { fs.rmSync(f, {force: true}); } catch { /* rien */ } }
+      if (!hist) fs.rmSync(path.join(dir, '.git'), {recursive: true, force: true});
+    }
+    let ecrites = 0;
+    for (const n of c.notes) {
+      const {f, existe} = verifie(chemin(n.chemin), true);
+      if (!existe || fs.readFileSync(f, 'utf8') !== n.texte) { const tmp = f + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, n.texte, {mode: 0o600, flag: 'wx'}); fs.renameSync(tmp, f); ecrites++; }
+      fs.chmodSync(f, 0o600); if (n.maj) fs.utimesSync(f, n.maj / 1000, n.maj / 1000);
+    }
+    const durcir = (d) => { for (const e of fs.readdirSync(d, {withFileTypes: true})) { if (e.name.startsWith('.') || e.isSymbolicLink() || !e.isDirectory()) continue; fs.chmodSync(path.join(d, e.name), 0o700); durcir(path.join(d, e.name)); } };
+    durcir(dir);
+    if (!hist || ecrites) await noter('Restauré depuis une copie chiffrée (' + c.notes.length + ' note' + (c.notes.length > 1 ? 's' : '') + ')' + (hist ? '' : ', sans son historique'));
+    log('cerveau : coffre restauré depuis une copie (' + c.notes.length + ' notes, historique ' + (hist ? 'complet' : 'recommencé') + ')');
+    return {ok: true, notes: c.notes.length, historique: hist};
+  }
+  return {index, lire, chercher, ecrire, deplacer, historique, compte: combien, instantane, restaurer};
 }

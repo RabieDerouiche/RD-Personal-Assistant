@@ -271,8 +271,10 @@ export function chiffrer(objet, {cle, kdf}, at = Date.now()) {
   const donnees = Buffer.concat([c.update(zlib.gzipSync(Buffer.from(JSON.stringify(objet)))), c.final()]);
   return Buffer.from(JSON.stringify({...entete, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), donnees: donnees.toString('base64')}));
 }
-/* avec sa phrase (restauration, sur ce serveur ou un autre) ou avec la clé du serveur ; phrase fausse ou copie retouchée : refusé */
-export function dechiffrer(octets, {phrase, cle} = {}) {
+/* avec sa phrase (restauration, sur ce serveur ou un autre) ou avec la clé du serveur ; phrase fausse ou copie retouchée : refusé.
+   0.114.0 : « valider » dit ce que la copie doit contenir (par défaut un magasin de Pilotage ; la copie du coffre a le sien, cerveau.mjs) :
+   une copie de l'un donnée à la restauration de l'autre est refusée. */
+export function dechiffrer(octets, {phrase, cle, valider = validerMagasin} = {}) {
   let j; try { j = JSON.parse(Buffer.from(octets).toString('utf8')); } catch { j = null; }
   if (!j || j.format !== FORMAT_COPIE || j.v !== 1 || !kdfSur(j.kdf) || typeof j.iv !== 'string' || typeof j.tag !== 'string' || typeof j.donnees !== 'string') throw err('Ce fichier n’est pas une copie chiffrée de Pilotage.');
   const k = cle || deriverCle(phrase ?? '', Buffer.from(j.kdf.sel, 'base64'), j.kdf), iv = Buffer.from(j.iv, 'base64'), tag = Buffer.from(j.tag, 'base64');
@@ -282,7 +284,7 @@ export function dechiffrer(octets, {phrase, cle} = {}) {
     const d = crypto.createDecipheriv('aes-256-gcm', k, iv); d.setAAD(Buffer.from(JSON.stringify({format: j.format, v: j.v, kdf: j.kdf, at: j.at}))); d.setAuthTag(tag);
     plain = Buffer.concat([d.update(Buffer.from(j.donnees, 'base64')), d.final()]);
   } catch { throw err('Phrase de passe fausse, ou copie abîmée : rien n’est restauré.', 'phrase_fausse'); }
-  return {at: j.at, store: validerMagasin(JSON.parse(zlib.gunzipSync(plain, {maxOutputLength: MAX_OCTETS * 2}).toString('utf8')))};
+  return {at: j.at, store: valider(JSON.parse(zlib.gunzipSync(plain, {maxOutputLength: MAX_OCTETS * 2}).toString('utf8')))};
 }
 const ymdParis = (ms) => new Intl.DateTimeFormat('fr-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
 export const nomCopie = (ms) => 'pilotage-' + ymdParis(ms) + '.jarvis';

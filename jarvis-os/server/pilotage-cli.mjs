@@ -15,7 +15,7 @@ import readline from 'node:readline';
 import {createGoogle} from './google.mjs';
 import {A_TOI, construireMagasin, construireAtoi, createCopieDrive, creerCle, dechiffrer, ecrireFichierSur, ecrireMagasin, empreinte, grille, lireFichierSur, lireMagasin, nomPlage} from './pilotage-local.mjs';
 
-const quand = (ms) => (ms ? new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms)) : '?');
+export const quand = (ms) => (ms ? new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms)) : '?');
 const pleines = (rows) => (rows || []).filter((r) => (r || []).some((x) => String(x ?? '') !== '')).length;
 /* deux grilles comparées comme Google les rend : cases vides de fin et lignes vides de fin retirées */
 const normal = (rows) => { const o = (rows || []).map((r) => { const x = (r || []).map((v) => String(v ?? '')); while (x.length && x[x.length - 1] === '') x.pop(); return x; }); while (o.length && !o[o.length - 1].length) o.pop(); return o; };
@@ -36,10 +36,10 @@ export function comparerAtoi(classeur, store) {
   return {identique: !manquent && !enTrop && c1 === c2, lignes: b.length, manquent, enTrop, compteClasseur: c1, compteJarvis: c2};
 }
 
-export async function cliPilotage({args, DATA, FILE, PILOTAGE, RD_RACINE, PORT, entree = process.stdin, sortie = process.stdout, now = Date.now}) {
+/* 0.114.0 : ce que les commandes « pilotage » et « cerveau » ont en commun : dire, l'accès Google (state.json lu, jamais réécrit), JARVIS
+   en marche ou non, la phrase tapée dans un vrai terminal */
+export function outilsCli({FILE, PORT, entree = process.stdin, sortie = process.stdout}) {
   const dit = (t) => sortie.write(t + '\n');
-  const [cmd, ...reste] = args || [], opt = new Set(reste.filter((x) => x.startsWith('--'))), pos = reste.filter((x) => !x.startsWith('--'));
-  const MAG = path.join(DATA, 'pilotage.json'), CLE = path.join(DATA, 'pilotage-cle.json');
   const google = () => {
     let S; try { S = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { throw new Error('état du serveur illisible (' + (e.code || 'JSON') + ') : lance la commande sous l’utilisateur jarvis (sudo -iu jarvis).'); }
     const G = createGoogle({S, save: () => {}});   /* rien n'est réécrit dans state.json */
@@ -47,15 +47,6 @@ export async function cliPilotage({args, DATA, FILE, PILOTAGE, RD_RACINE, PORT, 
     return G;
   };
   const enMarche = async () => { try { await fetch('http://127.0.0.1:' + PORT + '/api/status', {signal: AbortSignal.timeout(1500)}); return true; } catch { return false; } };
-  const lireMag = () => { try { return lireMagasin(MAG); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error('pilotage.json illisible (' + (e.code || e.message) + ').'); } };
-  const garderAncien = () => { if (!fs.existsSync(MAG)) return ''; const f = MAG + '.avant-' + new Date(now()).toISOString().replace(/[-:]/g, '').slice(0, 13); ecrireFichierSur(f, lireFichierSur(MAG)); return path.basename(f); };
-  async function lireClasseur(G) {
-    const titres = await G.interne.titres(PILOTAGE); if (!titres.length) throw new Error('Classeur Pilotage sans onglet lisible.');
-    const onglets = {};
-    for (const t of titres) onglets[t] = ((await G.tool('Google Sheets', 'get_values', {spreadsheetId: PILOTAGE, range: nomPlage(t)})) || {}).values || [];
-    return {titres, onglets, formules: await G.interne.formules(PILOTAGE)};
-  }
-  const direAtoi = (c) => dit('« À toi » : ' + (c.identique ? 'identique au classeur' : 'DIFFÉRENT du classeur') + ' (' + c.lignes + ' lignes ; compte « ' + c.compteJarvis + ' »' + (c.identique ? '' : ', classeur « ' + c.compteClasseur + ' », ' + c.manquent + ' ligne(s) manquante(s), ' + c.enTrop + ' en trop') + ').');
   /* lecture masquée, comme le coffre d'Hermes : un vrai terminal seulement (jamais un tube ni une autre session) */
   const masque = (q) => new Promise((resolve, reject) => {
     sortie.write(q); let v = '';
@@ -70,6 +61,23 @@ export async function cliPilotage({args, DATA, FILE, PILOTAGE, RD_RACINE, PORT, 
   });
   const question = (q) => new Promise((resolve) => { const rl = readline.createInterface({input: entree, output: sortie}); rl.question(q, (r) => { rl.close(); resolve(String(r || '').trim().toLowerCase()); }); });
   const terminal = () => { if (entree.isTTY && typeof entree.setRawMode === 'function') return true; dit('Refusé : la phrase de passe se tape soi-même dans un terminal (Termius), jamais par un tube ni par une autre session.'); return false; };
+
+  return {dit, google, enMarche, masque, question, terminal};
+}
+
+export async function cliPilotage({args, DATA, FILE, PILOTAGE, RD_RACINE, PORT, entree = process.stdin, sortie = process.stdout, now = Date.now}) {
+  const {dit, google, enMarche, masque, question, terminal} = outilsCli({FILE, PORT, entree, sortie});
+  const [cmd, ...reste] = args || [], opt = new Set(reste.filter((x) => x.startsWith('--'))), pos = reste.filter((x) => !x.startsWith('--'));
+  const MAG = path.join(DATA, 'pilotage.json'), CLE = path.join(DATA, 'pilotage-cle.json');
+  const lireMag = () => { try { return lireMagasin(MAG); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error('pilotage.json illisible (' + (e.code || e.message) + ').'); } };
+  const garderAncien = () => { if (!fs.existsSync(MAG)) return ''; const f = MAG + '.avant-' + new Date(now()).toISOString().replace(/[-:]/g, '').slice(0, 13); ecrireFichierSur(f, lireFichierSur(MAG)); return path.basename(f); };
+  async function lireClasseur(G) {
+    const titres = await G.interne.titres(PILOTAGE); if (!titres.length) throw new Error('Classeur Pilotage sans onglet lisible.');
+    const onglets = {};
+    for (const t of titres) onglets[t] = ((await G.tool('Google Sheets', 'get_values', {spreadsheetId: PILOTAGE, range: nomPlage(t)})) || {}).values || [];
+    return {titres, onglets, formules: await G.interne.formules(PILOTAGE)};
+  }
+  const direAtoi = (c) => dit('« À toi » : ' + (c.identique ? 'identique au classeur' : 'DIFFÉRENT du classeur') + ' (' + c.lignes + ' lignes ; compte « ' + c.compteJarvis + ' »' + (c.identique ? '' : ', classeur « ' + c.compteClasseur + ' », ' + c.manquent + ' ligne(s) manquante(s), ' + c.enTrop + ' en trop') + ').');
 
   try {
     if (cmd === 'etat') {

@@ -445,6 +445,7 @@ export function createGoogle({S, save, log = () => {}}) {
     return j;
   }
   const DOSSIER = 'application/vnd.google-apps.folder', marque = (v) => `appProperties has { key='jarvis' and value='${v}' }`;
+  const marqueSure = (m) => { if (!['pilotage', 'cerveau'].includes(m)) throw new ToolError('tool_error', 'Marque de copie inconnue.'); return m; };
   const idSur = (id) => { if (!/^[A-Za-z0-9_-]{2,200}$/.test(String(id || ''))) throw new ToolError('tool_error', 'Identifiant Drive invalide.', 400); return String(id); };
   const lettre = (i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
   const interne = {
@@ -470,10 +471,12 @@ export function createGoogle({S, save, log = () => {}}) {
       try { const c = await api('POST', `${URLS.drive}/files?fields=id,parents`, {...meta, parents: [idSur(parent)]}); return {id: idSur(c.id), racine: false}; }
       catch (e) { if (!(e instanceof ToolError) || e.code === 'not_granted' || ![403, 404].includes(e.status)) throw e; const c = await api('POST', `${URLS.drive}/files?fields=id,parents`, meta); return {id: idSur(c.id), racine: true}; }
     },
-    lister: async (dossier) => ((await api('GET', `${URLS.drive}/files?` + new URLSearchParams({q: `'${idSur(dossier)}' in parents and trashed = false and ${marque('pilotage')}`, fields: 'files(id,name,createdTime,size)', pageSize: '200', orderBy: 'name', spaces: 'drive'}))).files || [])
+    /* 0.114.0 : « m » = la marque des fichiers listés ou envoyés (« pilotage » par défaut, « cerveau » pour la copie du coffre) : deux séries
+       dans le même dossier, qui ne se voient pas */
+    lister: async (dossier, m = 'pilotage') => ((await api('GET', `${URLS.drive}/files?` + new URLSearchParams({q: `'${idSur(dossier)}' in parents and trashed = false and ${marque(marqueSure(m))}`, fields: 'files(id,name,createdTime,size)', pageSize: '200', orderBy: 'name', spaces: 'drive'}))).files || [])
       .map((x) => ({id: x.id, name: String(x.name || ''), createdTime: x.createdTime || '', size: +x.size || 0})),
-    envoyer: async ({dossier, nom, octets}) => {
-      const b = 'jarvis' + crypto.randomBytes(12).toString('hex'), meta = {name: String(nom).slice(0, 120), parents: [idSur(dossier)], mimeType: 'application/octet-stream', appProperties: {jarvis: 'pilotage'}};
+    envoyer: async ({dossier, nom, octets, marque: m = 'pilotage'}) => {
+      const b = 'jarvis' + crypto.randomBytes(12).toString('hex'), meta = {name: String(nom).slice(0, 120), parents: [idSur(dossier)], mimeType: 'application/octet-stream', appProperties: {jarvis: marqueSure(m)}};
       const body = Buffer.concat([Buffer.from('--' + b + '\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\ncontent-type: application/octet-stream\r\n\r\n'), Buffer.from(octets), Buffer.from('\r\n--' + b + '--\r\n')]);
       return apiBrut('POST', `${URLS.upload}/files?uploadType=multipart&fields=id,name`, body, 'multipart/related; boundary=' + b);
     },
