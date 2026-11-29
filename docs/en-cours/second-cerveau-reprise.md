@@ -1,10 +1,10 @@
 # Second cerveau : où reprendre (note du 29/11/2026 au soir)
 
-Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). **Rien n'attend sa réponse** : son dernier QCM (écrire le lot 1) est resté sans oui, donc rien n'a été écrit.
+Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). Puis, apprenant que le lot ne survivrait pas à la session : « si tu peux la finir histoire de ne rien perdre, vas-y ». **Le lot 1 est donc écrit dans le coffre depuis le 29/11 à 21 h 20. Rien n'attend sa réponse.**
 
 ## Ce qui est fait
 
-- **Coffre** : 6 notes validées une à une le 29/11 (le plan, sa façon de travailler, ses goûts, ses grandes décisions, la vue d'ensemble du système, son foyer). `cerveau_index` fait foi.
+- **Coffre : 43 petites notes reliées par 109 liens** (le lot 1, validé en lot, écrit note par note le 29/11 de 21 h 15 à 21 h 20, puis comparé au lot montré : mêmes 43 chemins, mêmes tailles au caractère près). Les 6 notes d'origine sont devenues des cartes qui mènent aux petites ; leur ancien texte est dans l'historique. `cerveau_index` fait foi.
 - **0.114.0, dans main** : copie chiffrée du coffre chaque nuit dans Drive (`docs/jarvis-os.md`, 0.114.0).
 - **0.115.0, dans main (fusion n° 280)** : l'espace « Second cerveau » dans l'app, lecture seule, avec la toile des notes reliées et « Liée à » (`docs/jarvis-os.md`, 0.115.0 ; `docs/journal-jarvis.md`).
 - **Instructions** (`CLAUDE.md`) : un oui par lot, de petites notes reliées, un lot proposé en fin de session, « ne dis pas coffre Obsidian ».
@@ -17,15 +17,17 @@ Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde d
 
 ## À faire, dans l'ordre
 
-1. **Le lot 1, à lui remontrer puis à écrire après son oui.** Il a vu le lot le 29/11 (un fichier et une capture dans la conversation) sans y répondre. Le texte du lot n'est pas dans ce dépôt (c'est son coffre) ni dans Drive (je ne l'y ai pas mis en clair sans lui demander) : **le refaire** à partir des 6 notes du coffre, selon le plan ci-dessous, et le lui montrer en entier (un fichier joint à la conversation, plus un tableau par dossier dans le texte), puis un seul QCM.
-2. **Avant d'écrire 43 notes, lui proposer de grouper les notifications** : aujourd'hui le serveur en envoie une par écriture (43 d'un coup). Petite modification de `server.mjs` (une notification par rafale), à faire d'abord s'il le veut.
-3. **Nourrir** : la règle est dans `CLAUDE.md` ; rien d'autre à construire.
+1. **Lui demander ce qu'il voit** une fois la 0.115.0 prise par « Mettre à jour » : Espaces, « Second cerveau », la toile de ses 43 notes. Il juge sur l'iPhone, pas sur une capture.
+2. **Deux défauts du serveur trouvés en écrivant le lot, à corriger** (`cerveau.mjs`, `server.mjs`, contrôle du banc d'abord) :
+   - *Écritures en même temps* : deux `ecrire` lancés ensemble se disputent git ; les notes sont bien écrites mais une seule ligne d'historique est notée, les autres « pourquoi » sont perdus (vu en local le 29/11 : 6 écritures ensemble, 1 seul commit). Tant que ce n'est pas corrigé (une file dans le module), **écrire les notes une par une, jamais en parallèle**.
+   - *Notifications* : une par écriture (il en a reçu 43 d'un coup le 29/11). Les grouper par rafale.
+3. **Nourrir** : la règle est dans `CLAUDE.md` (un lot en fin de session, s'il y a du nouveau et du durable). Toute note nouvelle mène à une note existante et à la carte de son dossier ; la carte reçoit le lien en retour (donc deux écritures par note ajoutée).
 4. **Retouches de la toile**, s'il les demande : les noms des voisines d'un point très relié se chevauchent par endroits ; pas de déplacement ni de zoom au doigt.
-5. **L'app Obsidian (WebDAV)** : lui reposer la question une fois le coffre relié ; plan de sécurité avant tout code (`docs/en-cours/LISEZ-MOI.md`).
+5. **L'app Obsidian (WebDAV)** : il a dit « plus tard » ; le coffre est maintenant relié, donc lui reposer la question (QCM) ; plan de sécurité avant tout code (`docs/en-cours/LISEZ-MOI.md`).
 
-## Le plan du lot 1 (43 notes, 109 liens)
+## Le plan du lot 1 (43 notes, 109 liens), tel qu'il est écrit
 
-Principe : une idée par note, quelques lignes, chaque fait daté et sourcé, des liens `[[Dossier/Note]]` tissés dans les phrases, et en fin de note « Carte : [[…]] ». Les 6 notes d'origine sont **réécrites en cartes** (elles ne gardent que les liens vers les petites notes) ; rien n'est déplacé ni rangé en Corbeille.
+Principe, à garder pour les notes suivantes : une idée par note, quelques lignes, chaque fait daté et sourcé, des liens `[[Dossier/Note]]` tissés dans les phrases, et en fin de note « Carte : [[…]] ». Les 6 notes d'origine ont été **réécrites en cartes** (elles ne gardent que les liens vers les petites notes) ; rien n'a été déplacé ni rangé en Corbeille.
 
 | Dossier | Notes | Contenu |
 |---|---|---|
