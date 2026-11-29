@@ -31,6 +31,8 @@ import {createTravail} from './travail.mjs';
 import {createCourrier, createReveil} from './courrier.mjs';   /* routines de Grok Bot reprises (26/11/2026) : le courrier à son arrivée, le réveil d'Hermes */
 import {pique, PERSO_ORAL, piqueEcrit} from './humour.mjs';
 import {createCerveau} from './cerveau.mjs';   /* 0.113.0 : le second cerveau */   /* 21/11/2026 : sa personnalité à l'oral (« sarcastique assumé ») */
+import {createCopieCerveau} from './cerveau-copie.mjs';   /* 0.114.0 : la copie chiffrée du coffre, chaque nuit dans Drive */
+import {cliCerveau} from './cerveau-cli.mjs';
 import {createAudio, typeSon, silence} from './audio.mjs';   /* 0.64.0 : le message vocal d'un proche, mis au format de l'écoute */
 import {createCoffreLien} from './coffre-lien.mjs';   /* 0.74.0 : le coffre en mémoire, ouvert depuis l'app */
 import {createVerrou} from './verrou.mjs';   /* 0.75.0 : le verrou de l'app par passkey */
@@ -42,7 +44,7 @@ import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer 
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.113.0';
+const VERSION = '0.114.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -146,6 +148,8 @@ if (process.argv[2] === 'verrou') {
 /* ---------- 0.88.0 : Pilotage hébergé par JARVIS (pilotage-cli.mjs) : `node server.mjs pilotage etat | importer | verifier | exporter | cle |
    restaurer | copie`, sans lancer le serveur, sous l'utilisateur jarvis (sudo -iu jarvis). L'état du serveur (state.json) n'y est que lu. */
 if (process.argv[2] === 'pilotage') process.exit(await cliPilotage({args: process.argv.slice(3), DATA, FILE, PILOTAGE, RD_RACINE, PORT}));
+/* 0.114.0 : le coffre (second cerveau) : `node server.mjs cerveau etat | copie | restaurer` (cerveau-cli.mjs), mêmes règles */
+if (process.argv[2] === 'cerveau') process.exit(await cliCerveau({args: process.argv.slice(3), DATA, FILE, RD_RACINE, PORT}));
 /* réserve Grok épuisée le 13/11/2026, remise à zéro le mardi 17/11 à 12h : pas de sonnette avant */
 const S =Object.assign({tokens: [], msgs: [], missions: [], session: null, usage: {chats: 0, missions: 0}, config: {grokPauseUntil: ''}}, load());
 /* 0.73.0 : un rangement de la mémoire coupé par un redémarrage (mise à jour, panne) ne bloque plus les suivants */
@@ -422,7 +426,7 @@ function guardSettings(mode) {
   const f = path.join(DATA, 'guard-' + mode + '.json');
   /* 0.16.0 : le garde-fou voit aussi les outils de fichiers, et Claude Code refuse lui-même les chemins secrets (deux protections indépendantes) */
   const abs = (p) => '//' + path.resolve(p).replace(/^\/+/, ''), H = os.homedir();
-  const secrets = [abs(DATA) + '/*.json', abs(DATA) + '/*.json.tmp', abs(DATA) + '/*.corrompu-*', abs(DATA) + '/sauvegardes/**', abs(DATA) + '/depot/**' /* 0.91.0 : les papiers en attente de rangement */, abs(H) + '/.claude/**', abs(H) + '/.claude.json', abs(H) + '/.ssh/**', abs(H) + '/.config/**', abs(H) + '/.gnupg/**', '//proc/**', '//etc/**'];
+  const secrets = [abs(DATA) + '/*.json', abs(DATA) + '/*.json.tmp', abs(DATA) + '/*.corrompu-*', abs(DATA) + '/sauvegardes/**', abs(DATA) + '/depot/**' /* 0.91.0 : les papiers en attente de rangement */, abs(DATA) + '/cerveau/**', abs(DATA) + '/cerveau.avant-*/**' /* 0.114.0 : le coffre, et un ancien coffre gardé à côté par une restauration */, abs(H) + '/.claude/**', abs(H) + '/.claude.json', abs(H) + '/.ssh/**', abs(H) + '/.config/**', abs(H) + '/.gnupg/**', '//proc/**', '//etc/**'];
   const txt = JSON.stringify({permissions: {deny: secrets.flatMap((x) => ['Read(' + x + ')', 'Edit(' + x + ')'])},
     hooks: {PreToolUse: [{matcher: 'mcp__.*|Read|Glob|Grep|LS|Edit|MultiEdit|Write|NotebookEdit|NotebookRead|WebFetch', hooks: [{type: 'command', command: process.execPath + ' ' + JSON.stringify(GUARD) + ' ' + mode}]}]}});
   /* 0.73.0 : réécrit seulement s'il a changé (ou disparu), et d'un coup (fichier à côté, puis renommé) : un Claude qui démarre pendant
@@ -1200,7 +1204,7 @@ setInterval(() => { notifyTick().catch(() => {}); }, +process.env.JARVIS_NOTIFY_
 /* sauvegarde de Pilotage (0.14.0) : une copie par nuit, gardée 30 jours, et ce qui a changé ; voir sauvegarde.mjs */
 /* 0.88.0 : Pilotage hébergé par JARVIS, la copie de la nuit lit le magasin ; puis une copie chiffrée part dans Drive (pilotage-local.mjs) */
 const COPIE_DRIVE = createCopieDrive({pl: PL, drive: GOOGLE.drive, cleFichier: path.join(DATA, 'pilotage-cle.json'), parent: RD_RACINE, S, save, now});
-const SAV = createSauvegarde({S, save, read: (r) => sheetRead(r), linked: () => pilLie(), dir: path.join(DATA, 'sauvegardes'), apres: () => (PL.mode() === 'local' ? COPIE_DRIVE.envoyer() : null)});
+const SAV = createSauvegarde({S, save, read: (r) => sheetRead(r), linked: () => pilLie(), dir: path.join(DATA, 'sauvegardes'), apres: async () => { const d = PL.mode() === 'local' ? await COPIE_DRIVE.envoyer() : null; try { await COPIE_CERVEAU.envoyer(); } catch { /* dit par la santé */ } return d; }});   /* 0.114.0 : puis la copie du coffre (son échec n'empêche rien) */
 setInterval(() => { SAV.tick().catch(() => {}); }, +process.env.JARVIS_NOTIFY_TICK_MS || 60000).unref();
 setInterval(() => { tourTick().catch(() => {}); }, +process.env.JARVIS_NOTIFY_TICK_MS || 60000).unref();
 setInterval(() => { relanceTick().catch(() => {}); }, +process.env.JARVIS_NOTIFY_TICK_MS || 60000).unref();
@@ -1237,6 +1241,7 @@ const SANTE = createSante({S, save, push: PUSH, checks: {
     if (e.avertissement) return {nom: 'Pilotage hébergé par JARVIS', ok: false, detail: 'pas encore importé : Pilotage reste dans Google en attendant.', pousser: false};
     return e.mode === 'local' ? {nom: 'Pilotage hébergé par JARVIS', ok: true, detail: Object.keys(e.onglets).length + ' onglets'} : null; },
   copieDrive: async () => COPIE_DRIVE.sante(),
+  copieCerveau: async () => COPIE_CERVEAU.sante(),   /* 0.114.0 : la copie chiffrée du coffre (rien à dire tant qu'il est vide) */
   depot: async () => DEPOT.sante(),   /* 0.91.0 : rangement des papiers (portée « drive » à relier, fichiers en attente) ; fait aussi le ménage des 30 jours */
   pilotage: async () => { if (!pilLie()) return null; const k = S.pilErr || 0; return {nom: 'Lecture de Pilotage', ok: k < 3, detail: k < 3 ? 'lisible' : 'illisible ' + k + ' fois de suite : ' + String(S.pilErrMsg || '').slice(0, 120)}; },
   /* 0.89.0 : la limite du forfait Claude et les relances automatiques (JARVIS et root) ; une ligne d'information, jamais une notification */
@@ -1849,6 +1854,8 @@ const COFFRE = createCoffreLien({prise: process.env.JARVIS_COFFRE_PRISE || '/run
    la conversation du serveur (readTools ne les donne pas). Sa règle d'or : la validation se fait dans la conversation, AVANT l'appel ; ici,
    chaque écriture le prévient par une notification, pour qu'aucune ne passe sans qu'il le voie. */
 const CERVEAU = createCerveau({dir: path.join(DATA, 'cerveau'), now, sain: (t) => !interdit(t), log: (t) => console.log('[jarvis] ' + t)});
+/* 0.114.0 (son choix du 29/11/2026, « Copie de nuit ») : le coffre part chiffré dans Drive après la copie de Pilotage, même clé, même dossier */
+const COPIE_CERVEAU = createCopieCerveau({cerveau: CERVEAU, drive: GOOGLE.drive, cleFichier: path.join(DATA, 'pilotage-cle.json'), parent: RD_RACINE, S, save, now});
 const cerveauDit = async (titre, corps) => { try { if (S.push && S.push.subs.length) await PUSH.send({title: 'Cerveau : ' + titre, body: clip(corps, 230), url: '/', tag: 'cerveau'}, {urgency: 'normal'}); } catch { /* la note est écrite : la notification est un filet, pas une condition */ } };
 const CERVEAU_REGLE = ' RÈGLE D’OR du propriétaire : n’appelle cet outil qu’APRÈS lui avoir montré, dans la conversation, la note touchée, ce qui change et pourquoi, et après son oui explicite pour CE changement. Rien de bancaire, aucun mot de passe.';
 MCP_OUTILS.push(...[

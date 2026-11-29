@@ -1529,6 +1529,20 @@ try {
     const sv = await c4('/api/sauvegarde/maintenant', {method: 'POST', headers: A4});
     ok('local : la copie de la nuit lit le magasin (tous ses onglets) ; sans phrase posée, rien ne part dans Drive (dit dans la réponse)', sv.body.ok && sv.body.manque.length === 0 && sv.body.drive && sv.body.drive.ok === false && /phrase/.test(sv.body.drive.error) && !FG.calls.some((x) => /\/upload\//.test(x.path) && x.q.uploadType !== 'resumable' && !x.q.upload_id /* 0.91.0 : hors les papiers rangés plus haut par le dépôt */), JSON.stringify(sv.body));
     ok('local : aucun appel à l’API Sheets pour Pilotage pendant tout ce passage', sheets0() === n0, String(sheets0() - n0));
+    /* 0.114.0 (son choix du 29/11/2026, « Copie de nuit ») : la copie de la nuit emporte aussi le coffre du second cerveau, chiffré, à côté de celle de Pilotage */
+    { const PLm = await import('../pilotage-local.mjs'), {validerCopie} = await import('../cerveau.mjs'), phr = 'une phrase inventée pour le banc';
+      fs.writeFileSync(path.join(D4, 'pilotage-cle.json'), JSON.stringify(PLm.creerCle(phr, {N: 1 << 14, r: 8, p: 1})), {mode: 0o600});
+      const coffre = () => FG.sav.filter((f) => /^cerveau-\d{4}-\d{2}-\d{2}\.jarvis$/.test(f.name) && !f.trashed);
+      const sv0 = await c4('/api/sauvegarde/maintenant', {method: 'POST', headers: A4}), n0c = coffre().length, pv = FG.sav.find((f) => /^pilotage-\d{4}-\d{2}-\d{2}\.jarvis$/.test(f.name));
+      const li0 = ((await c4('/api/sante/maintenant', {method: 'POST', headers: A4, body: '{}'})).body.items || []).find((x) => x.cle === 'copieCerveau');
+      const w = await outil4(TC4, 'cerveau_ecrire', {chemin: 'Accueil.md', contenu: '# Accueil\n\nLe plan inventé du coffre.\n', pourquoi: 'Création du plan du coffre'});
+      const sv1 = await c4('/api/sauvegarde/maintenant', {method: 'POST', headers: A4}), cv = coffre()[0], txt = cv ? cv.octets.toString('utf8') : '';
+      const li1 = ((await c4('/api/sante/maintenant', {method: 'POST', headers: A4, body: '{}'})).body.items || []).find((x) => x.cle === 'copieCerveau');
+      let relu = null; try { relu = PLm.dechiffrer(cv.octets, {phrase: phr, valider: validerCopie}).store; } catch (e) { relu = {erreur: String(e.message)}; }
+      ok('0.114 local : phrase posée et coffre vide, la copie de la nuit n’envoie que Pilotage (rien à dire dans la santé) ; une note écrite, la copie suivante envoie aussi le coffre, chiffré (marqué « cerveau », rien de lisible), relisible avec la phrase ; la santé a sa ligne « Copie chiffrée du coffre », à jour',
+        sv0.body.ok && sv0.body.drive && sv0.body.drive.ok === true && !!pv && n0c === 0 && !li0 && !w.err && sv1.body.ok && !!cv && cv.appProperties.jarvis === 'cerveau' && !/plan inventé|Accueil/.test(txt)
+        && relu && relu.notes && relu.notes.length === 1 && relu.notes[0].chemin === 'Accueil.md' && /plan inventé/.test(relu.notes[0].texte) && relu.bundle.length > 100 && li1 && li1.ok === true && li1.nom === 'Copie chiffrée du coffre' && /à jour/.test(li1.detail),
+        JSON.stringify([sv0.body.drive, n0c, li0, w, sv1.body.drive, cv && cv.name, relu && (relu.erreur || relu.notes.length), li1])); }
     await arrete4(); await lance4();
     const r3 = await tool4('get_values', {range: 'Journal!A1:E'});
     ok('local : relancé, Pilotage relu du magasin (les écritures d’Hermes sont là)', r3.status === 200 && r3.body.payload.values[1][3] === 'Passage inventé', JSON.stringify(r3.body));
