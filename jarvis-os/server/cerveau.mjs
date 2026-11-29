@@ -39,6 +39,14 @@ export function validerCopie(x) {
   return {genre: GENRE_COPIE, v: 1, notes, bundle};
 }
 
+/* 0.115.0 : les liens d'une note vers d'autres notes ([[Dossier/Note]], [[Note|un autre nom]]) : le chemin complété de « .md », sans doublon.
+   C'est ce qui fait du coffre une toile plutôt qu'une pile de fiches : l'app en tire le graphe et « qui mène à cette note ». */
+export function liensDe(texte) {
+  const out = [], re = /\[\[([^\]\n]+)\]\]/g; let m;
+  while ((m = re.exec(String(texte || ''))) && out.length < 200) { const c = m[1].split('|')[0].split('#')[0].trim().replace(/\.md$/, ''); if (c && !out.includes(c + '.md')) out.push(c + '.md'); }
+  return out;
+}
+
 export function createCerveau({dir, now = () => Date.now(), sain = () => true, parJour = 60, log = () => {}}) {
   const jourDe = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
   let compte = {jour: '', n: 0};
@@ -97,7 +105,7 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
   const texteDe = (f) => { const st = fs.statSync(f); if (st.size > TAILLE * 4) throw new Error('Note trop grosse.'); return {texte: fs.readFileSync(f, 'utf8'), maj: Math.round(st.mtimeMs)}; };
 
   async function index() {
-    const notes = toutes().map((c) => { try { const {texte, maj} = texteDe(path.join(dir, c)); const t = /^#\s+(.+)$/m.exec(texte); return {chemin: c, titre: (t ? t[1] : c.split('/').pop().replace(/\.md$/, '')).trim().slice(0, 80), maj, taille: texte.length}; } catch { return null; } }).filter(Boolean);
+    const notes = toutes().map((c) => { try { const {texte, maj} = texteDe(path.join(dir, c)); const t = /^#\s+(.+)$/m.exec(texte); return {chemin: c, titre: (t ? t[1] : c.split('/').pop().replace(/\.md$/, '')).trim().slice(0, 80), maj, taille: texte.length, liens: liensDe(texte)}; } catch { return null; } }).filter(Boolean);
     return {notes};
   }
   async function lire(c) { const {f, existe} = verifie(chemin(c), false); if (!existe) throw new Error('Note introuvable.'); return {chemin: chemin(c).join('/'), ...texteDe(f)}; }
@@ -187,5 +195,5 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
     log('cerveau : coffre restauré depuis une copie (' + c.notes.length + ' notes, historique ' + (hist ? 'complet' : 'recommencé') + ')');
     return {ok: true, notes: c.notes.length, historique: hist};
   }
-  return {index, lire, chercher, ecrire, deplacer, historique, compte: combien, instantane, restaurer};
+  return {index, lire, chercher, ecrire, deplacer, historique, compte: combien, instantane, restaurer, liensDe};
 }

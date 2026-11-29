@@ -726,6 +726,11 @@
       /* 0.86.0 : les notes de frais d'Hermes (la première de chaque sorte validée par lui, puis créée par Hermes) */
       notes: () => req('/api/jours/notes').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       noteValider: (sorte, mois, empreinte) => req('/api/jours/note/valider', {sorte, mois, empreinte}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))},
+    /* 0.115.0 : l'espace « Second cerveau », en lecture seule : la liste des notes du coffre et le texte d'une note. Aucune écriture d'ici. */
+    cerveau: {
+      index: () => req('/api/cerveau').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      lire: (chemin) => req('/api/cerveau/note?chemin=' + encodeURIComponent(String(chemin || ''))).then((r) => (r.status === 200 ? r.j : {error: (r.j && r.j.error) || 'Note introuvable.'})).catch(() => ({error: 'Serveur JARVIS injoignable.'}))
+    },
     /* 0.85.0 : l'espace « Travail » (une carte par routine : qui, étapes, dates, données prévues) ; « Renommer » garde le titre sur le serveur */
     travail: {
       lire: () => req('/api/travail').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

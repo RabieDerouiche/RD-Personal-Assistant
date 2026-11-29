@@ -274,3 +274,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Pas vérifié** : avec ses vraies demandes (la découpe titre / reste dépend de la façon dont la ligne est écrite) ; son avis sur l'iPhone.
 - **Son QCM « pages fades » est soldé** : les quatre pages choisies sont refaites. Ne pas en refaire d'autres sans lui.
 
+### 29/11/2026 : 0.115.0, l'espace « Second cerveau » (lecture seule)
+
+- **Pourquoi** : il voulait lire lui-même les notes de son coffre (« ne puis-je pas les lire dans JARVIS ? », « rajoute un espace second cerveau »). Règles : `docs/jarvis-os.md`, 0.115.0.
+- **Fait dans la page** : dernier bloc avant `boot();` : `TITLES.cerveau`, `NAVLBL.cerveau`, `ICONS.cerveau`, l'état `CRV`, `cerveauLoad` (la liste, relue au plus toutes les 30 s), `cerveauLire` (le texte d'une note, gardé tant que sa date ne change pas), `crvMd` et `crvInline` (le Markdown rendu en éléments, jamais en HTML), `VIEWS.cerveau` (liste par dossier, ou note ouverte quand `CRV.note` est posé), `VIEWS.espaces` enveloppé (la tuile, ajoutée à la fin de la grille), style `ux-0115` (classes `crv-*`). Pont : `JarvisServeur.cerveau.index` et `.lire` (`jarvis-serveur.js`).
+- **La toile et les liens** (même version) : `crvToile` (qui mène où, dans les deux sens), `crvGraphe` (le SVG, l'état `CRV.sel` et les places gardées dans `CRV.pos` tant que le coffre ne change pas), `crvLiees` (« Liée à » sous une note), `window.__CRV115.load` pour le banc. Sur son vrai lot de 43 notes la première version était illisible (points trop gros, 43 noms empilés) : d'où le mode « dense » au-delà de 16 notes, et son contrôle à 40 notes.
+- **Vérifié au banc** (données inventées) : tuile, liste, note mise en forme, rien d'exécutable, liens entre notes, tableaux, retour à la liste, aucun dépassement à droite (liste et notes), aucun champ de saisie ; la toile (points, traits, dans le cadre, elle bouge, un point choisi, coffre sans lien, coffre de 40 notes sans chevauchement).
+- **Pas vérifié** : sur son iPhone avec ses vraies notes ; son avis sur l'allure (couleurs par dossier, cartes).
+- **À savoir** : la vue reste `#cerveau` quand une note est ouverte (le retour de l'en-tête mène à Espaces, « Toutes les notes » à la liste) ; la tuile d'Espaces rouvre toujours sur la liste.
