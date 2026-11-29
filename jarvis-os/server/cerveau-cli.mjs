@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createCerveau} from './cerveau.mjs';
-import {createCopieCerveau, validerCopieCerveau} from './cerveau-copie.mjs';
+import {createCopieCerveau, restaurerCoffre, validerCopieCerveau} from './cerveau-copie.mjs';
 import {dechiffrer, lireFichierSur} from './pilotage-local.mjs';
 import {outilsCli, quand} from './pilotage-cli.mjs';
 
@@ -53,7 +53,7 @@ export async function cliCerveau({args, DATA, FILE, RD_RACINE, PORT, entree = pr
         if (!opt.has('--forcer')) { dit('Le coffre a déjà des notes : --forcer pour le remplacer (il sera gardé à côté, rien n’est effacé).'); return 1; }
         garde = 'cerveau.avant-' + new Date(now()).toISOString().replace(/[-:]/g, '').slice(0, 15); fs.renameSync(DIR, path.join(DATA, garde));
       }
-      const x = await C.restaurer(r.store);
+      const x = await restaurerCoffre(C, r.store);
       dit('Restauré : ' + combien(x.notes) + (x.historique ? ', historique complet' : ', historique recommencé (la copie n’en portait pas, ou git a refusé)') + (garde ? ' ; l’ancien coffre est gardé (' + garde + ')' : '') + '. Relance JARVIS : sudo systemctl start jarvis.');
       return 0;
     }

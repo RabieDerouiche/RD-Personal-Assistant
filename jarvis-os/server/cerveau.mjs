@@ -58,11 +58,12 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
     if (st && (!st.isFile() || st.isSymbolicLink())) throw new Error('Chemin refusé : cette note n’est pas un fichier.');
     return {f, existe: !!st};
   }
-  const git = (args) => new Promise((resolve) => {
+  /* « brut » (0.114.0) : la sortie en octets, pour le paquet d'historique écrit sur la sortie (aucun fichier à retirer ensuite) */
+  const git = (args, {brut = false} = {}) => new Promise((resolve) => {
     const d = new Date(now()).toISOString();
     execFile('git', ['-C', dir, '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'user.name=JARVIS', '-c', 'user.email=jarvis@localhost', ...args],
-      {timeout: 20000, maxBuffer: 1 << 20, env: {PATH: process.env.PATH || '/usr/bin:/bin', HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_DATE: d, GIT_COMMITTER_DATE: d}},
-      (err, out) => resolve({ok: !err, out: String(out || '')}));
+      {timeout: brut ? 60000 : 20000, maxBuffer: brut ? MAX_PAQUET + (1 << 20) : 1 << 20, encoding: brut ? 'buffer' : 'utf8', env: {PATH: process.env.PATH || '/usr/bin:/bin', HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_DATE: d, GIT_COMMITTER_DATE: d}},
+      (err, out) => resolve(brut ? {ok: !err, out: '', octets: Buffer.isBuffer(out) ? out : Buffer.alloc(0)} : {ok: !err, out: String(out || '')}));
   });
   /* un commit par écriture ; sans git (absent, en panne), l'écriture reste et le dit */
   async function noter(pourquoi) {
@@ -150,34 +151,29 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
   }
   const combien = () => toutes().length;   /* le nombre de notes */
   /* 0.114.0 : tout le coffre pour la copie chiffrée de la nuit : les notes (Corbeille comprise) et l'historique git en un paquet (« bundle »),
-     écrit un instant dans .git (hors des notes) puis retiré. Sans git, ou paquet démesuré : les notes seules. null si le coffre est vide. */
+     lu sur la sortie de git : rien n'est écrit ni retiré dans le coffre. Sans git, ou paquet démesuré : les notes seules. null si le coffre est vide. */
   async function instantane() {
     const notes = toutes().map((c) => { try { const {texte, maj} = texteDe(path.join(dir, c)); return {chemin: c, texte, maj}; } catch { return null; } }).filter(Boolean);
     if (!notes.length) return null;
-    let bundle = ''; const f = path.join(dir, '.git', 'copie.bundle');
-    if (fs.existsSync(path.join(dir, '.git'))) {
-      try { fs.rmSync(f, {force: true}); if ((await git(['bundle', 'create', f, '--all'])).ok && fs.statSync(f).size <= MAX_PAQUET) bundle = fs.readFileSync(f).toString('base64'); }
-      catch { bundle = ''; } finally { try { fs.rmSync(f, {force: true}); } catch { /* rien */ } }
-    }
+    let bundle = '';
+    if (fs.existsSync(path.join(dir, '.git'))) { const b = await git(['bundle', 'create', '-', '--all'], {brut: true}); if (b.ok && b.octets.length && b.octets.length <= MAX_PAQUET) bundle = b.octets.toString('base64'); }
     return {genre: GENRE_COPIE, v: 1, notes, bundle};
   }
   /* 0.114.0 : remettre une copie dans un coffre VIDE (la commande « cerveau restaurer » range d'abord l'ancien à côté). L'historique revient du
-     paquet quand il y en a un et que git l'accepte ; les notes de la copie font foi dans tous les cas (réécrites si elles diffèrent). */
-  async function restaurer(x) {
+     paquet quand l'appelant l'a posé dans un fichier (« paquet » : restaurerCoffre de cerveau-copie.mjs, qui le retire ensuite ; ce module-ci
+     n'efface jamais rien) et que git l'accepte ; les notes de la copie font foi dans tous les cas (réécrites si elles diffèrent). */
+  async function restaurer(x, {paquet = ''} = {}) {
     const c = validerCopie(x);
     if (toutes().length || fs.existsSync(path.join(dir, '.git'))) throw new Error('Refusé : le coffre n’est pas vide (rien n’est changé).');
     fs.mkdirSync(dir, {recursive: true, mode: 0o700}); fs.chmodSync(dir, 0o700);
     let hist = false;
-    if (c.bundle) {
-      const f = path.join(dir, '.git', 'copie.bundle');
+    if (c.bundle && paquet) {
       try {
         if ((await git(['init', '-q'])).ok) {
-          fs.writeFileSync(f, Buffer.from(c.bundle, 'base64'), {mode: 0o600});
-          const refs = (await git(['fetch', '-q', f, '+refs/heads/*:refs/copie/*'])).ok ? (await git(['for-each-ref', '--format=%(refname)', 'refs/copie'])).out.split('\n').filter(Boolean) : [];
+          const refs = (await git(['fetch', '-q', path.resolve(paquet), '+refs/heads/*:refs/copie/*'])).ok ? (await git(['for-each-ref', '--format=%(refname)', 'refs/copie'])).out.split('\n').filter(Boolean) : [];
           if (refs.length) { hist = (await git(['reset', '-q', '--hard', refs[0]])).ok; for (const r of refs) await git(['update-ref', '-d', r]); }
         }
-      } catch { hist = false; } finally { try { fs.rmSync(f, {force: true}); } catch { /* rien */ } }
-      if (!hist) fs.rmSync(path.join(dir, '.git'), {recursive: true, force: true});
+      } catch { hist = false; }
     }
     let ecrites = 0;
     for (const n of c.notes) {

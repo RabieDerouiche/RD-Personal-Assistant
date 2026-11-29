@@ -1,10 +1,12 @@
 /* JARVIS OS — la copie chiffrée du coffre (le second cerveau) dans Drive, chaque nuit (0.114.0 ; son choix du 29/11/2026 : « Copie de nuit »,
    après « un disque perdu, c'est le coffre perdu »). Même clé, même chiffrement et même dossier Drive (« Sauvegardes JARVIS ») que la copie de
    Pilotage (pilotage-local.mjs) ; les fichiers du coffre portent leur propre marque (« cerveau ») : les deux séries ne se voient pas, chacune
-   garde ses 30 copies. La copie contient toutes les notes (Corbeille comprise) et tout l'historique git du coffre (un paquet « bundle »).
+   garde ses 30 copies. La copie contient toutes les notes (Corbeille comprise) et tout l'historique git du coffre (un paquet « bundle », lu sur la sortie de git).
    Rien n'est lisible sans sa phrase de passe ; le coffre lui-même ne quitte jamais le serveur en clair, et jamais vers GitHub.
    drive : {portee(), dossier(nom, parent), lister(id, marque), envoyer({dossier, nom, octets, marque}), jeter(id)} (google.mjs). */
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {chiffrer, lireCle, COPIES_GARDEES} from './pilotage-local.mjs';
 import {validerCopie} from './cerveau.mjs';
 
@@ -12,6 +14,16 @@ export const validerCopieCerveau = validerCopie;
 const NOM = 'Copie chiffrée du coffre', MARQUE = 'cerveau';
 const ymdParis = (ms) => new Intl.DateTimeFormat('fr-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
 export const nomCopieCerveau = (ms) => 'cerveau-' + ymdParis(ms) + '.jarvis';
+
+/* remettre une copie déchiffrée dans un coffre vide : le paquet d'historique est posé un instant dans un dossier à part (700, hors du coffre),
+   donné à cerveau.restaurer, puis retiré ici (le module du coffre, lui, n'efface jamais rien) */
+export async function restaurerCoffre(cerveau, copie) {
+  const c = validerCopie(copie); let d = '';
+  try {
+    if (c.bundle) { d = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-coffre-')); fs.writeFileSync(path.join(d, 'copie.bundle'), Buffer.from(c.bundle, 'base64'), {mode: 0o600}); }
+    return await cerveau.restaurer(c, {paquet: d ? path.join(d, 'copie.bundle') : ''});
+  } finally { if (d) fs.rmSync(d, {recursive: true, force: true}); }
+}
 
 export function createCopieCerveau({cerveau, drive, cleFichier, parent, S, save, now = Date.now, garder = COPIES_GARDEES}) {
   S.sauvegarde = S.sauvegarde || {};

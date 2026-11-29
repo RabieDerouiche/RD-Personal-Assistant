@@ -86,20 +86,20 @@ await essai('copie Drive', async () => {
 /* ---------- restaurer ---------- */
 await essai('restaurer', async () => {
   const copie = await C.instantane(), V2 = path.join(DIR, 'cerveau2'), C2 = createCerveau({dir: V2, now: () => T + 5 * 864e5});
-  const r = await C2.restaurer(copie), ix = await C2.index(), h2 = await C2.historique(), hg = await C2.historique('Toi/Goûts.md'), hRef = await C.historique();
+  const tmp0 = fs.readdirSync(os.tmpdir()).filter((f) => /^jarvis-coffre-/.test(f)).length, r = await K.restaurerCoffre(C2, copie), ix = await C2.index(), h2 = await C2.historique(), hg = await C2.historique('Toi/Goûts.md'), hRef = await C.historique();
   ok('restaurer dans un coffre vide : les mêmes notes (Corbeille comprise), le même texte, tout l’historique (quand et pourquoi, note par note)',
     r.ok && r.notes === 4 && r.historique === true && ix.notes.map((n) => n.chemin).join() === 'Accueil.md,Corbeille/Accueil.md,Foyer/Proches.md,Toi/Goûts.md' && /inattendu/.test((await C2.lire('Toi/Goûts.md')).texte)
     && JSON.stringify(h2) === JSON.stringify(hRef) && hg.length === histG0.length && hg[0].pourquoi === 'Goûts : l’inattendu en plus', JSON.stringify([r, ix.notes.map((n) => n.chemin), h2.length, hRef.length]));
   const droits = (f) => (fs.statSync(f).mode & 0o777).toString(8);
-  ok('restaurer : dossiers en 700, notes en 600, aucun paquet laissé', droits(V2) === '700' && droits(path.join(V2, 'Toi')) === '700' && droits(path.join(V2, 'Toi', 'Goûts.md')) === '600' && !fs.readdirSync(path.join(V2, '.git')).some((f) => /bundle/.test(f)));
+  ok('restaurer : dossiers en 700, notes en 600, aucun paquet laissé (ni dans le coffre, ni dans le dossier temporaire)', droits(V2) === '700' && droits(path.join(V2, 'Toi')) === '700' && droits(path.join(V2, 'Toi', 'Goûts.md')) === '600' && !fs.readdirSync(path.join(V2, '.git')).some((f) => /bundle/.test(f)) && fs.readdirSync(os.tmpdir()).filter((f) => /^jarvis-coffre-/.test(f)).length === tmp0);
   T += 60000; const e = await C2.ecrire({chemin: 'Toi/Goûts.md', contenu: '# Goûts\n\nAprès la restauration.\n', pourquoi: 'Écrit après la restauration'});
   ok('après la restauration le coffre sert comme avant (une écriture, notée à la suite de l’historique)', e.ok && e.historique && (await C2.historique()).length === hRef.length + 1);
-  const x1 = await refus(() => C2.restaurer(copie));
+  const x1 = await refus(() => K.restaurerCoffre(C2, copie));
   ok('restaurer par-dessus un coffre qui a des notes : refusé, rien n’est changé', /n’est pas vide/.test(x1) && /Après la restauration/.test((await C2.lire('Toi/Goûts.md')).texte), x1);
-  const V3 = path.join(DIR, 'cerveau3'), C3 = createCerveau({dir: V3, now: () => T}), r3 = await C3.restaurer({...copie, bundle: ''}), h3 = await C3.historique();
+  const V3 = path.join(DIR, 'cerveau3'), C3 = createCerveau({dir: V3, now: () => T}), r3 = await K.restaurerCoffre(C3, {...copie, bundle: ''}), h3 = await C3.historique();
   ok('copie sans paquet d’historique : les notes sont restaurées, l’historique repart d’une ligne qui le dit', r3.ok && r3.notes === 4 && r3.historique === false && (await C3.index()).notes.length === 4 && h3.length === 1 && /Restauré/.test(h3[0].pourquoi), JSON.stringify([r3, h3]));
   const V4 = path.join(DIR, 'cerveau4'), C4 = createCerveau({dir: V4, now: () => T});
-  const mauvais = [await refus(() => C4.restaurer({...copie, notes: [{chemin: '../dehors.md', texte: 'x'}]})), await refus(() => C4.restaurer({...copie, notes: [{chemin: '.git/config.md', texte: 'x'}]})), await refus(() => C4.restaurer({genre: 'autre', v: 1, notes: []})), await refus(() => C4.restaurer({...copie, notes: [{chemin: 'A.md', texte: 'x'.repeat(100000)}]}))];
+  const mauvais = [await refus(() => K.restaurerCoffre(C4, {...copie, notes: [{chemin: '../dehors.md', texte: 'x'}]})), await refus(() => K.restaurerCoffre(C4, {...copie, notes: [{chemin: '.git/config.md', texte: 'x'}]})), await refus(() => K.restaurerCoffre(C4, {genre: 'autre', v: 1, notes: []})), await refus(() => C4.restaurer({...copie, notes: [{chemin: 'A.md', texte: 'x'.repeat(100000)}]}))];
   ok('copie mal formée (chemin qui sort du coffre, dossier caché, autre genre, note démesurée) : refusée avant d’écrire quoi que ce soit', mauvais.every(Boolean) && !fs.existsSync(V4) && !fs.existsSync(path.join(DIR, 'dehors.md')), mauvais.join(' | '));
 });
 
