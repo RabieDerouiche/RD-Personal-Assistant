@@ -2596,6 +2596,31 @@ srv.listen(0, async () => {
         if (N3) { await q.evaluate(() => document.querySelector('#view .crv-retour').click()); await q.waitForTimeout(700); }
         ok('0.115 Second cerveau : « Toutes les notes » rend la liste', await q.evaluate(() => document.querySelectorAll('#view .crv-carte').length === 5 && !document.querySelector('#view .crv-note')));
         await q.context().close(); }
+      /* 0.115.0, suite (ses mots du 29/11/2026 : « les notes sont-elles liées entre elles ? […] c'est pas l'Obsidian que j'ai vu sur les prez ») :
+         la toile des notes reliées, vivante, en tête de l'espace ; un point touché se choisit (ses voisins s'allument, son titre et « Ouvrir »
+         paraissent) ; sous chaque note, où elle mène et qui y mène */
+      { const q = await page('#cerveau'); await q.waitForTimeout(1900);
+        const lireG = () => q.evaluate(() => { const W = document.documentElement.clientWidth, g = document.querySelector('#view .crv-graphe'), sv = g && g.querySelector('svg'); if (!sv) return null; const k = g.getBoundingClientRect(), b = sv.getBoundingClientRect();
+          const P = [...sv.querySelectorAll('.crv-n')].map((n) => { const r = n.querySelector('circle.crv-c').getBoundingClientRect(); return {c: n.dataset.chemin, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), dedans: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, voisin: n.classList.contains('voisin'), choisi: n.classList.contains('choisi'), nom: (n.querySelector('text') || {}).textContent || ''}; });
+          return {n: P.length, traits: sv.querySelectorAll('.crv-l').length, dedans: P.every((x) => x.dedans), boite: k.left >= 0 && k.right <= W + 1 && k.height >= 220, pos: P.map((x) => x.x + ',' + x.y).join(' '), P, corbeille: P.some((x) => /^Corbeille\//.test(x.c)), sel: (() => { const s = document.querySelector('#view .crv-sel'); return s && !s.hidden ? s.textContent : ''; })(), avantListe: !!(g.compareDocumentPosition(document.querySelector('#view .crv-groupe')) & Node.DOCUMENT_POSITION_FOLLOWING)}; });
+        const g1 = await lireG(); await q.waitForTimeout(1400); const g2 = await lireG();
+        ok('0.115 graphe : en tête de l’espace, la toile des notes reliées (un point par note hors Corbeille, un trait par lien entre deux notes qui existent), chaque point dans le cadre, le cadre dans l’écran, et la toile bouge',
+          g1 && g2 && g1.n === 4 && g1.traits === 4 && g1.dedans && g2.dedans && g1.boite && !g1.corbeille && g1.avantListe && g1.pos !== g2.pos, JSON.stringify(g1 && [g1.n, g1.traits, g1.dedans, g1.boite, g1.corbeille, g1.avantListe, g1.pos === (g2 && g2.pos)]));
+        if (g1) { await q.evaluate(() => document.querySelector('#view .crv-n[data-chemin="Toi/Goûts.md"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))); await q.waitForTimeout(500); }
+        const g3 = await lireG();
+        ok('0.115 graphe : un point touché se choisit sans quitter la toile : ses deux notes voisines s’allument, son titre et le nombre de ses liens paraissent avec « Ouvrir »',
+          g3 && g3.P.filter((x) => x.choisi).map((x) => x.c).join() === 'Toi/Goûts.md' && g3.P.filter((x) => x.voisin).map((x) => x.c).sort().join() === 'Accueil.md,Décisions/Grandes décisions.md' && /Goûts/.test(g3.sel) && /2 liens/.test(g3.sel) && /Ouvrir/.test(g3.sel), JSON.stringify(g3 && [g3.P.map((x) => [x.c, x.choisi, x.voisin]), g3.sel]));
+        if (g3 && g3.sel) { await q.evaluate(() => document.querySelector('#view .crv-sel button').click()); await q.waitForTimeout(900); }
+        const lireL = () => q.evaluate(() => { const v = document.getElementById('view'), W = document.documentElement.clientWidth, l = v.querySelector('.crv-liees'); return {titre: (v.querySelector('.crv-titre') || {}).textContent, vers: l ? [...l.querySelectorAll('.crv-vers button')].map((x) => x.textContent) : null, depuis: l ? [...l.querySelectorAll('.crv-depuis button')].map((x) => x.textContent).sort() : null, dep: l ? [...l.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 1).length : -1}; });
+        const l1 = await lireL();
+        ok('0.115 liens : « Ouvrir » mène à la note ; sous la note, « Liée à » dit qui y mène (ici deux notes) et, quand elle ne mène nulle part, ne l’invente pas', l1.titre === 'Goûts' && l1.depuis && l1.depuis.join('|') === 'Accueil|Grandes décisions' && l1.vers.length === 0 && l1.dep === 0, JSON.stringify(l1));
+        if (l1.depuis && l1.depuis.length) { await q.evaluate(() => [...document.querySelectorAll('#view .crv-depuis button')].find((x) => x.textContent === 'Accueil').click()); await q.waitForTimeout(900); }
+        const l2 = await lireL();
+        ok('0.115 liens : une note liée s’ouvre d’un appui ; elle dit où elle mène et qui y mène, une note absente du coffre n’y figure pas', l2.titre === 'Accueil' && l2.vers && l2.vers.join('|') === 'Goûts' && l2.depuis.join('|') === 'Façon de travailler', JSON.stringify(l2));
+        /* un coffre sans aucun lien : pas de toile vide, une phrase qui le dit */
+        await q.evaluate(() => { window.__CERVEAU.notes.forEach((n) => { n.texte = n.texte.replace(/\[\[/g, '').replace(/\]\]/g, ''); n.maj += 1; }); document.querySelector('#view .crv-retour').click(); return window.__CRV115.load(true); }); await q.waitForTimeout(900);
+        ok('0.115 graphe : un coffre dont aucune note ne mène à une autre n’affiche pas de toile vide, il le dit', await q.evaluate(() => !document.querySelector('#view .crv-graphe svg') && /reliée/.test((document.querySelector('#view .crv-sansliens') || {}).textContent || '') && document.querySelectorAll('#view .crv-carte').length === 5));
+        await q.context().close(); }
       /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Demandes comme la page des routines ; sur la planche : « des cartes de texte
          toutes pareilles ») : chaque demande a un titre (son sujet), ce qui est demandé en deux lignes, d'où elle vient, son état en couleur,
          son avancement visible sans l'ouvrir ; un résumé chiffré en tête */
