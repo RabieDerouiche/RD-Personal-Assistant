@@ -2854,6 +2854,57 @@ srv.listen(0, async () => {
       ok('0.119 Radar : la fiche d’un achat remboursé le dit (date, montant) et garde « Remettre »', /Remboursé le \d\d\/\d\d \(200,00 €\) : ses échéances ne comptent plus/.test(f) && /Remettre/.test(f), f.slice(0, 260));
       await q.context().close();
     });
+    await seg(93, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026) : Achats › « Commandes » : ses commandes lues dans ses mails, leur livraison, ses gestes */
+      const q = await pageWith({grokOff: true, commandes: true}, '#achats'); await calme(q);
+      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      const filtre = await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].map((x) => x.textContent));
+      ok('0.120 Achats : un filtre « Commandes » avec le nombre de commandes en cours (4 : l’annulée n’est pas comptée)', filtre.includes('Commandes4'), JSON.stringify(filtre));
+      await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)).click()); await calme(q);
+      const lire = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), carte = (id) => { const c = v.querySelector('.cmd-card[data-cmd="' + id + '"]'); if (!c) return null;
+          return {txt: c.innerText, statut: c.querySelector('.cmd-st').textContent, lui: c.querySelector('.cmd-st').classList.contains('lui'), frise: [...c.querySelectorAll('.cmd-frise > div')].map((x) => x.className + ':' + x.textContent), acts: [...c.querySelectorAll('.cmd-acts .btn')].map((x) => x.textContent), suivi: (c.querySelector('.cmd-acts a') || {}).href || '', repliee: !!c.closest('details.cmd-fin')}; };
+        return {ordre: [...v.querySelectorAll('.cmd-box > .cmd-card')].map((x) => x.dataset.cmd), c1: carte('c1'), c2: carte('c2'), c3: carte('c3'), c4: carte('c4'), c5: carte('c5'), prop: !!v.querySelector('.cmd-box .cmd-prop'), autres: [...v.querySelectorAll('.fam, .idee-wrap, .shop-hero ~ .panel')].filter((x) => x.offsetParent).length,
+          vert: [...v.querySelectorAll('.cmd-box *')].filter((e) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(e).color) || []; return e.children.length === 0 && e.textContent.trim().length > 1 && +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }).length, bots: /Kairos|Iris|Chronos/.test(v.querySelector('.cmd-box').textContent),
+          dehors: [...v.querySelectorAll('.cmd-box *')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length}; };
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
+      const a = await q.evaluate(lire);
+      if (process.env.CMD_CAPTURE) { await q.screenshot({path: process.env.CMD_CAPTURE + '-1.png'}); await q.evaluate(() => document.querySelector('.cmd-card[data-cmd="c1"]').scrollIntoView({block: 'start'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CMD_CAPTURE + '-2.png'}); await q.evaluate(() => document.querySelector('.cmd-card[data-cmd="c4"]').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CMD_CAPTURE + '-3.png'}); }
+      ok('0.120 Commandes : rien que les commandes sous ce filtre (ni produits suivis, ni idées) ; ce qui lui revient d’abord (à retirer), puis la plus avancée ; l’annulée repliée', a.autres === 0 && a.ordre.join() === 'c3,c4,c1,c2' && !!a.c5 && a.c5.repliee, JSON.stringify([a.autres, a.ordre, a.c5 && a.c5.repliee]));
+      ok('0.120 Commandes : une commande en livraison : l’article, le marchand, la frise (commandée et expédiée faites, en livraison en cours), la date prévue et le transporteur, « Suivre le colis » vers l’adresse du mail, « C’est livré »',
+        !!a.c1 && /Lecteur audio pour enfant/.test(a.c1.txt) && /Jouet Exemple/.test(a.c1.txt) && a.c1.statut === 'En livraison' && /^fait:✓Commandée/.test(a.c1.frise[0]) && /^fait:✓Expédiée/.test(a.c1.frise[1]) && /^fait:✓En livraison/.test(a.c1.frise[2]) && a.c1.frise[3] === ':4Livrée' && /Livraison prévue : .+\d\d\/\d\d, par Colissimo/.test(a.c1.txt) && a.c1.suivi === 'https://suivi.example.org/colis/EX12345' && a.c1.acts.includes('C’est livré'), JSON.stringify(a.c1));
+      ok('0.120 Commandes : plusieurs articles (« … et 1 autre »), une livraison « entre le … et le … » ; un colis à retirer est en ambre et dit « À toi »', !!a.c2 && /Parfum inventé 75 ml et 1 autre/.test(a.c2.txt) && /Livraison prévue : entre le .+ et le /.test(a.c2.txt) && !!a.c3 && a.c3.lui && a.c3.statut === 'À retirer' && /^encours:3À retirer/.test(a.c3.frise[2]) && /À toi : ton colis t’attend en point de retrait/.test(a.c3.txt), JSON.stringify([a.c2, a.c3]));
+      ok('0.120 Commandes : une commande livrée dit jusqu’à quand la retourner (14 jours, estimé) et n’a plus « C’est livré »', !!a.c4 && a.c4.frise.every((x) => /^fait:/.test(x)) && /Retour possible : jusqu’au .+\d\d\/\d\d \(14 jours après la livraison, estimé\)/.test(a.c4.txt) && !a.c4.acts.includes('C’est livré'), JSON.stringify(a.c4));
+      ok('0.120 Commandes : dans la charte (aucun texte vert, aucun bot nommé) et rien ne dépasse de l’écran', a.vert === 0 && !a.bots && a.dehors === 0, JSON.stringify([a.vert, a.bots, a.dehors]));
+      /* son geste : « C'est livré » */
+      await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c1"] .cmd-acts .btn')].find((x) => x.textContent === 'C’est livré').click());
+      await q.waitForFunction(() => (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut === 'livree', null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(lire);
+      ok('0.120 Commandes : « C’est livré » : la commande passe à « Livrée », la frise est complète, le retour possible apparaît', !!b.c1 && b.c1.statut === 'Livrée' && b.c1.frise.every((x) => /^fait:/.test(x)) && /Retour possible : jusqu’au/.test(b.c1.txt), JSON.stringify(b.c1));
+      /* sa fiche : la chronologie des mails et ses gestes */
+      await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c2"] .cmd-acts .btn')].find((x) => x.textContent === 'Détail').click());
+      await q.waitForFunction(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), null, {timeout: 6000}).catch(() => {});
+      const f = await q.evaluate(() => ({titre: document.getElementById('sheet-title').textContent, chrono: [...document.querySelectorAll('#sheet .cmd-chrono li')].map((x) => x.textContent), btns: [...document.querySelectorAll('#sheet .cmd-fiche .btn')].map((x) => x.textContent), txt: document.querySelector('#sheet .cmd-fiche').textContent}));
+      ok('0.120 Commandes : la fiche donne les articles, la chronologie des mails et ses gestes (livré, annulée, retournée, ouvrir le mail, retirer)', /Parfum inventé 75 ml et 1 autre/.test(f.titre) && /2 × Coffret découverte/.test(f.txt) && f.chrono.length === 1 && /Commande confirmée/.test(f.chrono[0]) && ['C’est livré', 'Annulée', 'Retournée', 'Ouvrir le mail', 'Retirer de la liste'].every((x) => f.btns.includes(x)), JSON.stringify(f));
+      await q.evaluate(() => [...document.querySelectorAll('#sheet .cmd-fiche .btn')].find((x) => x.textContent === 'Annulée').click());
+      await q.waitForFunction(() => { const c = document.querySelector('.cmd-card[data-cmd="c2"]'); return !!c && c.dataset.statut === 'annulee'; }, null, {timeout: 6000}).catch(() => {});
+      const c = await q.evaluate(lire);
+      ok('0.120 Commandes : « Annulée » : elle quitte les commandes en cours et rejoint les commandes repliées', !!c.c2 && c.c2.statut === 'Annulée' && c.c2.repliee && !c.ordre.includes('c2'), JSON.stringify([c.ordre, c.c2]));
+      await q.context().close();
+    });
+    await seg(94, async () => {
+      /* 0.120.0 (« il a lu que j'ai acheté ce que je suivais : qu'il me propose de fermer le suivi ») : la proposition dans « Pour moi » */
+      const q = await pageWith({grokOff: true, commandes: true}, '#demandes'); await calme(q);
+      await q.waitForFunction(() => !!document.querySelector('#view .cmd-prop'), null, {timeout: 8000}).catch(() => {});
+      const a = await q.evaluate(() => { const p = document.querySelector('#view .cmd-prop'), W = document.documentElement.clientWidth; if (!p) return null;
+        return {tete: (document.querySelector('#view h2') || {}).textContent, txt: p.innerText, btns: [...p.querySelectorAll('.btn')].map((x) => x.textContent), dehors: [...p.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; });
+      ok('0.120 Pour moi : en tête, « Achats à confirmer » : la commande lue et la question (fermer le suivi du prix ?), ce que fait le oui, deux boutons', !!a && a.tete === 'Achats à confirmer' && /je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » \?/.test(a.txt) && /« Acheté » et le prix payé \(689,00\s€\)/.test(a.txt) && a.btns.join('|') === 'Oui, fermer le suivi|Non, continuer à suivre' && a.dehors === 0, JSON.stringify(a));
+      const n0 = await q.evaluate(() => (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || '');
+      await q.evaluate(() => document.querySelector('#view .cmd-prop .btn.main').click());
+      await q.waitForFunction(() => !document.querySelector('#view .cmd-prop'), null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(() => ({reste: !!document.querySelector('#view .cmd-prop'), toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}));
+      ok('0.120 Pour moi : « Oui, fermer le suivi » : la proposition part, il est prévenu (« Acheté » dans ses prix suivis), le compte de « Pour moi » baisse', !b.reste && /Suivi fermé/.test(b.toast) && /Acheté/.test(b.toast) && +b.n === +n0 - 1, JSON.stringify([n0, b]));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les

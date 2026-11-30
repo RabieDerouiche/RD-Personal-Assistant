@@ -12237,6 +12237,7 @@ void main(){
 
       /* 4. étape 6 : un seul filtre par page, collé sous l'en-tête ; changer de filtre garde le filtre en place sous l'en-tête */
       const DMF = {};
+      SEL.dmf = (k, v) => { DMF[k] = v; };   /* 0.120.0 : le lien d'une notification choisit le filtre d'une rubrique (« Commandes » d'Achats) */
       const dmPick = (key, k) => {
         const sc = $('scroller'), s = document.querySelector('#view .dm-seg'), p = s && s.previousElementSibling, top = document.querySelector('.top');
         const y = sc ? sc.scrollTop : 0, st = sc && p ? Math.max(0, p.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + sc.scrollTop - (top ? top.offsetHeight : 64)) : 0;
@@ -12260,8 +12261,10 @@ void main(){
         const hot = S.ach.filter((f) => ACH_HOT.includes(famState(f))), fini = S.ach.filter((f) => ['achete', 'retire'].includes(famState(f)));
         const f = DMF.achats || (hot.length ? 'dec' : 'suivi');
         const hotP = pnOf(el, 'À décider maintenant'), fort = pnOf(el, 'Temps forts'), all = pnOf(el, 'Tous mes achats'), autres = pnOf(el, 'Autres veilles de Kairos'), idees = el.querySelector(':scope > .idee-wrap');
-        const seg = dmSeg('achats', f, [['dec', 'À décider', hot.length], ['suivi', 'Suivis', S.ach.length - hot.length - fini.length], ['idees', 'Idées', (IDEES.list || []).length], ['fini', 'Achetés', fini.length]]);
+        const cmd = typeof SEL.cmdBox === 'function' ? SEL.cmdBox() : null;   /* 0.120.0 : ses commandes lues dans ses mails */
+        const seg = dmSeg('achats', f, [['dec', 'À décider', hot.length], ['suivi', 'Suivis', S.ach.length - hot.length - fini.length], ...(cmd ? [['cmd', 'Commandes', cmd.n]] : []), ['idees', 'Idées', (IDEES.list || []).length], ['fini', 'Achetés', fini.length]]);
         hero.after(seg);
+        if (cmd) { seg.after(cmd.box); dmShow(cmd.box, f === 'cmd'); }
         [[hotP, f === 'dec'], [fort, f === 'dec'], [all, f === 'suivi' || f === 'fini'], [idees, f === 'idees']].forEach(([n, on]) => dmShow(n, on));
         if (f === 'dec' && !hotP) seg.after(emptyState('Rien à décider : Kairos te prévient dès qu’un prix passe sous ton seuil.'));
         if (all) {
@@ -14094,6 +14097,144 @@ void main(){
     VIEWS.achats = (el) => { VA119(el); if (!GOFF.on) return;
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos|chez Iris/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
       el.querySelectorAll('[placeholder*="Kairos"],[aria-label*="Kairos"]').forEach((x) => ['placeholder', 'aria-label'].forEach((k) => { if (x.hasAttribute(k)) x.setAttribute(k, sansK(x.getAttribute(k))); })); };
+  }
+
+  /* ================= 0.120.0 — SES COMMANDES, LUES DANS SES MAILS (sa demande du 30/11/2026 : « un suivi des achats effectués, en cours de
+     livraison ; à chaque mail reçu une petite mise à jour ; de quoi il s'agit, la photo, la date prévue de livraison ; me donner la main pour
+     dire livré, annulé, retourné ; jusqu'à quelle date je peux retourner » ; et « il a lu que j'ai acheté ce que je suivais : qu'il me propose
+     de fermer le suivi »). Le serveur lit (sans IA, `commandes.mjs`), l'app montre :
+     - Achats › « Commandes » : une carte par commande (article, marchand, frise Commandée · Expédiée · En livraison · Livrée, date prévue,
+       retour possible jusqu'au, « Suivre le colis », « C'est livré ») ; sa fiche : la chronologie des mails et ses gestes (annulée, retournée,
+       rendre la main aux mails, retirer) ; les commandes finies repliées ;
+     - « Pour moi » : « Tu as commandé X : je ferme le suivi du prix ? » (Oui : « Acheté » s'écrit dans Prix ; Non : plus proposé).
+     Rien n'est écrit sans son geste. Sans serveur à jour (pas de `JarvisServeur.commandes`), rien ne s'affiche. ================= */
+  {
+    const CMD = {data: null, at: 0, loading: null, busy: ''};
+    const cmdAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.commandes ? window.JarvisServeur.commandes : null);
+    const cmdOn = () => (SRV_OS ? !!cmdAPI() : !!window.__COMMANDES);
+    const cmdPrend = (d) => { if (d && Array.isArray(d.commandes)) { CMD.data = d; CMD.at = Date.now(); return true; } return false; };
+    function cmdLoad(force) {
+      const api = cmdAPI();
+      if (!cmdOn() || CMD.loading || (!force && CMD.data && Date.now() - CMD.at < 30000)) return CMD.loading;
+      CMD.loading = (api ? api.lire() : Promise.resolve(JSON.parse(JSON.stringify(window.__COMMANDES)))).then(cmdPrend).catch(() => {})
+        .finally(() => { CMD.at = Date.now(); CMD.loading = null; if (TAB === 'achats' || TAB === 'demandes') renderView(true); try { header(); } catch (e) { /* rien */ } });
+      return CMD.loading;
+    }
+    const liste = () => (CMD.data && CMD.data.commandes) || [], props = () => (CMD.data && CMD.data.propositions) || [];
+    const jj = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? radJour(radDIso(iso)) : '');
+    const ST = {commandee: 'Commandée', preparee: 'En préparation', expediee: 'Expédiée', en_livraison: 'En livraison', a_retirer: 'À retirer', non_remise: 'Non remise', livree: 'Livrée', annulee: 'Annulée', retournee: 'Retournée', remboursee: 'Remboursée'};
+    const RANG = {commandee: 1, preparee: 1, expediee: 2, en_livraison: 3, a_retirer: 3, non_remise: 3, livree: 4};
+    const aLui = (c) => c.statut === 'a_retirer' || c.statut === 'non_remise';   /* ce qui lui revient : en ambre */
+    const titre = (c) => { const a = (c.articles || []).filter((x) => x && x.nom); return a.length ? a[0].nom + (a.length > 1 ? ' et ' + (a.length - 1) + (a.length > 2 ? ' autres' : ' autre') : '') : 'Commande chez ' + (c.marchand || 'un marchand'); };
+    const photo = (c) => { const a = (c.articles || []).find((x) => x && /^https:\/\//.test(String(x.photo || ''))); if (!a) return h('span', {html: icon('cart', 24)});
+      const im = h('img', {src: a.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(h('span', {html: icon('cart', 24)}))); return im; };
+    document.head.append(h('style', {id: 'cmd-120', text: ''
+      + '.cmd-box{display:grid;gap:12px;margin:0 0 16px}.cmd-card{display:grid;gap:11px;padding:14px;min-width:0}'
+      + '.cmd-tete{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}.cmd-pic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:rgb(var(--c2));background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.3)}.cmd-pic img{width:100%;height:100%;object-fit:cover;display:block}.cmd-pic svg{width:24px;height:24px}'
+      + '.cmd-id{display:grid;gap:4px;min-width:0;justify-items:start}.cmd-id small{font-size:12.5px;color:var(--muted)}.cmd-id b{font:600 16px/1.25 var(--display);overflow-wrap:anywhere}'
+      + '.cmd-st{font:600 11.5px var(--sans);letter-spacing:.03em;padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--c2),.5);color:rgb(var(--c2));background:rgba(var(--c1),.1);white-space:nowrap}.cmd-st.lui{border-color:rgba(var(--warn),.55);color:#fde68a;background:rgba(var(--warn),.1)}.cmd-st.fin{border-color:var(--line-2);color:var(--muted);background:none}'
+      + '.cmd-faits{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cmd-faits li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:start;font-size:13.5px;line-height:1.35;color:var(--muted)}.cmd-faits .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.12)}.cmd-faits .ic svg{width:13px;height:13px}.cmd-faits b{color:var(--fg);font-weight:600}'
+      + '.cmd-acts{display:flex;flex-wrap:wrap;gap:8px}.cmd-acts .btn{min-height:42px}.cmd-fin summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}.cmd-fin .cmd-card{opacity:.82}'
+      + '.cmd-chrono{list-style:none;margin:0;padding:0;display:grid}.cmd-chrono li{position:relative;padding:0 0 12px 24px}.cmd-chrono li:last-child{padding-bottom:0}.cmd-chrono li::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;border:2px solid rgb(var(--c2));background:rgb(var(--k1));z-index:1}'
+      + '.cmd-chrono li::after{content:"";position:absolute;left:8px;top:16px;bottom:-4px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.5),rgba(var(--c1),.12))}.cmd-chrono li:last-child::after{display:none}.cmd-chrono time{display:block;font:600 12px var(--display);color:rgb(var(--c2))}.cmd-chrono span{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}'
+      + '.cmd-prop{border-color:rgba(var(--warn),.55)!important;display:grid;gap:10px}.cmd-prop p{margin:0;font-size:15px;line-height:1.4}.cmd-prop small{color:var(--muted);font-size:12.5px}'}));
+    function cmdFrise(c) {
+      if (!RANG[c.statut]) return null;
+      const f = RANG[c.statut], t3 = c.statut === 'a_retirer' ? 'À retirer' : c.statut === 'non_remise' ? 'Non remise' : 'En livraison';
+      /* l'étape en cours est celle qu'on attend ; « à retirer » et « non remise » lui reviennent : l'étape 3 reste en cours, en ambre */
+      return h('div', {class: 'trv-et cmd-frise', role: 'img', 'aria-label': ST[c.statut]}, ['Commandée', 'Expédiée', t3, 'Livrée'].map((t, i) => { const k = i + 1, cl = aLui(c) && k === 3 ? (c.statut === 'non_remise' ? 'bloque' : 'encours') : k <= f ? 'fait' : '';
+        return h('div', {class: cl}, h('i', {text: cl === 'fait' ? '✓' : cl === 'bloque' ? '!' : String(k)}), t); }));
+    }
+    const prevueDite = (c) => (c.prevue ? (c.prevueFin && c.prevueFin !== c.prevue ? 'entre le ' + jj(c.prevue) + ' et le ' + jj(c.prevueFin) : jj(c.prevue)) : '');
+    async function cmdGeste(c, quoi, v) {
+      if (CMD.busy) return; CMD.busy = c.id; const api = cmdAPI(); let r = null;
+      try {
+        if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
+        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; } else { x.statut = v; x.main = true; x.finie = v !== 'livree'; x.etapes = (x.etapes || []).concat([{le: isoOf(new Date()), statut: v, texte: ST[v] + ' (dit par toi)'}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
+      } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      CMD.busy = '';
+      if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
+      if (!cmdPrend(r) && api) await cmdLoad(true);
+      toast(quoi === 'retirer' ? 'Retirée de la liste' : v === 'auto' ? 'Suivie de nouveau par tes mails' : 'Noté : ' + ST[v].toLowerCase(), titre(c));
+      closeSheet(); renderView(true);
+    }
+    function cmdSheet(c) {
+      const et = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1)), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut);
+      openSheet({kicker: 'Commande' + (c.marchand ? ' · ' + c.marchand : '') + (c.numero ? ' · n° ' + c.numero : ''), title: titre(c), actions: [],
+        say: ST[c.statut] + (c.statut === 'livree' && c.retour && c.retour.jusqua ? ' : retour possible jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours, estimé)' : '') + '.' : prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? ' : livraison prévue ' + prevueDite(c) + '.' : '.'),
+        extra: () => h('div', {class: 'stack cmd-fiche'},
+          (c.articles || []).length > 1 ? h('p', {class: 'muted', text: c.articles.map((a) => (a.quantite > 1 ? a.quantite + ' × ' : '') + a.nom).join(' · ')}) : null,
+          et.length ? h('ol', {class: 'cmd-chrono'}, et.map((e) => h('li', {}, h('time', {text: jj(e.le)}), h('span', {text: e.texte || ST[e.statut] || ''})))) : null,
+          c.main ? h('p', {class: 'muted', text: 'Statut dit par toi : tes mails plus anciens ne le changent pas.'}) : null,
+          h('div', {class: 'row-actions'},
+            c.statut !== 'livree' && !fini ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
+            !fini ? btn('Annulée', () => cmdGeste(c, 'statut', 'annulee'), 'sm') : null,
+            c.statut !== 'retournee' ? btn('Retournée', () => cmdGeste(c, 'statut', 'retournee'), 'sm') : null,
+            c.main ? btn('Rendre la main à mes mails', () => cmdGeste(c, 'statut', 'auto'), 'sm') : null,
+            /^https:\/\//.test(String((c.mail || {}).url || '')) ? h('a', {class: 'btn sm', href: c.mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null,
+            btn('Retirer de la liste', () => cmdGeste(c, 'retirer'), 'sm ghost danger')))});
+    }
+    function cmdCard(c) {
+      const fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), der = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1))[0], pv = prevueDite(c);
+      const fait = (ic, k, v) => h('li', {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
+      return h('article', {class: 'card cmd-card', 'data-cmd': c.id, 'data-statut': c.statut},
+        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [c.marchand, c.commandeLe ? 'commandé ' + jj(c.commandeLe) : ''].filter(Boolean).join(' · ')}), h('b', {text: titre(c)}), h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
+        cmdFrise(c),
+        h('ul', {class: 'cmd-faits'},
+          pv && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', pv + (c.transporteur ? ', par ' + c.transporteur : '')) : null,
+          c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait') : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
+          c.statut === 'livree' && c.retour && c.retour.jusqua ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
+          der ? fait('pulse', 'Dernier mail', jj(der.le) + ' · ' + (der.texte || ST[der.statut] || '')) : null),
+        h('div', {class: 'cmd-acts'},
+          /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
+          RANG[c.statut] && c.statut !== 'livree' ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null,   /* bouton principal seulement quand le colis est en route ou à retirer */
+          btn('Détail', () => cmdSheet(c), 'sm')));
+    }
+    async function cmdProp(p, oui) {
+      if (CMD.busy) return; CMD.busy = p.id; const api = cmdAPI(); let r = null;
+      try { if (api) r = await api.proposition(p.id, oui); else { CMD.data.propositions = props().filter((x) => x.id !== p.id); r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      CMD.busy = '';
+      if (r && r.ok === false) { toast('Suivi pas fermé', r.error || 'Réessaie.'); return; }
+      if (!cmdPrend(r) && api) await cmdLoad(true);
+      toast(oui ? 'Suivi fermé' : 'Suivi gardé', oui ? '« ' + p.produit + ' » passe à « Acheté » dans tes prix suivis.' : 'Je ne te le repropose pas pour cette commande.');
+      if (oui && typeof refresh === 'function') { try { refresh(); } catch (e) { /* rien */ } }
+      renderView(true); try { header(); } catch (e) { /* rien */ }
+    }
+    const propCard = (p) => h('article', {class: 'card item cmd-prop', 'data-prop': p.id},
+      h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Achats · lu dans tes mails'}), h('span', {class: 'ndf-etat', text: 'Attend ton oui'})),
+      h('p', {text: p.texte || 'Tu as commandé « ' + p.produit + ' » : je ferme le suivi du prix ?'}),
+      h('small', {text: 'Oui : « Acheté » ' + (typeof p.prix === 'number' ? 'et le prix payé (' + eur2(p.prix) + ') ' : '') + 's’écrivent dans tes prix suivis, les alertes s’arrêtent.'}),
+      h('div', {class: 'row-actions'}, btn('Oui, fermer le suivi', () => cmdProp(p, true), 'main'), btn('Non, continuer à suivre', () => cmdProp(p, false), '')));
+    /* Achats › « Commandes » (appelé par le bloc 0.86.0 de la liste des achats) */
+    SEL.cmdBox = () => {
+      if (!cmdOn()) return null; cmdLoad();
+      const l = liste(), cours = l.filter((c) => !c.finie), finies = l.filter((c) => c.finie), rg = (c) => (aLui(c) ? 0 : 5 - (RANG[c.statut] || 0));
+      cours.sort((a, b) => rg(a) - rg(b) || (String(a.prevue || '9') < String(b.prevue || '9') ? -1 : 1));
+      const box = h('div', {class: 'cmd-box'}, props().map(propCard),
+        cours.length ? cours.map(cmdCard) : emptyState(CMD.data ? 'Aucune commande en cours : dès qu’un mail de commande arrive, elle apparaît ici.' : 'Lecture de tes mails de commande…'),
+        finies.length ? h('details', {class: 'cmd-fin'}, h('summary', {text: 'Livrées depuis longtemps, annulées ou retournées (' + finies.length + ')'}), h('div', {class: 'stack'}, finies.map(cmdCard))) : null);
+      return {box, n: cours.length};
+    };
+    /* « Pour moi » : la proposition de fermer un suivi attend son oui */
+    const VD120 = VIEWS.demandes;
+    VIEWS.demandes = (el) => { VD120(el); if (!cmdOn()) return; cmdLoad();
+      const l = props(); if (!l.length || (typeof FOCUS === 'object' && FOCUS && FOCUS.on)) return;
+      el.prepend(panel('Achats à confirmer', h('span', {class: 'aside', text: l.length + ' · lu dans tes mails'}), l.map(propCard)));
+      el.querySelectorAll(':scope > .empty').forEach((x) => x.remove()); };
+    const PMN120 = pourMoiN;
+    pourMoiN = function () { return PMN120() + props().length; };
+    /* les notifications : #voir-commande-<id> ouvre Achats › Commandes sur la carte ; #voir-commande-prop-<id> ouvre Pour moi */
+    const VU120 = voirUrl;
+    voirUrl = function (hash) {
+      const m = String(hash || '').match(/^#voir-commande-(prop-)?([\w-]{1,40})$/); if (!m) return VU120(hash);
+      if (m[1]) { try { history.replaceState(null, '', '#demandes'); } catch (e) { /* rien */ } if (TAB !== 'demandes') go('demandes'); cmdLoad(true); return true; }
+      try { history.replaceState(null, '', '#achats'); } catch (e) { /* rien */ }
+      SEL.achats = null; if (SEL.dmf) SEL.dmf('achats', 'cmd'); if (TAB !== 'achats') go('achats'); else renderView(false);
+      Promise.resolve(cmdLoad(true)).then(() => setTimeout(() => { const c = document.querySelector('.cmd-card[data-cmd="' + m[2] + '"]'); if (c) { const d = c.closest('details'); if (d) d.open = true; c.scrollIntoView({block: 'center', behavior: 'smooth'}); c.classList.add('vise'); } }, 350));
+      return true;
+    };
+    window.__CMD120 = {load: cmdLoad};
+    if (cmdOn()) setTimeout(() => cmdLoad(true), 1900);
   }
 
   boot();
