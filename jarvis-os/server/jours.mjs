@@ -475,6 +475,18 @@ export function createJours({file, agenda, claude = null, push = async () => [],
   if (!D.notes || typeof D.notes !== 'object' || Array.isArray(D.notes)) D.notes = {};
   const NOTE_NOM = {teletravail: 'Note de télétravail', box: 'Note de la box', claude: 'Note de l’abonnement Claude', grok: 'Note de l’abonnement Grok Bot'};
   const okSorte = (s) => Object.prototype.hasOwnProperty.call(NOTE_NOM, s);
+  /* 0.119.0 (sa demande du 30/11/2026 : « que JARVIS résume les dépenses, le calcul, la formule, les documents joints ») : le détail qu'écrit le
+     kit du portail, borné champ par champ (nombres finis, textes courts, 12 lignes et 8 pièces au plus) ; il ne fait pas partie de l'empreinte */
+  const NBF = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+  function detailNote(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const o = {}, ouvres = NBF(d.ouvres, 31), mensuel = NBF(d.mensuel, 1e6), su = Array.isArray(d.surface) && d.surface.length === 2 ? d.surface.map((x) => NBF(x, 1e5)) : null;
+    if (ouvres) o.ouvres = Math.round(ouvres); if (mensuel != null) o.mensuel = mensuel; if (su && su[0] && su[1]) o.surface = su;
+    const lignes = (Array.isArray(d.lignes) ? d.lignes : []).filter((l) => Array.isArray(l) && typeof l[0] === 'string' && NBF(l[1], 1e6) != null).slice(0, 12).map((l) => [TXT(l[0], 60), l[1], TXT(l[2], 12), TXT(l[3], 90)]);
+    const pieces = (Array.isArray(d.pieces) ? d.pieces : []).filter((p) => Array.isArray(p) && typeof p[0] === 'string' && p[0].trim()).slice(0, 8).map((p) => [TXT(p[0], 60), TXT(p[1], 40), Math.round(NBF(p[2], 500) || 0)]);
+    if (lignes.length) o.lignes = lignes; if (pieces.length) o.pieces = pieces;
+    return Object.keys(o).length ? o : null;
+  }
   async function lireNotes(noms) {
     for (const n of noms.sort()) {
       const f = path.join(retours, n); let r = null;
@@ -487,9 +499,12 @@ export function createJours({file, agenda, claude = null, push = async () => [],
       const champs = Array.isArray(r.champs) ? r.champs.filter((c) => Array.isArray(c) && c.length === 2).slice(0, 20).map(([a, b]) => [TXT(a, 40), TXT(b, 200)]) : [];
       D.notes[k] = {sorte: s, mois: ym, etat, montant: typeof r.montant === 'number' ? r.montant : null, date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) ? r.date : null,
         jours: typeof r.jours === 'number' ? r.jours : null, champs, justificatif: TXT(r.justificatif, 80), taille: +r.taille || 0, empreinte: /^[0-9a-f]{16,64}$/.test(String(r.empreinte || '')) ? r.empreinte : (avant.empreinte || ''),
-        premiere: r.premiere === true, texte: TXT(r.texte, 500), at: +r.at || now(), ...(etat === 'a_valider' && avant.oui && avant.oui.empreinte === r.empreinte ? {oui: avant.oui} : {})};
+        premiere: r.premiere === true, texte: TXT(r.texte, 500), at: +r.at || now(), ...(etat === 'a_valider' && avant.oui && avant.oui.empreinte === r.empreinte ? {oui: avant.oui} : {}),
+        ...(detailNote(r.detail) ? {detail: detailNote(r.detail)} : {})};
+      const redite = etat === 'a_valider' && avant.etat === 'a_valider' && !!avant.empreinte && avant.empreinte === D.notes[k].empreinte;   /* 0.119.0 : la même note, enrichie de son détail : pas une seconde notification */
       noter();
       const L = NOTE_NOM[s] + ' de ' + MOIS[+ym.slice(5, 7) - 1], url = '/#voir-note-' + s + '-' + ym, tag = 'note-' + k;
+      if (redite) continue;
       if (etat === 'a_valider') await push({title: L + ' : à valider', body: 'Hermes l’a préparée et vérifiée à blanc. C’est la première : relis-la dans JARVIS, puis « Valider et créer ».', url, tag}).catch(() => {});
       else if (etat === 'creee') await push({title: (r.premiere ? 'Première exécution d’Hermes : ' : '') + L + ' créée', body: r.premiere ? 'Vérifie-la dans le portail de notes de frais, et dis-moi si un champ est faux.' : 'Créée par Hermes, avec son justificatif.', url, tag}).catch(() => {});
       else if (etat === 'deja') await push({title: L + ' : déjà présente', body: 'Une dépense pareille existait : rien de créé en double.', url, tag}).catch(() => {});

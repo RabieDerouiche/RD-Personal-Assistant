@@ -93,6 +93,28 @@ def espaces_souples(s):
     return r'\s*'.join(re.escape(x) for x in s.split())   # « 0021 Appartement » ou « 0021Appartement » (cellules collées)
 
 
+def detail_de(c, charges, elec, jours_tt, ouvres):
+    """0.119.0 (sa demande du 30/11/2026 : « que JARVIS résume les dépenses, le calcul, la formule ») : les lignes du calcul, pour la
+    feuille de la note dans JARVIS (sur son serveur seulement ; rien de bancaire). Mêmes nombres que la synthèse du justificatif."""
+    charges, elec = Decimal(str(charges)), Decimal(str(elec))
+    sl, sb = nombre(c['surface_logement']), nombre(c['surface_bureau'])
+    th, autres, eau = nombre(c.get('taxe_habitation_an')), nombre(c.get('autres_taxes_mois')), nombre(c.get('eau_mois'))
+    tf, assur = nombre(c['taxe_fonciere_an']), nombre(c['assurance_an'])
+    par_an = lambda v: fr(v) + ' € par an, divisé par 12'
+    lignes = [['Charges de copropriété', float(deux(charges)), '€/mois', 'appel de charges du trimestre, divisé par 3']]
+    if autres:
+        lignes.append(['Autres taxes communales', float(deux(autres)), '€/mois', 'montant fixe de tes réglages'])
+    lignes.append(['Taxe foncière', float(deux(tf / 12)), '€/mois', par_an(tf)])
+    if th:
+        lignes.append(['Taxe d’habitation', float(deux(th / 12)), '€/mois', par_an(th)])
+    lignes.append(['Assurance habitation', float(deux(assur / 12)), '€/mois', par_an(assur)])
+    lignes.append(['Électricité', float(deux(elec)), '€/mois', 'facture émise ce mois-ci'])
+    if eau:
+        lignes.append(['Eau', float(deux(eau)), '€/mois', 'montant fixe de tes réglages'])
+    mensuel = charges + autres + tf / 12 + th / 12 + assur / 12 + elec + eau
+    return {'ouvres': int(ouvres), 'surface': [float(sb), float(sl)], 'mensuel': float(deux(mensuel)), 'lignes': lignes}
+
+
 def preparer(conf_chemin, dossier, ym, historique, diagnostic=False):
     c = lire_conf(conf_chemin)
     a, mo = int(ym[:4]), int(ym[5:7])
@@ -261,6 +283,7 @@ h2 {{ font-size: 11pt; margin: 12px 0 4px; }} .frais th {{ text-align: left; fon
     champs = (gabarit.replace('{DATE}', dernier.strftime('%d/%m/%Y')).replace('{MONTANT}', fr(total)).replace('{MOIS_NOM}', MOIS_NOMS[mo - 1])
               .replace('{MOIS}', f'{mo:02d}').replace('{ANNEE}', str(a)).replace('{JOURS}', jours_dit(jours_tt)))
     resultat = {'mois': ym, 'jours_tt': float(jours_tt), 'ouvres': ouvres, 'charges': float(charges), 'electricite': float(elec), 'total': float(total)}
+    resultat['detail'] = detail_de(c, charges, elec, jours_tt, ouvres)
     for nom, contenu in (('synthese.html', page), ('champs.txt', champs), ('resultat.json', json.dumps(resultat))):
         f = os.path.join(dossier, nom)
         fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
@@ -270,6 +293,26 @@ h2 {{ font-size: 11pt; margin: 12px 0 4px; }} .frais th {{ text-align: left; fon
 
 
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == 'detail':
+        # teletravail.py detail --conf … --dossier … : ajoute le détail du calcul à un resultat.json déjà écrit (une note préparée
+        # avant la 0.119.0, encore à valider) ; ne relit aucune pièce, ne change ni le montant ni les champs
+        a = sys.argv[2:]
+        o = {a[i][2:]: a[i + 1] for i in range(0, len(a) - 1) if a[i].startswith('--')}
+        if not all(k in o for k in ('conf', 'dossier')):
+            sys.exit('Usage : teletravail.py detail --conf … --dossier …')
+        try:
+            f = os.path.join(o['dossier'], 'resultat.json')
+            r = json.load(open(f, encoding='utf-8'))
+            if not isinstance(r.get('detail'), dict):
+                r['detail'] = detail_de(lire_conf(o['conf']), r['charges'], r['electricite'], r['jours_tt'], r['ouvres'])
+                fd = os.open(f + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+                os.write(fd, json.dumps(r).encode('utf-8'))
+                os.close(fd)
+                os.replace(f + '.tmp', f)
+        except (OSError, ValueError, KeyError) as x:
+            print('Détail impossible : ' + str(x))
+            sys.exit(1)
+        return
     if len(sys.argv) < 2 or sys.argv[1] != 'preparer':
         sys.exit('Usage : teletravail.py preparer --conf … --dossier … --mois AAAA-MM --historique … [--diagnostic]')
     a = sys.argv[2:]

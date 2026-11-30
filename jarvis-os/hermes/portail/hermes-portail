@@ -325,11 +325,46 @@ except OSError: pass
 r = {"sorte": s, "mois": m, "etat": e, "montant": P.get("montant"), "date": P.get("date"), "jours": P.get("jours"), "champs": champs[:20],
      "justificatif": P.get("justificatif"), "taille": P.get("taille"), "empreinte": P.get("empreinte"), "premiere": pr == "true", "texte": tx[:500],
      "at": int(time.time() * 1000)}
+if isinstance(P.get("detail"), dict): r["detail"] = P["detail"]
 tmp = dest + ".tmp"
 fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
 os.write(fd, json.dumps(r, ensure_ascii=False).encode()); os.close(fd); os.replace(tmp, dest)
 ' "$NDF/$s-$m" "$RETOURS/ndf-$s-$m.json" "$s" "$m" "$e" "$tx" "$pr"
   chown root:"$groupe" "$RETOURS/ndf-$s-$m.json"; chmod 0640 "$RETOURS/ndf-$s-$m.json"
+}
+tt_pieces() {   # tt_pieces <dossier de travail> : ajoute au détail de resultat.json les pièces du justificatif, dans l'ordre, avec leurs pages
+  python3 -I - "$1" <<'PY' || true
+import json, os, re, subprocess, sys
+d = sys.argv[1]; f = os.path.join(d, "resultat.json")
+try: r = json.load(open(f))
+except (OSError, ValueError): sys.exit(0)
+if not isinstance(r.get("detail"), dict): sys.exit(0)
+def pages(nom):
+    try:
+        m = re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", os.path.join(d, nom)], capture_output=True, text=True, timeout=20).stdout, re.M)
+        return int(m.group(1)) if m else 0
+    except (OSError, subprocess.SubprocessError, ValueError): return 0
+r["detail"]["pieces"] = [[n, s, pages(p)] for n, s, p in (("Synthèse du mois", "écrite par Hermes", "synthese.pdf"), ("Appel de charges", "tes mails", "charges.pdf"),
+    ("Avis de taxe foncière", "ton Drive", "taxe.pdf"), ("Attestation d’assurance", "tes mails", "assurance.pdf"), ("Facture d’électricité", "ton espace client", "electricite.pdf")) if os.path.isfile(os.path.join(d, p))]
+fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600); os.write(fd, json.dumps(r).encode()); os.close(fd); os.replace(f + ".tmp", f)
+PY
+}
+ndf_enrichir() {   # ndf_enrichir <dossier posé> <mois> : une note de télétravail posée avant la 0.119.0, encore à valider : son détail, une fois
+  local d=$1 m=$2 W="$VAR/teletravail/$2"
+  [ -f "$d/prepare.json" ] && [ -f "$W/resultat.json" ] && [ -f "$ETC/teletravail.conf" ] && [ ! -f "$d/detail.fait" ] || return 1
+  touch "$d/detail.fait"   # une seule tentative, réussie ou non
+  grep -q '"detail"' "$d/prepare.json" && return 1
+  python3 -I "$LIB/teletravail.py" detail --conf "$ETC/teletravail.conf" --dossier "$W" > /dev/null 2>&1 || return 1
+  tt_pieces "$W"
+  python3 -I -c '
+import json, os, sys
+w, p = sys.argv[1:3]
+R = json.load(open(os.path.join(w, "resultat.json"))); P = json.load(open(p))
+if not isinstance(R.get("detail"), dict) or isinstance(P.get("detail"), dict): sys.exit(1)
+if abs(float(R.get("total", -1)) - float(P.get("montant", -2))) > 0.005: sys.exit(1)   # le dossier de travail est bien celui de cette note
+P["detail"] = R["detail"]
+fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600); os.write(fd, json.dumps(P).encode()); os.close(fd); os.replace(p + ".tmp", p)
+' "$W" "$d/prepare.json" 2>/dev/null || return 1
 }
 ndf_poser() {   # ndf_poser <sorte> <mois> <champs.txt> <justificatif.pdf> <resultat.json> : la note prête attend son oui, ou part seule
   local s=$1 m=$2 ch=$3 ju=$4 res=$5 D etat
@@ -345,6 +380,7 @@ R = json.load(open(res))
 h = hashlib.sha256(); h.update(open(os.path.join(d, "champs.txt"), "rb").read()); h.update(open(os.path.join(d, "justificatif.pdf"), "rb").read())
 P = {"sorte": s, "mois": m, "montant": R.get("montant", R.get("total")), "date": R.get("date"), "jours": R.get("jours_tt"), "empreinte": h.hexdigest()[:32],
      "justificatif": nom, "taille": os.path.getsize(os.path.join(d, "justificatif.pdf")), "at": int(time.time())}
+if isinstance(R.get("detail"), dict): P["detail"] = R["detail"]   # 0.119.0 : le calcul et les pièces, pour la feuille de la note dans JARVIS (hors empreinte)
 fd = os.open(os.path.join(d, "prepare.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600); os.write(fd, json.dumps(P).encode()); os.close(fd)
 ' "$D" "$res" "$s" "$m" "$(basename "$ju")"
   echo "$etat" > "$D/etat"; chmod 0600 "$D/etat"
@@ -1450,6 +1486,7 @@ FIN
       || { echo "Arrêt : l'assemblage du PDF a échoué ($(head -c 200 "$D/pdfunite.txt"))."; exit 1; }
     chmod 0600 "$D/note-$mois.pdf"
     [ "$(wc -c < "$D/note-$mois.pdf")" -le 5000000 ] || { echo "Arrêt : le PDF assemblé dépasse 5 Mo (le portail le refuserait)."; echo "Résultat télétravail : arret"; exit 2; }
+    tt_pieces "$D"   # 0.119.0 : les pièces du justificatif et leurs pages, pour JARVIS
     echo "  justificatif : $D/note-$mois.pdf ($(wc -c < "$D/note-$mois.pdf") octets, synthèse + 4 pièces)."
     python3 -I - "$D/resultat.json" "$VAR/teletravail/historique.json" "$mois" <<'PY'   # le mois gardé pour le garde-fou du mois suivant (root seul)
 import json, os, sys, time
@@ -1648,6 +1685,11 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
         echo auto > "$d/etat"; ndf_creer "$s" "$m"; continue
       fi
       [ "$e" = a_valider ] || continue
+      # 0.119.0 : une note de télétravail posée avant cette version reçoit son détail (calcul, pièces) et JARVIS la remontre enrichie ; son empreinte ne change pas
+      if [ "$s" = teletravail ] && ndf_enrichir "$d" "$m"; then
+        ndf_retour "$s" "$m" a_valider "Préparée et vérifiée à blanc sur le portail. Première note de cette sorte : à valider dans JARVIS avant d’être créée."
+        echo "== Note $s de $m : détail du calcul et des pièces ajouté pour JARVIS"
+      fi
       emp=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["empreinte"])' "$d/prepare.json" 2>/dev/null) || continue
       ndf_oui "$s" "$m" "$emp" || continue
       echo "== Son oui dans JARVIS pour la note $s de $m : création réelle"

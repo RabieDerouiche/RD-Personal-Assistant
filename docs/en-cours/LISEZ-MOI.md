@@ -12,7 +12,18 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes).
 
-## État au 28/11/2026, 17 h
+## État au 30/11/2026, 17 h
+
+**Chantier du 30/11 après-midi (ses six captures ; branche `claude/notes-achats-redesign-wg3kjh`)** : **0.119.0** (détail : `docs/jarvis-os.md`, 0.119.0 ; `docs/journal-jarvis.md`, 30/11).
+- *Fait, dans la 0.119.0* : la note de télétravail expliquée (carte et feuille), la carte du CRA de la semaine aux couleurs du thème, la page d'un achat suivi refaite (plus de Kairos, plus de « Trouver une idée »), le Radar (nom de marchand à points, deux achats identiques, remboursement, réparation une fois), la non-régression par classe de défaut (segments 90 et 91, `docs/jarvis-os-reprise.md`, « Les bancs »).
+- *Attend* : qu'il prenne la 0.119.0 par « Mettre à jour » (le Radar se répare seul dans la minute) ; **la demande au serveur pour le kit du portail** (`docs/demandes-serveur-en-attente.md`) : sans elle, la feuille de la note montre les pièces et la chronologie mais pas les lignes chiffrées du calcul.
+- *Demandé le 30/11 et PAS fait (à reprendre dans cet ordre)* :
+  1. **Suivi des commandes lu dans ses mails** (sa demande : « à chaque mail reçu, une petite mise à jour » ; article, photo, date prévue de livraison, statut, lui donner la main pour « livré, annulé, retourné », la date limite de retour). Rien n'existe : nouveau lecteur sans IA côté serveur (comme le Radar : règles, tous les ordres de lecture au banc), nouvelle rubrique sous Achats. Formes relevées dans sa boîte le 30/11 (ne rien recopier ici) : confirmation de commande d'une boutique Shopify, annulation Shopify, suivi par un service de suivi de colis, avis du transporteur (arrive, non remis, point de retrait), reçu PayPal.
+  2. **Proactivité** (« j'ai pas donné l'accès à ma boîte mail pour faire moi-même le travail ») : une commande lue qui correspond à un produit de l'onglet Prix propose dans « Pour moi » : « Tu as commandé X : je ferme le suivi du prix ? » ; son oui écrit « Acheté », le prix payé et la date dans Prix. Aujourd'hui « J'ai acheté » se fait à la main sur la page de l'achat (elle marche sans bot).
+  3. **Routines d'Hermes : « en pause jusqu'à la remise à zéro de la semaine »** (une option de plus à côté de « Mettre en pause »). Piste lue : `hermes-admin.mjs` (ordres `pause` et `reprendre`), la date de remise à zéro est dans `/var/lib/hermes-garde/usage.json` (`remise`, écrit par le garde ; lu par l'outil `hermes_usage` de `server.mjs`) ; à faire côté JARVIS : garder « reprendre le <date> » et poser l'ordre `reprendre` au tic (`HERMES_ADMIN.tick`), sans toucher au kit.
+  4. Les mentions de bots qui restent hors d'Achats (plafonds du segment 90) et les cinq textes verts connus (segment 91).
+
+## Ce qui précédait (état au 28/11/2026, 17 h, toujours vrai sauf mention)
 
 **Sur le serveur** : JARVIS 0.104.0 (`6864a92`), déployée et vérifiée le 28/11 à 15 h 35 (compte rendu : `docs/jarvis-os.md`, « Déploiement du 28/11/2026 (0.104.0) »). Réglages fermés de Claude Code **allumés** (`jarvis.service.d/sources.conf`), plafond d'une mission à 5 $, connecteurs inchangés. À savoir : la fermeture n'empêche pas Claude Code de relire un `CLAUDE.md` posé dans un dossier de travail (seul le garde-fou de la 0.102.0 l'empêche d'en écrire un).
 

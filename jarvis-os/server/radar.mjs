@@ -216,6 +216,11 @@ export function echeancier(texte, ref) {
 const EN_FOIS = /echeancier|mensualisation|mensualites|divise en \d+|en \d+ ?(fois|x)\b|\d+ ?x\b|plusieurs fois|installments?|pay in \d/;   /* pas « échéance » seul : une facture a sa « date d'échéance » */
 /* 0.68.0 : un paiement en plusieurs fois (PayPal « Paiement en 4X », « 4xCB » de Cofidis, « payer en 3 fois »…), pas une mensualisation d'énergie ou d'impôt */
 const BNPL = /(paiement|payer|achat|pret|financement|reglement) en \d{1,2} ?(x|fois)\b|\b\d{1,2} ?x ?cb\b|pay in \d|plusieurs fois|paiement fractionne|buy now,? pay later/;
+/* 0.119.0 : le remboursement d'un paiement en plusieurs fois (« Vous avez reçu un remboursement de BOUTIQUE… L'argent a été remboursé sur votre compte
+   Paiement en 4X ») : de l'argent qui revient ET un plan qui s'arrête. Pas la confirmation d'une échéance (« Le remboursement de votre échéance
+   Paiement en 4X a été reçu »), ni le remboursement d'un achat ordinaire (il reste ignoré : de l'argent qui arrive n'est pas une dépense). */
+const REMB = /vous avez recu un remboursement|(a emis|vous a envoye) un remboursement|you('ve| have)? received a refund|(issued|sent you) a refund/;
+const REMB_PLAN = /rembourse(e|s|es)? sur votre (compte |plan (de paiements? )?)?(paiement|pret|financement|achat) en \d{1,2} ?(x|fois)\b|remboursement sur (votre )?(compte |plan (de paiements? )?)?(paiement|pret|financement|achat) en \d{1,2} ?(x|fois)\b|refund(ed)? to your pay in \d/;
 /* 0.54.0 : une résiliation confirmée (pas « pour résilier, rendez-vous… ») */
 const RESILIE = /confirmation de (la |votre |ta )?resiliation|resiliation (de (votre|ton) |du )(contrat|abonnement|forfait|ligne|adhesion)[^.\n]{0,40}(prise en compte|confirmee|effective|enregistree|a bien ete)|(?<!(si|lorsque|quand|une fois que|des que) )(votre|ton) (abonnement|contrat|forfait|ligne|adhesion)[^.\n]{0,40}(a ete|est|sera) (bien )?(resilie|annule|termine|cloture|arrete)e?s?\b|nous (avons bien )?(pris en compte|enregistre|recu|traite) (votre |ta )?(demande de )?resiliation|(?<!(until|unless|if|when|once) )(your )?subscription (has been|was|is now) (cancel+ed|terminated)|we('ve| have) cancel+ed your|your (subscription|membership|plan)[^.\n]{0,30}(has )?(ended|been cancel+ed|will end)|desabonnement (confirme|pris en compte)/;
 /* 0.54.0 : un contrat qui commence ou se renouvelle avec son prix (avis d'échéance d'assurance, souscription, bienvenue) */
@@ -355,20 +360,29 @@ const sousCategorie = (f) => { const s = plat(String(f.dom || '').replace(/\./g,
 export const INTERMEDIAIRES = /^(paypal\.(fr|com)|stripe\.com|link\.com|wise\.com|lydia-app\.com|sumup\.com|paddle\.com|fastspring\.com|gumroad\.com|lemonsqueezy\.com|2checkout\.com|klarna\.com|alma\.eu|oney\.fr|cofidis\.fr|floa\.fr|floabank\.fr|younited-credit\.com|scalapay\.com)$/;
 /* 0.51.0 : titres-restaurant et cartes prépayées : un paiement refusé en magasin n'est pas un abonnement qui va s'arrêter */
 export const CARTES = /^(swile\.co|edenred\.(fr|com)|pluxee\.(fr|com)|bimpli\.com|apetiz\.com|lunchr\.(co|fr)|sodexo\.(fr|com)|up\.coop)$/;
+/* 0.119.0 (son retour du 30/11/2026 : « A » au lieu de « A.B.C », exemple inventé) : le nom d'un marchand garde ses points internes (un sigle, « exemple.com »,
+   « St. Exemple ») ; le point qui finit la phrase (« auprès de MAGASIN. Le paiement… », « auprès de A.B.C. Le paiement… ») n'en fait pas partie. Un
+   point est interne s'il est collé à ce qui suit, ou s'il suit un titre abrégé (« St. », « Dr. »…) */
+const PT_NOM = '\\.(?=[^\\s.,|:])|(?<=\\b(?:st|ste|dr|mr|mme|mlle|ets))\\.(?=[ \\t]+[^\\s.,|:])', FIN_NOM = '\\s*(?:[,|:\\n]|(?!' + PT_NOM + ')\\.)';
+const PAS_MOT = (mots) => '(?!(?:' + mots + ')\\s)', NOM_M = (sauf) => '([^\\s.,|](?:[^.,|' + sauf + '\\n]|' + PT_NOM + '){0,30}?)';
+const M_AUPRES = new RegExp('aupr[eè]s de\\s+' + PAS_MOT('votre|vos|notre|nos|la|le|les|des|un|une|ce|cette|son|sa|ses|leur|leurs') + NOM_M(':') + '(?=\\s+(?:a [ée]t[ée]|est|pour|le|du|en \\d{1,2} ?(?:fois|x)\\b)(?:\\s|$)|' + FIN_NOM + '|$)', 'i');
+const M_SITE = new RegExp('sur le site (?:internet )?' + PAS_MOT('votre|vos|notre|nos|la|le|les|des|un|une|de|du') + NOM_M('') + '(?=\\s+(?:r[ée]alis[ée]|le|du|pour)(?:\\s|$)|' + FIN_NOM + '|$)', 'i');
+const M_CHEZ = new RegExp('\\b(?:achat|commande) chez\\s+' + PAS_MOT('votre|vos|notre|nos|la|le|les|des|un|une') + NOM_M('') + '(?=\\s+(?:en utilisant|avec|via|le|du|pour)(?:\\s|$)|' + FIN_NOM + '|$)', 'i');
+const M_CHEZ_OBJET = new RegExp('\\bchez\\s+' + NOM_M('') + '\\s*$', 'i');
 export function marchand(objet, texte, nom) {
   const o = String(objet || ''), x = String(texte || '').replace(/\|/g, '\n');
   const m = x.match(/\b(?:marchand|merchant|commer[cç]ant)\b[ \t]*(?::|\n)\s*([^\n]{2,40}?)\s*(?:\n|$)/i) || o.match(/(?:paiement [àa]|payment to|receipt from|re[cç]u de|reçu pour votre paiement [àa])\s+(.{2,40}?)(?:\.\.\.|\s*\[|\s*$)/i)
     || o.match(/^your\s+(.{2,40}?)\s+receipt\b/i) || x.match(/(?:payment to|receipt from)\s+([^:\n]{2,40}?)\s*(?::|\n)/i)
-    /* 0.51.0 : paiement en plusieurs fois (« auprès de BOUTIQUE », « sur le site BOUTIQUE », « chez BOUTIQUE ») */
-    || x.match(/aupr[eè]s de\s+(?!(?:votre|vos|notre|nos|la|le|les|des|un|une|ce|cette|son|sa|ses|leur|leurs)\s)([^\s.,|][^.,|:\n]{0,30}?)(?=\s+(?:a [ée]t[ée]|est|pour|le|du|en \d{1,2} ?(?:fois|x)\b)(?:\s|$)|\s*[.,|:\n]|$)/i)   /* 0.68.0 : « auprès de BOUTIQUE en 10 fois : » */
-    || x.match(/sur le site (?:internet )?(?!(?:votre|vos|notre|nos|la|le|les|des|un|une|de|du)\s)([^\s.,|][^.,|\n]{0,30}?)(?=\s+(?:r[ée]alis[ée]|le|du|pour)(?:\s|$)|\s*[.,|\n]|$)/i)
-    /* 0.68.0 : « votre achat chez BOUTIQUE en utilisant Paiement en 4X » */
-    || x.match(/\b(?:achat|commande) chez\s+(?!(?:votre|vos|notre|nos|la|le|les|des|un|une)\s)([^\s.,|][^.,|\n]{0,30}?)(?=\s+(?:en utilisant|avec|via|le|du|pour)(?:\s|$)|\s*[.,|\n]|$)/i)
-    || o.match(/\bchez\s+([^\s.,|][^.,|\n]{0,30}?)\s*$/i);
+    /* 0.119.0 : « Vous avez reçu un remboursement de BOUTIQUE » (avant : le nom du destinataire du mail) */
+    || o.match(/(?:remboursement de(?: la part de)?|refund from)\s+(?!\d)(.{2,40}?)\s*$/i)
+    /* 0.51.0 : paiement en plusieurs fois (« auprès de BOUTIQUE », « sur le site BOUTIQUE », « chez BOUTIQUE ») ; 0.68.0 : « auprès de BOUTIQUE en 10 fois : »,
+       « votre achat chez BOUTIQUE en utilisant Paiement en 4X » ; 0.119.0 : points internes gardés */
+    || x.match(M_AUPRES) || x.match(M_SITE) || x.match(M_CHEZ) || o.match(M_CHEZ_OBJET);
   const v = m ? m[1].replace(/[,.]?\s*(inc|ltd|llc|sas|sarl)\.?$/i, '').trim() : '';
   return v && !GENERIQUE.test(plat(v)) ? v : (nom && !GENERIQUE.test(plat(nom)) && !/paypal|stripe|link|wise|lydia|sumup|klarna|alma|oney/i.test(nom) ? String(nom).trim() : '');
 }
-/* un mail lu : {id, fil, dom, cle, service, genre, montant, avant, datePrel, date, sur} ; « sur » = les règles ont tout compris */
+/* un mail lu : {id, fil, dom, cle, service, genre, montant, avant, datePrel, date, sur} ; « sur » = les règles ont tout compris.
+   0.119.0 : genre « remboursement » (d'un paiement en plusieurs fois) : montant = ce qui est rendu, total = l'achat, recu = l'heure du mail (ISO) */
 export function lireMail(m) {
   /* 0.73.0 : le jour du mail est celui de Paris (Google donne l'heure UTC : une facture de 0 h 40 le 1er était datée du 31, « vers le 31 ») ;
      une date sans heure reste telle quelle */
@@ -385,6 +399,8 @@ export function lireMail(m) {
      80,00 € », exemple inventé) ne sont pas une échéance : avant, le montant de l'achat entier pouvait compter comme un prélèvement */
   const info = !plusieurs && /(droit|delai) de retractation|informations precontractuelles|explications precontractuelles/.test(s) && BNPL.test(s);
   if (info) g = 'autre';
+  const remb = !plusieurs && !info && REMB.test(s) && REMB_PLAN.test(s);   /* 0.119.0 */
+  if (remb) g = 'remboursement';
   /* 0.54.0 : un échéancier long (5 échéances égales ou plus, une par mois : énergie, impôts, assurance) : une dépense fixe avec un début et une fin ;
      0.68.0 : pas un paiement en 10 fois (il reste un paiement en plusieurs fois, avec ses échéances) */
   const bnpl = BNPL.test(s) || (INTERMEDIAIRES.test(dom) && /\bfois\b|echeance/.test(s));
@@ -417,9 +433,14 @@ export function lireMail(m) {
   const fm = s.match(/(?:en |divise en )(\d{1,2}) ?(?:fois|x|echeances|paiements|mensualites)\b|\b(\d{1,2}) ?x ?cb\b/), fois = fm ? +(fm[1] || fm[2]) || null : null;
   const tx = texte.replace(/[  ]/g, ' '), planId = g === 'echeance' ? (tx.match(/plan_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i) || [])[1] || '' : '';
   const rs = g === 'echeance' ? tx.match(new RegExp('(?:montant|solde) restant(?:\\s+d[uû])?[^\\d€]{0,30}?' + NB + EURO, 'i')) : null, restant = rs ? (/^0+(?:[.,]0+)?$/.test(rs[1].trim()) ? 0 : montantDe(rs[1])) : null;
-  const tt = g === 'echeance' ? tx.match(new RegExp("(?:votre achat de|achat (?:de|d['’]un montant de)|d['’]un montant de|montant (?:total|de la transaction|de l['’]achat)|total (?:[àa] payer|d[uû]))\\s*:?[^\\d€]{0,24}?" + NB + EURO, 'i')) : null, total = tt ? montantDe(tt[1]) : null;
+  const tt = g === 'echeance' || remb ? tx.match(new RegExp("(?:votre achat de|achat (?:de|d['’]un montant de)|d['’]un montant de|montant (?:total|de la transaction|de l['’]achat)|total (?:[àa] payer|d[uû]))\\s*:?[^\\d€]{0,24}?" + NB + EURO, 'i')) : null, total = tt ? montantDe(tt[1]) : null;
+  /* 0.119.0 : ce qui est rendu (« Montant remboursé 80,00 € », sinon « un remboursement de 80,00 € ») ; l'heure du mail, que le jour seul ne donne pas
+     (deux plans et un remboursement le même jour : lequel est arrivé avant) */
+  const rb = remb ? tx.match(new RegExp('montant rembours[ée][^\\d€]{0,30}?' + NB + EURO, 'i')) || tx.match(new RegExp('remboursement de\\s+' + NB + EURO, 'i')) || tx.match(new RegExp('refund(?:ed)?(?: of| amount)?[^\\d€]{0,20}?(?:€|EUR)\\s?' + NB, 'i')) : null, rendu = rb ? montantDe(rb[1]) : null;
+  const recu = (g === 'echeance' || remb) && /T\d\d:/.test(iso) && !isNaN(Date.parse(iso)) ? new Date(Date.parse(iso)).toISOString() : '';
+  if (remb) return {id: m.id, fil: m.fil || '', objet: objet.slice(0, 140), dom, cle, service, genre: g, montant: rendu, avant: null, datePrel: null, date, ...(total ? {total} : {}), ...(recu ? {recu} : {}), sur: !!rendu && !!(cle || service)};
   return {id: m.id, fil: m.fil || '', objet: objet.slice(0, 140), dom, cle, service, genre: g, montant, avant: aa ? aa.avant : null, datePrel, date,
-    ...(plusieurs ? {echeances: ech} : {}), ...(g === 'echeance' ? {fois, ...(planId ? {planId} : {}), ...(restant != null ? {restant} : {}), ...(total ? {total} : {})} : plusieurs ? {fois} : {}),
+    ...(plusieurs ? {echeances: ech} : {}), ...(g === 'echeance' ? {fois, ...(planId ? {planId} : {}), ...(restant != null ? {restant} : {}), ...(total ? {total} : {}), ...(recu ? {recu} : {})} : plusieurs ? {fois} : {}),
     ...(hors && montant && hors < montant ? {hors} : {}), ...(paye ? {paye: true} : {}),
     ...(ry ? {rythme: ry} : {}), ...(long ? {debut: ech[0].date, fin: ech[ech.length - 1].date} : {}), ...(jourMois ? {jourMois} : {}),
     sur: ['echec', 'essai', 'renouvellement', 'adhesion', 'resiliation', 'contrat', 'mensualisation'].includes(g) || (g === 'mensualite' && !!montant) || (g === 'hausse' && !!montant) || ((g === 'facture' || g === 'echeance') && !!montant)};
@@ -511,7 +532,11 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
      seulement dans un iPhone), traitees (ses réponses aux alertes, pour « Annuler »), refusNoms (le nom de ce qu'il a écarté), claudeLus (ce que
      Claude a déjà lu, pour qu'une relecture ne lui renvoie pas les mêmes mails) */
   const R = Object.assign({fixes: [], courantes: [], revenus: null, notif: {veille: true, seuil: 20, echec: true}, propositions: [], refus: [], releves: [], alertes: [], avenir: [], ponctuels: [], mandats: [], finis: [], gardes: {}, vus: [], fils: {}, scan: null, jours: {}, maj: null,
-    plans: {}, plansRetires: [], plansRetiresLe: {}, alertesVues: {}, traitees: [], refusNoms: {}, claudeLus: {}}, lireFichier());
+    plans: {}, plansRetires: [], plansRetiresLe: {}, alertesVues: {}, traitees: [], refusNoms: {}, claudeLus: {}, rembAttente: [], rembFaits: {}}, lireFichier());
+  /* 0.119.0 : rembAttente (les remboursements lus dont le plan n'est pas encore connu, 20 au plus, 60 jours), rembFaits (mail du remboursement → plan
+     où il a été appliqué : gardé hors de oublier(), pour qu'une relecture du même mail ne défasse pas son « Remettre »), reparPlans (la réparation
+     des plans d'avant cette version est faite) */
+  if (!Array.isArray(R.rembAttente)) R.rembAttente = []; if (!R.rembFaits || typeof R.rembFaits !== 'object' || Array.isArray(R.rembFaits)) R.rembFaits = {};
   /* 0.73.0 : les mails « nouvelle mensualité » déjà appliqués à une dépense fixe (gardés hors de oublier()) : « Tout relire » ne les réapplique pas,
      sa correction à la main reste. Un fichier d'avant les retrouve dans les alertes encore gardées. */
   if (!Array.isArray(R.mensAppliquees)) R.mensAppliquees = (R.alertes || []).concat((R.avant && R.avant.alertes) || []).filter((a) => a && a.type === 'mensualite' && /^a/.test(a.id || '')).map((a) => a.id.slice(1)).slice(-200);
@@ -532,7 +557,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
   /* 0.68.0 (ses retours du 23/11/2026 : « il répétait les mêmes alertes », « les paiements en plusieurs fois ne sont pas bien gérés ») : plans de
      paiement en plusieurs fois, alertes sans doublon ; lecture de départ refaite (ses dépenses fixes, sa paie, ses refus et ses réponses restent).
      Pendant la relecture, ce qu'il voyait reste affiché, sans les fausses alertes « Plus de facture » répétées de la relecture d'avant. */
-  function oublier() { Object.assign(R, {releves: [], fils: {}, vus: [], scan: null, propositions: [], alertes: [], avenir: [], ponctuels: [], mandats: [], finis: [], plans: {}, joursCle: {}}); }
+  function oublier() { Object.assign(R, {releves: [], fils: {}, vus: [], scan: null, propositions: [], alertes: [], avenir: [], ponctuels: [], mandats: [], finis: [], plans: {}, joursCle: {}, rembAttente: []}); }
   if (R.version < 7) {
     const avant = R.version === 6 && R.scan && R.scan.fini ? {releves: R.releves, propositions: R.propositions, alertes: (R.alertes || []).filter((a) => a.type !== 'silence'), avenir: R.avenir, ponctuels: R.ponctuels, plans: {}} : null;
     oublier(); R.version = 7; if (avant) R.avant = avant;
@@ -728,12 +753,13 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
   /* 0.73.0 : les fils et les messages lus ne sont marqués « déjà lus » (R.fils, R.vus) qu'une fois leurs relevés retenus, à la fin de lire() :
      avant, une lecture coupée (limite de Google, lecture figée remplacée) les marquait sans les compter, et la reprise les sautait pour de bon */
   async function lireRequete(q, n, o) {
-    const r = await gm(() => gmail.chercher(q, n), 10, o), fils = (r && r.threads) || [], dejaVus = vus(), lus = [], marques = {fils: [], vus: []};
-    lus.marques = marques;
+    /* 0.119.0 : `o.tout` (la réparation des plans) relit aussi les fils et les messages « déjà lus » */
+    const tout = !!(o && o.tout), r = await gm(() => gmail.chercher(q, n), 10, o), fils = (r && r.threads) || [], dejaVus = tout ? new Set() : vus(), lus = [], marques = {fils: [], vus: []};
+    lus.marques = marques; lus.fils = fils.length;
     for (const t of fils) {
       const h = t.historyId ? String(t.historyId) : '';
-      if (h && R.fils[t.id] === h) continue;   /* fil déjà lu et inchangé */
-      if (!h && (t.messages || []).length && t.messages.every((m) => dejaVus.has(m.id))) continue;
+      if (!tout && h && R.fils[t.id] === h) continue;   /* fil déjà lu et inchangé */
+      if (!tout && !h && (t.messages || []).length && t.messages.every((m) => dejaVus.has(m.id))) continue;
       let x; try { x = await gm(() => gmail.fil(t.id), 10, o); } catch (e) { if (estQuota(e) || (o && o.run && o.run.abandon)) throw e; log('radar : fil illisible ' + (e.message || e)); continue; }
       if (h) marques.fils.push([t.id, h]);
       for (const m of (x && x.messages) || []) {
@@ -750,7 +776,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
   }
   const marquer = (marques) => {
     for (const [id, h] of marques.fils) R.fils[id] = h;
-    R.vus = R.vus.concat(marques.vus).slice(-6000);
+    R.vus = [...new Set(R.vus.concat(marques.vus))].slice(-6000);
     const cles = Object.keys(R.fils); if (cles.length > 8000) for (const k of cles.slice(0, cles.length - 8000)) delete R.fils[k];
   };
   /* Claude (Haiku, sans outil) pour les mails de facturation que les règles ne comprennent pas : par lots, sans pièce jointe */
@@ -785,6 +811,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
   const viaDe = (dom) => { const v = VIA.find(([k]) => String(dom || '').includes(k)); return v ? v[1] : ''; };
   const ecart = (a, b) => Math.abs(depuisYmd(a) - depuisYmd(b)) / 864e5;
   const memeAchat = (p, lu) => (lu.cle ? p.cle === lu.cle : !p.cle && p.dom === lu.dom && nomPlat(p.service) === nomPlat(lu.service));
+  const autrePlan = (p, lu) => !!lu.planId && p.id.startsWith('pp') && p.id !== 'pp' + lu.planId;   /* 0.119.0 : deux identifiants PayPal = deux achats */
   const pareille = (e, montant, date) => Math.abs(e.montant - montant) <= 0.02 && ecart(e.date, date) <= 12;
   /* 0.77.0 (son retour du 24/11/2026 : « il marque le même achat en 4 fois trois fois ») : le rappel de PayPal redonne la prochaine échéance ET
      « votre prochain échéancier » (les échéances qui restent : 3, puis 2). Lu comme un plan, chaque rappel faisait un achat de plus, d'un
@@ -808,16 +835,20 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       /* 0.77.0 : les échéances restantes d'un plan connu (rappel) : ses dates se précisent, rien d'autre ne change */
       const parent = Object.values(R.plans).find((p) => !p.partiel && p.echeances.length > ech.length && (lu.planId && p.id.startsWith('pp') ? p.id === 'pp' + lu.planId : memeAchat(p, lu)) && contient(p.echeances, ech));
       if (parent) { for (const e of ech) { const y = parent.echeances.find((z) => pareille(z, e.montant, e.date)); if (y && !y.payee) { y.date = e.date; y.exact = true; } } if (lu.date > (parent.maj || '')) parent.maj = lu.date; return; }
-      const deja = (lu.planId && R.plans['pp' + lu.planId]) || Object.values(R.plans).find((p) => !p.partiel && memeAchat(p, lu) && p.echeances.length && ecart(p.echeances[0].date, ech[0].date) <= 3 && Math.abs((p.total || 0) - total) <= 0.05);
+      /* 0.119.0 (deux achats identiques le même jour, le premier annulé : le second écrasait le premier) : un mail qui porte l'identifiant d'un plan
+         ne rejoint jamais le plan d'un autre identifiant (`autrePlan`) ; il peut rejoindre un plan sans identifiant, ou le plan partiel du sien */
+      const deja = (lu.planId && R.plans['pp' + lu.planId]) || Object.values(R.plans).find((p) => !p.partiel && !autrePlan(p, lu) && memeAchat(p, lu) && p.echeances.length && ecart(p.echeances[0].date, ech[0].date) <= 3 && Math.abs((p.total || 0) - total) <= 0.05);
       const id = deja ? deja.id : lu.planId ? 'pp' + lu.planId : 'pl' + hash((lu.cle || nomPlat(lu.service)) + '|' + ech[0].date + '|' + cents(total));
       /* ce que ses rappels et ses confirmations ont déjà dit (vraie date, payée) reste */
       const echs = ech.map((e) => { const a = deja && deja.echeances.find((y) => pareille(y, e.montant, e.date)); return a ? {...e, ...(a.exact ? {date: a.date, exact: true} : {}), ...(a.payee ? {payee: true} : {})} : e; });
-      R.plans[id] = {...(deja || {}), ...base, id, fois: lu.fois || ech.length, total, echeances: echs, date: lu.date, maj: [lu.date, (deja && deja.maj) || ''].sort().pop()};
+      /* 0.119.0 : `recu` = l'heure d'arrivée du mail du plan (le plus ancien s'il y en a plusieurs) : `date` n'a que le jour */
+      const recu = [deja && !deja.partiel && deja.recu, lu.recu].filter(Boolean).sort()[0];
+      R.plans[id] = {...(deja || {}), ...base, id, fois: lu.fois || ech.length, total, echeances: echs, date: lu.date, maj: [lu.date, (deja && deja.maj) || ''].sort().pop(), ...(recu ? {recu} : {})};
       delete R.plans[id].partiel;
       fusionnerPlans();   /* 0.77.0 : un rappel lu avant son plan (pris alors pour un plan plus court) le rejoint */
       /* un rappel ou une confirmation lus avant le plan (un plan partiel du même achat) le rejoignent ; ses dates estimées s'effacent */
       for (const p of Object.values(R.plans)) {
-        if (!p.partiel || p.id === id || !memeAchat(p, lu)) continue;
+        if (!p.partiel || p.id === id || autrePlan(p, lu) || !memeAchat(p, lu)) continue;
         const surs = p.echeances.filter((e) => !e.estime); if (!surs.length || !surs.every((e) => echs.some((y) => pareille(y, e.montant, e.date)))) continue;
         for (const e of surs) { const y = echs.find((z) => pareille(z, e.montant, e.date)); if (e.payee) y.payee = true; if (e.exact) { y.date = e.date; y.exact = true; } }
         if (p.restant != null && !(R.plans[id].restantLe > p.restantLe)) Object.assign(R.plans[id], {restant: p.restant, restantLe: p.restantLe});
@@ -827,7 +858,8 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     }
     /* un rappel (« ta prochaine échéance de 20,00 € sera due le 3 décembre ») ou une confirmation (« le paiement a été débité le 3 novembre ») ; exemples inventés */
     const d = lu.datePrel || (lu.paye ? lu.date : null); if (!lu.montant || !d) return;
-    const cands = lu.planId && R.plans['pp' + lu.planId] ? [R.plans['pp' + lu.planId]] : Object.values(R.plans).filter((p) => memeAchat(p, lu));
+    /* 0.119.0 : la confirmation d'un plan pas encore lu ne marque pas payée l'échéance d'un autre plan PayPal du même marchand */
+    const cands = lu.planId && R.plans['pp' + lu.planId] ? [R.plans['pp' + lu.planId]] : Object.values(R.plans).filter((p) => !autrePlan(p, lu) && memeAchat(p, lu));
     for (const p of cands) {
       const e = p.echeances.find((x) => pareille(x, lu.montant, d) && !(x.payee && !lu.paye)); if (!e) continue;
       e.date = d; e.exact = true; delete e.estime; if (lu.paye) e.payee = true;
@@ -844,6 +876,39 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     if (!R.plans[id]) R.plans[id] = {...base, id, fois: lu.fois || (ech.length > 1 ? ech.length : null), total: null, echeances: ech, date: lu.date, maj: lu.date, partiel: true, ...(lu.restant != null ? {restant: lu.restant, restantLe: d} : {})};
   }
   const nomPlan = (p) => (p.fois ? 'Paiement en ' + p.fois + ' fois : ' : 'Paiement en plusieurs fois : ') + p.service;
+  /* ---------- 0.119.0 : le remboursement d'un paiement en plusieurs fois ----------
+     Le mail lu est mis en attente (`noterRemb`), puis rapproché de son plan à la fin de la lecture (`rembourser`, appelé par ranger() : tous les
+     mails de la lecture sont alors connus, l'ordre dans lequel ils ont été lus ne compte pas). Son plan : même marchand, même total que l'achat
+     remboursé (à 5 centimes), et, s'il y en a plusieurs, celui dont le mail est le plus récent parmi ceux arrivés AVANT le remboursement ; jamais
+     un plan arrivé après (l'achat refait), ni un plan partiel (son mail n'est pas encore lu : le remboursement attend). S'il couvre tout l'achat,
+     le plan passe « plus à payer » tout seul, au jour du remboursement (ce qui était payé avant reste compté, comme quand il le dit lui-même) ;
+     partiel, il est seulement noté. Un mail déjà appliqué (`rembFaits`) et relu réécrit « remboursé » sur son plan, sans le retirer de nouveau. */
+  function noterRemb(lu, notif) {
+    if (!lu.montant || !(lu.cle || lu.service)) return;
+    R.rembAttente = (R.rembAttente || []).filter((x) => x.id !== lu.id).concat([{id: lu.id, cle: lu.cle || '', dom: lu.dom, service: lu.service, montant: lu.montant, ...(lu.total ? {total: lu.total} : {}), le: lu.date, recu: lu.recu || '', ...(notif ? {notif: true} : {})}]).slice(-20);
+  }
+  function rembourser() {
+    const garde = ymd(plus(auj(), -60)), reste = [], quand = (p) => p.recu || p.date || '', totalDe = (p) => p.total || Math.round(p.echeances.reduce((s, e) => s + cents(e.montant), 0)) / 100;
+    for (const rb of (R.rembAttente || []).slice().sort((a, b) => ((a.recu || a.le) < (b.recu || b.le) ? -1 : 1))) {
+      if (!rb || !rb.id || !(rb.le >= garde)) continue;   /* resté sans plan pendant 60 jours : oublié */
+      const fait = R.rembFaits[rb.id], avant = (p) => (p.recu && rb.recu ? p.recu <= rb.recu : (p.date || '') <= rb.le), pris = (p) => !!p.rembourse && !p.rembourse.partiel && !(p.rembourse.mails || []).includes(rb.id);
+      const p = fait ? (R.plans[fait] && !R.plans[fait].partiel ? R.plans[fait] : null)
+        : Object.values(R.plans).filter((x) => !x.partiel && memeAchat(x, rb) && avant(x) && !pris(x) && (!rb.total || Math.abs(totalDe(x) - rb.total) <= 0.05))
+          .sort((a, b) => (Math.abs(totalDe(a) - rb.montant) <= 0.05) - (Math.abs(totalDe(b) - rb.montant) <= 0.05) || (quand(a) < quand(b) ? -1 : 1)).pop();
+      if (!p) { reste.push(rb); continue; }
+      const mails = (p.rembourse && p.rembourse.mails) || [];
+      if (!mails.includes(rb.id)) {
+        const m = (cents((p.rembourse && p.rembourse.montant) || 0) + cents(rb.montant)) / 100, entier = m >= totalDe(p) - 0.05;
+        p.rembourse = {le: rb.le, montant: m, ...(entier ? {} : {partiel: true}), mails: mails.concat([rb.id]).slice(-10)};
+        if (entier && !fait && !(R.plansRetires || []).includes(p.id)) {
+          R.plansRetires = [...(R.plansRetires || []), p.id].slice(-200); R.plansRetiresLe = {...(R.plansRetiresLe || {}), [p.id]: rb.le};
+          if (rb.notif) push({title: 'Remboursé : ' + p.service, body: 'Le paiement en ' + (p.fois ? p.fois + ' fois' : 'plusieurs fois') + ' de ' + eur(totalDe(p)) + ' ne compte plus dans ton reste à payer.', url: '/#argent', tag: 'radar-remb-' + rb.id}).catch(() => {});
+        }
+      }
+      if (!fait) { R.rembFaits[rb.id] = p.id; const ks = Object.keys(R.rembFaits); if (ks.length > 200) for (const k of ks.slice(0, ks.length - 200)) delete R.rembFaits[k]; }
+    }
+    R.rembAttente = reste.slice(-20);
+  }
   if (fusionnerPlans()) sauver();   /* 0.77.0 : au démarrage, les doublons d'avant la correction s'en vont */
   function retenir(lu, {depart}) {
     const t = auj(), age = lu.date ? Math.round((t - depuisYmd(lu.date)) / 864e5) : 0, fx = lu.cle ? R.fixes.find((f) => cleDe(f) === lu.cle) : null;
@@ -903,6 +968,8 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
        0.68.0 (« les paiements en plusieurs fois ne sont pas bien gérés… rien ne s'affiche ») : un plan par achat (le mail du plan, ses rappels, ses
        confirmations), au lieu d'échéances isolées ; ses échéances à venir sont rangées par ranger() */
     if (lu.genre === 'echeance') { noterPlan(lu); return; }
+    /* 0.119.0 : le remboursement d'un paiement en plusieurs fois ; notifié seulement s'il vient d'arriver (ni lecture de départ, ni réparation) */
+    if (lu.genre === 'remboursement') { noterRemb(lu, !depart); return; }
     /* 0.51.0 : l'adhésion à un prélèvement mensuel (impôts) : proposée tout de suite, à partir de son premier prélèvement, montant à compléter */
     if (lu.genre === 'adhesion' && lu.datePrel && lu.cle) {
       R.mandats = R.mandats.filter((x) => x.cle !== lu.cle).concat([{id: 'p' + crypto.createHash('sha1').update(lu.cle).digest('hex').slice(0, 10), cle: lu.cle, dom: lu.dom, service: lu.service, cat: categorie(lu.dom, lu.service), montant: lu.montant || null,
@@ -957,8 +1024,10 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     const t0 = ymd(t);
     /* 0.68.0 : les plans de paiement en plusieurs fois ; un plan fini depuis 45 jours s'en va ; ses échéances à venir sont les prélèvements ponctuels
        (reste à payer, notification de la veille, « À venir ») ; un plan qu'il a dit « plus à payer » ne compte plus */
-    const finPlan = (p) => p.echeances.reduce((m, e) => (e.date > m ? e.date : m), ''), retires = new Set(R.plansRetires || []);
+    const finPlan = (p) => p.echeances.reduce((m, e) => (e.date > m ? e.date : m), '');
     for (const [id, p] of Object.entries(R.plans || {})) if (!p || !Array.isArray(p.echeances) || !p.echeances.length || finPlan(p) < ymd(plus(t, -45))) delete R.plans[id];
+    rembourser();   /* 0.119.0 : un plan remboursé en entier passe « plus à payer » avant que ses échéances soient rangées */
+    const retires = new Set(R.plansRetires || []);
     { const l = Object.values(R.plans).sort((a, b) => ((a.maj || '') < (b.maj || '') ? 1 : -1)); if (l.length > 60) for (const p of l.slice(60)) delete R.plans[p.id]; }
     R.ponctuels = []; const avEch = [];
     for (const p of Object.values(R.plans)) {
@@ -1080,6 +1149,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       /* 0.66.0 : ses contrats en cours (certificat d'adhésion, avenant, échéancier) peuvent dater de plusieurs années : cherchés sur 4 ans */
       stop(); R.scan.lus += await lire(REQUETE_CONTRATS + ' newer_than:4y', 40, o);
       stop(); R.scan.fini = now();
+      if (!reprise) R.reparPlans = 1;   /* 0.119.0 : tout a été lu avec les règles du jour : rien à réparer */
       /* 0.66.0 : relue avec de nouvelles règles, une dépense lue dans ses mails prend le montant de ses derniers prélèvements (alerte « Montant
          corrigé ») ; ce qu'il a saisi à la main n'est jamais touché */
       if (R.revise) {
@@ -1112,6 +1182,43 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     catch (e) { if (run && run.abandon) return; log('radar : lecture du matin impossible (' + (e.message || e) + ')'); }
     if (run && run.abandon) return;
     ranger(); sauver();
+  }
+  /* 0.119.0 : la réparation, une seule fois (`R.reparPlans`), des paiements en plusieurs fois enregistrés avant cette version (nom coupé au point,
+     deux plans fondus en un, plan « partiel » aux dates estimées, remboursement ignoré) : leurs mails sont marqués « déjà lus », corriger les
+     règles ne suffit pas. Tout ce qu'ont envoyé les intermédiaires de paiement depuis 60 jours est relu, « déjà lu » ou non ; puis, d'un seul
+     geste (rien n'est touché si Gmail a refusé : elle repart au démarrage suivant ou au tic du matin), les plans de moins de 60 jours dont les
+     mails viennent d'être relus (même identifiant, ou même fil) sont retirés et refaits. Un plan plus ancien, ou dont le mail n'a pas été relu
+     (supprimé, ou au-delà des 100 fils d'une recherche), reste comme il est. Seuls les mails de paiement en plusieurs fois et leurs
+     remboursements sont retenus (les factures sont déjà dans ses relevés). Ce qu'il a dit reste : « plus à payer » (avec son jour), y compris
+     sur un plan dont le nom, donc l'identifiant, change ; « remis » après un remboursement. Aucune notification. */
+  const REQUETE_PLANS = 'from:(' + VIA.map((v) => v[0]).join(' OR ') + ') newer_than:60d' + FILTRE;
+  const aReparer = () => !R.reparPlans && !!gmail.lie() && !!(R.scan && R.scan.fini);
+  let reparTentee = false;
+  async function reparerPlans(run) {
+    reparTentee = true;
+    try {
+      const lus = await lireRequete(REQUETE_PLANS, 100, {run, tout: true});
+      if (run && run.abandon) return;
+      if (lus.fils >= 100) log('radar : réparation des paiements en plusieurs fois : 100 fils ou plus, les plus anciens ne sont pas relus');
+      const vusId = new Set(), mails = lus.map((x) => x.lu).filter((lu) => lu.sur && ['echeance', 'remboursement'].includes(lu.genre) && !vusId.has(lu.id) && vusId.add(lu.id));
+      const lim = ymd(plus(auj(), -60)), ids = new Set(mails.filter((lu) => lu.planId).map((lu) => 'pp' + lu.planId)), fils = new Set(mails.filter((lu) => lu.genre === 'echeance' && lu.fil).map((lu) => lu.fil));
+      const signe = (p) => ({dom: p.dom, d0: p.echeances[0].date, total: p.total}), refaits = [];
+      for (const [id, p] of Object.entries(R.plans)) {
+        if (!p || !Array.isArray(p.echeances) || !p.echeances.length || !((p.maj || p.date || '') >= lim) || !(id.startsWith('pp') ? ids.has(id) : !!p.fil && fils.has(p.fil))) continue;
+        refaits.push({id, ...signe(p)}); delete R.plans[id];
+      }
+      for (const lu of mails) retenir(lu, {depart: true});
+      /* « plus à payer » suit un plan refait sous un autre identifiant (son nom a changé) : même organisme, même première échéance, même total */
+      const ret = new Set(R.plansRetires || []);
+      for (const a of refaits) {
+        if (!ret.has(a.id) || R.plans[a.id]) continue;
+        const n = Object.values(R.plans).find((p) => !ret.has(p.id) && !refaits.some((x) => x.id === p.id) && p.dom === a.dom && p.echeances.length && ecart(p.echeances[0].date, a.d0) <= 3 && Math.abs((p.total || 0) - (a.total || 0)) <= 0.05);
+        if (!n) continue;
+        ret.add(n.id); R.plansRetires = [...(R.plansRetires || []), n.id].slice(-200); if ((R.plansRetiresLe || {})[a.id]) R.plansRetiresLe = {...R.plansRetiresLe, [n.id]: R.plansRetiresLe[a.id]};
+      }
+      marquer(lus.marques); R.reparPlans = 1; ranger(); sauver();
+      if (mails.length) log('radar : paiements en plusieurs fois relus avec les règles du jour (' + mails.length + ' mails, ' + refaits.length + ' plans refaits)');   /* des nombres seulement ; rien au journal s'il n'y avait rien à relire */
+    } catch (e) { if (run && run.abandon) return; log('radar : réparation des paiements en plusieurs fois remise à plus tard (' + TXT((e && e.message) || e, 200) + ')'); }
   }
   /* une lecture à la fois. 0.68.0 : une lecture figée (aucune réponse de Gmail depuis 15 minutes) est abandonnée et une nouvelle part : avant, le
      bouton renvoyait sans fin la lecture bloquée */
@@ -1157,7 +1264,10 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     const noter = () => { try { sauver(); } catch (e) { log('radar : radar.json non enregistré (' + TXT((e && e.message) || e, 200) + ')'); } };
     try {
       const t = paris(new Date(now()));
-      if (t.hm >= matin && R.jours.matin !== t.ymd && gmail.lie()) { R.jours.matin = t.ymd; noter(); if (R.scan && R.scan.fini) lancer(quotidien).catch(() => {}); }
+      /* 0.119.0 : la réparation des plans, une fois : au premier tic après le démarrage si aucune lecture n'est en cours ; sinon, ou si Gmail l'a
+         refusée, avant la lecture du matin */
+      if (t.hm >= matin && R.jours.matin !== t.ymd && gmail.lie()) { R.jours.matin = t.ymd; noter(); if (R.scan && R.scan.fini) lancer(aReparer() ? (run) => reparerPlans(run).then(() => quotidien(run)) : quotidien).catch(() => {}); }
+      else if (!reparTentee && !occupe && aReparer()) lancer(reparerPlans).catch(() => {});
       if (t.hm >= soir && R.jours.soir !== t.ymd) { R.jours.soir = t.ymd; noter(); veille().catch(() => {}); }
       if (cloturer(auj())) noter();   /* 0.93.0 : le premier tic d'un mois nouveau garde le bilan du mois clos (aucune notification) */
     } catch (e) { log('radar : tic impossible (' + TXT((e && e.message) || e, 200) + ')'); }
@@ -1241,7 +1351,9 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     const ech = p.echeances.map((e) => ({date: e.date, montant: e.montant, ...(e.payee || e.date < t0 ? {payee: true} : {}), ...(e.estime ? {estime: true} : {}), ...(e.exact ? {exact: true} : {})})).sort((a, b) => (a.date < b.date ? -1 : 1));
     const restent = ech.filter((e) => !e.payee), som = (l) => Math.round(l.reduce((s, e) => s + cents(e.montant), 0)) / 100;
     return {id: p.id, nom: nomPlan(p), service: p.service, via: p.via || '', fois: p.fois || ech.length, total: p.total || som(ech), echeances: ech, payees: ech.length - restent.length, reste: som(restent), prochaine: restent[0] || null,
-      fin: ech.length ? ech[ech.length - 1].date : '', ...(p.restant != null ? {restant: p.restant} : {}), ...(p.partiel ? {partiel: true} : {}), ...(retires.has(p.id) ? {retire: true} : {}), ...(p.fil ? {url: urlDe(p.fil)} : {}), objet: p.objet || ''};
+      fin: ech.length ? ech[ech.length - 1].date : '', ...(p.restant != null ? {restant: p.restant} : {}), ...(p.partiel ? {partiel: true} : {}), ...(retires.has(p.id) ? {retire: true} : {}),
+      /* 0.119.0 : remboursé (le jour, le montant rendu ; `partiel` s'il ne couvre pas tout l'achat) ; remboursé en entier, il est aussi `retire`, sauf s'il l'a remis */
+      ...(p.rembourse ? {rembourse: {le: p.rembourse.le, montant: p.rembourse.montant, ...(p.rembourse.partiel ? {partiel: true} : {})}} : {}), ...(p.fil ? {url: urlDe(p.fil)} : {}), objet: p.objet || ''};
   }
   /* 0.68.0 : le nom de ce qu'il a écarté (gardé depuis cette version ; avant, retrouvé dans ses mails lus, sinon tiré de l'adresse) */
   const nomDeCle = (cle) => { const r = R.releves.concat((R.avant && R.avant.releves) || []).find((x) => (x.cle || x.dom) === cle) || R.mandats.find((m) => m.cle === cle); if (r) return r.service;

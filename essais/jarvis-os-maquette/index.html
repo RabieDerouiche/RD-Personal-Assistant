@@ -4555,13 +4555,16 @@ void main(){
         h('div', {class: 'row-actions'}, p ? btn('Voir le paiement', () => radPlanSheet(p), 'sm main', 'list') : null, p && p.url ? btn('Ouvrir le mail', () => window.open(p.url, '_blank', 'noopener'), 'sm', 'inbox') : null)));
   }
   /* 0.68.0 : « En plusieurs fois » dans Fixes : un achat par ligne (marchand, échéances payées, la prochaine, ce qui reste), sa fiche au toucher */
+  /* 0.119.0 (sa capture du 30/11/2026 : un achat annulé puis refait restait affiché en entier) : le Radar lit le mail de remboursement ; un
+     achat remboursé en entier ne compte plus, et la ligne le dit (« remboursé le 30/11 ») au lieu d'annoncer sa prochaine échéance */
+  const radRemb = (p) => (p.rembourse && !p.rembourse.partiel && /^\d{4}-\d{2}-\d{2}/.test(String(p.rembourse.le || '')) ? p.rembourse.le.slice(8, 10) + '/' + p.rembourse.le.slice(5, 7) : '');
   function radPlanRow(p) {
     const pc = p.fois ? Math.round((p.payees || 0) / p.fois * 100) : 0, nx = p.prochaine;
     return h('button', {type: 'button', class: 'hm-row rad-plan' + (p.retire ? ' is-retire' : !nx ? ' is-fini' : ''), 'data-plan': p.id, onclick: () => radPlanSheet(p)},
       h('span', {class: 'hm-ic', html: icon('cart', 17)}),
       h('span', {class: 'hm-tx'}, h('b', {text: p.service}),
-        h('small', {text: [p.via, p.fois ? p.fois + ' fois' : '', p.total ? radEur(p.total) : ''].filter(Boolean).join(' · ') + (p.retire ? ' · plus à payer' : !nx ? ' · terminé' : '')}),
-        nx ? h('small', {class: 'rad-plan-nx', text: 'Prochaine : ' + radEur(nx.montant) + ', ' + radQuand(radDIso(nx.date), radAuj()) + (nx.estime ? ' (date estimée)' : '') + (radPayees(p) ? ' · ' + radPayees(p) : '')}) : null,
+        h('small', {text: [p.via, p.fois ? p.fois + ' fois' : '', p.total ? radEur(p.total) : ''].filter(Boolean).join(' · ') + (p.retire ? (radRemb(p) ? ' · remboursé le ' + radRemb(p) : ' · plus à payer') : !nx ? ' · terminé' : '')}),
+        nx && !p.retire ? h('small', {class: 'rad-plan-nx', text: 'Prochaine : ' + radEur(nx.montant) + ', ' + radQuand(radDIso(nx.date), radAuj()) + (nx.estime ? ' (date estimée)' : '') + (radPayees(p) ? ' · ' + radPayees(p) : '')}) : null,
         !p.partiel && p.fois && !p.retire ? h('span', {class: 'rad-prog rad-plan-prog', role: 'img', 'aria-label': radPayees(p)}, h('i', {style: 'width:' + pc + '%'})) : null),
       h('span', {class: 'rad-yr', text: p.retire ? '—' : nx ? radEur(p.reste) : 'payé'}));
   }
@@ -4576,10 +4579,11 @@ void main(){
   function radPlanSheet(p) {
     const lst = p.echeances || [];
     openSheet({kicker: 'Radar · paiement en ' + (p.fois ? p.fois + ' fois' : 'plusieurs fois') + (p.via ? ' · ' + p.via : ''), title: p.service, actions: [],
-      say: p.retire ? 'Plus à payer : ses échéances ne comptent plus dans ton reste à payer.' : p.prochaine ? 'Il reste ' + radEur(p.reste) + ' à payer' + (p.partiel ? ' (d’après ses derniers mails)' : '') + ', jusqu’au ' + radAn(p.fin) + '.' : 'Tout est payé.',
+      say: p.retire ? (radRemb(p) ? 'Remboursé le ' + radRemb(p) + (p.rembourse.montant ? ' (' + radEur(p.rembourse.montant) + ')' : '') + ' : ses échéances ne comptent plus dans ton reste à payer.' : 'Plus à payer : ses échéances ne comptent plus dans ton reste à payer.') : p.prochaine ? 'Il reste ' + radEur(p.reste) + ' à payer' + (p.partiel ? ' (d’après ses derniers mails)' : '') + ', jusqu’au ' + radAn(p.fin) + '.' : 'Tout est payé.',
       extra: () => h('div', {class: 'stack rad-plan-sheet'},
         h('ul', {class: 'rad-hist-l rad-plan-l'}, lst.map((e) => h('li', {class: e.payee ? 'is-payee' : '', text: (e.payee ? '✓ ' : '') + radJour(radDIso(e.date)) + ' : ' + radEur(e.montant) + (e.payee ? ', payée' : ', à venir') + (e.estime ? ' (date estimée)' : '')}))),
         p.total ? h('p', {class: 'muted', text: 'Achat de ' + radEur(p.total) + (p.fois ? ' en ' + p.fois + ' fois' : '') + (radPayees(p) ? ' : ' + radPayees(p) + '.' : '.')}) : null,
+        p.rembourse && p.rembourse.partiel ? h('p', {class: 'muted', text: 'Remboursement partiel de ' + radEur(p.rembourse.montant) + ' reçu le ' + String(p.rembourse.le).slice(8, 10) + '/' + String(p.rembourse.le).slice(5, 7) + ' : les échéances restent comptées tant que PayPal ne les a pas changées.'}) : null,
         p.partiel ? h('p', {class: 'muted', text: 'Le mail du plan n’a pas été retrouvé : ces échéances viennent de ses rappels ou de ses confirmations.'}) : null,
         p.objet ? h('p', {class: 'muted', text: 'Lu dans « ' + p.objet + ' ».'}) : null,
         h('div', {class: 'row-actions'},
@@ -14045,7 +14049,7 @@ void main(){
       + '.ach-plus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ach-plus .btn{min-height:48px;justify-content:center;text-align:center;white-space:normal;line-height:1.2}.ach-plus .btn.seul{grid-column:1/-1}'
       + '.ach-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.ach-q .inp{min-width:0}'
       + 'details.ach-regles{padding:13px 15px;margin:0 0 14px}details.ach-regles summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 15px var(--display)}details.ach-regles summary::-webkit-details-marker{display:none}details.ach-regles summary::after{content:"›";font:600 18px var(--display);color:var(--muted);transform:rotate(90deg);transition:transform .2s}details.ach-regles[open] summary::after{transform:rotate(-90deg)}details.ach-regles dl{margin:10px 0 0}'}));
-    const sansK = (t) => String(t == null ? '' : t).replace(/\bKairos\b/g, 'Hermes');
+    const sansK = (t) => String(t == null ? '' : t).replace(/\s*Les chiffres exacts restent chez Iris\./, '').replace(/\bKairos\b/g, 'Hermes');
     const GARDE = /^(Reprendre le suivi|J'ai acheté|Changer mon seuil Achat|Ajouter un vendeur|Mettre en pause|Ne plus suivre)$/;
     const ACT119 = ACTIONS.famille;
     ACTIONS.famille = (f) => { const l = ACT119(f); if (!GOFF.on) return l;
@@ -14088,7 +14092,7 @@ void main(){
     /* le reste d'Achats (liste, carte d'en-tête, écrans vides) : c'est Hermes qui relève, plus Kairos */
     const VA119 = VIEWS.achats;
     VIEWS.achats = (el) => { VA119(el); if (!GOFF.on) return;
-      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos|chez Iris/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
       el.querySelectorAll('[placeholder*="Kairos"],[aria-label*="Kairos"]').forEach((x) => ['placeholder', 'aria-label'].forEach((k) => { if (x.hasAttribute(k)) x.setAttribute(k, sansK(x.getAttribute(k))); })); };
   }
 

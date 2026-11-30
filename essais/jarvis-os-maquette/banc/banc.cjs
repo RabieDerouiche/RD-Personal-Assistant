@@ -34,6 +34,11 @@ srv.listen(0, async () => {
     } catch (e) { await p.waitForTimeout(3500); return; }
     const reste = 1500 - (Date.now() - t0); if (reste > 0) await p.waitForTimeout(reste);
   };
+  /* 30/11/2026 (sa demande : des contrôles de non-régression sans allonger les bancs) : après un changement de vue, `calme` rend la main dès que
+     la vue ne bouge plus depuis 0,35 seconde (3 secondes au plus), au lieu d'une attente fixe ; le lanceur la compte pour 0,6 seconde. */
+  const calme = (p, max = 3000) => p.evaluate((max) => new Promise((ok) => { const d0 = performance.now(); let dernier = d0; const vue = document.getElementById('view');
+    const o = new MutationObserver(() => { dernier = performance.now(); }); o.observe(vue, {childList: true, subtree: true, characterData: true});
+    const i = setInterval(() => { const n = performance.now(); if (n - dernier > 350 || n - d0 > max) { clearInterval(i); o.disconnect(); ok(); } }, 50); }), max);
   const pageWith = async (scen, url, opt = {}) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); await ctx.addInitScript((sc) => { const d = Object.getOwnPropertyDescriptor(window, '__SCEN'); Object.defineProperty(window, '__SCEN', {configurable: true, get: d.get, set: (x) => d.set.call(window, Object.assign({}, sc, x || {}))}); }, scen); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); if (!opt.tot) await prete(p); return p; };   /* tot : la page est rendue tout de suite (pour ce qui se joue au lancement) */
   const page = async (url) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); await prete(p); return p; };
   /* 0.87.0 : Achats en un seul filtre ; « Trouver une idée » et « Mes recherches » sont sous « Idées » */
@@ -47,7 +52,7 @@ srv.listen(0, async () => {
      et la ferme ; il ne dépend d'aucun autre segment. */
   const SEGS = process.env.BANC_SEGS ? new Set(process.env.BANC_SEGS.split(',').map(Number)) : null, FILTRE = process.env.BANC_FILTRE ? new RegExp(process.env.BANC_FILTRE, 'i') : null, LISTE = process.env.BANC_LISTE === '1' || process.env.BANC_LISTE === '2', vus = {}, sig = {}, corps = [];
   const seg = async (id, fn) => { const src = fn.toString();
-    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length;
+    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length + 600 * (src.match(/await calme\(/g) || []).length * (/for \(const v of VUES\)/.test(src) ? 14 : 1);
       sig[id] = require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 16); corps.push(src); return; }
     if ((SEGS && !SEGS.has(id)) || (FILTRE && !FILTRE.test(src))) return;
     SEGC = id; try { await fn(); } catch (e) { ok('exception (segment ' + id + ')', false, String((e && e.stack) || e).slice(0, 700)); } SEGC = 0; };
@@ -2833,6 +2838,53 @@ srv.listen(0, async () => {
         const a = await q.evaluate(lire);
         ok('0.119 : sans l’arrêt de Grok Bot, la page d’un achat garde « Toutes les actions » et son fil ; mais « Trouver une idée » n’y est plus non plus', a.titres.some((t) => /^Toutes les actions/.test(t)) && a.titres.some((t) => /^Le fil de/.test(t)) && !a.idee, JSON.stringify(a.titres));
         await q.context().close(); }
+    });
+    await seg(92, async () => {
+      /* 0.119.0 (sa capture du 30/11/2026, Radar : un achat en 4 fois annulé et remboursé restait compté en entier) */
+      const q = await pageWith({rembourse: true}, '#argent'); await calme(q);
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .seg button, #view .dm-seg button')].find((x) => /^Fixes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      const a = await q.evaluate(() => { const d = document.querySelector('.rad-plans-fin'); if (d) d.open = true; const r = document.querySelector('.rad-plan[data-plan="pl3"]');
+        return {h: (document.querySelector('.rad-plans .panel-h') || {}).innerText || '', dans: !!r && !!r.closest('.rad-plans-fin'), txt: r ? r.innerText : '', droite: r ? r.querySelector('.rad-yr').textContent : ''}; });
+      ok('0.119 Radar : un achat remboursé en entier sort de « En plusieurs fois » (le total ne le compte plus) et se range sous « Terminés ou plus à payer », avec « remboursé le … » ; plus de « Prochaine : … »',
+        /^En plusieurs fois \(1\)\s+59,10 € restent$/.test(a.h) && a.dans && /A\.B\.C/.test(a.txt) && /remboursé le \d\d\/\d\d/.test(a.txt) && !/Prochaine/.test(a.txt) && a.droite === '—', JSON.stringify(a));
+      await q.evaluate(() => document.querySelector('.rad-plan[data-plan="pl3"]').click()); await q.waitForFunction(() => /ne comptent plus/.test(document.getElementById('sheet').textContent), null, {timeout: 6000}).catch(() => {});   /* la phrase s'écrit lettre à lettre : attendue, pas chronométrée */
+      const f = await q.evaluate(() => document.getElementById('sheet').textContent);
+      ok('0.119 Radar : la fiche d’un achat remboursé le dit (date, montant) et garde « Remettre »', /Remboursé le \d\d\/\d\d \(200,00 €\) : ses échéances ne comptent plus/.test(f) && /Remettre/.test(f), f.slice(0, 260));
+      await q.context().close();
+    });
+    /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
+       problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
+       Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
+       plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
+       et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'cerveau'];
+    await seg(90, async () => {
+      /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
+      const PLAFOND = {accueil: 2, demandes: 7, suivi: 55, equipe: 55, espaces: 1, travail: 13, voyages: 1, sorties: 2};   /* Achats et le reste : zéro */
+      const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), vu = {};
+      for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        vu[v] = await q.evaluate(() => { const BOTS = /\b(Kairos|Iris|Argus|Chronos|Ath[ée]na|Ulysse|Plutus)\b/, vue = document.getElementById('view'), l = [];
+          const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e && e.offsetParent && BOTS.test(n.nodeValue)) l.push(n.nodeValue.trim().slice(0, 60)); }
+          vue.querySelectorAll('[placeholder],[aria-label]').forEach((x) => { const t = (x.getAttribute('placeholder') || '') + ' ' + (x.getAttribute('aria-label') || ''); if (x.offsetParent && BOTS.test(t)) l.push('@' + t.trim().slice(0, 60)); });
+          return l; }); }
+      const trop = VUES.filter((v) => vu[v].length > (PLAFOND[v] || 0)).map((v) => v + ' : ' + vu[v].length + ' (plafond ' + (PLAFOND[v] || 0) + ') ' + JSON.stringify([...new Set(vu[v])].slice(0, 4)));
+      ok('non-régression, Grok Bot arrêté : aucune vue ne nomme plus de bots qu’au 30/11/2026 (cliquet ; Achats, Argent, Papiers, Routines, Réglages, Second cerveau : zéro)', !trop.length, trop.join(' | '));
+      const baisse = VUES.filter((v) => vu[v].length < (PLAFOND[v] || 0)).map((v) => v + ' ' + vu[v].length + '/' + PLAFOND[v]);
+      if (baisse.length) console.log('  (cliquet des bots à resserrer dans le segment 90 : ' + baisse.join(', ') + ')');
+      await q.context().close();
+    });
+    await seg(91, async () => {
+      /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
+         connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
+      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], automatisations: ['hr-res'], equipe: ['hr-res'], suivi: ['hr-res']};
+      const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
+      for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];
+          const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.nodeValue.trim(); if (e && e.offsetParent && t.length > 1 && vert(getComputedStyle(e).color)) l.push([String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName, t.slice(0, 40)]); }
+          return l; });
+        for (const [c, t] of g) if (!(CONNUS[v] || []).includes(c)) neufs.push(v + ' .' + c + ' « ' + t + ' »'); }
+      ok('non-régression, charte : aucun nouveau texte vert dans aucune vue (les seuls connus : étape faite d’un voyage, réponse déjà donnée, « reçu » d’un mail de Travail, prix sous le seuil, « réussi » d’une routine)', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
+      await q.context().close();
     });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne

@@ -546,7 +546,10 @@
     plans: [{id: 'pl1', nom: 'Paiement en 4 fois : Boutique', service: 'Boutique', via: 'PayPal', fois: 4, total: 118.2, payees: 2, reste: 59.1, prochaine: {date: rIso(2), montant: 29.55}, fin: rIso(32), objet: 'Votre plan de paiements Paiement en 4X est prêt',
       echeances: [{date: rIso(-58), montant: 29.55, payee: true}, {date: rIso(-28), montant: 29.55, payee: true}, {date: rIso(2), montant: 29.55}, {date: rIso(32), montant: 29.55}]},
       {id: 'pl2', nom: 'Paiement en 3 fois : Magasin de sport', service: 'Magasin de sport', via: 'Cofidis', fois: 3, total: 89.97, payees: 3, reste: 0, prochaine: null, fin: rIso(-15), objet: 'Consultez l’échéancier de vos achats financés',
-        echeances: [{date: rIso(-75), montant: 29.99, payee: true}, {date: rIso(-45), montant: 29.99, payee: true}, {date: rIso(-15), montant: 29.99, payee: true}]}],
+        echeances: [{date: rIso(-75), montant: 29.99, payee: true}, {date: rIso(-45), montant: 29.99, payee: true}, {date: rIso(-15), montant: 29.99, payee: true}]},
+      /* 0.119.0 : un achat annulé et remboursé le jour même (exemple inventé) */
+      ...(SCEN.rembourse ? [{id: 'pl3', nom: 'Paiement en 4 fois : A.B.C', service: 'A.B.C', via: 'PayPal', fois: 4, total: 200, payees: 1, reste: 150, retire: true, rembourse: {le: rIso(0), montant: 200}, prochaine: {date: rIso(30), montant: 50}, fin: rIso(89), objet: 'Votre plan de paiements Paiement en 4X est prêt',
+        echeances: [{date: rIso(0), montant: 50, payee: true}, {date: rIso(30), montant: 50}, {date: rIso(60), montant: 50}, {date: rIso(89), montant: 50}]}] : [])],
     ponctuels: [{id: 'pl1-2', plan: 'pl1', date: rIso(2), service: 'Paiement en 4 fois : Boutique', montant: 29.55}, {id: 'pl1-3', plan: 'pl1', date: rIso(32), service: 'Paiement en 4 fois : Boutique', montant: 29.55}],
     propositions: [{id: 'pa', service: 'Club de sport', cat: 'Autres', montant: 29.90, jour: 26, rythme: 'mensuel', source: 'mail', preuves: 6, dernier: rIso(-28), depuis: '05/2026', exemple: {objet: 'Votre facture du mois', date: rIso(-28)}},
       {id: 'pb', service: 'Stockage en ligne', cat: 'Abonnements', montant: 1.99, jour: 14, rythme: 'mensuel', source: 'mail', preuves: 12, dernier: rIso(-9), depuis: '11/2025', exemple: {objet: 'Reçu de votre paiement mensuel', date: rIso(-9)}},
