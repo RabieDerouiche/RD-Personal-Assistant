@@ -197,7 +197,7 @@ try {
       const rowN = 100 + FG.appends.length, vals = Array.from({length: rowN}, () => []); vals[0] = ['Ajoutée le', 'Tâche', 'Pour le', 'Statut', 'Remarque']; vals[rowN - 1] = ['22/11/2026', 'Prendre rendez-vous chez le pédiatre pour demain', '', 'Fait', 'De Lina']; FG.sheet['Tâches!A1:E500'] = vals;
       const st = await fetch(BASE + '/api/invite/taches', {headers: IH}), sj = await st.json();
       ok('invité : elle voit le statut de ses tâches (« Fait »), rien d’autre', st.status === 200 && sj.nom === 'Lina' && sj.taches.length === 1 && sj.taches[0].statut === 'Fait' && Object.keys(sj).sort().join() === 'm4a,nom,taches', JSON.stringify(sj));
-      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
+      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/commandes' /* 0.120.0 */, '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
       ok('invité : sa clé n’ouvre rien d’autre de JARVIS (401 partout)', autres.every((s) => s === 401), JSON.stringify(autres));
       const vide = await fetch(BASE + '/api/invite/tache', {method: 'POST', headers: IH, body: JSON.stringify({texte: ' '})}), faux = await fetch(BASE + '/api/invite/tache', {method: 'POST', headers: {authorization: 'Bearer faux', 'content-type': 'application/json'}, body: JSON.stringify({texte: 'Une tâche'})});
       ok('invité : rien entendu → « redis ta tâche » ; une autre clé → refusée', vide.status === 400 && /redis/.test(await vide.text()) && faux.status === 401);

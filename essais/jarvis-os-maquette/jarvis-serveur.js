@@ -692,6 +692,12 @@
     skills: () => req('/api/skills').then((r) => (r.status === 200 ? r.j.skills : null)).catch(() => null),
     /* 0.37.0 : la mémoire durable (ce qu'il a demandé de retenir, et l'état de son Profil) */
     /* Radar (21/11/2026) : dépenses fixes, paie, reste à payer, dépenses trouvées dans les mails ; les montants restent sur le serveur */
+    /* 0.120.0 : ses commandes lues dans ses mails (Achats › Commandes) et la proposition de fermer un suivi de prix */
+    commandes: {lire: () => req('/api/commandes').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      statut: (id, statut) => req('/api/commandes/statut', {id, statut}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      relire: () => req('/api/commandes/lire', {}).then((r) => r.status === 202).catch(() => false)},
     radar: () => req('/api/radar').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     radarSet: (cle, valeur) => req('/api/radar/set', {cle, valeur}).then((r) => { if (r.status !== 200) throw new Error((r.j && r.j.error) || (r.status >= 500 ? 'Serveur JARVIS indisponible' : 'Refusé')); return r.j; }),
     radarProposition: (id, oui, modif) => req('/api/radar/proposition', {id, oui, modif: modif || null}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

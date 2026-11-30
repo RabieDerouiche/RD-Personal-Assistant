@@ -329,7 +329,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     const rs = r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
       return {...x, ...(repriseDe(x.nom) ? {reprisePrevue: repriseDe(x.nom)} : {}), ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
     const une = aLaUne(rs, now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
-    return {...r, remise: remiseA(), routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
+    return {...r, ...(remiseA() ? {remise: remiseA()} : {}), routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
