@@ -90,7 +90,9 @@ export function createEcoute({dir, py, helper, parakeetHelper, model, fakeHelper
   const etat = () => ({charge: !!(H && !H.dead && H.ready), enCharge: !!(H && !H.dead && !H.ready), chargeMs, dernier, decharges: R.decharges()});
   /* ce qui écoute : « parakeet » (et sa variante) ou « whisper » ; le faux moteur du banc se dit Whisper, sauf JARVIS_FAUX_MOTEUR */
   const moteur = () => { if (fakeHelper) return {moteur: process.env.JARVIS_FAUX_MOTEUR || 'whisper'}; const c = choixEcoute(dir); return c.moteur === 'parakeet' ? {moteur: 'parakeet', variante: c.variante} : {moteur: 'whisper', modele: model}; };
-  return {ready, warm, transcribe, stop, moteur, etat};
+  /* le réglage vient de changer : le minuteur est réarmé tout de suite (0.124.0 ne l'armait qu'à l'usage : une écoute déjà chargée et inutilisée ne se déchargeait jamais) */
+  const reposChange = () => { if (H && !H.dead) R.armer(); else R.lever(); };
+  return {ready, warm, transcribe, stop, moteur, etat, reposChange};
 }
 
 /* 0.36.0 : la fin de phrase reconnue à la voix (Smart Turn v3.2, stt/tour_helper.py), installée par install/ecoute.sh (marque tour/ok).
@@ -139,7 +141,8 @@ export function createTour({dir, py, helper, fakeHelper, log = () => {}, delaiMs
   }
   const stop = () => { R.lever(); if (H) { try { H.child.kill(); } catch { /* rien */ } H = null; } };
   const etat = () => ({charge: !!(H && !H.dead && H.ready), enCharge: !!(H && !H.dead && !H.ready), chargeMs, dernier, decharges: R.decharges()});
-  return {ready, warm, verdict, stop, etat};
+  const reposChange = () => { if (H && !H.dead) R.armer(); else R.lever(); };
+  return {ready, warm, verdict, stop, etat, reposChange};
 }
 
 /* un WAV mono 16 bits envoyé par l'iPhone : contrôle minimal (en-tête, taille) */

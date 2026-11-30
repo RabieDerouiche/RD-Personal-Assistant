@@ -2906,7 +2906,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, {ok: r.ok, answer: r.ok ? r.text : r.error, used: r.used || [], allowed: readTools()});
       }
       if (p === '/api/config' && req.method === 'POST') { const b = await readBody(req); if (typeof b.grokPauseUntil === 'string' && (b.grokPauseUntil === '' || !isNaN(Date.parse(b.grokPauseUntil)))) S.config.grokPauseUntil = b.grokPauseUntil;
-        if (Number.isInteger(b.ecouteRepos) && b.ecouteRepos >= 0 && b.ecouteRepos <= 240) { S.config.ecouteRepos = b.ecouteRepos; if (b.ecouteRepos === 0) { ECOUTE.warm(); TOUR.warm(); } }   /* 0.124.0 : minutes ; 0 : toujours chargée (rechargée aussitôt) */
+        if (Number.isInteger(b.ecouteRepos) && b.ecouteRepos >= 0 && b.ecouteRepos <= 240) { S.config.ecouteRepos = b.ecouteRepos; if (b.ecouteRepos === 0) { ECOUTE.warm(); TOUR.warm(); } ECOUTE.reposChange(); TOUR.reposChange(); }   /* 0.124.0 : minutes ; 0 : toujours chargée (rechargée aussitôt) */
         save(); return json(res, 200, {config: S.config}); }
       if (p === '/api/state') return json(res, 200, {msgs: S.msgs.slice(-200), missions: S.missions});
       if (p === '/api/chat' && req.method === 'POST') {
