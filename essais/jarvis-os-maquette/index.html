@@ -11044,6 +11044,8 @@ void main(){
        (« Hermes vérifie le portail… », « Ton oui est noté… », « déposé par Hermes le … ») ; dans la feuille, le fichier et « Ouvrir le mail » */
     document.head.append(h('style', {text: '.trv-signe{margin:10px 0 0;padding:9px 12px;border-radius:14px;border:1px solid rgba(var(--c1),.2);background:rgba(var(--c1),.06);font-size:13.5px}.trv-signe p{margin:0;overflow-wrap:anywhere}.trv-signe p+p{margin-top:4px;color:var(--muted)}.trv-signe b{font-weight:600;color:var(--fg)}.trv-signe .trv-ouvrir{display:inline-flex;margin:8px 0 2px}'}));
     const TRV = {data: null, at: 0, loading: null, f: 'tout'};
+    /* 0.120.0 : le signal de l'espace (ce qui attend son oui ; la date du dernier changement connu) */
+    (SEL.signaux = SEL.signaux || {}).travail = () => { const r = (TRV.data && TRV.data.routines) || []; return {toi: r.filter((x) => x.toi).length, neuf: (TRV.data && TRV.data.maj) || 0}; };
     const travailAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.travail ? window.JarvisServeur.travail : null);
     const travailOn = () => (SRV_OS ? !!travailAPI() : !!window.__TRAVAIL);
     function travailLoad(force) {
@@ -13602,6 +13604,7 @@ void main(){
     TITLES.cerveau = 'Second cerveau'; NAVLBL.cerveau = 'Second cerveau';
     ICONS.cerveau = '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="8" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.2 7.4l7.5.4M7.2 9l3.6 6.6M16.8 10l-3.6 5.6"/>';
     const CRV = {data: null, at: 0, loading: null, note: null, textes: {}, lecture: null, err: '', errDe: null, sel: null, pos: {}};
+    (SEL.signaux = SEL.signaux || {}).cerveau = () => ({toi: 0, neuf: ((CRV.data && CRV.data.notes) || []).reduce((m, n) => Math.max(m, +n.maj || Date.parse(n.maj) || 0), 0)});   /* 0.120.0 : une note écrite ou changée depuis sa dernière visite */
     /* les liens d'une note, comme le serveur les donne (cerveau.mjs, liensDe) : pour le coffre inventé de la maquette */
     const crvLiensDe = (t) => { const out = [], re = /\[\[([^\]\n]+)\]\]/g; let m; while ((m = re.exec(String(t || '')))) { const c = m[1].split('|')[0].split('#')[0].trim().replace(/\.md$/, ''); if (c && !out.includes(c + '.md')) out.push(c + '.md'); } return out; };
     const cerveauAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.cerveau ? window.JarvisServeur.cerveau : null);
@@ -14257,8 +14260,46 @@ void main(){
       Promise.resolve(cmdLoad(true)).then(() => setTimeout(() => { const c = document.querySelector('.cmd-card[data-cmd="' + m[2] + '"]'); if (c) { const d = c.closest('details'); if (d) d.open = true; c.scrollIntoView({block: 'center', behavior: 'smooth'}); c.classList.add('vise'); } }, 350));
       return true;
     };
-    window.__CMD120 = {load: cmdLoad};
+    window.__CMD120 = {load: cmdLoad, etat: () => CMD.data};
     if (cmdOn()) setTimeout(() => cmdLoad(true), 1900);
+  }
+
+  /* ================= 0.120.0 — DES INDICATEURS SUR LES ESPACES (sa demande du 30/11/2026 : « ce qui est en attente ou à faire, ou juste les
+     infos récentes ou nouvelles, doit avoir une indication pour que j'aille regarder »). Chaque espace déclare son signal (`SEL.signaux`) :
+     `toi` = ce qui attend son geste (pastille ambre, avec le nombre) ; `neuf` = la date du dernier changement (point bleu tant qu'il n'y est
+     pas retourné depuis : sa dernière visite est gardée dans ce téléphone). La porte « Espaces » de la barre porte le total. Rien n'est
+     envoyé ni compté ailleurs : c'est un repère d'affichage. ================= */
+  {
+    const SG = (SEL.signaux = SEL.signaux || {});
+    const ms = (x) => (typeof x === 'number' ? x : Date.parse(x) || 0);
+    SG.achats = SG.achats || (() => { const c = window.__CMD120 && window.__CMD120.etat ? window.__CMD120.etat() : null, l = (c && c.commandes) || [], p = (c && c.propositions) || [];
+      const hot = (S.ach || []).filter((f) => ACH_HOT.includes(famState(f))).length;
+      return {toi: p.length + l.filter((x) => !x.finie && (x.statut === 'a_retirer' || x.statut === 'non_remise')).length + hot, neuf: l.reduce((m, x) => Math.max(m, ...(x.etapes || []).map((e) => ms(e.le))), 0)}; });
+    SG.argent = SG.argent || (() => { const d = RAD.data || {}; return {toi: (d.propositions || []).length + (d.alertes || []).filter((a) => !a.vu).length, neuf: Math.max(0, ...(d.alertes || []).map((a) => ms(a.date)), ...((d.plans || []).map((p) => ms(p.rembourse && p.rembourse.le))))}; });
+    const hrSig = () => { const v = window.__HR92 && window.__HR92.vue ? window.__HR92.vue() : null, r = (v && v.routines) || []; return {toi: r.filter((x) => x.resultat === 'erreur').length, neuf: r.reduce((m, x) => Math.max(m, ms(x.dernier)), 0)}; };
+    SG.equipe = SG.equipe || hrSig; SG.suivi = SG.suivi || hrSig; SG.automatisations = SG.automatisations || hrSig;
+    const vu = (id) => { try { return +localStorage.getItem('jv-vu-' + id) || 0; } catch (e) { return 0; } };
+    const lire = (id) => { let x = null; try { x = SG[id] ? SG[id]() : null; } catch (e) { x = null; } const toi = x ? Math.max(0, +x.toi || 0) : 0; return {toi, neuf: !toi && !!x && x.neuf > vu(id) && x.neuf <= Date.now() + 864e5}; };
+    document.head.append(h('style', {id: 'sig-120', text: '.esp-sig{position:absolute;top:10px;right:10px;z-index:2;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:grid;place-items:center;font:700 12px/1 var(--display);pointer-events:none}'
+      + '.esp-sig.lui{color:#1a1203;background:rgb(var(--warn));box-shadow:0 0 12px rgba(var(--warn),.6)}.esp-sig.neuf{min-width:11px;width:11px;height:11px;padding:0;top:14px;right:14px;background:rgb(var(--c2));box-shadow:0 0 0 3px rgba(var(--c2),.22),0 0 12px rgba(var(--c1),.8)}'
+      + '.esp-row{position:relative}.esp-row .esp-sig{top:50%;right:38px;transform:translateY(-50%)}.tab .tab-sig{position:absolute;top:6px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:rgb(var(--c2));box-shadow:0 0 0 2px rgb(var(--k1)),0 0 10px rgba(var(--c1),.8);pointer-events:none}.tab .tab-sig.lui{background:rgb(var(--warn));box-shadow:0 0 0 2px rgb(var(--k1)),0 0 10px rgba(var(--warn),.7)}.tab{position:relative}'}));
+    const poser = (el) => { let toi = 0, neuf = 0;
+      el.querySelectorAll('.esp-tile[data-go], .esp-row[data-go]').forEach((t) => { t.querySelectorAll('.esp-sig').forEach((x) => x.remove()); const g = lire(t.dataset.go);
+        if (g.toi) { toi += g.toi; t.append(h('span', {class: 'esp-sig lui', 'aria-label': g.toi + ' à voir', text: String(g.toi)})); } else if (g.neuf) { neuf++; t.append(h('span', {class: 'esp-sig neuf', role: 'img', 'aria-label': 'du nouveau'})); } });
+      return {toi, neuf}; };
+    const porte = () => { const t = document.querySelector('#tabs .tab[data-tab="espaces"]'); if (!t) return; let toi = 0, neuf = 0;
+      for (const id of Object.keys(SG)) { if (id === 'suivi' || id === 'automatisations') continue; const g = lire(id); toi += g.toi; if (g.neuf) neuf++; }
+      const d = t.querySelector('.tab-sig'); if (!toi && !neuf) { if (d) d.remove(); return; }
+      const n = d || t.appendChild(h('span', {class: 'tab-sig', role: 'img'})); n.classList.toggle('lui', toi > 0); n.setAttribute('aria-label', toi ? toi + ' à voir dans tes espaces' : 'du nouveau dans tes espaces'); };
+    const VE120 = VIEWS.espaces;
+    VIEWS.espaces = (el) => { VE120(el); poser(el); };
+    /* une visite efface le point bleu de l'espace (pas la pastille ambre : elle part quand il a agi) */
+    const RV120 = renderView;
+    renderView = function (keep) { const r = RV120.apply(this, arguments);
+      try { if (SG[TAB]) localStorage.setItem('jv-vu-' + TAB, String(Date.now())); } catch (e) { /* stockage fermé : le point reste */ }
+      try { porte(); } catch (e) { /* rien */ } return r; };
+    setInterval(() => { if (!document.hidden) { try { porte(); if (TAB === 'espaces') { const v = document.querySelector('#view .view-in') || document.getElementById('view'); if (v) poser(v); } } catch (e) { /* rien */ } } }, 20000);
+    window.__SIG120 = {lire, porte};
   }
 
   boot();

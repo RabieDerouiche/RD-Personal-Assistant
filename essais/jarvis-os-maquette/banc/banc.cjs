@@ -2971,6 +2971,25 @@ srv.listen(0, async () => {
       ok('0.120 Radar : le formulaire d’une dépense fixe a une « Catégorie » (Abonnements, Télécoms, Logement, Assurances, Transport, Enfants, Impôts, Crédit, Autres)', !!a && a.label === 'Catégorie' && a.options.join() === 'Abonnements,Télécoms,Logement,Assurances,Transport,Enfants,Impôts,Crédit,Autres' && a.valeur === 'Autres', JSON.stringify(a));
       await q.context().close();
     });
+    await seg(99, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026 : « ce qui est en attente, à faire, ou juste nouveau doit avoir une indication pour que j'aille regarder ») */
+      const q = await pageWith({grokOff: true, commandes: true, notesTT: true}, '#accueil'); await calme(q); await q.waitForTimeout(2200);   /* les données des espaces se chargent en fond */
+      const porte = () => { const d = document.querySelector('#tabs .tab[data-tab="espaces"] .tab-sig'); return d ? (d.classList.contains('lui') ? 'ambre' : 'bleu') : ''; };
+      const p0 = await q.evaluate(porte);
+      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q);
+      const tuiles = () => Object.fromEntries([...document.querySelectorAll('#view .esp-tile[data-go], #view .esp-row[data-go]')].map((t) => { const s = t.querySelector('.esp-sig'); return [t.dataset.go, s ? (s.classList.contains('lui') ? 'ambre:' + s.textContent : 'bleu') : '']; }));
+      const a = await q.evaluate(tuiles);
+      ok('0.120 indicateurs : la porte « Espaces » de la barre porte un point ambre quand quelque chose l’attend dans un espace', p0 === 'ambre', JSON.stringify(p0));
+      ok('0.120 indicateurs : sur Espaces, Travail porte une pastille ambre avec le nombre (la note à valider), Achats aussi (la proposition, le colis à retirer, ce qui est à décider)', /^ambre:[1-9]/.test(a.travail || '') && /^ambre:[2-9]/.test(a.achats || ''), JSON.stringify(a));
+      const dehors = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .esp-sig')].filter((e) => { const k = e.getBoundingClientRect(), t = e.parentElement.getBoundingClientRect(); return k.right > t.right || k.top < t.top || k.right > W; }).length; });
+      ok('0.120 indicateurs : chaque pastille tient dans sa tuile', dehors === 0, String(dehors));
+      /* un changement récent sans rien à faire : point bleu, effacé par la visite */
+      await q.evaluate(() => { try { localStorage.removeItem('jv-vu-cerveau'); } catch (e) {} location.hash = '#accueil'; }); await calme(q);
+      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b1 = (await q.evaluate(tuiles)).cerveau;
+      await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q); await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b2 = (await q.evaluate(tuiles)).cerveau;
+      ok('0.120 indicateurs : une note du Second cerveau changée depuis sa dernière visite : point bleu sur l’espace ; il y entre, le point s’en va', b1 === 'bleu' && b2 === '', JSON.stringify([b1, b2]));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
