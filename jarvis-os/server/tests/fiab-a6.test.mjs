@@ -116,7 +116,7 @@ setInterval(() => {}, 1000);`);
     ok('fin de phrase figée : relancée après deux « trop long » de suite (pas au premier), puis elle répond', t1.r[0].error === 'trop long' && t1.r[1].error === 'trop long' && t1.r[2].ok === true && t1.r[2].p === 0.9 && t1.lances === 2, JSON.stringify(t1));
     const t2 = await essai('ferme', T2, (o) => o.verdict(wav, tmp), 3);
     ok('fin de phrase dont l’entrée est fermée (EPIPE) : le serveur ne tombe pas', !nonRattrapees.length && t2.r[2].ok === true, JSON.stringify([t2, nonRattrapees]));
-    /* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : l'écoute chargée à la demande. Avec un délai de repos, le programme
+    /* 0.124.0 (son choix du 30/11/2026, « libérer 1 Go sans rien acheter ») : l'écoute chargée à la demande. Avec un délai de repos, le programme
        (1 Go de modèle) est arrêté après ce délai sans phrase et relancé à la suivante ; sans délai (0), rien ne change. */
     { const lances = () => +fs.readFileSync(compteur, 'utf8'); fs.writeFileSync(compteur, '5'); process.env.CPT = compteur; process.env.MODE = 'normal';   /* à partir du 6e lancement : toujours « normal » */
       const o = createEcoute({dir: DIR, py: '', helper: '', model: 'x', fakeHelper: fake, delaiMs: 1500, repos: () => 400});

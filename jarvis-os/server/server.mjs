@@ -1952,7 +1952,7 @@ const rangeTick = setInterval(() => {
 
 /* ---------- 0.22.0 : la voix refaite (voix.mjs) — écoute Whisper, réponses instantanées, Haiku pour le reste ---------- */
 const WHISPER_DIR = process.env.JARVIS_WHISPER_DIR || path.join(os.homedir(), 'whisper');
-/* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : l'écoute (environ 1 Go de modèle) peut n'être chargée qu'à la demande :
+/* 0.124.0 (son choix du 30/11/2026, « libérer 1 Go sans rien acheter ») : l'écoute (environ 1 Go de modèle) peut n'être chargée qu'à la demande :
    `S.config.ecouteRepos` minutes sans phrase et elle est arrêtée ; 0 (d'origine) : toujours chargée. L'app l'éveille quand le micro s'ouvre. */
 const ecouteRepos = () => Math.max(0, +(S.config && S.config.ecouteRepos) || 0) * 60000;
 const ECOUTE = createEcoute({repos: ecouteRepos, dir: WHISPER_DIR, py: path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'stt', 'whisper_helper.py'), parakeetHelper: path.join(HERE, 'stt', 'parakeet_helper.py'), model: process.env.JARVIS_WHISPER_MODEL || 'small', fakeHelper: process.env.JARVIS_STT_HELPER || '', log: (t) => { S.ecouteErr = {at: now(), t: String(t).slice(0, 300)}; }});

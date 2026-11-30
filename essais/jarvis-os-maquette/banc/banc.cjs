@@ -1552,7 +1552,7 @@ srv.listen(0, async () => {
         const h1 = await q.evaluate(() => location.hash);
         ok('0.100 orbite : un appui sur l’hologramme au point ouvre sa rubrique', h1 === VERS[e3.front], JSON.stringify([e3.front, h1]));
         await q.evaluate(() => { location.hash = '#accueil'; }); await q.waitForTimeout(1500);
-        await jusqua(q, () => !!document.querySelector('.orb-foc')); await q.evaluate(() => document.querySelector('.orb-foc').click()); await q.waitForTimeout(300); await jusqua(q, () => location.hash !== '#accueil', null, 5000);   /* 1/12 : on attend le changement de page, pas un délai */
+        await jusqua(q, () => !!document.querySelector('.orb-foc')); await q.evaluate(() => document.querySelector('.orb-foc').click()); await q.waitForTimeout(300); await jusqua(q, () => location.hash !== '#accueil', null, 5000);   /* 30/11 : on attend le changement de page, pas un délai */
         const f2 = await q.evaluate(() => location.hash); await q.evaluate(() => document.getElementById('regl-btn').click()); await q.waitForTimeout(300); await jusqua(q, () => location.hash === '#reglages', null, 5000); const h3 = await q.evaluate(() => location.hash);
         ok('0.100 orbite : la ligne sous le globe ouvre la rubrique au point ; la roue de l’en-tête ouvre Réglages', Object.values(VERS).includes(f2) && h3 === '#reglages', JSON.stringify([f2, h3]));
         await q.context().close();
@@ -2823,7 +2823,7 @@ srv.listen(0, async () => {
         return {frise: [...c.querySelectorAll('.cra-frise > div')].map((x) => x.className + ':' + x.textContent), cr: !!cr, bord: cs ? cs.borderTopWidth : '', rayon: cs ? parseFloat(cs.borderTopLeftRadius) : 0, vert: [...c.querySelectorAll('.hm-cr, .hm-cr *, .cra-verif, p')].filter((x) => vert(getComputedStyle(x).color)).map((x) => x.className || x.tagName),
           verif: (c.querySelector('.cra-verif') || {}).textContent || '', ambre: c.querySelector('.cra-verif') ? getComputedStyle(c.querySelector('.cra-verif')).borderTopColor : '', dehors: [...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; };
       { const q = await pageWith({grokOff: true}, '#accueil'); await q.evaluate(INIT, 'soumise'); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(500);
-        await jusqua(q, () => !!document.querySelector('#view .cra-card .cra-frise')); await q.waitForTimeout(300);   /* 1/12 : la carte est là (plus de délai fixe : sous charge elle n'y était pas encore) */
+        await jusqua(q, () => !!document.querySelector('#view .cra-card .cra-frise')); await q.waitForTimeout(300);   /* 30/11 : la carte est là (plus de délai fixe : sous charge elle n'y était pas encore) */
         const c = await q.evaluate(lire);
         if (process.env.CRA_CAPTURE) { await q.evaluate(() => document.querySelector('.cra-card').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CRA_CAPTURE + '-soumis.png'}); }
         ok('0.119 CRA de la semaine soumis : la frise des étapes (jours notés, ton oui, saisie par Hermes, soumise : les quatre faites)', !!c && c.frise.length === 4 && c.frise.every((x) => /^fait:✓/.test(x)) && /Soumise$/.test(c.frise[3]), JSON.stringify(c));
