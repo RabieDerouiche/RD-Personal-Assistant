@@ -2753,11 +2753,13 @@ srv.listen(0, async () => {
         ok('0.119 note de télétravail : rien de la carte ne dépasse de l’écran', (await q.evaluate(dehors, 'article.ndf-card')).length === 0, JSON.stringify(await q.evaluate(dehors, 'article.ndf-card')));
         await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
         const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); if (!b) return null;
-          return {titres: [...b.querySelectorAll('h4, summary')].map((x) => x.textContent), facteurs: [...b.querySelectorAll('.ndf-fac small')].map((x) => x.textContent), res: (b.querySelector('.ndf-fac.res b') || {}).textContent || '',
+          return {titres: [...b.querySelectorAll('h4, summary')].map((x) => x.textContent), facteurs: [...b.querySelectorAll('.ndf-op b')].map((x) => x.textContent), res: (b.querySelector('.ndf-op.res em') || {}).textContent || '', pose: [...b.querySelectorAll('.ndf-op')].map((x) => { const k = x.getBoundingClientRect(), e = x.querySelector('em').getBoundingClientRect(), t = x.querySelector('b'); return [Math.round(k.width), Math.round(k.right - e.right), t.scrollWidth <= t.clientWidth + 1, x.querySelector('i').textContent]; }),
             chrono: [...b.querySelectorAll('.ndf-chrono li')].map((x) => x.className + ':' + x.querySelector('b').textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: (b.querySelector('.ndf-pj') || {}).textContent || '',
             replie: !b.querySelector('.ndf-champs').open, champs: b.querySelectorAll('.ndf-champs dt').length, texte: b.textContent}; });
         ok('0.119 feuille de la note : le calcul en une formule (frais du logement × part du bureau × jours = la note du mois)',
-          !!s && s.titres[0] === 'Le calcul' && s.facteurs.join('|') === 'Frais du logement du mois|Part du bureau|Jours|Note du mois' && /21,40/.test(s.res), JSON.stringify(s && [s.titres, s.facteurs, s.res]));
+          !!s && s.titres[0] === 'Le calcul' && s.facteurs.join('|') === 'Frais du logement du mois|Part du bureau|Jours télétravaillés|Note du mois' && /21,40/.test(s.res), JSON.stringify(s && [s.titres, s.facteurs, s.res]));
+        /* 30/11/2026 au soir (sa capture : « les petits blocs de texte dans calcul sont pas bien taillés, le texte dedans pas bien centré ») : une opération posée, une ligne par facteur sur toute la largeur, le signe à gauche, la valeur alignée à droite, aucun mot coupé */
+        ok('0.120 feuille de la note : le calcul est une opération posée (×, ×, =), chaque ligne sur toute la largeur, valeurs alignées à droite, aucun libellé coupé', !!s && s.pose.length === 4 && s.pose.every((x) => x[0] > 300 && x[2]) && new Set(s.pose.map((x) => x[1])).size === 1 && s.pose.map((x) => x[3]).join('') === '××=', JSON.stringify(s && s.pose));
         ok('0.119 feuille de la note : ce qu’Hermes a fait, dans l’ordre : cinq étapes faites (jours lus, pièces réunies, montant calculé, justificatif assemblé, vérifié à blanc), son oui en cours, la création à venir',
           !!s && s.chrono.length === 7 && s.chrono.slice(0, 5).every((x) => /^fait:/.test(x)) && /^fait:Lu tes jours dans JARVIS/.test(s.chrono[0]) && /^fait:Vérifié à blanc sur le portail/.test(s.chrono[4]) && s.chrono[5] === 'encours:Attend ton oui' && s.chrono[6] === 'avenir:Crée la note sur le portail', JSON.stringify(s && s.chrono));
         ok('0.119 feuille de la note : le justificatif et ses cinq pièces dans l’ordre, la taille en Mo (plus de « 1936 Ko (joint par Hermes) »), les champs saisis repliés',
@@ -2770,9 +2772,9 @@ srv.listen(0, async () => {
         if (process.env.NDF_CAPTURE) await q.screenshot({path: process.env.NDF_CAPTURE + '-carte.png'});
         const c = await q.evaluate(() => document.querySelector('article.ndf-card').textContent);
         await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
-        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); return {fac: [...b.querySelectorAll('.ndf-fac b')].map((x) => x.textContent), lignes: [...b.querySelectorAll('.ndf-lignes div')].map((x) => x.textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: b.querySelector('.ndf-pj').textContent}; });
-        ok('0.119 note avec le détail du kit : « 8 jours de télétravail sur 21 jours ouvrés », les facteurs chiffrés (374,50 €, 9 m² sur 60, 8 sur 21)', /8 jours de télétravail sur 21 jours ouvrés/.test(c) && /374,50/.test(s.fac[0]) && s.fac[1] === '9 m² sur 60' && s.fac[2] === '8 sur 21', JSON.stringify([c.slice(0, 160), s.fac]));
-        ok('0.119 note avec le détail du kit : chaque ligne du calcul avec d’où elle vient, le total des frais du mois, les pages de chaque pièce', s.lignes.length === 5 && /^Charges de copropriété210,00 €\/moisappel de charges du trimestre, divisé par 3$/.test(s.lignes[0]) && /^Frais du logement du mois374,50/.test(s.lignes[4]) && /^Appel de charges · 2 pages$/.test(s.pieces[1]) && /9 pages/.test(s.pj), JSON.stringify(s));
+        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); return {fac: [...b.querySelectorAll('.ndf-op em')].map((x) => x.textContent), sous: [...b.querySelectorAll('.ndf-op small')].map((x) => x.textContent), lignes: [...b.querySelectorAll('.ndf-lignes div')].map((x) => x.textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: b.querySelector('.ndf-pj').textContent}; });
+        ok('0.119 note avec le détail du kit : « 8 jours de télétravail sur 21 jours ouvrés », les facteurs chiffrés (374,50 €, 9 m² sur 60, 8 sur 21)', /8 jours de télétravail sur 21 jours ouvrés/.test(c) && /374,50/.test(s.fac[0]) && /^15\s%$/.test(s.fac[1]) && /^38,1\s%$/.test(s.fac[2]) && /21,40/.test(s.fac[3]) && s.sous.includes('9 m² sur 60 m²') && s.sous.includes('8 jours sur 21 jours ouvrés'), JSON.stringify([c.slice(0, 160), s.fac, s.sous]));
+        ok('0.119 note avec le détail du kit : chaque ligne du calcul avec d’où elle vient, le total des frais du mois, les pages de chaque pièce', s.lignes.length === 4 && /^Charges de copropriété210,00 €\/moisappel de charges du trimestre, divisé par 3$/.test(s.lignes[0]) && /^Appel de charges · 2 pages$/.test(s.pieces[1]) && /9 pages/.test(s.pj), JSON.stringify(s));
         ok('0.119 note avec le détail du kit : rien ne dépasse de l’écran', (await q.evaluate(dehors, '#sheet .ndf-box')).length === 0, JSON.stringify(await q.evaluate(dehors, '#sheet .ndf-box')));
         if (process.env.NDF_CAPTURE) { await q.screenshot({path: process.env.NDF_CAPTURE + '-detail.png'}); await q.evaluate(() => { let e = document.querySelector('#sheet .ndf-chrono'); for (; e && e.scrollHeight <= e.clientHeight + 4; e = e.parentElement); if (e) e.scrollTop = 560; }); await q.waitForTimeout(300); await q.screenshot({path: process.env.NDF_CAPTURE + '-detail2.png'}); }
         await q.context().close(); }
@@ -2933,6 +2935,22 @@ srv.listen(0, async () => {
         ok('0.120 : sans date de remise à zéro connue, la feuille ne propose que « Mettre en pause »', await q.evaluate(() => !!document.querySelector('#sheet [data-ra="pause"]') && !document.querySelector('#sheet [data-ra="pause-remise"]')));
         await q.context().close(); }
     });
+    await seg(96, async () => {
+      /* 30/11/2026 au soir (ses captures de 16 h) : Travail : ce qui attend son oui en haut ; routines : la phrase du dernier passage entière
+         (elle était coupée au milieu d'une ligne) et « réussi » dans la charte ; CRA : les jours centrés dans leur case */
+      { const q = await pageWith({grokOff: true, notesTT: true}, '#travail'); await calme(q);
+        const a = await q.evaluate(() => [...document.querySelectorAll('#view .trv-card')].map((c) => (c.classList.contains('toi') ? 'toi:' : '') + c.dataset.trv));
+        ok('0.120 Travail : les cartes qui attendent son oui sont en tête, avant toutes les autres', a.length >= 2 && a.some((x) => /^toi:/.test(x)) && a.findIndex((x) => !/^toi:/.test(x)) >= a.filter((x) => /^toi:/.test(x)).length, JSON.stringify(a));
+        await q.context().close(); }
+      { const q = await pageWith({grokOff: true, veilles: true}, '#equipe'); await calme(q);
+        await q.waitForFunction(() => !!document.querySelector('.hr9-dit'), null, {timeout: 8000}).catch(() => {});
+        await q.evaluate(() => { document.querySelector('.hr9-dit').textContent = 'Prix relus chez trois vendeurs ; un prix sous le seuil déjà signalé, aucune nouvelle baisse ; deux références introuvables chez un vendeur, à revoir dimanche ; le reste est stable depuis une semaine et rien ne demande ton attention.'; });
+        const b = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
+          return {dits: [...document.querySelectorAll('.hr9-dit')].map((x) => [x.scrollHeight <= x.clientHeight + 1, x.textContent.length]), vert: [...document.querySelectorAll('.hr-res')].filter((x) => vert(getComputedStyle(x).color)).length, res: document.querySelectorAll('.hr-res').length}; });
+        ok('0.120 routines : la phrase du dernier passage s’affiche en entier (plus de ligne coupée à mi-hauteur)', b.dits.length > 0 && b.dits.every((x) => x[0]), JSON.stringify(b.dits));
+        ok('0.120 routines : « réussi » est dans la charte (plus de vert)', b.res > 0 && b.vert === 0, JSON.stringify([b.res, b.vert]));
+        await q.context().close(); }
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
@@ -2957,7 +2975,7 @@ srv.listen(0, async () => {
     await seg(91, async () => {
       /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
          connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
-      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], automatisations: ['hr-res'], equipe: ['hr-res'], suivi: ['hr-res']};
+      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], };
       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
       for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
         const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];

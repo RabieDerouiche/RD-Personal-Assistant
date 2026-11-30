@@ -10954,7 +10954,7 @@ void main(){
     return h('section', {class: 'panel pm-sec', id: 'pm-cra'}, h('header', {class: 'panel-h'}, h('h2', {text: 'CRA de la semaine'}), h('span', {class: 'aside', text: CRA_ETAT[s.etat] || s.etat})),
       h('div', {class: 'pm-list'}, h('article', {class: 'card item cra-card', 'data-lundi': s.lundi}, h('p', {class: 'jrs-tot', text: 'Semaine ' + s.libelle}), kids)));
   }
-  document.head.append(h('style', {text: '.cra-card{display:grid;gap:10px}.cra-jours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cra-j{border-radius:8px;padding:4px 5px;font-size:11.5px;line-height:1.25;border:1px solid rgba(var(--c1),.25);min-width:0;overflow:hidden}'
+  document.head.append(h('style', {text: '.cra-card{display:grid;gap:10px}.cra-jours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cra-j{border-radius:10px;padding:6px 4px;text-align:center;font-size:11.5px;line-height:1.25;border:1px solid rgba(var(--c1),.25);min-width:0;overflow:hidden}'
     + '.cra-j b,.cra-j span,.cra-j em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cra-j b{font:600 11px var(--display);opacity:.8}.cra-j em{font:600 15px var(--display);font-style:normal}.cra-j.is-1{background:rgba(var(--c1),.12)}.cra-j.is-bloque{border-color:var(--warn,#f5b041);background:rgba(245,176,65,.14)}'}));
 
   {
@@ -11129,7 +11129,8 @@ void main(){
       if (!d) { el.append(h('p', {class: 'empty', text: travailOn() ? 'Lecture de tes routines…' : 'L’espace Travail vient du serveur JARVIS.'})); return; }
       const F = [['tout', 'Tout'], ['cra', 'CRA'], ['frais', 'Notes de frais'], ['jours', 'Jours']];
       el.append(h('div', {class: 'seg ux-seg', role: 'group', 'aria-label': 'Filtre'}, F.map(([k, l]) => h('button', {type: 'button', 'aria-pressed': String(TRV.f === k), 'data-f': k, onclick: () => { TRV.f = k; renderView(true); }}, l))));
-      const vis = d.routines.filter((r) => TRV.f === 'tout' || r.bloc === TRV.f);
+      /* 0.120.0 (« la note de télétravail est toujours en bas : ce qui est en cours de validation doit être en haut ») : d'abord ce qui attend son oui, puis ce qu'Hermes fait en ce moment, puis le reste dans son ordre */
+      const rgT = (r) => (r.toi ? 0 : (r.etapes || []).some((e) => e[1] === 'encours') ? 1 : 2), vis = d.routines.filter((r) => TRV.f === 'tout' || r.bloc === TRV.f).map((r, i) => [r, i]).sort((x, y) => rgT(x[0]) - rgT(y[0]) || x[1] - y[1]).map((x) => x[0]);
       /* ce qui attend son oui : les cartes de « Pour moi », ici aussi */
       if (TRV.f === 'tout' || TRV.f === 'cra' || TRV.f === 'jours') { const pm = [TRV.f !== 'jours' && JRS.data && JRS.data.semaine && JRS.data.semaine.demande ? craCard() : null, TRV.f !== 'cra' && JRS.data && JRS.data.demande ? joursCard() : null].filter(Boolean); if (pm.length) el.append(h('p', {class: 'trv-h', text: 'À toi'}), ...pm); }
       const fr = (d.frise || []).filter((e) => TRV.f === 'tout' || vis.some((r) => e.quoi.indexOf(r.titre) === 0));
@@ -11868,12 +11869,12 @@ void main(){
         + '.hr9-quoi{margin:1px 0 3px;font-size:13.5px;line-height:1.38;color:var(--fg);opacity:.9}'
         + '.hr9-fil{display:flex;align-items:center;gap:9px;margin:5px 0 3px}.hr9-b{flex:1;height:4px;border-radius:9px;background:rgba(var(--c1),.18);overflow:hidden;display:block}.hr9-b i{display:block;height:100%;width:var(--p,0%);border-radius:9px;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c4)));animation:hr9bar .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms + .2s)}'
         + '.hr9-dans{flex:none;font:700 12px var(--display,inherit);letter-spacing:.02em;color:rgb(var(--c2))}'
-        + '.hr9-dit{margin:7px 0 0;padding:7px 10px;border-radius:12px;border-left:2px solid rgb(var(--c2));background:rgba(var(--c2),.07);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+        + '.hr9-dit{margin:7px 0 0;padding:7px 10px;border-radius:12px;border-left:2px solid rgb(var(--c2));background:rgba(var(--c2),.07);font-size:13px;line-height:1.4;overflow-wrap:anywhere}'   /* 0.120.0 (sa capture : « les blocs de texte sont tronqués ») : la phrase entière, plus de coupe à deux lignes (la troisième dépassait à moitié) */
         + '@keyframes hr9in{from{opacity:0;transform:translateY(14px) scale(.97)}}@keyframes hr9lum{0%,62%{transform:translateX(-110%)}100%{transform:translateX(110%)}}@keyframes hr9pouls{50%{box-shadow:0 0 26px rgba(var(--c4),.5);transform:scale(1.07)}}@keyframes hr9tour{to{transform:rotate(270deg)}}@keyframes hr9bar{from{width:0}}'
         + '@media (prefers-reduced-motion:reduce){.hmh-r li.hr9,.hmh-r li.hr9::before,.hr9-b i,.hr9 .hr9-orb .ic,.hr9 .hr9-orb svg.an,.ra9-hero .hr9-orb .ic,.ra9-hero .hr9-orb svg.an,.ra9-hero,.ra9-res,.ra9-pts i{animation:none!important}}'}));
       document.head.append(h('style', {id: 'ux-0920', text: ''
         + '.hr-li .hr-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.hr-li .hr-t b{min-width:0}.hr-li.ko{border-color:rgba(var(--warn),.5)}'
-        + '.hr-li .hr-mode{flex:0 0 auto}.hr-res.is-ok{color:var(--green);font-weight:600}.hr-res.is-demande{color:#fde68a;font-weight:600}'
+        + '.hr-li .hr-mode{flex:0 0 auto}.hr-res.is-ok{color:rgb(var(--c2));font-weight:600}.hr-res.is-demande{color:#fde68a;font-weight:600}'
         + '.hr-indispo{padding:14px 16px;border-radius:16px;border:1px solid rgba(var(--warn),.45);background:rgba(var(--warn),.07);color:var(--fg);text-align:left}'
         + '.esp-s.hr-clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'}));
     }
@@ -12586,7 +12587,10 @@ void main(){
       + '.ndf-bloc{padding:14px 15px;border-radius:20px;border:1px solid rgba(var(--c1),.22);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));display:grid;gap:10px;min-width:0}'
       + '.ndf-bloc.hero{border-color:rgba(var(--warn),.45)}.ndf-bloc.hero.ok{border-color:rgba(var(--c2),.4)}'
       + '.ndf-bloc h4{margin:0;font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgb(var(--c2))}'
-      + '.ndf-form{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}.ndf-form .op{align-self:center;color:var(--dim);font:600 15px var(--display)}'
+      + '.ndf-pose{display:grid;border-radius:16px;border:1px solid rgba(var(--c1),.25);overflow:hidden}.ndf-op{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(var(--c1),.05)}.ndf-op:last-child{border-bottom:0}'
+      + '.ndf-op i{font:700 16px/1 var(--display);font-style:normal;color:rgb(var(--c2));text-align:center}.ndf-op span{display:grid;gap:1px;min-width:0}.ndf-op b{font-size:14.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.ndf-op small{font-size:12.5px;color:var(--muted);line-height:1.3}'
+      + '.ndf-op em{font:700 15.5px/1.2 var(--display);font-style:normal;white-space:nowrap;text-align:right}.ndf-op.res{background:linear-gradient(90deg,rgba(var(--c1),.18),rgba(var(--c4),.18))}.ndf-op.res b{font-size:15.5px}.ndf-op.res em{font-size:19px;color:#fff}'
+      + '.ndf-bloc.hero{justify-items:center;text-align:center}.ndf-bloc.hero .ndf-sum{justify-content:center}.ndf-bloc.hero .ndf-frise{width:100%}'
       + '.ndf-fac{flex:1 1 86px;min-width:0;padding:8px 10px;border-radius:13px;border:1px solid rgba(var(--c1),.25);background:rgba(var(--c1),.07);display:grid;gap:2px}.ndf-fac small{font-size:11px;color:var(--muted);line-height:1.2}.ndf-fac b{font:700 15px/1.15 var(--display);overflow-wrap:anywhere}'
       + '.ndf-fac.res{flex-basis:100%;border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c1),.16),rgba(var(--c4),.16))}.ndf-fac.res b{font-size:19px}'
       + '.ndf-lignes{margin:0;display:grid;gap:0}.ndf-lignes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.ndf-lignes div:last-child{border-bottom:0}'
@@ -12616,19 +12620,23 @@ void main(){
       const f = noteFaites(n), e = [n.sorte === 'teletravail' ? 'Pièces et calcul' : 'Facture lue', 'Vérifiée à blanc', 'Ton oui', 'Créée sur le portail'];
       return h('div', {class: 'trv-et ndf-frise', role: 'img', 'aria-label': f + ' étapes sur 4'}, e.map((t, i) => h('div', {class: i < f ? 'fait' : i === f ? 'encours' : ''}, h('i', {text: i < f ? '✓' : String(i + 1)}), t)));
     }
-    /* le calcul de la note de télétravail : la formule en trois facteurs, puis ses lignes quand le kit les donne */
+    /* le calcul de la note de télétravail. 0.120.0 (sa capture du 30/11 à 16 h : « les petits blocs de texte dans calcul sont pas bien taillés,
+       pas bien centrés ; il faut que tu représentes le tableau, que je voie comment tu arrives à la somme finale ») : plus de tuiles côte à
+       côte ; les lignes des frais (quand le kit les donne), puis l'opération posée, une ligne par facteur sur toute la largeur : le signe à
+       gauche, ce que c'est et d'où ça vient, la valeur alignée à droite, le résultat en dernier */
     function noteCalcul(n) {
       if (n.sorte !== 'teletravail') return null;
-      const d = n.detail || {}, fac = (k, v, cls) => h('div', {class: 'ndf-fac' + (cls ? ' ' + cls : '')}, h('small', {text: k}), h('b', {text: v}));
-      const op = (t) => h('span', {class: 'op', 'aria-hidden': 'true', text: t});
-      const part = d.surface && d.surface[0] && d.surface[1] ? nbJ(d.surface[0]) + ' m² sur ' + nbJ(d.surface[1]) : 'sa surface sur celle du logement';
-      const jours = n.jours != null ? nbJ(n.jours) + (d.ouvres ? ' sur ' + d.ouvres : ' télétravaillés') : 'télétravaillés sur ouvrés';
-      const kids = [h('h4', {text: 'Le calcul'}), h('div', {class: 'ndf-form', role: 'group', 'aria-label': 'Formule'},
-        fac('Frais du logement du mois', typeof d.mensuel === 'number' ? euros(d.mensuel) : 'charges, taxes, assurance, électricité'), op('×'), fac('Part du bureau', part), op('×'), fac('Jours', jours), fac('Note du mois', euros(n.montant), 'res'))];
-      const l = (d.lignes || []).filter((x) => Array.isArray(x) && x[0]);
-      if (l.length) kids.push(h('dl', {class: 'ndf-lignes'}, l.map((x) => h('div', {}, h('dt', {text: x[0]}), h('dd', {text: (typeof x[1] === 'number' ? nb2(x[1]) : String(x[1] || '')) + (x[2] ? ' ' + x[2] : '')}), x[3] ? h('small', {text: x[3]}) : null)),
-        typeof d.mensuel === 'number' ? h('div', {class: 'tot'}, h('dt', {text: 'Frais du logement du mois'}), h('dd', {text: euros(d.mensuel)})) : null));
-      else kids.push(h('p', {class: 'ndf-note', text: 'La formule est celle du classeur de ta société de portage ; les montants de chaque ligne sont dans la synthèse, première page du justificatif.'}));
+      const d = n.detail || {}, l = (d.lignes || []).filter((x) => Array.isArray(x) && x[0]), su = d.surface && d.surface[0] && d.surface[1] ? d.surface : null;
+      const pct = (a, b2) => (100 * a / b2).toLocaleString('fr-FR', {maximumFractionDigits: 1}).replace(/[  ]/g, ' ') + ' %';
+      const op = (signe, k, sous, v, cls) => h('div', {class: 'ndf-op' + (cls ? ' ' + cls : '')}, h('i', {'aria-hidden': 'true', text: signe}), h('span', {}, h('b', {text: k}), sous ? h('small', {text: sous}) : null), h('em', {text: v}));
+      const kids = [h('h4', {text: 'Le calcul'})];
+      if (l.length) kids.push(h('dl', {class: 'ndf-lignes'}, l.map((x) => h('div', {}, h('dt', {text: x[0]}), h('dd', {text: (typeof x[1] === 'number' ? nb2(x[1]) : String(x[1] || '')) + (x[2] ? ' ' + x[2] : '')}), x[3] ? h('small', {text: x[3]}) : null))));
+      kids.push(h('div', {class: 'ndf-pose', role: 'group', 'aria-label': 'Opération'},
+        op(l.length ? '=' : '', 'Frais du logement du mois', l.length ? 'la somme des lignes ci-dessus' : 'charges, taxes, assurance, électricité', typeof d.mensuel === 'number' ? euros(d.mensuel) : '…', 'tete'),
+        op('×', 'Part du bureau', su ? nbJ(su[0]) + ' m² sur ' + nbJ(su[1]) + ' m²' : 'surface du bureau sur celle du logement', su ? pct(su[0], su[1]) : '…'),
+        op('×', 'Jours télétravaillés', n.jours != null ? nbJ(n.jours) + (n.jours > 1 ? ' jours' : ' jour') + (d.ouvres ? ' sur ' + d.ouvres + ' jours ouvrés' : ' sur les jours ouvrés du mois') : 'sur les jours ouvrés du mois', n.jours != null && d.ouvres ? pct(n.jours, d.ouvres) : '…'),
+        op('=', 'Note du mois', '', euros(n.montant), 'res')));
+      if (!l.length) kids.push(h('p', {class: 'ndf-note', text: 'Les montants de chaque ligne (charges, taxe foncière, assurance, électricité) s’afficheront ici dès que le kit d’Hermes sera à jour sur ton serveur ; d’ici là, ils sont dans la synthèse, première page du justificatif.'}));
       return h('section', {class: 'ndf-bloc ndf-calcul'}, kids);
     }
     /* ce qu'Hermes a fait, dans l'ordre : fait, en cours (son oui, en ambre), à venir */
