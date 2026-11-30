@@ -11,4 +11,4 @@ Avant : aucune (29/11/2026, 0 h 15).
 - le dossier de l'Hermes du portail est `/home/hermes-portail/hermes/` (pas `.hermes`) ; ses notes de frais : `note-box.conf` et `note-claude.conf` seulement ;
 - `routines.sh` recrée les trois routines du web : leur « dernier passage » repart à « jamais passée » ;
 - le dossier `jarvis.service.d/` contient `hardening.conf`, `pilotage.conf` et `sources.conf` : ne pas les écraser ;
-- le fichier temporaire `/root/essai-14.out` attend son oui pour être supprimé.
+- les fichiers temporaires `/root/essai-14.out` et `/root/mesure/charge.py` (script de mesure du 1/12, root, 700) attendent son oui pour être supprimés.

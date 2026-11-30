@@ -345,6 +345,13 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Reste, à sa décision** : le globe de la barre (un tiers du bruit de fond restant : 30 dessins par seconde). Le figer pendant les 0,4 seconde d'un changement de page, ou le passer à 20 images par seconde, se verrait peut-être : ce n'est pas « sans compromis », donc pas fait.
 - **Vérifié au banc** : segment 101 (5 contrôles : aucune animation sans fin n'anime autre chose que position et opacité, dans les 15 vues ; l'anneau en couches ; pause hors écran et reprise ; la toile flotte toujours), trois vus rouges sur le code d'avant.
 
+### 1/12/2026 (soir) : 0.124.0, « Mémoire de l'écoute » dans Réglages
+- **Pourquoi** : son choix « libérer 1 Go sans rien acheter » (QCM du 1/12 au soir).
+- **Réglages** : sous le bouton de l'écoute, une liste « Mémoire de l'écoute » : « Toujours chargée (environ 1 Go occupé) » (d'origine), ou « À la demande : libérée après 5, 10 ou 30 min sans parler ». Une ligne dit l'état (« Chargée en ce moment · dernier chargement en 6,1 s ») et, en mode à la demande, prévient que la première phrase après une pause attend ce chargement. N'apparaît que si le serveur connaît le réglage (`ecouteEtat().repos`).
+- **Micro** : `ecoute.ts` appelle `eveil` à l'ouverture du micro, `voix-page.ts` y branche `srv.ecouteEveil()` (`POST /api/ecoute/eveil`, sans attendre, sans erreur visible sur un serveur plus ancien) : le modèle se charge pendant qu'il commence à parler. `jarvis-voix.js` recompilé.
+- **Vérifié** : `banc-serveur.mjs` (bout en bout, 10 minutes) : l'éveil part une fois à l'ouverture du micro, avant toute phrase (vu rouge avant) ; le réglage s'enregistre sur le serveur et revient à l'origine.
+- **Pas vérifié** : sur son iPhone ; l'attente réelle de la première phrase en mode à la demande (environ 6 s de chargement moins le temps qu'il met à parler : à ressentir par lui).
+
 ### 1/12/2026 : 0.123.0, le globe figé pendant les transitions, et ce que la mesure dit du changement de page
 - **Pourquoi** : son QCM (« Fige-le pendant les transitions » ; « Oui, maintenant » pour le changement de page lui-même).
 - **Fait** : le globe (barre et accueil) ne se redessine pas pendant 0,42 s à chaque changement de vue ou de filtre, au repos seulement (`holo.ts` lit `window.__jvGel`, posé par le bloc 0.123.0 avant de construire la page) ; il reprend sans saut. `?gel=0` le coupe, pour comparer. Le relevé des animations hors écran (0.122.0) est décalé à 1,3 s après l'arrivée : il n'a rien à faire dans l'image où la page arrive.
