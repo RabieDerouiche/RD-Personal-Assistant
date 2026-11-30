@@ -60,7 +60,7 @@ function viaWhisper(o: DictOpts, st: (s: DictState, why?: string) => void): Prom
     let done = false, quiet = 0, me: {stop: (keep: boolean) => void};
     const end = (text: string, s: DictState = 'off', why?: string) => { if (done) return; done = true; clearTimeout(quiet); if (cur === me) cur = null; try { ear.close(); } catch { /* rien */ } st(s, why); resolve(text); };
     const ear = new Ecoute({
-      stt: (w, sig) => srv.stt(w, sig),
+      stt: (w, sig) => srv.stt(w, sig), eveil: () => srv.ecouteEveil(),
       onState: (s, why) => {
         if (done || s === 'off' || s === 'paused') return;
         if (s === 'error') { end('', 'error', why || 'micro indisponible'); return; }
@@ -253,7 +253,7 @@ export function converse(o: ConvOpts): Promise<boolean> {
   if (conv) return Promise.resolve(true);
   if (!(srv.serverEar() && canEar())) { try { if (o.onState) o.onState('error', "l'écoute n'est pas installée sur le serveur (Réglages)"); } catch { /* rien */ } return Promise.resolve(false); }
   const ear: Ecoute = new Ecoute({
-    stt: (w, sig) => srv.stt(w, sig),
+    stt: (w, sig) => srv.stt(w, sig), eveil: () => srv.ecouteEveil(),
     tour: srv.serverTour() ? (w, sig) => srv.sttTour(w, sig) : undefined,   /* 0.36.0 : fin de phrase par Smart Turn, si le serveur l'a */
     onState: (s, why) => { if (conv !== ear) return; try { if (o.onState) o.onState(s, why); } catch { /* rien */ } },
     onBargeStart: () => { if (conv !== ear) return; hold(true); try { if (o.onBarge) o.onBarge(); } catch { /* rien */ } },

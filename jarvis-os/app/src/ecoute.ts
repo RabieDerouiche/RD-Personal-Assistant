@@ -6,6 +6,7 @@
 export type EarState = 'listening' | 'hearing' | 'transcribing' | 'paused' | 'off' | 'error';
 export interface EarOpts {
   stt: (wav: Blob, signal: AbortSignal) => Promise<string>;
+  eveil?: () => void;   /* 0.124.0 : appelé une fois quand le micro s'ouvre (l'écoute du serveur se charge à la demande) */
   onState: (s: EarState, why?: string) => void;
   onBargeStart: () => void;   /* sa voix commence pendant que JARVIS parle ou réfléchit */
   onBargeCancel: () => void;  /* ce n'était rien (bruit, écho) */
@@ -61,6 +62,7 @@ export class Ecoute {
   async start(): Promise<boolean> {
     if (this.stream) return true;
     this.closing = false;
+    try { if (this.o.eveil) this.o.eveil(); } catch { /* rien */ }
     const AC = W.AudioContext || W.webkitAudioContext; if (!AC || !navigator.mediaDevices) return false;
     try { if (!this.ctx) this.ctx = new AC(); this.ctx!.resume().catch(() => {}); } catch { return false; }
     try { const s = W.navigator.audioSession; if (s) s.type = 'play-and-record'; } catch { /* Safari plus ancien */ }

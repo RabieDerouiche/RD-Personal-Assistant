@@ -132,6 +132,9 @@ export async function stt(wav: Blob, signal: AbortSignal): Promise<string> {
 /* 0.22.1 : Claude lancé d'avance à l'ouverture de la page vocale */
 export async function prechauffe() { try { await call('/api/voix/prechauffe', {method: 'POST'}, 20000); } catch { /* serveur plus ancien : rien */ } }
 export const serverEar = () => linked() && store.settings.ecoute !== 'iphone' && last.ecoute === true;
+/* 0.124.0 : l'écoute du serveur peut n'être chargée qu'à la demande : dès que le micro s'ouvre, on l'éveille (elle se charge pendant
+   qu'il commence à parler) ; sans attendre la réponse, sans erreur visible (serveur plus ancien : la route n'existe pas) */
+export function ecouteEveil(): void { try { if (!serverEar()) return; fetch(base() + '/api/ecoute/eveil', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + store.settings.serverToken}, body: '{}'}).catch(() => {}); } catch { /* rien */ } }
 /* 0.36.0 : la fin de phrase reconnue à la voix (Smart Turn, sur le serveur). Dès 0,25 s de pause, le serveur dit si la phrase est
    finie (probabilité p) ; si oui (p ≥ 0,8), il l'écrit dans la même réponse : un aller-retour de moins */
 export const serverTour = () => serverEar() && last.finDeTour === true;
