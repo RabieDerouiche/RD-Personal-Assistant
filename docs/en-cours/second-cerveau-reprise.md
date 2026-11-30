@@ -1,5 +1,7 @@
 # Second cerveau : où reprendre (note du 29/11/2026 au soir)
 
+**Reprise du 30/11/2026, midi** (session neuve, après la remise à zéro du forfait) : le coffre relu (43 notes, `cerveau_index`) ; l'étape 2 est faite (0.116.0) ; l'étape 1 lui est posée en QCM avec la question de l'app Obsidian (étape 5) : sa réponse est notée plus bas dès qu'elle arrive.
+
 Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). Puis, apprenant que le lot ne survivrait pas à la session : « si tu peux la finir histoire de ne rien perdre, vas-y ». **Le lot 1 est donc écrit dans le coffre depuis le 29/11 à 21 h 20. Rien n'attend sa réponse.**
 
 ## Ce qui est fait
@@ -18,9 +20,7 @@ Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde d
 ## À faire, dans l'ordre
 
 1. **Lui demander ce qu'il voit** une fois la 0.115.0 prise par « Mettre à jour » : Espaces, « Second cerveau », la toile de ses 43 notes. Il juge sur l'iPhone, pas sur une capture.
-2. **Deux défauts du serveur trouvés en écrivant le lot, à corriger** (`cerveau.mjs`, `server.mjs`, contrôle du banc d'abord) :
-   - *Écritures en même temps* : deux `ecrire` lancés ensemble se disputent git ; les notes sont bien écrites mais une seule ligne d'historique est notée, les autres « pourquoi » sont perdus (vu en local le 29/11 : 6 écritures ensemble, 1 seul commit). Tant que ce n'est pas corrigé (une file dans le module), **écrire les notes une par une, jamais en parallèle**.
-   - *Notifications* : une par écriture (il en a reçu 43 d'un coup le 29/11). Les grouper par rafale.
+2. **Fait le 30/11 (0.116.0, `docs/jarvis-os.md`)** : les deux défauts du serveur trouvés en écrivant le lot. Une file dans `cerveau.mjs` (des écritures lancées ensemble ont chacune leur ligne d'historique) ; les notifications groupées par rafale (`cerveau-annonce.mjs` : la première tout de suite, puis un récapitulatif). Contrôles vus rouges sur le code d'avant, verts après. **Tant qu'il n'a pas pris la 0.116.0 par « Mettre à jour », écrire les notes une par une, jamais en parallèle** (et un lot lui envoie encore une notification par note).
 3. **Nourrir** : la règle est dans `CLAUDE.md` (un lot en fin de session, s'il y a du nouveau et du durable). Toute note nouvelle mène à une note existante et à la carte de son dossier ; la carte reçoit le lien en retour (donc deux écritures par note ajoutée).
 4. **Retouches de la toile**, s'il les demande : les noms des voisines d'un point très relié se chevauchent par endroits ; pas de déplacement ni de zoom au doigt.
 5. **L'app Obsidian (WebDAV)** : il a dit « plus tard » ; le coffre est maintenant relié, donc lui reposer la question (QCM) ; plan de sécurité avant tout code (`docs/en-cours/LISEZ-MOI.md`).
