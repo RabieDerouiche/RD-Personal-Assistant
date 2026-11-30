@@ -148,6 +148,14 @@ try {
   let km = await waitM(kid);
   ok('bot pendant la pause Grok : ligne Canal sans sonnette', km.status === 'terminee' && /Ligne écrite dans le Canal pour Kairos ; pas de sonnette/.test(km.result) && /Outils : mcp__claude_ai_Google_Sheets\. Garde : bot/.test(km.result), km.result);
   r = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({grokPauseUntil: ''})}); ok('fin de pause réglable', r.body.config.grokPauseUntil === '');
+  /* 0.124.0 : l'écoute chargée à la demande (son choix du 1/12/2026) : un délai de repos réglable, une route d'éveil appelée quand le micro s'ouvre */
+  { const c1 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 10})}), c2 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 'beaucoup'})}), c3 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 5000})});
+    ok('0.124 écoute à la demande : le délai de repos se règle en minutes (10) ; une valeur illisible ou démesurée est ignorée', c1.body.config.ecouteRepos === 10 && c2.body.config.ecouteRepos === 10 && c3.body.config.ecouteRepos === 10, JSON.stringify([c1.body.config, c2.body.config, c3.body.config]));
+    const ev = await call('/api/ecoute/eveil', {method: 'POST', headers: A, body: '{}'}); await new Promise((z) => setTimeout(z, 400)); const ei = await call('/api/ecoute/install', {headers: A});
+    ok('0.124 écoute à la demande : « éveil » charge le programme sans attendre et le dit ; l’état de l’écoute (chargée, temps de chargement, délai de repos) se lit', ev.status === 200 && ev.body.ok === true && ei.body.repos === 10 && !!ei.body.etat && ei.body.etat.charge === true && typeof ei.body.etat.chargeMs === 'number', JSON.stringify([ev.status, ev.body, ei.body]));
+    const sansCle = await call('/api/ecoute/eveil', {method: 'POST', body: '{}'});
+    const c0 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 0})});
+    ok('0.124 écoute à la demande : sans clé, pas d’éveil ; remis à 0, le réglage d’origine (toujours chargée)', sansCle.status === 401 && c0.body.config.ecouteRepos === 0, JSON.stringify([sansCle.status, c0.body.config])); }
   evs = await sse({text: 'Demande à Kairos de vérifier le prix'}, tok); const k2 = evs.find((e) => e.ev === 'done').d.missions[0].id;
   await call('/api/missions/' + k2, {method: 'POST', headers: A, body: JSON.stringify({status: 'approuvee'})}); km = await waitM(k2);
   ok('bot hors pause : ligne Canal et sonnette', /sonnette envoyée/.test(km.result) && /Outils : mcp__claude_ai_Google_Sheets,mcp__claude_ai_Gmail\. Garde : bot/.test(km.result), km.result);
