@@ -2,13 +2,17 @@
 
 **Reprise du 30/11/2026, midi** (session neuve, après la remise à zéro du forfait) : le coffre relu (43 notes, `cerveau_index`) ; l'étape 2 est faite (0.116.0) ; ses réponses au QCM de 12 h 30 : la toile → « Noms qui se chevauchent », « Zoom et déplacement », « Améliore les animations et le feeling, fais un truc premium » ; l'app Obsidian → **« Plus tard, je te le redirai » : ne plus lui reposer la question** ; la fusion de la 0.116.0 → faite (n° 283).
 
-**0.117.0 (30/11)** : la toile refaite (zoom, déplacement, plein écran, noms sans chevauchement) avec **trois allures à l'essai** (« Constellation », « Matière », « Synapses », pastilles sous la toile). Images et films envoyés dans la conversation. **Attend son choix** (QCM) : ensuite retirer les deux autres allures (`docs/journal-jarvis.md`, 30/11, « Reste »).
+**0.117.0 (30/11)** : la toile refaite (zoom, déplacement, plein écran, noms sans chevauchement) avec **trois allures à l'essai** (« Constellation », « Matière », « Synapses », pastilles sous la toile). Images et films envoyés dans la conversation. **Son choix (QCM du 30/11) : « Constellation »** ; les deux autres retirées en **0.118.0**.
+
+**Lot 2 écrit le 30/11** (son « Tout valider ») : une note nouvelle (`Toi/Goûts/Du premium sous le doigt.md`), la carte `Toi/Goûts.md` (le lien), `Système/Le second cerveau.md` (notifications groupées, toile qui se manie, app Obsidian : « je te le redirai »). **Le coffre a 44 notes.** Écart assumé et dit : la ligne « allure de la toile : trois à l'essai » montrée pour la carte n'a pas été écrite, son choix dans le même QCM la rendait fausse. **À proposer au prochain lot** (un seul lot par session) : son choix de « Constellation » (une ligne dans « Du premium sous le doigt » ou dans « Le second cerveau »).
+
+**Pas confirmé par lui** : qu'il a pris les 0.116.0 à 0.118.0 par « Mettre à jour » ; son avis sur l'iPhone (pincement hors plein écran, fluidité).
 
 Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). Puis, apprenant que le lot ne survivrait pas à la session : « si tu peux la finir histoire de ne rien perdre, vas-y ». **Le lot 1 est donc écrit dans le coffre depuis le 29/11 à 21 h 20. Rien n'attend sa réponse.**
 
 ## Ce qui est fait
 
-- **Coffre : 43 petites notes reliées par 109 liens** (le lot 1, validé en lot, écrit note par note le 29/11 de 21 h 15 à 21 h 20, puis comparé au lot montré : mêmes 43 chemins, mêmes tailles au caractère près). Les 6 notes d'origine sont devenues des cartes qui mènent aux petites ; leur ancien texte est dans l'historique. `cerveau_index` fait foi.
+- **Coffre : 44 petites notes depuis le lot 2 du 30/11** (43 notes et 109 liens au lot 1) (le lot 1, validé en lot, écrit note par note le 29/11 de 21 h 15 à 21 h 20, puis comparé au lot montré : mêmes 43 chemins, mêmes tailles au caractère près). Les 6 notes d'origine sont devenues des cartes qui mènent aux petites ; leur ancien texte est dans l'historique. `cerveau_index` fait foi.
 - **0.114.0, dans main** : copie chiffrée du coffre chaque nuit dans Drive (`docs/jarvis-os.md`, 0.114.0).
 - **0.115.0, dans main (fusion n° 280)** : l'espace « Second cerveau » dans l'app, lecture seule, avec la toile des notes reliées et « Liée à » (`docs/jarvis-os.md`, 0.115.0 ; `docs/journal-jarvis.md`).
 - **Instructions** (`CLAUDE.md`) : un oui par lot, de petites notes reliées, un lot proposé en fin de session, « ne dis pas coffre Obsidian ».
@@ -24,7 +28,7 @@ Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde d
 1. **Fait le 30/11** : son avis sur la toile (ci-dessus), d'où la 0.117.0.
 2. **Fait le 30/11 (0.116.0, `docs/jarvis-os.md`)** : les deux défauts du serveur trouvés en écrivant le lot. Une file dans `cerveau.mjs` (des écritures lancées ensemble ont chacune leur ligne d'historique) ; les notifications groupées par rafale (`cerveau-annonce.mjs` : la première tout de suite, puis un récapitulatif). Contrôles vus rouges sur le code d'avant, verts après. **Tant qu'il n'a pas pris la 0.116.0 par « Mettre à jour », écrire les notes une par une, jamais en parallèle** (et un lot lui envoie encore une notification par note).
 3. **Nourrir** : la règle est dans `CLAUDE.md` (un lot en fin de session, s'il y a du nouveau et du durable). Toute note nouvelle mène à une note existante et à la carte de son dossier ; la carte reçoit le lien en retour (donc deux écritures par note ajoutée).
-4. **Toile** : son choix d'allure attendu, puis retirer les deux autres.
+4. **Toile** : faite (0.117.0, 0.118.0) ; attend son avis sur l'iPhone, retouches s'il en demande.
 5. **L'app Obsidian (WebDAV)** : « Plus tard, je te le redirai » (30/11) : c'est lui qui relance, ne pas reposer la question.
 
 ## Le plan du lot 1 (43 notes, 109 liens), tel qu'il est écrit
