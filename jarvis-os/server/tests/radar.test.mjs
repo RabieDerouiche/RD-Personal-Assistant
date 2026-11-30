@@ -809,6 +809,26 @@ try {
     ok('Radar 0.119 : une réparation coupée par la limite de Google ne change rien (plans intacts, drapeau non posé, pas de nouvel essai à chaque minute) et repart au tic du matin suivant',
       plansQ === JSON.stringify(MAUVAIS().plans) && !drapQ && nQ >= 1 && nQ2 === nQ && !dQ && xq.R.brut().reparPlans === 1 && xq.pushs.length === 0, JSON.stringify([plansQ === JSON.stringify(MAUVAIS().plans), drapQ, nQ, nQ2, dQ, xq.R.brut().reparPlans]));
   }
+  /* ---------- 0.120.0 (sa remarque du 30/11/2026 : « je vois un seul abonnement, j'en ai pas mal ; les catégories ne sont pas bien gérées ») ---------- */
+  { const cats = [['ovh.com', 'OVH'], ['basic-fit.com', 'Basic-Fit'], ['x.ai', 'SuperGrok'], ['github.com', 'GitHub'], ['1password.com', '1Password'], ['yotoplay.com', 'Yoto Club']].map(([d, n]) => categorie(d, n));
+    ok('Radar 0.120 : des services d’abonnement courants (hébergeur, salle de sport, IA, outils, coffre de mots de passe, club) sont rangés dans « Abonnements », plus dans « Autres »', cats.every((c) => c === 'Abonnements'), JSON.stringify(cats));
+    const fichier = path.join(DIR, 'radar120.json');
+    fs.writeFileSync(fichier, JSON.stringify({version: 7, scan: {fini: 1}, revenus: {jour: 5, avance: true}, fixes: [
+      {id: 'f1', service: 'Video Exemple', cat: 'Abonnements', montant: 9.99, jour: 4, rythme: 'mensuel', source: 'mail', dom: 'netflix.com'},
+      {id: 'f2', service: 'Service Inconnu Exemple', cat: 'Autres', montant: 12, jour: 9, rythme: 'mensuel', source: 'mail', dom: 'inconnu-exemple.fr'},
+      {id: 'f3', service: 'Forfait Exemple', cat: 'Télécoms', montant: 15.99, jour: 12, rythme: 'mensuel', source: 'mail', dom: 'free.fr'},
+      {id: 'f4', service: 'Loyer', cat: 'Autres', montant: 800, jour: 5, rythme: 'mensuel', source: 'toi'},
+      {id: 'f5', service: 'Assurance Exemple', cat: 'Assurances', montant: 30, jour: 2, rythme: 'mensuel', source: 'mail', dom: 'maif.fr'},
+      {id: 'f6', service: 'OVH', cat: 'Autres', montant: 13.71, jour: 16, rythme: 'mensuel', source: 'mail', dom: 'ovh.com'},
+      {id: 'f7', service: 'GitHub', cat: 'Autres', catMain: true, montant: 4, jour: 20, rythme: 'mensuel', source: 'mail', dom: 'github.com'},
+      {id: 'f8', service: 'Ancien Exemple', cat: 'Abonnements', montant: 5, jour: 1, rythme: 'mensuel', source: 'mail', dom: 'spotify.com', fin: '2026-01-31'}]}));
+    const R120 = createRadar({file: fichier, gmail: {lie: () => false, chercher: async () => ({threads: []}), fil: async () => null}, now: () => Date.parse('2026-11-30T09:00:00Z')}), e = R120.etat(), ab = e.abonnements || [], de = (n) => ab.find((x) => x.service === n);
+    ok('Radar 0.120 : « Abonnements » compte tout ce qui en est un : l’abonnement reconnu, un service récurrent lu dans ses mails que les règles ne connaissent pas, le forfait de téléphone ; pas le loyer saisi à la main, ni l’assurance, ni un abonnement terminé',
+      !!de('Video Exemple') && !!de('Service Inconnu Exemple') && !!de('Forfait Exemple') && !de('Loyer') && !de('Assurance Exemple') && !de('Ancien Exemple'), JSON.stringify(ab.map((x) => x.service + ':' + x.cat)));
+    ok('Radar 0.120 : chacun dans son genre (vidéo et musique, téléphone et internet, hébergement et cloud, autres services), avec son identifiant pour l’ouvrir', de('Video Exemple').cat === 'Vidéo et musique' && de('Forfait Exemple').cat === 'Téléphone et internet' && (de('OVH') || {}).cat === 'Hébergement et cloud' && de('Service Inconnu Exemple').cat === 'Autres services' && de('OVH').id === 'f6', JSON.stringify(ab));
+    const fx = (id) => (e.fixes || []).find((f) => f.id === id) || {};
+    ok('Radar 0.120 : une dépense restée dans « Autres » que les règles savent maintenant ranger change de catégorie (OVH) ; celle qu’il a rangée lui-même ne bouge pas (GitHub reste « Autres »), une saisie à la main non plus (Loyer)', fx('f6').cat === 'Abonnements' && fx('f7').cat === 'Autres' && fx('f4').cat === 'Autres', JSON.stringify([fx('f6').cat, fx('f7').cat, fx('f4').cat])); }
+
 } catch (e) { ok('exception', false, e.stack); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + results.length + ' vérifications).');

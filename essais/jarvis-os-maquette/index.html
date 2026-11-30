@@ -5049,6 +5049,9 @@ void main(){
     const mt = h('input', {class: 'inp', id: ids[1], type: 'text', inputmode: 'decimal', maxlength: '12', value: x && x.montant != null ? String(x.montant).replace('.', ',') : '', placeholder: 'ex. 16,90'});
     const ry = h('select', {class: 'inp', id: ids[2]}, [['mensuel', 'Chaque mois'], ['trimestriel', 'Tous les 3 mois'], ['annuel', 'Chaque année']].map(([v, l]) => h('option', {value: v, selected: ((x && x.rythme) || 'mensuel') === v}, l)));
     const jr = h('input', {class: 'inp', id: ids[3], type: 'number', inputmode: 'numeric', min: '1', max: '31', step: '1', value: x ? String(x.jour) : '', placeholder: '1 à 31'});
+    /* 0.120.0 (sa remarque du 30/11/2026 : « les catégories ne sont pas bien gérées dans Radar ») : il range lui-même une dépense ; son choix n'est plus jamais rechangé par les règles (catMain) */
+    const cat0 = (x && x.cat) || (pre && pre.cat) || 'Autres', idC = 'rf-c' + (++SEQ), RAD_CATS = ['Abonnements', 'Télécoms', 'Logement', 'Assurances', 'Transport', 'Enfants', 'Impôts', 'Crédit', 'Autres'];
+    const ct = h('select', {class: 'inp', id: idC, 'data-rad': 'cat'}, (RAD_CATS.includes(cat0) ? RAD_CATS : [cat0].concat(RAD_CATS)).map((c) => h('option', {value: c, selected: c === cat0}, c)));
     const mo = h('select', {class: 'inp', id: ids[4]}, RAD_MOIS.map((l, i) => h('option', {value: String(i + 1), selected: (x ? parseInt(x.mois, 10) || 1 : radAuj().getMonth() + 1) === i + 1}, l)));
     const est = h('input', {type: 'checkbox', checked: !!(x && x.estime)});
     /* 0.66.0 : le montant de chaque mois vient du tableau de son contrat : coché, il le suit ; décoché, le montant saisi devient fixe */
@@ -5067,7 +5070,7 @@ void main(){
       ev.preventDefault();
       const n = nom.value.trim(), m = parseFloat(String(mt.value).replace(/\s/g, '').replace(',', '.')), j = parseInt(jr.value, 10);
       if (!n) { nom.focus(); return; } if (!(m >= 0)) { mt.focus(); return; } if (!(j >= 1 && j <= 31)) { jr.focus(); return; }
-      const it = {id: x ? x.id : 'fx' + Date.now().toString(36) + (++SEQ), service: n, cat: (x && x.cat) || (pre && pre.cat) || 'Autres', montant: radC(m) / 100, jour: j, rythme: ry.value, source: (x && x.source) || 'toi'};
+      const it = {id: x ? x.id : 'fx' + Date.now().toString(36) + (++SEQ), service: n, cat: ct.value || cat0, ...(ct.value !== cat0 || (x && x.catMain) ? {catMain: true} : {}), montant: radC(m) / 100, jour: j, rythme: ry.value, source: (x && x.source) || 'toi'};
       if (ry.value !== 'mensuel') it.mois = +mo.value;
       if (est.checked) it.estime = true;
       /* 0.51.0 : son début et la facture du mois déjà annoncée restent (ils viennent de ses mails) */
@@ -5089,6 +5092,7 @@ void main(){
         h('label', {for: ids[0], class: 'pick-label', text: 'Quoi'}), nom,
         h('div', {class: 'two'}, h('div', {class: 'field'}, h('label', {for: ids[1], class: 'pick-label', text: 'Montant (€)'}), mt), h('div', {class: 'field'}, h('label', {for: ids[3], class: 'pick-label', text: 'Jour du prélèvement'}), jr)),
         h('div', {class: 'two'}, h('div', {class: 'field'}, h('label', {for: ids[2], class: 'pick-label', text: 'Rythme'}), ry), moWrap),
+        h('div', {class: 'field'}, h('label', {for: idC, class: 'pick-label', text: 'Catégorie'}), ct),
         h('div', {class: 'checks'}, h('label', {class: 'check'}, est, ' Montant estimé (il varie un peu)')),
         palBloc(),
         /* 0.56.0 : ses dernières factures lues (montant, jour du prélèvement), pour vérifier d'un coup d'œil */

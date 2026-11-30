@@ -2961,6 +2961,16 @@ srv.listen(0, async () => {
       ok('0.120 fluidité : Grok Bot arrêté, plus aucun personnage de bot animé (canevas) dans Achats, Voyages, Sorties, Pour moi ; un médaillon fixe à la place dans Achats', ['achats', 'voyages', 'sorties', 'demandes'].every((v) => vu[v].canevas === 0) && vu.achats.medaillons >= 1, JSON.stringify(vu));
       await q.context().close();
     });
+    await seg(98, async () => {
+      /* 0.120.0 (sa remarque du 30/11/2026 : « les catégories ne sont pas bien gérées dans Radar ») : il range lui-même une dépense */
+      const q = await pageWith({grokOff: true}, '#argent'); await calme(q);
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .seg button, #view .dm-seg button')].find((x) => /^Fixes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      await q.evaluate(() => [...document.querySelectorAll('#view button')].find((x) => x.textContent.trim() === 'Ajouter une dépense fixe').click());
+      await q.waitForFunction(() => !!document.querySelector('#sheet select[data-rad="cat"]'), null, {timeout: 5000}).catch(() => {});
+      const a = await q.evaluate(() => { const c = document.querySelector('#sheet select[data-rad="cat"]'); return c ? {options: [...c.options].map((o) => o.value), valeur: c.value, label: (document.querySelector('#sheet label[for="' + c.id + '"]') || {}).textContent} : null; });
+      ok('0.120 Radar : le formulaire d’une dépense fixe a une « Catégorie » (Abonnements, Télécoms, Logement, Assurances, Transport, Enfants, Impôts, Crédit, Autres)', !!a && a.label === 'Catégorie' && a.options.join() === 'Abonnements,Télécoms,Logement,Assurances,Transport,Enfants,Impôts,Crédit,Autres' && a.valeur === 'Autres', JSON.stringify(a));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
