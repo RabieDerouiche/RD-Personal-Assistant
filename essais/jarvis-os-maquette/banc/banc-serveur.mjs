@@ -43,7 +43,7 @@ try {
   /* 0.32.0 : l'écoute du serveur est Whisper (faux moteur du banc) : Réglages le dit et propose de passer à Parakeet */
   { const e = await p.evaluate(() => ({txt: document.querySelector('.set-wrap').textContent, btn: (document.getElementById('set-ecoute') || {}).textContent || ''}));
     ok('Réglages : écoute du serveur nommée (Whisper) et « Passer à Parakeet » proposé', /écoute Whisper prête/.test(e.txt) && /Passer à Parakeet/.test(e.btn) && /conversation continue/.test(e.txt) && /L’orbe/.test(e.txt), e.btn); }
-  /* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : Réglages : la mémoire de l'écoute se règle (toujours chargée, ou à la demande) */
+  /* 0.124.0 (son choix du 30/11/2026, « libérer 1 Go sans rien acheter ») : Réglages : la mémoire de l'écoute se règle (toujours chargée, ou à la demande) */
   { await p.waitForFunction(() => { const b = document.getElementById('set-ecoute-repos-box'); return !!b && !b.hidden; }, null, {timeout: 6000}).catch(() => {});
     const r0 = await p.evaluate(() => { const s = document.getElementById('set-ecoute-repos'), b = document.getElementById('set-ecoute-repos-box'), W = document.documentElement.clientWidth; return s ? {val: s.value, opts: [...s.options].map((o) => o.value).join(), etat: (document.getElementById('set-ecoute-repos-etat') || {}).textContent || '', dehors: b.getBoundingClientRect().right > W + 1 || s.getBoundingClientRect().right > W + 1} : null; });
     if (r0) { await p.selectOption('#set-ecoute-repos', '10'); await p.waitForFunction(() => /la première phrase après une pause/.test((document.getElementById('set-ecoute-repos-etat') || {}).textContent || ''), null, {timeout: 6000}).catch(() => {}); }

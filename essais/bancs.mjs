@@ -57,6 +57,7 @@ bancs.push({nom: 'ecran', sorte: 'serveur', cmd: ['node', APP + '/banc/ecran-ver
 const copies = ['jours', 'reponses', 'signe', 'signe-controle', 'radar', 'notify', 'pdf', 'bots', 'google'].map((m) => SERVEUR + '/' + m + '.mjs');
 bancs.push({nom: 'portail', sorte: 'hermes', long: true, cmd: ['bash', 'essais/hermes/portail.test.sh'], entrees: [HERMES + '/portail', HERMES + '/limite.py', 'essais/hermes'].concat(copies)});
 for (const n of ['ordres', 'relance', 'garde', 'routines-conf', 'note']) bancs.push({nom: n, sorte: 'hermes', cmd: ['bash', 'essais/hermes/' + n + '.test.sh'], entrees: [HERMES, 'essais/hermes'].concat(n === 'ordres' ? [SERVEUR + '/hermes-admin.mjs', SERVEUR + '/hermes-routines.mjs'] : [])});
+bancs.push({nom: 'memoire', sorte: 'hermes', cmd: ['bash', 'essais/memoire/install.test.sh'], entrees: ['jarvis-os/memoire', 'essais/memoire']});   /* 30/11/2026 : le kit de la mémoire (Hindsight), simulé */
 
 /* ---------- l'empreinte des fichiers d'un banc ---------- */
 const fichiers = (rel, acc = []) => { const abs = path.join(RACINE, rel); let st; try { st = fs.statSync(abs); } catch { return acc; }

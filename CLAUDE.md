@@ -13,6 +13,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | La page Jarvis (l'app) | `docs/journal-jarvis.md`, avant d'y toucher ; refonte UX : `docs/jarvis-os-refonte-ux.md` ; maquettes d'avant : `docs/historique-jarvis.md` |
 | Hermes, ses routines, les portails | `docs/hermes.md`, `docs/hermes-deroule.md`, `docs/hermes-portail.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
+| La mémoire à l'essai (Hindsight) : décisions, mesures, kit, ce qui reste | `docs/memoire.md` |
 | Qui il est, ses goûts, ses décisions, le système (dès qu'il y a des notes) | le second cerveau : outils `cerveau_index`, `cerveau_lire`, `cerveau_chercher` du connecteur JARVIS |
 | Ce qui est sorti de ce fichier le 28/11/2026 (mot pour mot) | `docs/instructions-detail.md` |
 

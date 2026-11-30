@@ -1,0 +1,37 @@
+# JARVIS OS — la mémoire (Hindsight, version allégée), à l'essai. Posé par jarvis-os/memoire/install.sh (root, depuis /root/rd).
+# Écoute sur 127.0.0.1 seulement, derrière une clé (/etc/memoire/env). Plafonné : c'est lui que le serveur coupe en premier
+# si la mémoire vive manque (avant Hermes, 600, et bien avant JARVIS).
+[Unit]
+Description=JARVIS OS : la mémoire (Hindsight, à l'essai)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=memoire
+Group=memoire
+WorkingDirectory=/var/lib/memoire
+Environment=HOME=/var/lib/memoire
+EnvironmentFile=/etc/memoire/env
+ExecStart=/opt/memoire/venv/bin/hindsight-api --host 127.0.0.1 --port 8791
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+MemoryHigh=1700M
+MemoryMax=1900M
+OOMScoreAdjust=700
+CPUWeight=20
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/memoire
+PrivateTmp=yes
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

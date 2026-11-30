@@ -148,7 +148,7 @@ try {
   let km = await waitM(kid);
   ok('bot pendant la pause Grok : ligne Canal sans sonnette', km.status === 'terminee' && /Ligne écrite dans le Canal pour Kairos ; pas de sonnette/.test(km.result) && /Outils : mcp__claude_ai_Google_Sheets\. Garde : bot/.test(km.result), km.result);
   r = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({grokPauseUntil: ''})}); ok('fin de pause réglable', r.body.config.grokPauseUntil === '');
-  /* 0.124.0 : l'écoute chargée à la demande (son choix du 1/12/2026) : un délai de repos réglable, une route d'éveil appelée quand le micro s'ouvre */
+  /* 0.124.0 : l'écoute chargée à la demande (son choix du 30/11/2026) : un délai de repos réglable, une route d'éveil appelée quand le micro s'ouvre */
   { const c1 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 10})}), c2 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 'beaucoup'})}), c3 = await call('/api/config', {method: 'POST', headers: A, body: JSON.stringify({ecouteRepos: 5000})});
     ok('0.124 écoute à la demande : le délai de repos se règle en minutes (10) ; une valeur illisible ou démesurée est ignorée', c1.body.config.ecouteRepos === 10 && c2.body.config.ecouteRepos === 10 && c3.body.config.ecouteRepos === 10, JSON.stringify([c1.body.config, c2.body.config, c3.body.config]));
     const ev = await call('/api/ecoute/eveil', {method: 'POST', headers: A, body: '{}'}); await new Promise((z) => setTimeout(z, 400)); const ei = await call('/api/ecoute/install', {headers: A});

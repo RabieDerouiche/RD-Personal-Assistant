@@ -31,7 +31,7 @@ export function choixEcoute(dir, env = process.env) {
   } catch { /* marque illisible : Whisper */ }
   return {moteur: 'whisper'};
 }
-/* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : un programme d'écoute peut n'être chargé qu'à la demande. `repos()`
+/* 0.124.0 (son choix du 30/11/2026, « libérer 1 Go sans rien acheter ») : un programme d'écoute peut n'être chargé qu'à la demande. `repos()`
    rend le délai sans usage, en millisecondes, après lequel il est arrêté (0 : jamais, le réglage d'origine). Il est relancé à l'éveil
    (`warm`, appelé quand le micro s'ouvre) ou à la phrase suivante. Jamais arrêté pendant qu'une phrase attend sa réponse. */
 function repos(lire, arreter, occupe) {
