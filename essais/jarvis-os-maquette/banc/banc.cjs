@@ -2753,11 +2753,13 @@ srv.listen(0, async () => {
         ok('0.119 note de télétravail : rien de la carte ne dépasse de l’écran', (await q.evaluate(dehors, 'article.ndf-card')).length === 0, JSON.stringify(await q.evaluate(dehors, 'article.ndf-card')));
         await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
         const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); if (!b) return null;
-          return {titres: [...b.querySelectorAll('h4, summary')].map((x) => x.textContent), facteurs: [...b.querySelectorAll('.ndf-fac small')].map((x) => x.textContent), res: (b.querySelector('.ndf-fac.res b') || {}).textContent || '',
+          return {titres: [...b.querySelectorAll('h4, summary')].map((x) => x.textContent), facteurs: [...b.querySelectorAll('.ndf-op b')].map((x) => x.textContent), res: (b.querySelector('.ndf-op.res em') || {}).textContent || '', pose: [...b.querySelectorAll('.ndf-op')].map((x) => { const k = x.getBoundingClientRect(), e = x.querySelector('em').getBoundingClientRect(), t = x.querySelector('b'); return [Math.round(k.width), Math.round(k.right - e.right), t.scrollWidth <= t.clientWidth + 1, x.querySelector('i').textContent]; }),
             chrono: [...b.querySelectorAll('.ndf-chrono li')].map((x) => x.className + ':' + x.querySelector('b').textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: (b.querySelector('.ndf-pj') || {}).textContent || '',
             replie: !b.querySelector('.ndf-champs').open, champs: b.querySelectorAll('.ndf-champs dt').length, texte: b.textContent}; });
         ok('0.119 feuille de la note : le calcul en une formule (frais du logement × part du bureau × jours = la note du mois)',
-          !!s && s.titres[0] === 'Le calcul' && s.facteurs.join('|') === 'Frais du logement du mois|Part du bureau|Jours|Note du mois' && /21,40/.test(s.res), JSON.stringify(s && [s.titres, s.facteurs, s.res]));
+          !!s && s.titres[0] === 'Le calcul' && s.facteurs.join('|') === 'Frais du logement du mois|Part du bureau|Jours télétravaillés|Note du mois' && /21,40/.test(s.res), JSON.stringify(s && [s.titres, s.facteurs, s.res]));
+        /* 30/11/2026 au soir (sa capture : « les petits blocs de texte dans calcul sont pas bien taillés, le texte dedans pas bien centré ») : une opération posée, une ligne par facteur sur toute la largeur, le signe à gauche, la valeur alignée à droite, aucun mot coupé */
+        ok('0.120 feuille de la note : le calcul est une opération posée (×, ×, =), chaque ligne sur toute la largeur, valeurs alignées à droite, aucun libellé coupé', !!s && s.pose.length === 4 && s.pose.every((x) => x[0] > 300 && x[2]) && new Set(s.pose.map((x) => x[1])).size === 1 && s.pose.map((x) => x[3]).join('') === '××=', JSON.stringify(s && s.pose));
         ok('0.119 feuille de la note : ce qu’Hermes a fait, dans l’ordre : cinq étapes faites (jours lus, pièces réunies, montant calculé, justificatif assemblé, vérifié à blanc), son oui en cours, la création à venir',
           !!s && s.chrono.length === 7 && s.chrono.slice(0, 5).every((x) => /^fait:/.test(x)) && /^fait:Lu tes jours dans JARVIS/.test(s.chrono[0]) && /^fait:Vérifié à blanc sur le portail/.test(s.chrono[4]) && s.chrono[5] === 'encours:Attend ton oui' && s.chrono[6] === 'avenir:Crée la note sur le portail', JSON.stringify(s && s.chrono));
         ok('0.119 feuille de la note : le justificatif et ses cinq pièces dans l’ordre, la taille en Mo (plus de « 1936 Ko (joint par Hermes) »), les champs saisis repliés',
@@ -2770,9 +2772,9 @@ srv.listen(0, async () => {
         if (process.env.NDF_CAPTURE) await q.screenshot({path: process.env.NDF_CAPTURE + '-carte.png'});
         const c = await q.evaluate(() => document.querySelector('article.ndf-card').textContent);
         await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
-        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); return {fac: [...b.querySelectorAll('.ndf-fac b')].map((x) => x.textContent), lignes: [...b.querySelectorAll('.ndf-lignes div')].map((x) => x.textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: b.querySelector('.ndf-pj').textContent}; });
-        ok('0.119 note avec le détail du kit : « 8 jours de télétravail sur 21 jours ouvrés », les facteurs chiffrés (374,50 €, 9 m² sur 60, 8 sur 21)', /8 jours de télétravail sur 21 jours ouvrés/.test(c) && /374,50/.test(s.fac[0]) && s.fac[1] === '9 m² sur 60' && s.fac[2] === '8 sur 21', JSON.stringify([c.slice(0, 160), s.fac]));
-        ok('0.119 note avec le détail du kit : chaque ligne du calcul avec d’où elle vient, le total des frais du mois, les pages de chaque pièce', s.lignes.length === 5 && /^Charges de copropriété210,00 €\/moisappel de charges du trimestre, divisé par 3$/.test(s.lignes[0]) && /^Frais du logement du mois374,50/.test(s.lignes[4]) && /^Appel de charges · 2 pages$/.test(s.pieces[1]) && /9 pages/.test(s.pj), JSON.stringify(s));
+        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); return {fac: [...b.querySelectorAll('.ndf-op em')].map((x) => x.textContent), sous: [...b.querySelectorAll('.ndf-op small')].map((x) => x.textContent), lignes: [...b.querySelectorAll('.ndf-lignes div')].map((x) => x.textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: b.querySelector('.ndf-pj').textContent}; });
+        ok('0.119 note avec le détail du kit : « 8 jours de télétravail sur 21 jours ouvrés », les facteurs chiffrés (374,50 €, 9 m² sur 60, 8 sur 21)', /8 jours de télétravail sur 21 jours ouvrés/.test(c) && /374,50/.test(s.fac[0]) && /^15\s%$/.test(s.fac[1]) && /^38,1\s%$/.test(s.fac[2]) && /21,40/.test(s.fac[3]) && s.sous.includes('9 m² sur 60 m²') && s.sous.includes('8 jours sur 21 jours ouvrés'), JSON.stringify([c.slice(0, 160), s.fac, s.sous]));
+        ok('0.119 note avec le détail du kit : chaque ligne du calcul avec d’où elle vient, le total des frais du mois, les pages de chaque pièce', s.lignes.length === 4 && /^Charges de copropriété210,00 €\/moisappel de charges du trimestre, divisé par 3$/.test(s.lignes[0]) && /^Appel de charges · 2 pages$/.test(s.pieces[1]) && /9 pages/.test(s.pj), JSON.stringify(s));
         ok('0.119 note avec le détail du kit : rien ne dépasse de l’écran', (await q.evaluate(dehors, '#sheet .ndf-box')).length === 0, JSON.stringify(await q.evaluate(dehors, '#sheet .ndf-box')));
         if (process.env.NDF_CAPTURE) { await q.screenshot({path: process.env.NDF_CAPTURE + '-detail.png'}); await q.evaluate(() => { let e = document.querySelector('#sheet .ndf-chrono'); for (; e && e.scrollHeight <= e.clientHeight + 4; e = e.parentElement); if (e) e.scrollTop = 560; }); await q.waitForTimeout(300); await q.screenshot({path: process.env.NDF_CAPTURE + '-detail2.png'}); }
         await q.context().close(); }
@@ -2854,6 +2856,142 @@ srv.listen(0, async () => {
       ok('0.119 Radar : la fiche d’un achat remboursé le dit (date, montant) et garde « Remettre »', /Remboursé le \d\d\/\d\d \(200,00 €\) : ses échéances ne comptent plus/.test(f) && /Remettre/.test(f), f.slice(0, 260));
       await q.context().close();
     });
+    await seg(93, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026) : Achats › « Commandes » : ses commandes lues dans ses mails, leur livraison, ses gestes */
+      const q = await pageWith({grokOff: true, commandes: true}, '#achats'); await calme(q);
+      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      const filtre = await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].map((x) => x.textContent));
+      ok('0.120 Achats : un filtre « Commandes » avec le nombre de commandes en cours (4 : l’annulée n’est pas comptée)', filtre.includes('Commandes4'), JSON.stringify(filtre));
+      await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)).click()); await calme(q);
+      const lire = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), carte = (id) => { const c = v.querySelector('.cmd-card[data-cmd="' + id + '"]'); if (!c) return null;
+          return {txt: c.innerText, statut: c.querySelector('.cmd-st').textContent, lui: c.querySelector('.cmd-st').classList.contains('lui'), frise: [...c.querySelectorAll('.cmd-frise > div')].map((x) => x.className + ':' + x.textContent), acts: [...c.querySelectorAll('.cmd-acts .btn')].map((x) => x.textContent), suivi: (c.querySelector('.cmd-acts a') || {}).href || '', repliee: !!c.closest('details.cmd-fin')}; };
+        return {ordre: [...v.querySelectorAll('.cmd-box > .cmd-card')].map((x) => x.dataset.cmd), c1: carte('c1'), c2: carte('c2'), c3: carte('c3'), c4: carte('c4'), c5: carte('c5'), prop: !!v.querySelector('.cmd-box .cmd-prop'), autres: [...v.querySelectorAll('.fam, .idee-wrap, .shop-hero ~ .panel')].filter((x) => x.offsetParent).length,
+          vert: [...v.querySelectorAll('.cmd-box *')].filter((e) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(e).color) || []; return e.children.length === 0 && e.textContent.trim().length > 1 && +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }).length, bots: /Kairos|Iris|Chronos/.test(v.querySelector('.cmd-box').textContent),
+          dehors: [...v.querySelectorAll('.cmd-box *')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length}; };
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
+      const a = await q.evaluate(lire);
+      if (process.env.CMD_CAPTURE) { await q.screenshot({path: process.env.CMD_CAPTURE + '-1.png'}); await q.evaluate(() => document.querySelector('.cmd-card[data-cmd="c1"]').scrollIntoView({block: 'start'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CMD_CAPTURE + '-2.png'}); await q.evaluate(() => document.querySelector('.cmd-card[data-cmd="c4"]').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CMD_CAPTURE + '-3.png'}); }
+      ok('0.120 Commandes : rien que les commandes sous ce filtre (ni produits suivis, ni idées) ; ce qui lui revient d’abord (à retirer), puis la plus avancée ; l’annulée repliée', a.autres === 0 && a.ordre.join() === 'c3,c4,c1,c2' && !!a.c5 && a.c5.repliee, JSON.stringify([a.autres, a.ordre, a.c5 && a.c5.repliee]));
+      ok('0.120 Commandes : une commande en livraison : l’article, le marchand, la frise (commandée et expédiée faites, en livraison en cours), la date prévue et le transporteur, « Suivre le colis » vers l’adresse du mail, « C’est livré »',
+        !!a.c1 && /Lecteur audio pour enfant/.test(a.c1.txt) && /Jouet Exemple/.test(a.c1.txt) && a.c1.statut === 'En livraison' && /^fait:✓Commandée/.test(a.c1.frise[0]) && /^fait:✓Expédiée/.test(a.c1.frise[1]) && /^fait:✓En livraison/.test(a.c1.frise[2]) && a.c1.frise[3] === ':4Livrée' && /Livraison prévue : .+\d\d\/\d\d, par Colissimo/.test(a.c1.txt) && a.c1.suivi === 'https://suivi.example.org/colis/EX12345' && a.c1.acts.includes('C’est livré'), JSON.stringify(a.c1));
+      ok('0.120 Commandes : plusieurs articles (« … et 1 autre »), une livraison « entre le … et le … » ; un colis à retirer est en ambre et dit « À toi »', !!a.c2 && /Parfum inventé 75 ml et 1 autre/.test(a.c2.txt) && /Livraison prévue : entre le .+ et le /.test(a.c2.txt) && !!a.c3 && a.c3.lui && a.c3.statut === 'À retirer' && /^encours:3À retirer/.test(a.c3.frise[2]) && /À toi : ton colis t’attend en point de retrait/.test(a.c3.txt), JSON.stringify([a.c2, a.c3]));
+      ok('0.120 Commandes : une commande livrée dit jusqu’à quand la retourner (14 jours, estimé) et n’a plus « C’est livré »', !!a.c4 && a.c4.frise.every((x) => /^fait:/.test(x)) && /Retour possible : jusqu’au .+\d\d\/\d\d \(14 jours après la livraison, estimé\)/.test(a.c4.txt) && !a.c4.acts.includes('C’est livré'), JSON.stringify(a.c4));
+      ok('0.120 Commandes : dans la charte (aucun texte vert, aucun bot nommé) et rien ne dépasse de l’écran', a.vert === 0 && !a.bots && a.dehors === 0, JSON.stringify([a.vert, a.bots, a.dehors]));
+      /* son geste : « C'est livré » */
+      await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c1"] .cmd-acts .btn')].find((x) => x.textContent === 'C’est livré').click());
+      await q.waitForFunction(() => (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut === 'livree', null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(lire);
+      ok('0.120 Commandes : « C’est livré » : la commande passe à « Livrée », la frise est complète, le retour possible apparaît', !!b.c1 && b.c1.statut === 'Livrée' && b.c1.frise.every((x) => /^fait:/.test(x)) && /Retour possible : jusqu’au/.test(b.c1.txt), JSON.stringify(b.c1));
+      /* sa fiche : la chronologie des mails et ses gestes */
+      await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c2"] .cmd-acts .btn')].find((x) => x.textContent === 'Détail').click());
+      await q.waitForFunction(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), null, {timeout: 6000}).catch(() => {});
+      const f = await q.evaluate(() => ({titre: document.getElementById('sheet-title').textContent, chrono: [...document.querySelectorAll('#sheet .cmd-chrono li')].map((x) => x.textContent), btns: [...document.querySelectorAll('#sheet .cmd-fiche .btn')].map((x) => x.textContent), txt: document.querySelector('#sheet .cmd-fiche').textContent}));
+      ok('0.120 Commandes : la fiche donne les articles, la chronologie des mails et ses gestes (livré, annulée, retournée, ouvrir le mail, retirer)', /Parfum inventé 75 ml et 1 autre/.test(f.titre) && /2 × Coffret découverte/.test(f.txt) && f.chrono.length === 1 && /Commande confirmée/.test(f.chrono[0]) && ['C’est livré', 'Annulée', 'Retournée', 'Ouvrir le mail', 'Retirer de la liste'].every((x) => f.btns.includes(x)), JSON.stringify(f));
+      await q.evaluate(() => [...document.querySelectorAll('#sheet .cmd-fiche .btn')].find((x) => x.textContent === 'Annulée').click());
+      await q.waitForFunction(() => { const c = document.querySelector('.cmd-card[data-cmd="c2"]'); return !!c && c.dataset.statut === 'annulee'; }, null, {timeout: 6000}).catch(() => {});
+      const c = await q.evaluate(lire);
+      ok('0.120 Commandes : « Annulée » : elle quitte les commandes en cours et rejoint les commandes repliées', !!c.c2 && c.c2.statut === 'Annulée' && c.c2.repliee && !c.ordre.includes('c2'), JSON.stringify([c.ordre, c.c2]));
+      await q.context().close();
+    });
+    await seg(94, async () => {
+      /* 0.120.0 (« il a lu que j'ai acheté ce que je suivais : qu'il me propose de fermer le suivi ») : la proposition dans « Pour moi » */
+      const q = await pageWith({grokOff: true, commandes: true}, '#demandes'); await calme(q);
+      await q.waitForFunction(() => !!document.querySelector('#view .cmd-prop'), null, {timeout: 8000}).catch(() => {});
+      const a = await q.evaluate(() => { const p = document.querySelector('#view .cmd-prop'), W = document.documentElement.clientWidth; if (!p) return null;
+        return {tete: (document.querySelector('#view h2') || {}).textContent, txt: p.innerText, btns: [...p.querySelectorAll('.btn')].map((x) => x.textContent), dehors: [...p.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; });
+      ok('0.120 Pour moi : en tête, « Achats à confirmer » : la commande lue et la question (fermer le suivi du prix ?), ce que fait le oui, deux boutons', !!a && a.tete === 'Achats à confirmer' && /je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » \?/.test(a.txt) && /« Acheté » et le prix payé \(689,00\s€\)/.test(a.txt) && a.btns.join('|') === 'Oui, fermer le suivi|Non, continuer à suivre' && a.dehors === 0, JSON.stringify(a));
+      const n0 = await q.evaluate(() => (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || '');
+      await q.evaluate(() => document.querySelector('#view .cmd-prop .btn.main').click());
+      await q.waitForFunction(() => !document.querySelector('#view .cmd-prop'), null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(() => ({reste: !!document.querySelector('#view .cmd-prop'), toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}));
+      ok('0.120 Pour moi : « Oui, fermer le suivi » : la proposition part, il est prévenu (« Acheté » dans ses prix suivis), le compte de « Pour moi » baisse', !b.reste && /Suivi fermé/.test(b.toast) && /Acheté/.test(b.toast) && +b.n === +n0 - 1, JSON.stringify([n0, b]));
+      await q.context().close();
+    });
+    await seg(95, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour mettre les routines en pause jusqu'au reset hebdomadaire ») */
+      const lire = () => { const s = document.getElementById('sheet'); return {ouverte: !s.hidden, boutons: [...s.querySelectorAll('.ra-acts [data-ra]')].map((x) => x.dataset.ra + ':' + x.textContent), reprise: (s.querySelector('[data-ra="reprise"]') || {}).textContent || '', msg: (s.querySelector('.ra-ordre.ko, .ra-msg') || {}).textContent || ''}; };
+      { const q = await pageWith({grokOff: true, remise: true}, '#voir-routine-prix-suivis');
+        await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause-remise"]'), null, {timeout: 9000}).catch(() => {});
+        const a = await q.evaluate(lire);
+        ok('0.120 feuille d’une routine : à côté de « Mettre en pause », « En pause jusqu’à la remise à zéro »', a.ouverte && a.boutons.some((x) => x === 'pause:Mettre en pause') && a.boutons.some((x) => x === 'pause-remise:En pause jusqu’à la remise à zéro'), JSON.stringify(a));
+        await q.click('#sheet [data-ra="pause-remise"]'); await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause-remise-oui"]'), null, {timeout: 4000}).catch(() => {});
+        const b = await q.evaluate(lire);
+        ok('0.120 … un appui demande confirmation en donnant la date (« Confirmer : en pause jusqu’au … à … h »)', b.boutons.some((x) => /^pause-remise-oui:Confirmer : en pause jusqu’au \S+ \d\d\/\d\d à \d{1,2} h/.test(x)), JSON.stringify(b.boutons));
+        await q.click('#sheet [data-ra="pause-remise-oui"]'); await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="reprise"]'), null, {timeout: 12000}).catch(() => {});
+        const c = await q.evaluate(lire);
+        ok('0.120 … confirmé : la routine est en pause, la feuille dit quand elle reprendra seule (« Reprise prévue … à la remise à zéro du forfait »), « Reprendre » reste possible tout de suite', /^Reprise prévue \S+ \d\d\/\d\d à \d{1,2} h( \d\d)?, à la remise à zéro du forfait de la semaine/.test(c.reprise) && c.boutons.some((x) => x === 'reprendre:Reprendre') && !c.boutons.some((x) => /^pause/.test(x)), JSON.stringify(c));
+        await q.context().close(); }
+      { const q = await pageWith({grokOff: true, remise: true}, '#equipe');
+        await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-pause-remise"]'), null, {timeout: 9000}).catch(() => {});
+        const t0 = await q.evaluate(() => [...document.querySelectorAll('.hm-hermes .ra-tout button')].map((x) => x.textContent).join());
+        await q.evaluate(() => document.querySelector('.hm-hermes [data-ra="tout-pause-remise"]').click()); await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-pause-remise-oui"]'), null, {timeout: 4000}).catch(() => {});
+        await q.evaluate(() => document.querySelector('.hm-hermes [data-ra="tout-pause-remise-oui"]').click()); await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-msg"]'), null, {timeout: 9000}).catch(() => {});
+        const t2 = await q.evaluate(() => ({msg: (document.querySelector('.hm-hermes [data-ra="tout-msg"]') || {}).textContent || '', W: document.documentElement.clientWidth, dehors: [...document.querySelectorAll('.hm-hermes .ra-tout *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length}));
+        ok('0.120 carte d’Hermes : « Tout en pause jusqu’à la remise à zéro » à côté de « Tout mettre en pause » ; confirmé : « Pause demandée pour n routines, jusqu’au … » ; rien ne dépasse', /Tout mettre en pause,Tout en pause jusqu’à la remise à zéro/.test(t0) && /^Pause demandée pour \d routines?, jusqu’au \S+ \d\d\/\d\d à \d{1,2} h/.test(t2.msg) && t2.dehors === 0, JSON.stringify([t0, t2]));
+        await q.context().close(); }
+      { /* sans date de remise connue (le garde ne l'a pas lue), le bouton n'existe pas */
+        const q = await pageWith({grokOff: true}, '#voir-routine-prix-suivis');
+        await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause"]'), null, {timeout: 9000}).catch(() => {});
+        ok('0.120 : sans date de remise à zéro connue, la feuille ne propose que « Mettre en pause »', await q.evaluate(() => !!document.querySelector('#sheet [data-ra="pause"]') && !document.querySelector('#sheet [data-ra="pause-remise"]')));
+        await q.context().close(); }
+    });
+    await seg(96, async () => {
+      /* 30/11/2026 au soir (ses captures de 16 h) : Travail : ce qui attend son oui en haut ; routines : la phrase du dernier passage entière
+         (elle était coupée au milieu d'une ligne) et « réussi » dans la charte ; CRA : les jours centrés dans leur case */
+      { const q = await pageWith({grokOff: true, notesTT: true}, '#travail'); await calme(q);
+        const a = await q.evaluate(() => [...document.querySelectorAll('#view .trv-card')].map((c) => (c.classList.contains('toi') ? 'toi:' : '') + c.dataset.trv));
+        ok('0.120 Travail : les cartes qui attendent son oui sont en tête, avant toutes les autres', a.length >= 2 && a.some((x) => /^toi:/.test(x)) && a.findIndex((x) => !/^toi:/.test(x)) >= a.filter((x) => /^toi:/.test(x)).length, JSON.stringify(a));
+        await q.context().close(); }
+      { const q = await pageWith({grokOff: true, veilles: true}, '#equipe'); await calme(q);
+        await q.waitForFunction(() => !!document.querySelector('.hr9-dit'), null, {timeout: 8000}).catch(() => {});
+        await q.evaluate(() => { document.querySelector('.hr9-dit').textContent = 'Prix relus chez trois vendeurs ; un prix sous le seuil déjà signalé, aucune nouvelle baisse ; deux références introuvables chez un vendeur, à revoir dimanche ; le reste est stable depuis une semaine et rien ne demande ton attention.'; });
+        const b = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
+          return {dits: [...document.querySelectorAll('.hr9-dit')].map((x) => [x.scrollHeight <= x.clientHeight + 1, x.textContent.length]), vert: [...document.querySelectorAll('.hr-res')].filter((x) => vert(getComputedStyle(x).color)).length, res: document.querySelectorAll('.hr-res').length}; });
+        ok('0.120 routines : la phrase du dernier passage s’affiche en entier (plus de ligne coupée à mi-hauteur)', b.dits.length > 0 && b.dits.every((x) => x[0]), JSON.stringify(b.dits));
+        ok('0.120 routines : « réussi » est dans la charte (plus de vert)', b.res > 0 && b.vert === 0, JSON.stringify([b.res, b.vert]));
+        await q.context().close(); }
+    });
+    await seg(97, async () => {
+      /* 0.120.0 (sa remarque du 30/11 : « des ralentissements en allant vers et depuis Espaces ; optimise sans compromis »). Profil du processeur :
+         en entrant dans Achats, le personnage animé de Kairos (un canevas redessiné image par image) prenait à lui seul le tiers du temps de la
+         page ; une fois Grok Bot arrêté, les personnages des bots ne sont plus dessinés : un médaillon fixe, aux couleurs du thème */
+      const q = await pageWith({grokOff: true}, '#espaces'), vu = {};
+      for (const v of ['achats', 'voyages', 'sorties', 'demandes', 'espaces']) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        vu[v] = await q.evaluate(() => ({canevas: document.querySelectorAll('#view canvas').length, medaillons: document.querySelectorAll('#view .chr-off').length})); }
+      ok('0.120 fluidité : Grok Bot arrêté, plus aucun personnage de bot animé (canevas) dans Achats, Voyages, Sorties, Pour moi ; un médaillon fixe à la place dans Achats', ['achats', 'voyages', 'sorties', 'demandes'].every((v) => vu[v].canevas === 0) && vu.achats.medaillons >= 1, JSON.stringify(vu));
+      await q.context().close();
+    });
+    await seg(98, async () => {
+      /* 0.120.0 (sa remarque du 30/11/2026 : « les catégories ne sont pas bien gérées dans Radar ») : il range lui-même une dépense */
+      const q = await pageWith({grokOff: true}, '#argent'); await calme(q);
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .seg button, #view .dm-seg button')].find((x) => /^Fixes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      await q.evaluate(() => [...document.querySelectorAll('#view button')].find((x) => x.textContent.trim() === 'Ajouter une dépense fixe').click());
+      await q.waitForFunction(() => !!document.querySelector('#sheet select[data-rad="cat"]'), null, {timeout: 5000}).catch(() => {});
+      const a = await q.evaluate(() => { const c = document.querySelector('#sheet select[data-rad="cat"]'); return c ? {options: [...c.options].map((o) => o.value), valeur: c.value, label: (document.querySelector('#sheet label[for="' + c.id + '"]') || {}).textContent} : null; });
+      ok('0.120 Radar : le formulaire d’une dépense fixe a une « Catégorie » (Abonnements, Télécoms, Logement, Assurances, Transport, Enfants, Impôts, Crédit, Autres)', !!a && a.label === 'Catégorie' && a.options.join() === 'Abonnements,Télécoms,Logement,Assurances,Transport,Enfants,Impôts,Crédit,Autres' && a.valeur === 'Autres', JSON.stringify(a));
+      await q.context().close();
+    });
+    await seg(99, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026 : « ce qui est en attente, à faire, ou juste nouveau doit avoir une indication pour que j'aille regarder ») */
+      const q = await pageWith({grokOff: true, commandes: true, notesTT: true}, '#accueil'); await calme(q); await q.waitForTimeout(2200);   /* les données des espaces se chargent en fond */
+      const porte = () => { const d = document.querySelector('#tabs .tab[data-tab="espaces"] .tab-sig'); return d ? (d.classList.contains('lui') ? 'ambre' : 'bleu') : ''; };
+      const p0 = await q.evaluate(porte);
+      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q);
+      const tuiles = () => Object.fromEntries([...document.querySelectorAll('#view .esp-tile[data-go], #view .esp-row[data-go]')].map((t) => { const s = t.querySelector('.esp-sig'); return [t.dataset.go, s ? (s.classList.contains('lui') ? 'ambre:' + s.textContent : 'bleu') : '']; }));
+      const a = await q.evaluate(tuiles);
+      ok('0.120 indicateurs : la porte « Espaces » de la barre porte un point ambre quand quelque chose l’attend dans un espace', p0 === 'ambre', JSON.stringify(p0));
+      ok('0.120 indicateurs : sur Espaces, Travail porte une pastille ambre avec le nombre (la note à valider), Achats aussi (la proposition, le colis à retirer, ce qui est à décider)', /^ambre:[1-9]/.test(a.travail || '') && /^ambre:[2-9]/.test(a.achats || ''), JSON.stringify(a));
+      /* la mesure se fait tuiles posées (une tuile qui apparaît est inclinée un instant par son animation : contrôle instable sous la charge sinon) */
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
+      const dehors = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .esp-sig')].filter((e) => { const k = e.getBoundingClientRect(), t = e.parentElement.getBoundingClientRect(); return k.right > t.right || k.top < t.top || k.right > W; }).length; });
+      ok('0.120 indicateurs : chaque pastille tient dans sa tuile', dehors === 0, String(dehors));
+      /* un changement récent sans rien à faire : point bleu, effacé par la visite */
+      await q.evaluate(() => { try { localStorage.removeItem('jv-vu-cerveau'); } catch (e) {} location.hash = '#accueil'; }); await calme(q);
+      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b1 = (await q.evaluate(tuiles)).cerveau;
+      await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q); await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b2 = (await q.evaluate(tuiles)).cerveau;
+      ok('0.120 indicateurs : une note du Second cerveau changée depuis sa dernière visite : point bleu sur l’espace ; il y entre, le point s’en va', b1 === 'bleu' && b2 === '', JSON.stringify([b1, b2]));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
@@ -2878,7 +3016,7 @@ srv.listen(0, async () => {
     await seg(91, async () => {
       /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
          connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
-      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], automatisations: ['hr-res'], equipe: ['hr-res'], suivi: ['hr-res']};
+      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], };
       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
       for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
         const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];

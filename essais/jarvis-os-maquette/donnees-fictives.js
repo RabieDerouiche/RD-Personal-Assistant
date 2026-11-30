@@ -694,6 +694,12 @@
           const faits = [], ref = [];
           R.filter((r) => r.posee && (action === 'pause' ? r.active && !r.pause : !!r.pause || !r.active)).forEach((r) => { const x = ordre({nom: r.nom, action}); (x.ok ? faits : ref).push({nom: r.nom, libelle: r.libelle, raison: x.error}); });
           liste(); touche(); return Promise.resolve({ok: true, action, faits, refus: ref}); }};
+      /* 0.120.0 : la pause « jusqu'à la remise à zéro de la semaine » (date inventée : dans trois jours) */
+      if (SCEN.remise) { const RZ = now + 3 * 864e5, REP = {}, A0 = window.__HERMES_ADMIN; window.__HERMES_ROUTINES.remise = RZ;
+        window.__HERMES_ADMIN = {detail: (nom) => A0.detail(nom).then((d) => ({...d, remise: RZ, reprisePrevue: REP[nom] || null})),
+          ordre: (b) => { if (b.jusqua !== undefined && (b.action !== 'pause' || b.jusqua !== 'remise')) return Promise.resolve({ok: false, error: 'Refusé.'}); const {jusqua, ...c} = b;
+            return A0.ordre(c).then((x) => { if (x.ok && (b.action === 'pause' || b.action === 'reprendre')) { delete REP[b.nom]; if (jusqua) REP[b.nom] = RZ + 300000; } return jusqua && x.ok ? {...x, reprise: RZ + 300000} : x; }); },
+          tout: (action, jusqua) => A0.tout(action).then((x) => { if (x.ok && jusqua) { x.faits.forEach((f) => { REP[f.nom] = RZ + 300000; }); x.reprise = RZ + 300000; } window.__HERMES_ROUTINES.remise = RZ; return x; })}; }
     }
   }
   /* 0.115.0 : l'espace « Second cerveau » de la maquette : un coffre inventé (rien de son vrai coffre n'est dans ce dépôt), même forme que
@@ -712,6 +718,21 @@
   if (SCEN.notes) window.__NOTES = {notes: [{cle: 'box:2026-11', sorte: 'box', mois: '2026-11', nom: 'Note de la box', etat: 'a_valider', valide: false, montant: 39, date: '2026-11-05', jours: null,
     champs: [['Date', '05/11/2026'], ['Vendeur', 'Fournisseur inventé'], ['Catégorie', 'Internet'], ['Montant TTC', '39,00'], ['Commentaire', 'Box novembre 2026']], justificatif: 'facture.pdf', taille: 48213,
     empreinte: 'abcdef0123456789abcdef0123456789', texte: 'Préparée et vérifiée à blanc sur le portail.', at: now - 3600000}]};
+  /* 0.120.0 : ses commandes lues dans ses mails (marchands, articles, numéros et montants inventés) */
+  if (SCEN.commandes) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const lien = (f) => ({objet: 'Confirmation de commande', url: 'https://mail.google.com/mail/u/0/#all/' + f});
+    window.__COMMANDES = {maj: now, lecture: {enCours: false, erreur: ''}, commandes: [
+      {id: 'c1', marchand: 'Jouet Exemple', numero: 'EX12345', articles: [{nom: 'Lecteur audio pour enfant', quantite: 1, photo: ''}], total: 120.01, statut: 'en_livraison', commandeLe: ci(-2), prevue: ci(1), prevueFin: ci(1), transporteur: 'Colissimo', suiviUrl: 'https://suivi.example.org/colis/EX12345', retour: null, mail: lien('f1'), main: false, finie: false,
+        etapes: [{le: ci(-2), statut: 'commandee', texte: 'Commande confirmée'}, {le: ci(-1), statut: 'expediee', texte: 'Expédiée par Colissimo'}, {le: ci(0), statut: 'en_livraison', texte: 'En cours de livraison'}]},
+      {id: 'c2', marchand: 'Boutique Exemple', numero: 'EX20002', articles: [{nom: 'Parfum inventé 75 ml', quantite: 1, photo: ''}, {nom: 'Coffret découverte', quantite: 2, photo: ''}], total: 200, statut: 'commandee', commandeLe: ci(0), prevue: ci(3), prevueFin: ci(6), transporteur: '', suiviUrl: '', retour: null, mail: lien('f2'), main: false, finie: false,
+        etapes: [{le: ci(0), statut: 'commandee', texte: 'Commande confirmée'}]},
+      {id: 'c3', marchand: 'Couches Exemple', numero: 'EX30003', articles: [{nom: 'Couches taille 4, lot du mois', quantite: 1, photo: ''}], total: 54.9, statut: 'a_retirer', commandeLe: ci(-5), prevue: ci(-1), prevueFin: ci(-1), transporteur: 'Mondial Relay', suiviUrl: '', retour: null, mail: lien('f3'), main: false, finie: false,
+        etapes: [{le: ci(-5), statut: 'commandee', texte: 'Commande confirmée'}, {le: ci(-3), statut: 'expediee', texte: 'Remise à Mondial Relay'}, {le: ci(-1), statut: 'a_retirer', texte: 'Disponible en point de retrait'}]},
+      {id: 'c4', marchand: 'Librairie Exemple', numero: 'EX40004', articles: [{nom: 'Livre illustré', quantite: 1, photo: ''}], total: 18.5, statut: 'livree', commandeLe: ci(-9), prevue: ci(-3), prevueFin: ci(-3), transporteur: 'La Poste', suiviUrl: '', retour: {jusqua: ci(11), estime: true}, mail: lien('f4'), main: false, finie: false,
+        etapes: [{le: ci(-9), statut: 'commandee', texte: 'Commande confirmée'}, {le: ci(-6), statut: 'expediee', texte: 'Expédiée'}, {le: ci(-3), statut: 'livree', texte: 'Livrée'}]},
+      {id: 'c5', marchand: 'Boutique Exemple', numero: 'EX20001', articles: [{nom: 'Parfum inventé 75 ml', quantite: 1, photo: ''}], total: 200, statut: 'annulee', commandeLe: ci(0), prevue: null, prevueFin: null, transporteur: '', suiviUrl: '', retour: null, mail: lien('f5'), main: false, finie: true,
+        etapes: [{le: ci(0), statut: 'commandee', texte: 'Commande confirmée'}, {le: ci(0), statut: 'annulee', texte: 'Commande annulée'}]}],
+      propositions: [{id: 'p1', commande: 'c1', produit: 'Aspirateur Beta V9 Absolute', ligne: 6, prix: 689, le: ci(0), texte: 'Tu as commandé « Aspirateur Beta V9 Absolute » chez Marque Beta : je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » ?'}]}; }
   /* 0.119.0 : la note de télétravail à valider (montants, surfaces et pièces inventés) ; `notesTT: 'detail'` : avec le détail que donne le kit du portail */
   if (SCEN.notesTT) window.__NOTES = {notes: [{cle: 'teletravail:2026-11', sorte: 'teletravail', mois: '2026-11', nom: 'Note de télétravail', etat: 'a_valider', valide: false, premiere: true, montant: 21.4, date: null, jours: 8,
     champs: [['Date', '30/11/2026'], ['Vendeur', 'Télétravail'], ['Catégorie', 'Télétravail'], ['Montant TTC', '21,40'], ['TVA', 'aucune (champ vide)'], ['Moyen de paiement', 'Carte perso'], ['Commentaire', 'Frais de télétravail novembre 2026 – 8 jours']],
@@ -728,6 +749,7 @@
       {id: 'teletravail', bloc: 'frais', titre: 'Télétravail', qui: 'chronos', quiDit: 'Chronos le 1er · Hermes à blanc le dernier jour', prochaine: 'lun. 30/11', etapes: [['Jours (JARVIS)', 'fait'], ['Électricité', ''], ['Charges et pièces', ''], ['PDF', ''], ['À blanc', '']], derniere: {quand: '01/11', quoi: 'octobre, remboursée', par: 'Chronos', ok: true}, ouvrir: 'note'},
       {id: 'grok', bloc: 'frais', titre: 'Grok Bot', qui: 'chronos', quiDit: 'Chronos', prochaine: 'ven. 04/12', etapes: [['Chronos jusqu’à l’arrêt de Grok', 'fait']], derniere: {quand: '04/11', quoi: 'dépense créée', par: 'Chronos', ok: true}, ouvrir: 'note'}]};
   /* 0.94.0 : les réponses aux deux mails du mois sont arrivées (données inventées, même forme que GET /api/travail) */
+  if (SCEN.notesTT) { const tt = window.__TRAVAIL.routines.find((r) => r.id === 'teletravail'); if (tt) tt.toi = true; }   /* 0.120.0 : la note de télétravail attend son oui */
   if (SCEN.reponses) Object.assign(window.__TRAVAIL.routines.find((r) => r.id === 'mois'), {mois: '2026-11', etapes: [['Congés validés', 'fait'], ['Mail au client', 'fait'], ['CRA validé', 'fait'], ['CRA du client reçu', 'fait'], ['Rattaché', 'encours']],
     alerte: 'Fin de mission le 30/11/2026. Réponse à ton mail de prolongation reçue le 26/11 à 16 h 20 : à lire.', attend: ['CRA signé reçu : à rattacher', 'Réponse à ton mail de prolongation : à lire'], rattachable: true,
     toi: 'CRA signé reçu : à rattacher sur le portail (onglet du haut de la page du CRA). Réponse à ton mail de prolongation : à lire.',

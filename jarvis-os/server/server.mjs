@@ -41,11 +41,12 @@ import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /*
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
-import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
+import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
+import {createCommandes} from './commandes.mjs';   /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.119.0';
+const VERSION = '0.120.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1221,7 +1222,9 @@ const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROU
    seul dossier hors de chez lui où son service écrit déjà (/var/lib/jarvis-reveil) ; root le lit, agit, et écrit le résultat, l'historique
    et l'erreur nettoyée dans le dossier du résumé, que JARVIS relit et revalide. Un passage lancé à la main qui se termine : une notification. */
 const HERMES_ADMIN = createHermesAdmin({routines: HERMES_ROUT, dossierEtat: path.dirname(process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json'),
-  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), log: (t) => console.log(t)});
+  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), log: (t) => console.log(t),
+  /* 0.120.0 : la remise à zéro de la semaine, lue dans ce que le garde du forfait écrit (pour « en pause jusqu'à la remise à zéro ») */
+  remise: () => { try { const f = process.env.JARVIS_HERMES_USAGE || '/var/lib/hermes-garde/usage.json', st = fs.lstatSync(f); return st.isFile() && st.size < 65536 ? remiseDe(JSON.parse(fs.readFileSync(f, 'utf8')), now()) : null; } catch { return null; } }});
 setInterval(() => { HERMES_ADMIN.tick().catch(() => {}); }, +process.env.JARVIS_HERMES_ORDRES_TICK_MS || 20000).unref();
 /* veilleur de santé (0.16.0) : toutes les 10 minutes, sans Claude ; prévient une fois de ce qui casse sans bruit */
 if (GG.status('').linked && !S.googleVu) { S.googleVu = true; save(); }
@@ -1953,6 +1956,21 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
     return runClaude({kind: 'radar', titre: 'Radar : lecture de factures', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 180000,
       tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task']}}); },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'high'}) : Promise.resolve([]))});
+/* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
+   prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
+const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
+  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id})},
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  prix: {
+    suivis: async () => { if (!pilLie()) return []; const g = await sheetRead(exePlage('Prix', 'A3:Z400')), hd = (g[0] || []).map(exeCle), iP = hd.indexOf('produit'), iS = hd.indexOf('statut'); if (iP < 0) return [];
+      return g.slice(1).map((r, k) => ({produit: String(r[iP] ?? '').trim(), ligne: k + 4, statut: iS < 0 ? '' : String(r[iS] ?? '').trim()})).filter((x) => x.produit && (!x.statut || exeCle(x.statut) === 'suivi')); },
+    acheter: async ({produit, ligne, montant, le}) => { if (!pilLie()) return {ok: false, error: 'Pilotage n’est pas relié.'}; const l = Math.round(+ligne); if (!(l >= 4 && l <= 1000)) return {ok: false, error: 'Ligne de Prix inattendue.'};
+      const hd = ((await sheetRead(exePlage('Prix', 'A3:Z3')))[0] || []).map(exeCle), row = (await sheetRead(exePlage('Prix', 'A' + l + ':Z' + l)))[0] || [], iP = hd.indexOf('produit'), iS = hd.indexOf('statut'), iM = hd.indexOf(exeCle('Prix payé TTC (€)')), iA = hd.indexOf(exeCle('Acheté le'));
+      if (iP < 0 || iS < 0) return {ok: false, error: 'Onglet Prix : en-têtes inattendus.'};
+      if (exeCle(row[iP]) !== exeCle(produit)) return {ok: false, error: 'La ligne de Prix a changé depuis la lecture : rouvre Achats.'};
+      await exeEcrireCell('Prix', colL(iS) + l, 'Acheté'); if (iM >= 0 && typeof montant === 'number' && montant > 0) await exeEcrireCell('Prix', colL(iM) + l, Math.round(montant * 100) / 100);
+      if (iA >= 0) await exeEcrireCell('Prix', colL(iA) + l, /^\d{4}-\d{2}-\d{2}$/.test(String(le || '')) ? le.split('-').reverse().join('/') : exeMaintenant(false).slice(0, 10));
+      return {ok: true}; }}});
 /* 0.94.0 : une ligne de JARVIS dans le Journal de Pilotage quand une réponse à un mail du mois arrive (jours.mjs) : les colonnes de
    pilotage_ajouter (Date et heure, Bot, Type, Sujet, Détail), Bot « JARVIS », Type « ETAT » ; ni nom ni adresse, jamais un extrait du mail */
 const journalJarvis = async ({sujet, detail}) => {
@@ -2534,7 +2552,8 @@ const server = http.createServer(async (req, res) => {
         return json(res, 404, {error: 'Inconnu.'});
       }
       if (!authed(req)) return appareil(req) ? json(res, 423, {error: 'JARVIS est verrouillé.', verrou: true}) : json(res, 401, {error: 'Appareil non relié.'});
-      if (p.startsWith('/api/radar')) { const r = await RADAR.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* Radar (21/11/2026) */
+      if (p.startsWith('/api/radar')) { const r = await RADAR.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }
+      if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
       /* 0.91.0 : rangement des papiers par JARVIS. Derrière `authed` : un appareil relié, verrou passé (ni invité, ni jeton MCP, ni Raccourci) */
       if (p === '/api/depot' || p.startsWith('/api/depot/')) { const r = await DEPOT.traiter(req, p, url, {readBody, readRaw}); return json(res, r.status, r.body); }
       /* 0.115.0 (ses mots du 29/11/2026 : « ne puis-je pas les lire dans JARVIS ? », « rajoute un espace second cerveau ») : le coffre se LIT dans
@@ -2942,6 +2961,7 @@ server.listen(PORT, HOST, () => {
   TOUR.warm();   /* 0.36.0 : Smart Turn aussi */
   ROUT.demarrer(+process.env.JARVIS_ROUTINES_MS || 30000);   /* 0.41.0 : l'horloge des routines */
   RADAR.demarrer(+process.env.JARVIS_RADAR_TICK_MS || 60000);
+  setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
   setTimeout(() => { profilLire().catch(() => {}); }, 5000);   /* 0.37.0 : le Profil, lu une première fois */

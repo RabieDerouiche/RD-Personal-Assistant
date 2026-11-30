@@ -3,7 +3,8 @@
    en détail. Les routes (appareil relié, invité, jeton MCP, Raccourci, notification) sont dans server.test.mjs ; l'écran, dans banc.cjs. */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {createHermesRoutines, formeHoraire, momentDe} from '../hermes-routines.mjs';
-import {createHermesAdmin, texteErreur, pointsDe, aLaUne, veillesBrief} from '../hermes-admin.mjs';
+import * as HA from '../hermes-admin.mjs';
+const {createHermesAdmin, texteErreur, pointsDe, aLaUne, veillesBrief} = HA, remiseDe = HA.remiseDe || (() => undefined);
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-admin-'));
@@ -224,6 +225,44 @@ try {
     ok('0.110 à la une : la veille du jour d’abord, puis le courrier qui l’attend, la baisse de prix, le bilan du jour, les sorties (jeudi à samedi) ; pas le digest de lundi dernier ; une veille d’hier, des prix stables, un courrier simplement traité ou des sorties un mardi ne remontent pas',
       u === 'veille-du-matin,reveil,prix-suivis,bilan-hebdo,sorties-du-week-end' && hier === '', JSON.stringify([u, hier]));
     ok('0.110 brief : une phrase par veille à la une, deux points au plus chacune, trois veilles au plus, 320 caractères au plus ; rien à dire : rien', /^Veille du matin : Répondre au syndic ; Valider les jours\. Réveil : Un courrier attend ta réponse\. Prix suivis : Robot : baisse de 60 euros\.$/.test(b) && vide === '' && b.length <= 320, b); }
+  /* ---------- 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour les mettre en pause jusqu'au reset hebdomadaire ») ---------- */
+  { T = Date.UTC(2026, 10, 30, 16, 0, 0); vider(); ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, {})); resume();
+    /* la remise à zéro telle que le garde l'écrit (« le JJ/MM à HH:MM », heure de Paris), seulement pour une fenêtre de la semaine */
+    ok('0.120 remise à zéro : « le 07/12 à 12:00 » d’une fenêtre de la semaine = lundi 7 décembre, 11 h UTC ; l’an suivant si la date est passée ; rien pour la fenêtre de 5 heures, un texte illisible ou un fichier absent',
+      remiseDe({remise: 'le 07/12 à 12:00', fenetre: 'semaine'}, T) === Date.UTC(2026, 11, 7, 11, 0) && remiseDe({remise: 'le 04/01 à 09:30', fenetre: 'semaine Opus'}, T) === Date.UTC(2027, 0, 4, 8, 30) && remiseDe({remise: 'le 30/11 à 19:00', fenetre: 'current session'}, T) === null && remiseDe({remise: 'à la remise à zéro', fenetre: 'semaine'}, T) === null && remiseDe(null, T) === null,
+      JSON.stringify([remiseDe({remise: 'le 07/12 à 12:00', fenetre: 'semaine'}, T), remiseDe({remise: 'le 04/01 à 09:30', fenetre: 'semaine Opus'}, T)]));
+    let R = Date.UTC(2026, 11, 7, 11, 0); const S = {push: {subs: [1]}}, envois = [];
+    const a = createHermesAdmin({routines: createHermesRoutines({fichier: path.join(HD, 'routines.json'), now}), dossierEtat: HD, dossierOrdres: HO, S, save: () => {}, now, push: {send: async (m) => { envois.push(m); return [{ok: true}]; }}, connues: () => NOMS, sain: () => true, attente: () => null, remise: () => R});
+    const p1 = a.poser({nom: 'prix-suivis', action: 'pause', jusqua: 'remise'}), o1 = poses().map(lu);
+    ok('0.120 pause jusqu’à la remise à zéro : un ordre « pause » ordinaire est posé pour root (rien de nouveau côté root), JARVIS garde la reprise à faire, cinq minutes après la remise',
+      p1.status === 200 && o1.length === 1 && o1[0].action === 'pause' && o1[0].routine === 'prix-suivis' && !('jusqua' in o1[0]) && p1.body.reprise === R + 300000 && S.hermesAdmin.reprises['prix-suivis'].le === R + 300000, JSON.stringify([p1, o1]));
+    repond(p1.body.ordre.id, {etat: 'fait'});   /* root a répondu à l'ordre de pause */
+    const l1 = a.liste(), d1 = a.detail('prix-suivis').body;
+    ok('0.120 : la liste donne la date de la remise à zéro (pour le bouton) et, sur la routine comme sur sa feuille, la reprise prévue', l1.remise === R && (l1.routines.find((x) => x.nom === 'prix-suivis') || {}).reprisePrevue === R + 300000 && !(l1.routines.find((x) => x.nom === 'reveil') || {}).reprisePrevue && d1.reprisePrevue === R + 300000 && d1.remise === R, JSON.stringify([l1.remise, d1.reprisePrevue]));
+    /* root a mis la routine en pause ; avant l'heure, rien */
+    ROUT = ROUT.map((x) => (x.nom === 'prix-suivis' ? {...x, active: false, pause: {depuis: iso(T), par: 'jarvis'}} : x)); resume(); vider();
+    T += 3600e3; await a.tick();
+    ok('0.120 : avant la remise à zéro, aucun ordre de reprise', poses().length === 0 && envois.length === 0);
+    T = R + 6 * 60000; await a.tick(); const o2 = poses().map(lu);
+    ok('0.120 : cinq minutes après la remise à zéro, JARVIS pose l’ordre « reprendre » et le prévient, une seule fois', o2.length === 1 && o2[0].action === 'reprendre' && o2[0].routine === 'prix-suivis' && envois.length === 1 && /Prix suivis/.test(envois[0].title) && /remis à zéro/.test(envois[0].body) && envois[0].url === '/#voir-routine-prix-suivis' && !S.hermesAdmin.reprises['prix-suivis'], JSON.stringify([o2, envois]));
+    await a.tick(); ok('0.120 : au tic suivant, rien de plus', poses().length === 1 && envois.length === 1);
+    repond(o2[0].id, {etat: 'fait'});   /* root a répondu à l'ordre de reprise */
+    /* une routine déjà en pause : seule la reprise est gardée ; « Reprendre » à la main l'efface */
+    vider(); T = Date.UTC(2026, 10, 30, 16, 0, 0);
+    const p2 = a.poser({nom: 'prix-suivis', action: 'pause', jusqua: 'remise'});
+    ok('0.120 : une routine déjà en pause reçoit seulement sa reprise prévue (aucun ordre de plus)', p2.status === 200 && poses().length === 0 && S.hermesAdmin.reprises['prix-suivis'].le === R + 300000, JSON.stringify(p2));
+    const p3 = a.poser({nom: 'prix-suivis', action: 'reprendre'});
+    ok('0.120 : « Reprendre » à la main efface la reprise prévue (pas de second ordre à la remise)', p3.status === 200 && !S.hermesAdmin.reprises['prix-suivis'], JSON.stringify(p3));
+    if (p3.body.ordre) repond(p3.body.ordre.id, {etat: 'fait'});
+    /* refus : date inconnue, date passée, autre action, autre valeur */
+    vider(); R = null; const r1 = a.poser({nom: 'reveil', action: 'pause', jusqua: 'remise'}); R = T - 1000; const r2 = a.poser({nom: 'reveil', action: 'pause', jusqua: 'remise'}); R = T + 864e5;
+    const r3 = a.poser({nom: 'reveil', action: 'lancer', jusqua: 'remise'}), r4 = a.poser({nom: 'reveil', action: 'pause', jusqua: '2026-12-25'});
+    ok('0.120 : date de remise inconnue ou passée : refusé en clair, rien de posé ; « jusqu’à » n’existe que pour une pause et que pour la remise à zéro (aucune date libre)', r1.status === 409 && r1.body.code === 'remise' && /garde/.test(r1.body.error) && r2.status === 409 && r3.status === 400 && r4.status === 400 && poses().length === 0 && !a.liste().remise === false, JSON.stringify([r1, r2, r3.status, r4.status, poses().length]));
+    /* tout mettre en pause jusqu'à la remise */
+    ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, {})); resume(); vider();
+    const t1 = a.tout('pause', 'remise');
+    ok('0.120 « Tout mettre en pause jusqu’à la remise à zéro » : un ordre « pause » par routine active, une reprise prévue pour chacune', t1.status === 200 && t1.body.faits.length === 6 && poses().length === 6 && Object.keys(S.hermesAdmin.reprises).length === 6, JSON.stringify(t1.body));
+    T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);
   ok('dossier des ordres remplacé par un lien : rien n’est posé (503)', neuf().adm.poser({nom: 'reveil', action: 'pause'}).status === 503 && !fs.readdirSync(DIR).some((x) => /^ordre-/.test(x)));

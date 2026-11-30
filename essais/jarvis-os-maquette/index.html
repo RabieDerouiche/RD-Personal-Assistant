@@ -2343,7 +2343,13 @@ void main(){
   /* les personnages vivants de l'écran, pour qu'un bot puisse parler après une action */
   const LIVE = new Map();
   const live = (b, ch) => { if (!LIVE.has(b)) LIVE.set(b, []); LIVE.get(b).push(ch); return ch; };
-  const C = (b, size, o) => live(b, makeChar(b, Object.assign({size, mode: b === 'claude' ? 'veille' : modeOf(b)}, o || {})));
+  /* 0.120.0 (sa remarque du 30/11/2026 : « des ralentissements en allant vers et depuis Espaces ; optimise sans compromis ») : mesuré au profil
+     du processeur, le personnage animé d'un bot (un canevas redessiné image par image) prenait le tiers du temps d'entrée dans Achats, puis
+     tournait en continu. Une fois Grok Bot arrêté, ces personnages n'ont plus lieu d'être : un médaillon fixe, sans canevas ni boucle. */
+  const CHR_OFF = {hydra: 'inbox', medusa: 'pulse', unicorn: 'tag', mermaid: 'plane', griffon: 'brief', cyclops: 'bolt', plutus: 'euro'}, RIEN = () => {};
+  const charOff = (b, size) => ({el: h('span', {class: 'chr-off', 'aria-hidden': 'true', style: 'width:' + size + 'px;height:' + size + 'px', html: icon(CHR_OFF[b], Math.round(size * 0.44))}), say: RIEN, bump: RIEN, talk: RIEN, setMode: RIEN, setFlip: RIEN, revive: RIEN, disabled: true});
+  const C = (b, size, o) => (typeof GOFF === 'object' && GOFF.on && Object.hasOwn(CHR_OFF, b) ? charOff(b, size) : live(b, makeChar(b, Object.assign({size, mode: b === 'claude' ? 'veille' : modeOf(b)}, o || {}))));
+  document.head.append(h('style', {id: 'chr-off', text: '.chr-off{flex:none;display:grid;place-items:center;border-radius:50%;color:rgb(var(--c2));border:1px solid rgba(var(--c1),.45);background:radial-gradient(circle at 35% 30%,rgba(var(--c4),.28),rgba(var(--c1),.1) 62%,rgba(var(--k1),.9));box-shadow:0 0 18px rgba(var(--c1),.28),inset 0 0 12px rgba(var(--c1),.18)}.chr-off svg{display:block}'}));
   const visibleChars = (b) => (LIVE.get(b) || []).filter((c) => c.el.isConnected && c.el.getClientRects().length).map((c) => ({c, w: c.el.getBoundingClientRect().width})).sort((x, y) => y.w - x.w).map((x) => x.c);
   const speak = (b, text) => { const c = visibleChars(b)[0]; if (c) { c.say(text); c.bump(); } };
   const syncModes = () => { LIVE.forEach((arr, b) => { LIVE.set(b, arr.filter((c) => c.el.isConnected)); arr.forEach((c) => c.setMode(b === 'claude' ? 'veille' : modeOf(b))); }); if (SH.ch && SH.bot) SH.ch.setMode(modeOf(SH.bot)); };
@@ -5043,6 +5049,9 @@ void main(){
     const mt = h('input', {class: 'inp', id: ids[1], type: 'text', inputmode: 'decimal', maxlength: '12', value: x && x.montant != null ? String(x.montant).replace('.', ',') : '', placeholder: 'ex. 16,90'});
     const ry = h('select', {class: 'inp', id: ids[2]}, [['mensuel', 'Chaque mois'], ['trimestriel', 'Tous les 3 mois'], ['annuel', 'Chaque année']].map(([v, l]) => h('option', {value: v, selected: ((x && x.rythme) || 'mensuel') === v}, l)));
     const jr = h('input', {class: 'inp', id: ids[3], type: 'number', inputmode: 'numeric', min: '1', max: '31', step: '1', value: x ? String(x.jour) : '', placeholder: '1 à 31'});
+    /* 0.120.0 (sa remarque du 30/11/2026 : « les catégories ne sont pas bien gérées dans Radar ») : il range lui-même une dépense ; son choix n'est plus jamais rechangé par les règles (catMain) */
+    const cat0 = (x && x.cat) || (pre && pre.cat) || 'Autres', idC = 'rf-c' + (++SEQ), RAD_CATS = ['Abonnements', 'Télécoms', 'Logement', 'Assurances', 'Transport', 'Enfants', 'Impôts', 'Crédit', 'Autres'];
+    const ct = h('select', {class: 'inp', id: idC, 'data-rad': 'cat'}, (RAD_CATS.includes(cat0) ? RAD_CATS : [cat0].concat(RAD_CATS)).map((c) => h('option', {value: c, selected: c === cat0}, c)));
     const mo = h('select', {class: 'inp', id: ids[4]}, RAD_MOIS.map((l, i) => h('option', {value: String(i + 1), selected: (x ? parseInt(x.mois, 10) || 1 : radAuj().getMonth() + 1) === i + 1}, l)));
     const est = h('input', {type: 'checkbox', checked: !!(x && x.estime)});
     /* 0.66.0 : le montant de chaque mois vient du tableau de son contrat : coché, il le suit ; décoché, le montant saisi devient fixe */
@@ -5061,7 +5070,7 @@ void main(){
       ev.preventDefault();
       const n = nom.value.trim(), m = parseFloat(String(mt.value).replace(/\s/g, '').replace(',', '.')), j = parseInt(jr.value, 10);
       if (!n) { nom.focus(); return; } if (!(m >= 0)) { mt.focus(); return; } if (!(j >= 1 && j <= 31)) { jr.focus(); return; }
-      const it = {id: x ? x.id : 'fx' + Date.now().toString(36) + (++SEQ), service: n, cat: (x && x.cat) || (pre && pre.cat) || 'Autres', montant: radC(m) / 100, jour: j, rythme: ry.value, source: (x && x.source) || 'toi'};
+      const it = {id: x ? x.id : 'fx' + Date.now().toString(36) + (++SEQ), service: n, cat: ct.value || cat0, ...(ct.value !== cat0 || (x && x.catMain) ? {catMain: true} : {}), montant: radC(m) / 100, jour: j, rythme: ry.value, source: (x && x.source) || 'toi'};
       if (ry.value !== 'mensuel') it.mois = +mo.value;
       if (est.checked) it.estime = true;
       /* 0.51.0 : son début et la facture du mois déjà annoncée restent (ils viennent de ses mails) */
@@ -5083,6 +5092,7 @@ void main(){
         h('label', {for: ids[0], class: 'pick-label', text: 'Quoi'}), nom,
         h('div', {class: 'two'}, h('div', {class: 'field'}, h('label', {for: ids[1], class: 'pick-label', text: 'Montant (€)'}), mt), h('div', {class: 'field'}, h('label', {for: ids[3], class: 'pick-label', text: 'Jour du prélèvement'}), jr)),
         h('div', {class: 'two'}, h('div', {class: 'field'}, h('label', {for: ids[2], class: 'pick-label', text: 'Rythme'}), ry), moWrap),
+        h('div', {class: 'field'}, h('label', {for: idC, class: 'pick-label', text: 'Catégorie'}), ct),
         h('div', {class: 'checks'}, h('label', {class: 'check'}, est, ' Montant estimé (il varie un peu)')),
         palBloc(),
         /* 0.56.0 : ses dernières factures lues (montant, jour du prélèvement), pour vérifier d'un coup d'œil */
@@ -10954,7 +10964,7 @@ void main(){
     return h('section', {class: 'panel pm-sec', id: 'pm-cra'}, h('header', {class: 'panel-h'}, h('h2', {text: 'CRA de la semaine'}), h('span', {class: 'aside', text: CRA_ETAT[s.etat] || s.etat})),
       h('div', {class: 'pm-list'}, h('article', {class: 'card item cra-card', 'data-lundi': s.lundi}, h('p', {class: 'jrs-tot', text: 'Semaine ' + s.libelle}), kids)));
   }
-  document.head.append(h('style', {text: '.cra-card{display:grid;gap:10px}.cra-jours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cra-j{border-radius:8px;padding:4px 5px;font-size:11.5px;line-height:1.25;border:1px solid rgba(var(--c1),.25);min-width:0;overflow:hidden}'
+  document.head.append(h('style', {text: '.cra-card{display:grid;gap:10px}.cra-jours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cra-j{border-radius:10px;padding:6px 4px;text-align:center;font-size:11.5px;line-height:1.25;border:1px solid rgba(var(--c1),.25);min-width:0;overflow:hidden}'
     + '.cra-j b,.cra-j span,.cra-j em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cra-j b{font:600 11px var(--display);opacity:.8}.cra-j em{font:600 15px var(--display);font-style:normal}.cra-j.is-1{background:rgba(var(--c1),.12)}.cra-j.is-bloque{border-color:var(--warn,#f5b041);background:rgba(245,176,65,.14)}'}));
 
   {
@@ -11034,6 +11044,8 @@ void main(){
        (« Hermes vérifie le portail… », « Ton oui est noté… », « déposé par Hermes le … ») ; dans la feuille, le fichier et « Ouvrir le mail » */
     document.head.append(h('style', {text: '.trv-signe{margin:10px 0 0;padding:9px 12px;border-radius:14px;border:1px solid rgba(var(--c1),.2);background:rgba(var(--c1),.06);font-size:13.5px}.trv-signe p{margin:0;overflow-wrap:anywhere}.trv-signe p+p{margin-top:4px;color:var(--muted)}.trv-signe b{font-weight:600;color:var(--fg)}.trv-signe .trv-ouvrir{display:inline-flex;margin:8px 0 2px}'}));
     const TRV = {data: null, at: 0, loading: null, f: 'tout'};
+    /* 0.120.0 : le signal de l'espace (ce qui attend son oui ; la date du dernier changement connu) */
+    (SEL.signaux = SEL.signaux || {}).travail = () => { const r = (TRV.data && TRV.data.routines) || []; return {toi: r.filter((x) => x.toi).length, neuf: (TRV.data && TRV.data.maj) || 0}; };
     const travailAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.travail ? window.JarvisServeur.travail : null);
     const travailOn = () => (SRV_OS ? !!travailAPI() : !!window.__TRAVAIL);
     function travailLoad(force) {
@@ -11129,7 +11141,8 @@ void main(){
       if (!d) { el.append(h('p', {class: 'empty', text: travailOn() ? 'Lecture de tes routines…' : 'L’espace Travail vient du serveur JARVIS.'})); return; }
       const F = [['tout', 'Tout'], ['cra', 'CRA'], ['frais', 'Notes de frais'], ['jours', 'Jours']];
       el.append(h('div', {class: 'seg ux-seg', role: 'group', 'aria-label': 'Filtre'}, F.map(([k, l]) => h('button', {type: 'button', 'aria-pressed': String(TRV.f === k), 'data-f': k, onclick: () => { TRV.f = k; renderView(true); }}, l))));
-      const vis = d.routines.filter((r) => TRV.f === 'tout' || r.bloc === TRV.f);
+      /* 0.120.0 (« la note de télétravail est toujours en bas : ce qui est en cours de validation doit être en haut ») : d'abord ce qui attend son oui, puis ce qu'Hermes fait en ce moment, puis le reste dans son ordre */
+      const rgT = (r) => (r.toi ? 0 : (r.etapes || []).some((e) => e[1] === 'encours') ? 1 : 2), vis = d.routines.filter((r) => TRV.f === 'tout' || r.bloc === TRV.f).map((r, i) => [r, i]).sort((x, y) => rgT(x[0]) - rgT(y[0]) || x[1] - y[1]).map((x) => x[0]);
       /* ce qui attend son oui : les cartes de « Pour moi », ici aussi */
       if (TRV.f === 'tout' || TRV.f === 'cra' || TRV.f === 'jours') { const pm = [TRV.f !== 'jours' && JRS.data && JRS.data.semaine && JRS.data.semaine.demande ? craCard() : null, TRV.f !== 'cra' && JRS.data && JRS.data.demande ? joursCard() : null].filter(Boolean); if (pm.length) el.append(h('p', {class: 'trv-h', text: 'À toi'}), ...pm); }
       const fr = (d.frise || []).filter((e) => TRV.f === 'tout' || vis.some((r) => e.quoi.indexOf(r.titre) === 0));
@@ -11868,12 +11881,12 @@ void main(){
         + '.hr9-quoi{margin:1px 0 3px;font-size:13.5px;line-height:1.38;color:var(--fg);opacity:.9}'
         + '.hr9-fil{display:flex;align-items:center;gap:9px;margin:5px 0 3px}.hr9-b{flex:1;height:4px;border-radius:9px;background:rgba(var(--c1),.18);overflow:hidden;display:block}.hr9-b i{display:block;height:100%;width:var(--p,0%);border-radius:9px;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c4)));animation:hr9bar .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms + .2s)}'
         + '.hr9-dans{flex:none;font:700 12px var(--display,inherit);letter-spacing:.02em;color:rgb(var(--c2))}'
-        + '.hr9-dit{margin:7px 0 0;padding:7px 10px;border-radius:12px;border-left:2px solid rgb(var(--c2));background:rgba(var(--c2),.07);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+        + '.hr9-dit{margin:7px 0 0;padding:7px 10px;border-radius:12px;border-left:2px solid rgb(var(--c2));background:rgba(var(--c2),.07);font-size:13px;line-height:1.4;overflow-wrap:anywhere}'   /* 0.120.0 (sa capture : « les blocs de texte sont tronqués ») : la phrase entière, plus de coupe à deux lignes (la troisième dépassait à moitié) */
         + '@keyframes hr9in{from{opacity:0;transform:translateY(14px) scale(.97)}}@keyframes hr9lum{0%,62%{transform:translateX(-110%)}100%{transform:translateX(110%)}}@keyframes hr9pouls{50%{box-shadow:0 0 26px rgba(var(--c4),.5);transform:scale(1.07)}}@keyframes hr9tour{to{transform:rotate(270deg)}}@keyframes hr9bar{from{width:0}}'
         + '@media (prefers-reduced-motion:reduce){.hmh-r li.hr9,.hmh-r li.hr9::before,.hr9-b i,.hr9 .hr9-orb .ic,.hr9 .hr9-orb svg.an,.ra9-hero .hr9-orb .ic,.ra9-hero .hr9-orb svg.an,.ra9-hero,.ra9-res,.ra9-pts i{animation:none!important}}'}));
       document.head.append(h('style', {id: 'ux-0920', text: ''
         + '.hr-li .hr-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.hr-li .hr-t b{min-width:0}.hr-li.ko{border-color:rgba(var(--warn),.5)}'
-        + '.hr-li .hr-mode{flex:0 0 auto}.hr-res.is-ok{color:var(--green);font-weight:600}.hr-res.is-demande{color:#fde68a;font-weight:600}'
+        + '.hr-li .hr-mode{flex:0 0 auto}.hr-res.is-ok{color:rgb(var(--c2));font-weight:600}.hr-res.is-demande{color:#fde68a;font-weight:600}'
         + '.hr-indispo{padding:14px 16px;border-radius:16px;border:1px solid rgba(var(--warn),.45);background:rgba(var(--warn),.07);color:var(--fg);text-align:left}'
         + '.esp-s.hr-clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'}));
     }
@@ -11924,6 +11937,7 @@ void main(){
         const o = RA.d && RA.d.ordre, vif = (o && !o.fini) || (RA.d && RA.d.etat === 'en cours');
         RA.timer = setTimeout(() => { if (!raOuverte()) { RA.nom = null; return; } raCharger().then(() => { const o2 = RA.d && RA.d.ordre; if (o && !o.fini && o2 && o2.fini) P92.load(true); raSuite(); }); }, o && o.etat === 'posé' ? 1500 : vif ? 3000 : 30000);
       }
+      const raQuand = (ms) => { const q = new Date(ms); return radJour(q) + ' à ' + q.getHours() + ' h' + (q.getMinutes() ? ' ' + pad2(q.getMinutes()) : ''); };
       function raOrdre(corps) {
         const api = raAPI(); if (!api || RA.envoi) return;
         RA.envoi = true; RA.msg = ''; RA.confirme = ''; raPeindre(true);
@@ -12011,7 +12025,12 @@ void main(){
         k.push(h('div', {class: 'ra-acts', 'data-ra': 'gestes'},
           raConfirme('lancer', 'Lancer maintenant', 'Confirmer : lancer maintenant', 'main', {action: 'lancer'}, {off: !peut.lancer || attend, titre: peut.lancer ? null : peut.raison}),
           enPause ? raBouton('reprendre', 'Reprendre', '', () => raOrdre({action: 'reprendre'}), {off: !posee || attend})
-            : raConfirme('pause', 'Mettre en pause', 'Confirmer la pause, jusqu’à nouvel ordre', '', {action: 'pause'}, {off: !posee || attend})));
+            : raConfirme('pause', 'Mettre en pause', 'Confirmer la pause, jusqu’à nouvel ordre', '', {action: 'pause'}, {off: !posee || attend}),
+          /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour les mettre en pause jusqu'au reset hebdomadaire ») : la pause qui finit seule,
+             cinq minutes après la remise à zéro du forfait de la semaine (date lue par le garde ; sans elle, le bouton n'existe pas) */
+          !enPause && d.remise ? raConfirme('pause-remise', 'En pause jusqu’à la remise à zéro', 'Confirmer : en pause jusqu’au ' + raQuand(d.remise), '', {action: 'pause', jusqua: 'remise'}, {off: !posee || attend}) : null,
+          enPause && !d.reprisePrevue && d.remise ? raBouton('reprise-remise', 'Reprendre seule à la remise à zéro', '', () => raOrdre({action: 'pause', jusqua: 'remise'}), {off: !posee || attend}) : null));
+        if (enPause && d.reprisePrevue) k.push(h('p', {class: 'ra-note', 'data-ra': 'reprise', text: 'Reprise prévue ' + raQuand(d.reprisePrevue) + ', à la remise à zéro du forfait de la semaine. « Reprendre » la relance tout de suite.'}));
         if (!peut.lancer && peut.raison && !attend) k.push(h('p', {class: 'ra-note', 'data-ra': 'pourquoi', text: '« Lancer maintenant » : ' + peut.raison}));
         /* l'erreur en détail : seulement quand le dernier passage a échoué */
         if (d.erreur) k.push(h('section', {class: 'ra-sec ra-erreur', 'data-ra-sec': 'erreur'}, h('h3', {text: 'L’erreur en détail'}),
@@ -12065,15 +12084,15 @@ void main(){
         /* la carte d'Hermes : tout mettre en pause, tout reprendre */
         const hero = el.querySelector('.hm-hermes'); if (!hero || hero.querySelector('.ra-tout')) return;
         const posees = v.routines.filter((r) => r.posee), actives = posees.filter((r) => r.active && !r.pause), pauses = posees.filter((r) => r.pause || !r.active);
-        const tout = (action, n) => { const api = raAPI(); if (!api) return; RA.tout = 'envoi'; raListeMaj();
-          Promise.resolve(api.tout(action)).then((x) => { const f = x && x.ok ? x.faits.length : 0, re = x && x.ok ? x.refus.length : 0;
-            RA.tout = x && x.ok ? (action === 'pause' ? 'Pause demandée pour ' : 'Reprise demandée pour ') + f + (f > 1 ? ' routines' : ' routine') + (re ? ' ; ' + re + ' refusée' + (re > 1 ? 's' : '') + ' : ' + x.refus.map((y) => y.libelle).join(', ') : '') + '.' : (x && x.error) || 'Le serveur de JARVIS ne répond pas.'; })
+        const tout = (action, n, jusqua) => { const api = raAPI(); if (!api) return; RA.tout = 'envoi'; raListeMaj();
+          Promise.resolve(api.tout(action, jusqua)).then((x) => { const f = x && x.ok ? x.faits.length : 0, re = x && x.ok ? x.refus.length : 0;
+            RA.tout = x && x.ok ? (action === 'pause' ? 'Pause demandée pour ' : 'Reprise demandée pour ') + f + (f > 1 ? ' routines' : ' routine') + (jusqua && x.reprise ? ', jusqu’au ' + raQuand(x.reprise) : '') + (re ? ' ; ' + re + ' refusée' + (re > 1 ? 's' : '') + ' : ' + x.refus.map((y) => y.libelle).join(', ') : '') + '.' : (x && x.error) || 'Le serveur de JARVIS ne répond pas.'; })
             .catch(() => { RA.tout = 'Le serveur de JARVIS ne répond pas.'; }).finally(() => { RA.confirme = ''; P92.load(true); raListeMaj(); [4000, 12000].forEach((ms) => setTimeout(() => { P92.load(true); }, ms)); }); };   /* la réponse du serveur arrive en quelques secondes */
-        const bt = (cle, label, action, n) => (RA.confirme === cle
-          ? h('span', {class: 'ra-conf'}, h('button', {type: 'button', class: 'btn sm main', 'data-ra': cle + '-oui', onclick: () => tout(action, n)}, 'Confirmer : ' + n + (n > 1 ? ' routines' : ' routine')), h('button', {type: 'button', class: 'btn sm ghost', onclick: () => { RA.confirme = ''; raListeMaj(); }}, 'Annuler'))
+        const bt = (cle, label, action, n, jusqua) => (RA.confirme === cle
+          ? h('span', {class: 'ra-conf'}, h('button', {type: 'button', class: 'btn sm main', 'data-ra': cle + '-oui', onclick: () => tout(action, n, jusqua)}, 'Confirmer : ' + n + (n > 1 ? ' routines' : ' routine')), h('button', {type: 'button', class: 'btn sm ghost', onclick: () => { RA.confirme = ''; raListeMaj(); }}, 'Annuler'))
           : h('button', {type: 'button', class: 'btn sm', 'data-ra': cle, disabled: RA.tout === 'envoi' ? '' : null, onclick: () => { RA.confirme = cle; RA.tout = ''; raListeMaj(); }}, label));
         hero.append(h('div', {class: 'ra-tout'},
-          actives.length ? bt('tout-pause', 'Tout mettre en pause', 'pause', actives.length) : null, pauses.length ? bt('tout-reprendre', 'Tout reprendre', 'reprendre', pauses.length) : null,
+          actives.length ? bt('tout-pause', 'Tout mettre en pause', 'pause', actives.length) : null, actives.length && v.remise ? bt('tout-pause-remise', 'Tout en pause jusqu’à la remise à zéro', 'pause', actives.length, 'remise') : null, pauses.length ? bt('tout-reprendre', 'Tout reprendre', 'reprendre', pauses.length) : null,
           RA.tout && RA.tout !== 'envoi' ? h('p', {class: 'ra-ordre ' + (/^(Pause|Reprise) demandée/.test(RA.tout) ? 'ok' : 'ko'), 'data-ra': 'tout-msg', role: 'status', text: RA.tout}) : null));
       }
       const raListeMaj = () => { const el = $('view'), hero = el && el.querySelector('.hm-hermes'), t = hero && hero.querySelector('.ra-tout'); if (t) t.remove(); if (el) raListe(el); };
@@ -12237,6 +12256,7 @@ void main(){
 
       /* 4. étape 6 : un seul filtre par page, collé sous l'en-tête ; changer de filtre garde le filtre en place sous l'en-tête */
       const DMF = {};
+      SEL.dmf = (k, v) => { DMF[k] = v; };   /* 0.120.0 : le lien d'une notification choisit le filtre d'une rubrique (« Commandes » d'Achats) */
       const dmPick = (key, k) => {
         const sc = $('scroller'), s = document.querySelector('#view .dm-seg'), p = s && s.previousElementSibling, top = document.querySelector('.top');
         const y = sc ? sc.scrollTop : 0, st = sc && p ? Math.max(0, p.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + sc.scrollTop - (top ? top.offsetHeight : 64)) : 0;
@@ -12260,8 +12280,10 @@ void main(){
         const hot = S.ach.filter((f) => ACH_HOT.includes(famState(f))), fini = S.ach.filter((f) => ['achete', 'retire'].includes(famState(f)));
         const f = DMF.achats || (hot.length ? 'dec' : 'suivi');
         const hotP = pnOf(el, 'À décider maintenant'), fort = pnOf(el, 'Temps forts'), all = pnOf(el, 'Tous mes achats'), autres = pnOf(el, 'Autres veilles de Kairos'), idees = el.querySelector(':scope > .idee-wrap');
-        const seg = dmSeg('achats', f, [['dec', 'À décider', hot.length], ['suivi', 'Suivis', S.ach.length - hot.length - fini.length], ['idees', 'Idées', (IDEES.list || []).length], ['fini', 'Achetés', fini.length]]);
+        const cmd = typeof SEL.cmdBox === 'function' ? SEL.cmdBox() : null;   /* 0.120.0 : ses commandes lues dans ses mails */
+        const seg = dmSeg('achats', f, [['dec', 'À décider', hot.length], ['suivi', 'Suivis', S.ach.length - hot.length - fini.length], ...(cmd ? [['cmd', 'Commandes', cmd.n]] : []), ['idees', 'Idées', (IDEES.list || []).length], ['fini', 'Achetés', fini.length]]);
         hero.after(seg);
+        if (cmd) { seg.after(cmd.box); dmShow(cmd.box, f === 'cmd'); }
         [[hotP, f === 'dec'], [fort, f === 'dec'], [all, f === 'suivi' || f === 'fini'], [idees, f === 'idees']].forEach(([n, on]) => dmShow(n, on));
         if (f === 'dec' && !hotP) seg.after(emptyState('Rien à décider : Kairos te prévient dès qu’un prix passe sous ton seuil.'));
         if (all) {
@@ -12577,7 +12599,10 @@ void main(){
       + '.ndf-bloc{padding:14px 15px;border-radius:20px;border:1px solid rgba(var(--c1),.22);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));display:grid;gap:10px;min-width:0}'
       + '.ndf-bloc.hero{border-color:rgba(var(--warn),.45)}.ndf-bloc.hero.ok{border-color:rgba(var(--c2),.4)}'
       + '.ndf-bloc h4{margin:0;font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgb(var(--c2))}'
-      + '.ndf-form{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}.ndf-form .op{align-self:center;color:var(--dim);font:600 15px var(--display)}'
+      + '.ndf-pose{display:grid;border-radius:16px;border:1px solid rgba(var(--c1),.25);overflow:hidden}.ndf-op{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(var(--c1),.05)}.ndf-op:last-child{border-bottom:0}'
+      + '.ndf-op i{font:700 16px/1 var(--display);font-style:normal;color:rgb(var(--c2));text-align:center}.ndf-op span{display:grid;gap:1px;min-width:0}.ndf-op b{font-size:14.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.ndf-op small{font-size:12.5px;color:var(--muted);line-height:1.3}'
+      + '.ndf-op em{font:700 15.5px/1.2 var(--display);font-style:normal;white-space:nowrap;text-align:right}.ndf-op.res{background:linear-gradient(90deg,rgba(var(--c1),.18),rgba(var(--c4),.18))}.ndf-op.res b{font-size:15.5px}.ndf-op.res em{font-size:19px;color:#fff}'
+      + '.ndf-bloc.hero{justify-items:center;text-align:center}.ndf-bloc.hero .ndf-sum{justify-content:center}.ndf-bloc.hero .ndf-frise{width:100%}'
       + '.ndf-fac{flex:1 1 86px;min-width:0;padding:8px 10px;border-radius:13px;border:1px solid rgba(var(--c1),.25);background:rgba(var(--c1),.07);display:grid;gap:2px}.ndf-fac small{font-size:11px;color:var(--muted);line-height:1.2}.ndf-fac b{font:700 15px/1.15 var(--display);overflow-wrap:anywhere}'
       + '.ndf-fac.res{flex-basis:100%;border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c1),.16),rgba(var(--c4),.16))}.ndf-fac.res b{font-size:19px}'
       + '.ndf-lignes{margin:0;display:grid;gap:0}.ndf-lignes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.ndf-lignes div:last-child{border-bottom:0}'
@@ -12607,19 +12632,23 @@ void main(){
       const f = noteFaites(n), e = [n.sorte === 'teletravail' ? 'Pièces et calcul' : 'Facture lue', 'Vérifiée à blanc', 'Ton oui', 'Créée sur le portail'];
       return h('div', {class: 'trv-et ndf-frise', role: 'img', 'aria-label': f + ' étapes sur 4'}, e.map((t, i) => h('div', {class: i < f ? 'fait' : i === f ? 'encours' : ''}, h('i', {text: i < f ? '✓' : String(i + 1)}), t)));
     }
-    /* le calcul de la note de télétravail : la formule en trois facteurs, puis ses lignes quand le kit les donne */
+    /* le calcul de la note de télétravail. 0.120.0 (sa capture du 30/11 à 16 h : « les petits blocs de texte dans calcul sont pas bien taillés,
+       pas bien centrés ; il faut que tu représentes le tableau, que je voie comment tu arrives à la somme finale ») : plus de tuiles côte à
+       côte ; les lignes des frais (quand le kit les donne), puis l'opération posée, une ligne par facteur sur toute la largeur : le signe à
+       gauche, ce que c'est et d'où ça vient, la valeur alignée à droite, le résultat en dernier */
     function noteCalcul(n) {
       if (n.sorte !== 'teletravail') return null;
-      const d = n.detail || {}, fac = (k, v, cls) => h('div', {class: 'ndf-fac' + (cls ? ' ' + cls : '')}, h('small', {text: k}), h('b', {text: v}));
-      const op = (t) => h('span', {class: 'op', 'aria-hidden': 'true', text: t});
-      const part = d.surface && d.surface[0] && d.surface[1] ? nbJ(d.surface[0]) + ' m² sur ' + nbJ(d.surface[1]) : 'sa surface sur celle du logement';
-      const jours = n.jours != null ? nbJ(n.jours) + (d.ouvres ? ' sur ' + d.ouvres : ' télétravaillés') : 'télétravaillés sur ouvrés';
-      const kids = [h('h4', {text: 'Le calcul'}), h('div', {class: 'ndf-form', role: 'group', 'aria-label': 'Formule'},
-        fac('Frais du logement du mois', typeof d.mensuel === 'number' ? euros(d.mensuel) : 'charges, taxes, assurance, électricité'), op('×'), fac('Part du bureau', part), op('×'), fac('Jours', jours), fac('Note du mois', euros(n.montant), 'res'))];
-      const l = (d.lignes || []).filter((x) => Array.isArray(x) && x[0]);
-      if (l.length) kids.push(h('dl', {class: 'ndf-lignes'}, l.map((x) => h('div', {}, h('dt', {text: x[0]}), h('dd', {text: (typeof x[1] === 'number' ? nb2(x[1]) : String(x[1] || '')) + (x[2] ? ' ' + x[2] : '')}), x[3] ? h('small', {text: x[3]}) : null)),
-        typeof d.mensuel === 'number' ? h('div', {class: 'tot'}, h('dt', {text: 'Frais du logement du mois'}), h('dd', {text: euros(d.mensuel)})) : null));
-      else kids.push(h('p', {class: 'ndf-note', text: 'La formule est celle du classeur de ta société de portage ; les montants de chaque ligne sont dans la synthèse, première page du justificatif.'}));
+      const d = n.detail || {}, l = (d.lignes || []).filter((x) => Array.isArray(x) && x[0]), su = d.surface && d.surface[0] && d.surface[1] ? d.surface : null;
+      const pct = (a, b2) => (100 * a / b2).toLocaleString('fr-FR', {maximumFractionDigits: 1}).replace(/[  ]/g, ' ') + ' %';
+      const op = (signe, k, sous, v, cls) => h('div', {class: 'ndf-op' + (cls ? ' ' + cls : '')}, h('i', {'aria-hidden': 'true', text: signe}), h('span', {}, h('b', {text: k}), sous ? h('small', {text: sous}) : null), h('em', {text: v}));
+      const kids = [h('h4', {text: 'Le calcul'})];
+      if (l.length) kids.push(h('dl', {class: 'ndf-lignes'}, l.map((x) => h('div', {}, h('dt', {text: x[0]}), h('dd', {text: (typeof x[1] === 'number' ? nb2(x[1]) : String(x[1] || '')) + (x[2] ? ' ' + x[2] : '')}), x[3] ? h('small', {text: x[3]}) : null))));
+      kids.push(h('div', {class: 'ndf-pose', role: 'group', 'aria-label': 'Opération'},
+        op(l.length ? '=' : '', 'Frais du logement du mois', l.length ? 'la somme des lignes ci-dessus' : 'charges, taxes, assurance, électricité', typeof d.mensuel === 'number' ? euros(d.mensuel) : '…', 'tete'),
+        op('×', 'Part du bureau', su ? nbJ(su[0]) + ' m² sur ' + nbJ(su[1]) + ' m²' : 'surface du bureau sur celle du logement', su ? pct(su[0], su[1]) : '…'),
+        op('×', 'Jours télétravaillés', n.jours != null ? nbJ(n.jours) + (n.jours > 1 ? ' jours' : ' jour') + (d.ouvres ? ' sur ' + d.ouvres + ' jours ouvrés' : ' sur les jours ouvrés du mois') : 'sur les jours ouvrés du mois', n.jours != null && d.ouvres ? pct(n.jours, d.ouvres) : '…'),
+        op('=', 'Note du mois', '', euros(n.montant), 'res')));
+      if (!l.length) kids.push(h('p', {class: 'ndf-note', text: 'Les montants de chaque ligne (charges, taxe foncière, assurance, électricité) s’afficheront ici dès que le kit d’Hermes sera à jour sur ton serveur ; d’ici là, ils sont dans la synthèse, première page du justificatif.'}));
       return h('section', {class: 'ndf-bloc ndf-calcul'}, kids);
     }
     /* ce qu'Hermes a fait, dans l'ordre : fait, en cours (son oui, en ambre), à venir */
@@ -13575,6 +13604,7 @@ void main(){
     TITLES.cerveau = 'Second cerveau'; NAVLBL.cerveau = 'Second cerveau';
     ICONS.cerveau = '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="8" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.2 7.4l7.5.4M7.2 9l3.6 6.6M16.8 10l-3.6 5.6"/>';
     const CRV = {data: null, at: 0, loading: null, note: null, textes: {}, lecture: null, err: '', errDe: null, sel: null, pos: {}};
+    (SEL.signaux = SEL.signaux || {}).cerveau = () => ({toi: 0, neuf: ((CRV.data && CRV.data.notes) || []).reduce((m, n) => Math.max(m, +n.maj || Date.parse(n.maj) || 0), 0)});   /* 0.120.0 : une note écrite ou changée depuis sa dernière visite */
     /* les liens d'une note, comme le serveur les donne (cerveau.mjs, liensDe) : pour le coffre inventé de la maquette */
     const crvLiensDe = (t) => { const out = [], re = /\[\[([^\]\n]+)\]\]/g; let m; while ((m = re.exec(String(t || '')))) { const c = m[1].split('|')[0].split('#')[0].trim().replace(/\.md$/, ''); if (c && !out.includes(c + '.md')) out.push(c + '.md'); } return out; };
     const cerveauAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.cerveau ? window.JarvisServeur.cerveau : null);
@@ -14094,6 +14124,182 @@ void main(){
     VIEWS.achats = (el) => { VA119(el); if (!GOFF.on) return;
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos|chez Iris/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
       el.querySelectorAll('[placeholder*="Kairos"],[aria-label*="Kairos"]').forEach((x) => ['placeholder', 'aria-label'].forEach((k) => { if (x.hasAttribute(k)) x.setAttribute(k, sansK(x.getAttribute(k))); })); };
+  }
+
+  /* ================= 0.120.0 — SES COMMANDES, LUES DANS SES MAILS (sa demande du 30/11/2026 : « un suivi des achats effectués, en cours de
+     livraison ; à chaque mail reçu une petite mise à jour ; de quoi il s'agit, la photo, la date prévue de livraison ; me donner la main pour
+     dire livré, annulé, retourné ; jusqu'à quelle date je peux retourner » ; et « il a lu que j'ai acheté ce que je suivais : qu'il me propose
+     de fermer le suivi »). Le serveur lit (sans IA, `commandes.mjs`), l'app montre :
+     - Achats › « Commandes » : une carte par commande (article, marchand, frise Commandée · Expédiée · En livraison · Livrée, date prévue,
+       retour possible jusqu'au, « Suivre le colis », « C'est livré ») ; sa fiche : la chronologie des mails et ses gestes (annulée, retournée,
+       rendre la main aux mails, retirer) ; les commandes finies repliées ;
+     - « Pour moi » : « Tu as commandé X : je ferme le suivi du prix ? » (Oui : « Acheté » s'écrit dans Prix ; Non : plus proposé).
+     Rien n'est écrit sans son geste. Sans serveur à jour (pas de `JarvisServeur.commandes`), rien ne s'affiche. ================= */
+  {
+    const CMD = {data: null, at: 0, loading: null, busy: ''};
+    const cmdAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.commandes ? window.JarvisServeur.commandes : null);
+    const cmdOn = () => (SRV_OS ? !!cmdAPI() : !!window.__COMMANDES);
+    const cmdPrend = (d) => { if (d && Array.isArray(d.commandes)) { CMD.data = d; CMD.at = Date.now(); return true; } return false; };
+    function cmdLoad(force) {
+      const api = cmdAPI();
+      if (!cmdOn() || CMD.loading || (!force && CMD.data && Date.now() - CMD.at < 30000)) return CMD.loading;
+      CMD.loading = (api ? api.lire() : Promise.resolve(JSON.parse(JSON.stringify(window.__COMMANDES)))).then(cmdPrend).catch(() => {})
+        .finally(() => { CMD.at = Date.now(); CMD.loading = null; if (TAB === 'achats' || TAB === 'demandes') renderView(true); try { header(); } catch (e) { /* rien */ } });
+      return CMD.loading;
+    }
+    const liste = () => (CMD.data && CMD.data.commandes) || [], props = () => (CMD.data && CMD.data.propositions) || [];
+    const jj = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? radJour(radDIso(iso)) : '');
+    const ST = {commandee: 'Commandée', preparee: 'En préparation', expediee: 'Expédiée', en_livraison: 'En livraison', a_retirer: 'À retirer', non_remise: 'Non remise', livree: 'Livrée', annulee: 'Annulée', retournee: 'Retournée', remboursee: 'Remboursée'};
+    const RANG = {commandee: 1, preparee: 1, expediee: 2, en_livraison: 3, a_retirer: 3, non_remise: 3, livree: 4};
+    const aLui = (c) => c.statut === 'a_retirer' || c.statut === 'non_remise';   /* ce qui lui revient : en ambre */
+    const titre = (c) => { const a = (c.articles || []).filter((x) => x && x.nom); return a.length ? a[0].nom + (a.length > 1 ? ' et ' + (a.length - 1) + (a.length > 2 ? ' autres' : ' autre') : '') : 'Commande chez ' + (c.marchand || 'un marchand'); };
+    const photo = (c) => { const a = (c.articles || []).find((x) => x && /^https:\/\//.test(String(x.photo || ''))); if (!a) return h('span', {html: icon('cart', 24)});
+      const im = h('img', {src: a.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(h('span', {html: icon('cart', 24)}))); return im; };
+    document.head.append(h('style', {id: 'cmd-120', text: ''
+      + '.cmd-box{display:grid;gap:12px;margin:0 0 16px}.cmd-card{display:grid;gap:11px;padding:14px;min-width:0}'
+      + '.cmd-tete{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}.cmd-pic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:rgb(var(--c2));background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.3)}.cmd-pic img{width:100%;height:100%;object-fit:cover;display:block}.cmd-pic svg{width:24px;height:24px}'
+      + '.cmd-id{display:grid;gap:4px;min-width:0;justify-items:start}.cmd-id small{font-size:12.5px;color:var(--muted)}.cmd-id b{font:600 16px/1.25 var(--display);overflow-wrap:anywhere}'
+      + '.cmd-st{font:600 11.5px var(--sans);letter-spacing:.03em;padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--c2),.5);color:rgb(var(--c2));background:rgba(var(--c1),.1);white-space:nowrap}.cmd-st.lui{border-color:rgba(var(--warn),.55);color:#fde68a;background:rgba(var(--warn),.1)}.cmd-st.fin{border-color:var(--line-2);color:var(--muted);background:none}'
+      + '.cmd-faits{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cmd-faits li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:start;font-size:13.5px;line-height:1.35;color:var(--muted)}.cmd-faits .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.12)}.cmd-faits .ic svg{width:13px;height:13px}.cmd-faits b{color:var(--fg);font-weight:600}'
+      + '.cmd-acts{display:flex;flex-wrap:wrap;gap:8px}.cmd-acts .btn{min-height:42px}.cmd-fin summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}.cmd-fin .cmd-card{opacity:.82}'
+      + '.cmd-chrono{list-style:none;margin:0;padding:0;display:grid}.cmd-chrono li{position:relative;padding:0 0 12px 24px}.cmd-chrono li:last-child{padding-bottom:0}.cmd-chrono li::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;border:2px solid rgb(var(--c2));background:rgb(var(--k1));z-index:1}'
+      + '.cmd-chrono li::after{content:"";position:absolute;left:8px;top:16px;bottom:-4px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.5),rgba(var(--c1),.12))}.cmd-chrono li:last-child::after{display:none}.cmd-chrono time{display:block;font:600 12px var(--display);color:rgb(var(--c2))}.cmd-chrono span{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}'
+      + '.cmd-prop{border-color:rgba(var(--warn),.55)!important;display:grid;gap:10px}.cmd-prop p{margin:0;font-size:15px;line-height:1.4}.cmd-prop small{color:var(--muted);font-size:12.5px}'}));
+    function cmdFrise(c) {
+      if (!RANG[c.statut]) return null;
+      const f = RANG[c.statut], t3 = c.statut === 'a_retirer' ? 'À retirer' : c.statut === 'non_remise' ? 'Non remise' : 'En livraison';
+      /* l'étape en cours est celle qu'on attend ; « à retirer » et « non remise » lui reviennent : l'étape 3 reste en cours, en ambre */
+      return h('div', {class: 'trv-et cmd-frise', role: 'img', 'aria-label': ST[c.statut]}, ['Commandée', 'Expédiée', t3, 'Livrée'].map((t, i) => { const k = i + 1, cl = aLui(c) && k === 3 ? (c.statut === 'non_remise' ? 'bloque' : 'encours') : k <= f ? 'fait' : '';
+        return h('div', {class: cl}, h('i', {text: cl === 'fait' ? '✓' : cl === 'bloque' ? '!' : String(k)}), t); }));
+    }
+    const prevueDite = (c) => (c.prevue ? (c.prevueFin && c.prevueFin !== c.prevue ? 'entre le ' + jj(c.prevue) + ' et le ' + jj(c.prevueFin) : jj(c.prevue)) : '');
+    async function cmdGeste(c, quoi, v) {
+      if (CMD.busy) return; CMD.busy = c.id; const api = cmdAPI(); let r = null;
+      try {
+        if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
+        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; } else { x.statut = v; x.main = true; x.finie = v !== 'livree'; x.etapes = (x.etapes || []).concat([{le: isoOf(new Date()), statut: v, texte: ST[v] + ' (dit par toi)'}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
+      } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      CMD.busy = '';
+      if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
+      if (!cmdPrend(r) && api) await cmdLoad(true);
+      toast(quoi === 'retirer' ? 'Retirée de la liste' : v === 'auto' ? 'Suivie de nouveau par tes mails' : 'Noté : ' + ST[v].toLowerCase(), titre(c));
+      closeSheet(); renderView(true);
+    }
+    function cmdSheet(c) {
+      const et = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1)), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut);
+      openSheet({kicker: 'Commande' + (c.marchand ? ' · ' + c.marchand : '') + (c.numero ? ' · n° ' + c.numero : ''), title: titre(c), actions: [],
+        say: ST[c.statut] + (c.statut === 'livree' && c.retour && c.retour.jusqua ? ' : retour possible jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours, estimé)' : '') + '.' : prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? ' : livraison prévue ' + prevueDite(c) + '.' : '.'),
+        extra: () => h('div', {class: 'stack cmd-fiche'},
+          (c.articles || []).length > 1 ? h('p', {class: 'muted', text: c.articles.map((a) => (a.quantite > 1 ? a.quantite + ' × ' : '') + a.nom).join(' · ')}) : null,
+          et.length ? h('ol', {class: 'cmd-chrono'}, et.map((e) => h('li', {}, h('time', {text: jj(e.le)}), h('span', {text: e.texte || ST[e.statut] || ''})))) : null,
+          c.main ? h('p', {class: 'muted', text: 'Statut dit par toi : tes mails plus anciens ne le changent pas.'}) : null,
+          h('div', {class: 'row-actions'},
+            c.statut !== 'livree' && !fini ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
+            !fini ? btn('Annulée', () => cmdGeste(c, 'statut', 'annulee'), 'sm') : null,
+            c.statut !== 'retournee' ? btn('Retournée', () => cmdGeste(c, 'statut', 'retournee'), 'sm') : null,
+            c.main ? btn('Rendre la main à mes mails', () => cmdGeste(c, 'statut', 'auto'), 'sm') : null,
+            /^https:\/\//.test(String((c.mail || {}).url || '')) ? h('a', {class: 'btn sm', href: c.mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null,
+            btn('Retirer de la liste', () => cmdGeste(c, 'retirer'), 'sm ghost danger')))});
+    }
+    function cmdCard(c) {
+      const fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), der = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1))[0], pv = prevueDite(c);
+      const fait = (ic, k, v) => h('li', {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
+      return h('article', {class: 'card cmd-card', 'data-cmd': c.id, 'data-statut': c.statut},
+        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [c.marchand, c.commandeLe ? 'commandé ' + jj(c.commandeLe) : ''].filter(Boolean).join(' · ')}), h('b', {text: titre(c)}), h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
+        cmdFrise(c),
+        h('ul', {class: 'cmd-faits'},
+          pv && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', pv + (c.transporteur ? ', par ' + c.transporteur : '')) : null,
+          c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait') : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
+          c.statut === 'livree' && c.retour && c.retour.jusqua ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
+          der ? fait('pulse', 'Dernier mail', jj(der.le) + ' · ' + (der.texte || ST[der.statut] || '')) : null),
+        h('div', {class: 'cmd-acts'},
+          /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
+          RANG[c.statut] && c.statut !== 'livree' ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null,   /* bouton principal seulement quand le colis est en route ou à retirer */
+          btn('Détail', () => cmdSheet(c), 'sm')));
+    }
+    async function cmdProp(p, oui) {
+      if (CMD.busy) return; CMD.busy = p.id; const api = cmdAPI(); let r = null;
+      try { if (api) r = await api.proposition(p.id, oui); else { CMD.data.propositions = props().filter((x) => x.id !== p.id); r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      CMD.busy = '';
+      if (r && r.ok === false) { toast('Suivi pas fermé', r.error || 'Réessaie.'); return; }
+      if (!cmdPrend(r) && api) await cmdLoad(true);
+      toast(oui ? 'Suivi fermé' : 'Suivi gardé', oui ? '« ' + p.produit + ' » passe à « Acheté » dans tes prix suivis.' : 'Je ne te le repropose pas pour cette commande.');
+      if (oui && typeof refresh === 'function') { try { refresh(); } catch (e) { /* rien */ } }
+      renderView(true); try { header(); } catch (e) { /* rien */ }
+    }
+    const propCard = (p) => h('article', {class: 'card item cmd-prop', 'data-prop': p.id},
+      h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Achats · lu dans tes mails'}), h('span', {class: 'ndf-etat', text: 'Attend ton oui'})),
+      h('p', {text: p.texte || 'Tu as commandé « ' + p.produit + ' » : je ferme le suivi du prix ?'}),
+      h('small', {text: 'Oui : « Acheté » ' + (typeof p.prix === 'number' ? 'et le prix payé (' + eur2(p.prix) + ') ' : '') + 's’écrivent dans tes prix suivis, les alertes s’arrêtent.'}),
+      h('div', {class: 'row-actions'}, btn('Oui, fermer le suivi', () => cmdProp(p, true), 'main'), btn('Non, continuer à suivre', () => cmdProp(p, false), '')));
+    /* Achats › « Commandes » (appelé par le bloc 0.86.0 de la liste des achats) */
+    SEL.cmdBox = () => {
+      if (!cmdOn()) return null; cmdLoad();
+      const l = liste(), cours = l.filter((c) => !c.finie), finies = l.filter((c) => c.finie), rg = (c) => (aLui(c) ? 0 : 5 - (RANG[c.statut] || 0));
+      cours.sort((a, b) => rg(a) - rg(b) || (String(a.prevue || '9') < String(b.prevue || '9') ? -1 : 1));
+      const box = h('div', {class: 'cmd-box'}, props().map(propCard),
+        cours.length ? cours.map(cmdCard) : emptyState(CMD.data ? 'Aucune commande en cours : dès qu’un mail de commande arrive, elle apparaît ici.' : 'Lecture de tes mails de commande…'),
+        finies.length ? h('details', {class: 'cmd-fin'}, h('summary', {text: 'Livrées depuis longtemps, annulées ou retournées (' + finies.length + ')'}), h('div', {class: 'stack'}, finies.map(cmdCard))) : null);
+      return {box, n: cours.length};
+    };
+    /* « Pour moi » : la proposition de fermer un suivi attend son oui */
+    const VD120 = VIEWS.demandes;
+    VIEWS.demandes = (el) => { VD120(el); if (!cmdOn()) return; cmdLoad();
+      const l = props(); if (!l.length || (typeof FOCUS === 'object' && FOCUS && FOCUS.on)) return;
+      el.prepend(panel('Achats à confirmer', h('span', {class: 'aside', text: l.length + ' · lu dans tes mails'}), l.map(propCard)));
+      el.querySelectorAll(':scope > .empty').forEach((x) => x.remove()); };
+    const PMN120 = pourMoiN;
+    pourMoiN = function () { return PMN120() + props().length; };
+    /* les notifications : #voir-commande-<id> ouvre Achats › Commandes sur la carte ; #voir-commande-prop-<id> ouvre Pour moi */
+    const VU120 = voirUrl;
+    voirUrl = function (hash) {
+      const m = String(hash || '').match(/^#voir-commande-(prop-)?([\w-]{1,40})$/); if (!m) return VU120(hash);
+      if (m[1]) { try { history.replaceState(null, '', '#demandes'); } catch (e) { /* rien */ } if (TAB !== 'demandes') go('demandes'); cmdLoad(true); return true; }
+      try { history.replaceState(null, '', '#achats'); } catch (e) { /* rien */ }
+      SEL.achats = null; if (SEL.dmf) SEL.dmf('achats', 'cmd'); if (TAB !== 'achats') go('achats'); else renderView(false);
+      Promise.resolve(cmdLoad(true)).then(() => setTimeout(() => { const c = document.querySelector('.cmd-card[data-cmd="' + m[2] + '"]'); if (c) { const d = c.closest('details'); if (d) d.open = true; c.scrollIntoView({block: 'center', behavior: 'smooth'}); c.classList.add('vise'); } }, 350));
+      return true;
+    };
+    window.__CMD120 = {load: cmdLoad, etat: () => CMD.data};
+    if (cmdOn()) setTimeout(() => cmdLoad(true), 1900);
+  }
+
+  /* ================= 0.120.0 — DES INDICATEURS SUR LES ESPACES (sa demande du 30/11/2026 : « ce qui est en attente ou à faire, ou juste les
+     infos récentes ou nouvelles, doit avoir une indication pour que j'aille regarder »). Chaque espace déclare son signal (`SEL.signaux`) :
+     `toi` = ce qui attend son geste (pastille ambre, avec le nombre) ; `neuf` = la date du dernier changement (point bleu tant qu'il n'y est
+     pas retourné depuis : sa dernière visite est gardée dans ce téléphone). La porte « Espaces » de la barre porte le total. Rien n'est
+     envoyé ni compté ailleurs : c'est un repère d'affichage. ================= */
+  {
+    const SG = (SEL.signaux = SEL.signaux || {});
+    const ms = (x) => (typeof x === 'number' ? x : Date.parse(x) || 0);
+    SG.achats = SG.achats || (() => { const c = window.__CMD120 && window.__CMD120.etat ? window.__CMD120.etat() : null, l = (c && c.commandes) || [], p = (c && c.propositions) || [];
+      const hot = (S.ach || []).filter((f) => ACH_HOT.includes(famState(f))).length;
+      return {toi: p.length + l.filter((x) => !x.finie && (x.statut === 'a_retirer' || x.statut === 'non_remise')).length + hot, neuf: l.reduce((m, x) => Math.max(m, ...(x.etapes || []).map((e) => ms(e.le))), 0)}; });
+    SG.argent = SG.argent || (() => { const d = RAD.data || {}; return {toi: (d.propositions || []).length + (d.alertes || []).filter((a) => !a.vu).length, neuf: Math.max(0, ...(d.alertes || []).map((a) => ms(a.date)), ...((d.plans || []).map((p) => ms(p.rembourse && p.rembourse.le))))}; });
+    const hrSig = () => { const v = window.__HR92 && window.__HR92.vue ? window.__HR92.vue() : null, r = (v && v.routines) || []; return {toi: r.filter((x) => x.resultat === 'erreur').length, neuf: r.reduce((m, x) => Math.max(m, ms(x.dernier)), 0)}; };
+    SG.equipe = SG.equipe || hrSig; SG.suivi = SG.suivi || hrSig; SG.automatisations = SG.automatisations || hrSig;
+    const vu = (id) => { try { return +localStorage.getItem('jv-vu-' + id) || 0; } catch (e) { return 0; } };
+    const lire = (id) => { let x = null; try { x = SG[id] ? SG[id]() : null; } catch (e) { x = null; } const toi = x ? Math.max(0, +x.toi || 0) : 0; return {toi, neuf: !toi && !!x && x.neuf > vu(id) && x.neuf <= Date.now() + 864e5}; };
+    document.head.append(h('style', {id: 'sig-120', text: '.esp-sig{position:absolute;top:10px;right:10px;z-index:2;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:grid;place-items:center;font:700 12px/1 var(--display);pointer-events:none}'
+      + '.esp-sig.lui{color:#1a1203;background:rgb(var(--warn));box-shadow:0 0 12px rgba(var(--warn),.6)}.esp-sig.neuf{min-width:11px;width:11px;height:11px;padding:0;top:14px;right:14px;background:rgb(var(--c2));box-shadow:0 0 0 3px rgba(var(--c2),.22),0 0 12px rgba(var(--c1),.8)}'
+      + '.esp-row{position:relative}.esp-row .esp-sig{top:50%;right:38px;transform:translateY(-50%)}.tab .tab-sig{position:absolute;top:6px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:rgb(var(--c2));box-shadow:0 0 0 2px rgb(var(--k1)),0 0 10px rgba(var(--c1),.8);pointer-events:none}.tab .tab-sig.lui{background:rgb(var(--warn));box-shadow:0 0 0 2px rgb(var(--k1)),0 0 10px rgba(var(--warn),.7)}.tab{position:relative}'}));
+    const poser = (el) => { let toi = 0, neuf = 0;
+      el.querySelectorAll('.esp-tile[data-go], .esp-row[data-go]').forEach((t) => { t.querySelectorAll('.esp-sig').forEach((x) => x.remove()); const g = lire(t.dataset.go);
+        if (g.toi) { toi += g.toi; t.append(h('span', {class: 'esp-sig lui', 'aria-label': g.toi + ' à voir', text: String(g.toi)})); } else if (g.neuf) { neuf++; t.append(h('span', {class: 'esp-sig neuf', role: 'img', 'aria-label': 'du nouveau'})); } });
+      return {toi, neuf}; };
+    const porte = () => { const t = document.querySelector('#tabs .tab[data-tab="espaces"]'); if (!t) return; let toi = 0, neuf = 0;
+      for (const id of Object.keys(SG)) { if (id === 'suivi' || id === 'automatisations') continue; const g = lire(id); toi += g.toi; if (g.neuf) neuf++; }
+      const d = t.querySelector('.tab-sig'); if (!toi && !neuf) { if (d) d.remove(); return; }
+      const n = d || t.appendChild(h('span', {class: 'tab-sig', role: 'img'})); n.classList.toggle('lui', toi > 0); n.setAttribute('aria-label', toi ? toi + ' à voir dans tes espaces' : 'du nouveau dans tes espaces'); };
+    const VE120 = VIEWS.espaces;
+    VIEWS.espaces = (el) => { VE120(el); poser(el); };
+    /* une visite efface le point bleu de l'espace (pas la pastille ambre : elle part quand il a agi) */
+    const RV120 = renderView;
+    renderView = function (keep) { const r = RV120.apply(this, arguments);
+      try { if (SG[TAB]) localStorage.setItem('jv-vu-' + TAB, String(Date.now())); } catch (e) { /* stockage fermé : le point reste */ }
+      try { porte(); } catch (e) { /* rien */ } return r; };
+    setInterval(() => { if (!document.hidden) { try { porte(); if (TAB === 'espaces') { const v = document.querySelector('#view .view-in') || document.getElementById('view'); if (v) poser(v); } } catch (e) { /* rien */ } } }, 20000);
+    window.__SIG120 = {lire, porte};
   }
 
   boot();

@@ -618,7 +618,7 @@
        que poser l'ordre pour root ; un refus revient avec sa raison ({ok: false, error}). */
     hermesRoutine: (nom) => req('/api/hermes/routine?nom=' + encodeURIComponent(nom)).then((r) => (r.status === 200 ? r.j : {raison: r.status === 404 ? 'le serveur de JARVIS n’est pas encore à jour (0.96.0), ou ne connaît pas cette routine' : (r.j && r.j.error) || 'le serveur de JARVIS ne répond pas'})).catch(() => null),
     hermesOrdre: (corps) => req('/api/hermes/routine/ordre', corps).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.96.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
-    hermesTout: (action) => req('/api/hermes/routines/ordre', {action}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+    hermesTout: (action, jusqua) => req('/api/hermes/routines/ordre', {action, ...(jusqua ? {jusqua} : {})}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
     /* missions de Claude (0.15.0) : lancer une mission longue, suivre les dernières ; notification à la fin */
     mission: (texte, parent) => req('/api/mission', parent ? {texte, parent} : {texte}).then((r) => { try { if (r.j && r.j.ok && window.JarvisActivite) setTimeout(window.JarvisActivite, 300); } catch (e) { /* rien */ } return r.j; }).catch(() => ({ok: false, error: 'Serveur injoignable.'})),   /* 0.33.0 : visible tout de suite dans l'activité */
     /* cartes mises de côté (0.20.0) : liste, ajout (avec ou sans date de retour), retrait */
@@ -692,6 +692,12 @@
     skills: () => req('/api/skills').then((r) => (r.status === 200 ? r.j.skills : null)).catch(() => null),
     /* 0.37.0 : la mémoire durable (ce qu'il a demandé de retenir, et l'état de son Profil) */
     /* Radar (21/11/2026) : dépenses fixes, paie, reste à payer, dépenses trouvées dans les mails ; les montants restent sur le serveur */
+    /* 0.120.0 : ses commandes lues dans ses mails (Achats › Commandes) et la proposition de fermer un suivi de prix */
+    commandes: {lire: () => req('/api/commandes').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      statut: (id, statut) => req('/api/commandes/statut', {id, statut}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      relire: () => req('/api/commandes/lire', {}).then((r) => r.status === 202).catch(() => false)},
     radar: () => req('/api/radar').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     radarSet: (cle, valeur) => req('/api/radar/set', {cle, valeur}).then((r) => { if (r.status !== 200) throw new Error((r.j && r.j.error) || (r.status >= 500 ? 'Serveur JARVIS indisponible' : 'Refusé')); return r.j; }),
     radarProposition: (id, oui, modif) => req('/api/radar/proposition', {id, oui, modif: modif || null}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

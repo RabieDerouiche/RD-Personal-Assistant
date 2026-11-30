@@ -164,4 +164,6 @@ Sa demande : « refais une passe sur comment les bancs sont lancés et gérés, 
   - *pas d'attente fixe nouvelle* : `await calme(q)` (la vue ne bouge plus depuis 0,35 s, 3 s au plus) après un changement de vue, `waitForFunction` sur le texte attendu pour une phrase qui s'écrit lettre à lettre ; le lanceur compte `calme` pour 0,6 s en répartissant les segments ;
   - *une mesure de mise en page se fait blocs posés* : les blocs qui apparaissent sont agrandis un instant par leur animation (couper animations et transformations le temps de la mesure, comme le segment 89) ;
   - *côté serveur*, un lecteur de mails se vérifie dans tous les ordres de lecture (le Radar : six ordres pour un même jeu de mails) et sur l'état déjà enregistré (réparation), pas seulement sur une lecture neuve.
+  - *la fluidité se mesure à part* (hors du lanceur : elle dépend de la charge de la machine) : `NODE_PATH=/opt/node-tools/node_modules node essais/jarvis-os-maquette/banc/fluide.cjs` (processeur ralenti six fois : images par seconde et trous pendant chaque changement de vue) avant et après une modification ; `banc/profil.cjs` dit quelle fonction prend le temps ;
+  - *lire la sortie d'un banc du serveur depuis un fichier* (`node …test.mjs > sortie 2>&1`, puis `grep -a`) : à travers un tube, la fin d'une longue sortie (le bilan) peut être coupée.
 

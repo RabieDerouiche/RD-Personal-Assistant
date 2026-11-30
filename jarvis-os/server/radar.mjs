@@ -351,10 +351,18 @@ const CATS = [['Enfants', /\b(creche|creches|garderie|nounou|assistante maternel
   ['Télécoms', /\b(orange|sosh|sfr|red|bouygues|bouyguestelecom|free|freebox|free mobile|prixtel|youprice|coriolis|nrj mobile|lebara|lycamobile|syma)\b/],
   ['Assurances', /\b(assurance|assurances|axa|maif|macif|matmut|groupama|allianz|generali|april|cardif|direct assurance|directassurance|leocare|ornikar|lemonade|luko|acheel|hiscox|magnolia|assurance de pret|emprunteur|mutuelle|harmonie|mgen|alan|swisslife)\b/],
   ['Transport', /\b(navigo|ratp|sncf|transilien|iledefrance mobilites|idfm|uber|bolt|blablacar|ulys|vinci autoroutes|sanef|autoroute)\b/],
-  ['Abonnements', /\b(netflix|spotify|deezer|disney|disneyplus|canal|canalplus|primevideo|amazon|apple|icloud|google|youtube|microsoft|xbox|playstation|nintendo|steam|dropbox|adobe|openai|anthropic|claude|chatgpt|notion|evernote|nordvpn|surfshark|expressvpn|protonvpn|ubereats|uber eats|deliveroo|lemonde|le monde|lefigaro|le figaro|mediapart|audible|kindle|molotov|salto|ocs|dazn|bein|crunchyroll|patreon|twitch)\b/]];
-const SOUS = [['Vidéo et musique', /\b(netflix|spotify|deezer|disney|disneyplus|canal|canalplus|primevideo|youtube|molotov|salto|ocs|dazn|bein|crunchyroll|apple music)\b/], ['Jeux', /\b(xbox|playstation|nintendo|steam|twitch)\b/],
-  ['Livraison', /\b(amazon|ubereats|uber eats|deliveroo)\b/], ['Presse et livres', /\b(lemonde|le monde|lefigaro|le figaro|mediapart|audible|kindle)\b/], ['Services en ligne', /./]];
+  ['Abonnements', /\b(netflix|spotify|deezer|disney|disneyplus|canal|canalplus|primevideo|amazon|apple|icloud|google|youtube|microsoft|xbox|playstation|nintendo|steam|dropbox|adobe|openai|anthropic|claude|chatgpt|notion|evernote|nordvpn|surfshark|expressvpn|protonvpn|ubereats|uber eats|deliveroo|lemonde|le monde|lefigaro|le figaro|mediapart|audible|kindle|molotov|salto|ocs|dazn|bein|crunchyroll|patreon|twitch|ovh|ovhcloud|scaleway|o2switch|infomaniak|gandi|hostinger|ionos|namecheap|godaddy|cloudflare|digitalocean|hetzner|vercel|netlify|heroku|github|gitlab|jetbrains|figma|canva|slack|zoom|todoist|obsidian|1password|bitwarden|dashlane|lastpass|proton|protonmail|norton|bitdefender|kaspersky|avast|malwarebytes|xai|x ai|supergrok|grok|perplexity|midjourney|mistral|cursor|copilot|gemini|elevenlabs|duolingo|babbel|linkedin|medium|substack|strava|garmin|basic fit|basicfit|fitness park|fitnesspark|neoness|keepcool|on air|orange bleue|gymlib|classpass|headspace|calm|petit bambou|yoto|yotoplay|tonies|lunii|bayam|pass culture|ugc|pathe|gaumont|cinepass|hellofresh|quitoque|blissim|birchbox|vinted|leboncoin|qobuz|tidal|napster|soundcloud|paramount|max|hbo|adn|wakanim|nintendo switch online|ea play|ubisoft|game pass|gamepass|geforce now|shadow|backmarket|free pro)\b/]];
+/* 0.120.0 (sa remarque du 30/11/2026 : « je vois un seul abonnement, j'en ai pas mal ») : la page « Abonnements » ne se limitait pas aux
+   marques connues : tout service récurrent lu dans ses mails que les règles ne savent pas ranger en est un, comme le téléphone et la box */
+const SOUS = [['Téléphone et internet', /\b(orange|sosh|sfr|red|bouygues|bouyguestelecom|free|freebox|free mobile|prixtel|youprice|coriolis|nrj mobile|lebara|lycamobile|syma)\b/],
+  ['Hébergement et cloud', /\b(ovh|ovhcloud|scaleway|o2switch|infomaniak|gandi|hostinger|ionos|namecheap|godaddy|cloudflare|digitalocean|hetzner|vercel|netlify|heroku|icloud|google one|dropbox|shadow)\b/],
+  ['Logiciels et IA', /\b(openai|anthropic|claude|chatgpt|xai|x ai|supergrok|grok|perplexity|midjourney|mistral|cursor|copilot|gemini|elevenlabs|github|gitlab|jetbrains|figma|canva|slack|zoom|todoist|obsidian|notion|evernote|adobe|microsoft|1password|bitwarden|dashlane|lastpass|proton|protonmail|nordvpn|surfshark|expressvpn|protonvpn|norton|bitdefender|kaspersky|avast|malwarebytes)\b/],
+  ['Sport et bien-être', /\b(strava|garmin|basic fit|basicfit|fitness park|fitnesspark|neoness|keepcool|on air|orange bleue|gymlib|classpass|headspace|calm|petit bambou)\b/],
+  ['Vidéo et musique', /\b(netflix|spotify|deezer|disney|disneyplus|canal|canalplus|primevideo|youtube|molotov|salto|ocs|dazn|bein|crunchyroll|apple music)\b/], ['Jeux', /\b(xbox|playstation|nintendo|steam|twitch)\b/],
+  ['Livraison', /\b(amazon|ubereats|uber eats|deliveroo)\b/], ['Presse et livres', /\b(lemonde|le monde|lefigaro|le figaro|mediapart|audible|kindle|medium|substack)\b/], ['Enfants', /\b(yoto|yotoplay|tonies|lunii|bayam)\b/], ['Autres services', /./]];
 export function categorie(dom, service) { const s = plat(String(dom || '').replace(/\./g, ' ') + ' ' + (service || '')).replace(/[-_]/g, ' '); const c = CATS.find(([, re]) => re.test(s)); return c ? c[0] : 'Autres'; }
+/* ce qui compte comme un abonnement : la catégorie, le téléphone et la box, et tout service récurrent lu dans ses mails resté dans « Autres » */
+export const estAbonnement = (f) => !!f && (f.cat === 'Abonnements' || f.cat === 'Télécoms' || ((f.cat || 'Autres') === 'Autres' && f.source === 'mail' && ['mensuel', 'trimestriel', 'annuel'].includes(f.rythme || 'mensuel')));
 const sousCategorie = (f) => { const s = plat(String(f.dom || '').replace(/\./g, ' ') + ' ' + f.service).replace(/[-_]/g, ' '); return SOUS.find(([, re]) => re.test(s))[0]; };
 /* les intermédiaires de paiement (reçus pour d'autres) : le marchand est dans l'objet ou le texte, et c'est lui qui compte */
 export const INTERMEDIAIRES = /^(paypal\.(fr|com)|stripe\.com|link\.com|wise\.com|lydia-app\.com|sumup\.com|paddle\.com|fastspring\.com|gumroad\.com|lemonsqueezy\.com|2checkout\.com|klarna\.com|alma\.eu|oney\.fr|cofidis\.fr|floa\.fr|floabank\.fr|younited-credit\.com|scalapay\.com)$/;
@@ -573,7 +581,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     if (!f || typeof f !== 'object') return null;
     const service = TXT(f.service, 80), montant = Math.round((+String(f.montant).replace(',', '.')) * 100) / 100, jour = parseInt(f.jour, 10), rythme = ['mensuel', 'trimestriel', 'annuel'].includes(f.rythme) ? f.rythme : 'mensuel';
     if (!service || !(montant >= 0 && montant < 100000) || !(jour >= 1 && jour <= 31)) return null;
-    const o = {id: TXT(f.id, 40) || 'f' + now().toString(36) + i, service, cat: TXT(f.cat, 40) || 'Autres', montant, jour, rythme, source: f.source === 'mail' ? 'mail' : 'toi'};
+    const o = {id: TXT(f.id, 40) || 'f' + now().toString(36) + i, service, cat: TXT(f.cat, 40) || 'Autres', montant, jour, rythme, source: f.source === 'mail' ? 'mail' : 'toi', ...(f.catMain === true ? {catMain: true} : {})};   /* 0.120.0 : catMain = la catégorie qu'il a choisie lui-même, jamais rechangée */
     if (rythme !== 'mensuel') { const mo = parseInt(f.mois, 10); o.mois = mo >= 1 && mo <= 12 ? mo : auj().getUTCMonth() + 1; }
     if (f.estime) o.estime = true;
     if (f.variable) o.variable = true;
@@ -910,6 +918,10 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     R.rembAttente = reste.slice(-20);
   }
   if (fusionnerPlans()) sauver();   /* 0.77.0 : au démarrage, les doublons d'avant la correction s'en vont */
+  /* 0.120.0 : au démarrage, une dépense lue dans ses mails et restée dans « Autres » prend la catégorie que les règles lui trouvent maintenant ;
+     jamais celle qu'il a choisie lui-même (catMain), ni une dépense saisie à la main */
+  { let n = 0; for (const f of R.fixes || []) { if (!f || f.source !== 'mail' || f.catMain || (f.cat || 'Autres') !== 'Autres') continue; const c = categorie(f.dom || String(f.cle || '').split(':')[0], f.service); if (c !== 'Autres') { f.cat = c; n++; } }
+    if (n) { try { sauver(); } catch { /* disque : retenté au prochain enregistrement */ } } }
   function retenir(lu, {depart}) {
     const t = auj(), age = lu.date ? Math.round((t - depuisYmd(lu.date)) / 864e5) : 0, fx = lu.cle ? R.fixes.find((f) => cleDe(f) === lu.cle) : null;
     /* un renouvellement chiffré compte aussi comme un paiement du service (pour repérer sa régularité) */
@@ -1374,7 +1386,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       plans: plans.sort((a, b) => rang(a) - rang(b) || (rang(a) === 0 ? (a.prochaine.date < b.prochaine.date ? -1 : 1) : a.fin < b.fin ? 1 : -1)),
       /* 0.56.0 : les dernières factures lues de chaque dépense fixe (montant, jour), pour qu'il vérifie d'un coup d'œil */
       historiques: Object.fromEntries(R.fixes.filter((f) => f.source === 'mail').map((f) => [f.id, histoDe(V.releves.filter((r) => (cleDe(f) && (r.cle || r.dom) === cleDe(f)) || nomPlat(r.service) === nomPlat(f.service)))]).filter(([, l]) => l.length)),
-      abonnements: R.fixes.filter((f) => f.cat === 'Abonnements' && !(f.fin && f.fin < t0)).map((f) => ({service: f.service, cat: sousCategorie(f), prix: f.montant, rythme: f.rythme, depuis: f.depuis || ''})),
+      abonnements: R.fixes.filter((f) => estAbonnement(f) && !(f.fin && f.fin < t0)).map((f) => ({id: f.id, service: f.service, cat: sousCategorie(f), poste: f.cat || 'Autres', prix: f.montant, rythme: f.rythme, depuis: f.depuis || ''})),
       mois: moisDe(t), navigo: null};
   }
   /* les adresses de la page (appareil relié, vérifié avant) */
