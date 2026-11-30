@@ -202,10 +202,12 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
   }
   /* 0.121.0 (sa remarque du 30/11/2026 : « c'est pour être utilisé et exploité efficacement selon le besoin, pas juste pour alimenter une
      base que personne n'utilise ») : les notes qui recoupent une question, pour le Claude de JARVIS. Lecture seule, sans IA : les mots de la
-     question (quatre lettres au moins, ramenés à leur début pour ignorer pluriels et conjugaisons) comptent triple dans un titre, simple dans
+     question (trois lettres au moins, hors mots-outils, ramenés à leur début pour ignorer pluriels et conjugaisons) comptent triple dans un titre, simple dans
      le texte ; il en faut deux points ; trois notes au plus, 900 signes chacune ; jamais la Corbeille ni le plan (« Accueil.md »). */
-  const CREUX = new Set(['avec', 'pour', 'dans', 'sans', 'sous', 'vers', 'chez', 'mais', 'donc', 'alors', 'quoi', 'quel', 'quelle', 'quels', 'quelles', 'comment', 'pourquoi', 'quand', 'est-ce', 'cette', 'cela', 'tout', 'tous', 'toute', 'toutes', 'plus', 'moins', 'tres', 'bien', 'faire', 'fait', 'fais', 'font', 'veux', 'peux', 'peut', 'dois', 'faut', 'suis', 'sont', 'etre', 'avoir', 'moi', 'mes', 'mon', 'nous', 'vous', 'elle', 'elles', 'leur', 'leurs', 'aussi', 'encore', 'deja', 'jarvis', 'stp', 'merci', 'liee']);
-  const racines = (t) => new Set(plie(t).replace(/\[\[[^\]]*\]\]/g, ' ').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !CREUX.has(w)).map((w) => (w.length > 5 ? w.slice(0, 5) : w)));
+  const CREUX = new Set(['avec', 'pour', 'dans', 'sans', 'sous', 'vers', 'chez', 'mais', 'donc', 'alors', 'quoi', 'quel', 'quelle', 'quels', 'quelles', 'comment', 'pourquoi', 'quand', 'est-ce', 'cette', 'cela', 'tout', 'tous', 'toute', 'toutes', 'plus', 'moins', 'tres', 'bien', 'faire', 'fait', 'fais', 'font', 'veux', 'peux', 'peut', 'dois', 'faut', 'suis', 'sont', 'etre', 'avoir', 'moi', 'mes', 'mon', 'nous', 'vous', 'elle', 'elles', 'leur', 'leurs', 'aussi', 'encore', 'deja', 'jarvis', 'stp', 'merci', 'liee',
+    /* 0.121.0 : les mots de trois lettres comptent (un sigle : QCM, CRA), sauf les mots-outils */
+    'les', 'des', 'une', 'pas', 'par', 'sur', 'que', 'qui', 'est', 'tes', 'ses', 'son', 'ton', 'nos', 'vos', 'aux', 'ces', 'cet', 'ete', 'toi', 'lui', 'eux', 'ils', 'oui', 'non', 'bon', 'peu', 'car', 'ont', 'ait', 'fut', 'ici', 'tot', 'via', 'the', 'and', 'for', 'quel', 'cest', 'rappelle', 'dis']);
+  const racines = (t) => new Set(plie(t).replace(/\[\[[^\]]*\]\]/g, ' ').split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !CREUX.has(w)).map((w) => (w.length > 5 ? w.slice(0, 5) : w)));
   async function pertinentes(question, n = 3) {
     const q = [...racines(String(question || '').slice(0, 2000))]; if (!q.length) return [];
     const out = [];
@@ -217,7 +219,9 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
       const corps = texte.replace(/^#\s+.+$/m, '').replace(/\n{3,}/g, '\n\n').trim();
       out.push({chemin: c, titre, score, texte: corps.length > 900 ? corps.slice(0, 900).trimEnd() + '…' : corps});
     }
-    return out.sort((a, b) => b.score - a.score || (a.chemin < b.chemin ? -1 : 1)).slice(0, Math.max(1, Math.min(5, n))).map(({score, ...x}) => x);
+    /* une note qui ne recoupe qu'un mot banal est écartée quand une autre répond nettement mieux (la moitié du meilleur score, ou moins) */
+    const best = out.reduce((m, x) => Math.max(m, x.score), 0);
+    return out.filter((x) => x.score > best * 0.5).sort((a, b) => b.score - a.score || (a.chemin < b.chemin ? -1 : 1)).slice(0, Math.max(1, Math.min(5, n))).map(({score, ...x}) => x);
   }
   return {index, lire, chercher, pertinentes, ecrire: chacunSonTour(ecrire), deplacer: chacunSonTour(deplacer), historique, compte: combien, instantane: chacunSonTour(instantane), restaurer: chacunSonTour(restaurer), liensDe};
 }
