@@ -20,8 +20,17 @@ const CSS = `
 .jv-btn::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(180, 192, 255, .25), 0 8px 30px rgba(99, 102, 241, .45); animation: jvpulse 2.6s ease-in-out infinite; pointer-events: none; }
 @keyframes jvpulse { 50% { box-shadow: 0 0 0 1px rgba(180, 192, 255, .35), 0 8px 44px rgba(124, 92, 255, .7); } }
 .theme-holo .jv-btn { background: radial-gradient(circle, rgba(2, 8, 24, .95) 55%, rgba(2, 8, 24, 0) 72%); }
-.theme-holo .jv-btn::after { box-shadow: 0 0 0 1px rgba(56, 189, 248, .5), 0 0 22px rgba(56, 189, 248, .45); animation: jvholo 2.6s ease-in-out infinite; }
-@keyframes jvholo { 50% { box-shadow: 0 0 0 1px rgba(103, 232, 249, .75), 0 0 36px rgba(56, 189, 248, .7); } }
+/* l'anneau qui respire (30/11/2026, fluidité) : il animait son ombre (« box-shadow »), que le navigateur redessine à chaque image, sur tous
+   les écrans. Même pulsation, par fondu entre des halos déjà dessinés (l'opacité est animée par le processeur graphique) : l'anneau fin de
+   repos reste fixe ; une couche (.jv-ring.b) porte ce qui s'y ajoute au sommet (anneau clair, halo large) et monte de 0 à 1 ; le halo de
+   repos (.jv-ring.a) descend de 1 à 0. L'anneau fin est exactement celui d'avant à chaque instant ; le halo l'est au repos et au sommet. */
+.jv-ring { display: none; }
+.theme-holo .jv-btn::after { box-shadow: 0 0 0 1px rgba(56, 189, 248, .5); animation: none; }
+.theme-holo .jv-btn .jv-ring { display: block; position: absolute; inset: 2px; border-radius: 50%; pointer-events: none; }
+.theme-holo .jv-btn .jv-ring.a { box-shadow: 0 0 22px rgba(56, 189, 248, .45); animation: jvholoA 2.6s ease-in-out infinite; }
+.theme-holo .jv-btn .jv-ring.b { box-shadow: 0 0 0 1px rgba(127, 254, 250, .5), 0 0 36px rgba(56, 189, 248, .7); opacity: 0; animation: jvholoB 2.6s ease-in-out infinite; }
+@keyframes jvholoA { 50% { opacity: 0; } }
+@keyframes jvholoB { 50% { opacity: 1; } }
 `;
 const W = window as any;
 const isHolo = () => document.documentElement.classList.contains('theme-holo');
@@ -265,7 +274,8 @@ export function convStop() { const e = conv; conv = null; held = false; if (e) {
 export function mountButton(host: HTMLElement = document.body, onTap?: () => void) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'jv-btn'; b.setAttribute('aria-label', 'Demander à Claude');
   if (!document.getElementById('jv-css')) { const s = document.createElement('style'); s.id = 'jv-css'; s.textContent = CSS; document.head.append(s); }
-  const o = makeOrb({nodes: 60, voice: false}); b.append(o.el); barOrb = o;   /* refonte UX : la page pilote ses états (réfléchit, répond) */
+  const o = makeOrb({nodes: 60, voice: false}); b.append(o.el); barOrb = o;
+  for (const c of ['a', 'b']) { const r = document.createElement('i'); r.className = 'jv-ring ' + c; r.setAttribute('aria-hidden', 'true'); b.append(r); }   /* les deux halos de l'anneau (voir la feuille de style) */   /* refonte UX : la page pilote ses états (réfléchit, répond) */
   b.onclick = () => { const f = onTap || W.JarvisAsk; if (typeof f === 'function') f(); };
   host.append(b);
   if (srv.linked()) srv.status().catch(() => {});

@@ -13798,10 +13798,11 @@ void main(){
       let camDite = '';
       function placer() {
         const k = cam.k, s = Math.pow(k, 0.4), cd = k.toFixed(3) + ' ' + cam.x.toFixed(1) + ' ' + cam.y.toFixed(1); if (cd !== camDite) { camDite = cd; majFond(); }
-        N.forEach((n) => { n.sx = n.x * k + cam.x; n.sy = n.y * k + cam.y; n.el.setAttribute('transform', 'translate(' + n.sx.toFixed(1) + ' ' + n.sy.toFixed(1) + ')');
+        /* fluidité (30/11/2026) : une position n'est réécrite que si elle a changé au dixième de point (avant : tout, à chaque image, même identique) */
+        N.forEach((n) => { n.sx = n.x * k + cam.x; n.sy = n.y * k + cam.y; const tr = 'translate(' + n.sx.toFixed(1) + ' ' + n.sy.toFixed(1) + ')'; if (tr !== n.trDit) { n.trDit = tr; n.el.setAttribute('transform', tr); }
           const e = +(s * n.app * (1 + n.lum * 0.32)).toFixed(3); if (e !== n.echDit) { n.echDit = e; n.corps.setAttribute('transform', 'scale(' + e + ')'); }
           const o = +n.lum.toFixed(2); if (o !== n.lumDit) { n.lumDit = o; n.halo.style.opacity = o > 0.01 ? String(Math.min(1, 0.5 + o * 0.7)) : ''; } });
-        L.forEach((l) => { const a = l.a, b = l.b; l.el.setAttribute('d', 'M' + a.sx.toFixed(1) + ' ' + a.sy.toFixed(1) + 'L' + b.sx.toFixed(1) + ' ' + b.sy.toFixed(1));
+        L.forEach((l) => { const a = l.a, b = l.b, d = 'M' + a.sx.toFixed(1) + ' ' + a.sy.toFixed(1) + 'L' + b.sx.toFixed(1) + ' ' + b.sy.toFixed(1); if (d !== l.dDit) { l.dDit = d; l.el.setAttribute('d', d); }
           const o = +l.app.toFixed(2); if (o !== l.appDit) { l.appDit = o; l.el.style.opacity = o < 1 ? String(o) : ''; } });
       }
 
@@ -13892,6 +13893,9 @@ void main(){
         if (!svg.isConnected) { enVie = false; return; }
         requestAnimationFrame(pas); if (document.hidden) { tPrec = t; return; }
         if (G.plein && (TAB !== 'cerveau' || CRV.note)) { pleinEcran(false); return; }
+        /* fluidité (30/11/2026) : au repos (ni trajet de caméra, ni élan, ni doigt, ni entrée en scène, ni impulsion en vol) les notes flottent de
+           moins de 3 points par seconde : 30 images par seconde donnent le même mouvement (pas de 0,1 point) pour moitié moins de dessin */
+        if (!but && !elan && !geste && !intro && t - tPrec < 30 && !IMP.some((p) => p.on)) return;
         const dt = borner((t - tPrec) / 1000, 0.001, 0.034), k = (t - t0) / 1000, now = t / 1000; tPrec = t;
         /* la caméra : un trajet vers un but, ou l'élan d'un glissé */
         if (but) { const u = Math.min(1, (t - but.t0) / but.dur), e = 1 - Math.pow(1 - u, 3); cam.k = but.de.k + (but.a.k - but.de.k) * e; cam.x = but.de.x + (but.a.x - but.de.x) * e; cam.y = but.de.y + (but.a.y - but.de.y) * e; if (u >= 1) { but = null; repos(); } }
@@ -14339,6 +14343,43 @@ void main(){
     };
     window.__INI121 = {load: iniLoad, etat: () => INI.data};
     if (iniOn()) setTimeout(() => iniLoad(true), 2100);
+  }
+
+  /* ================= 0.122.0 — FLUIDITÉ : PLUS D'OMBRE ANIMÉE EN BOUCLE (sa demande du 30/11/2026 : « des ralentissements en allant vers et
+     depuis Espaces, surtout Second cerveau ; optimise sans compromis »). Une ombre (`box-shadow`) animée sans fin fait redessiner l'écran à
+     chaque image, en permanence : les points « prochain passage » de Suivi et d'Équipe (18), les pastilles du Second cerveau, l'anneau du
+     bouton central (lui, dans `voix-page.ts`). Même pulsation, autrement : l'ombre de repos et l'ombre du sommet sont dessinées une fois,
+     chacune sur une couche, et c'est leur OPACITÉ qui est animée (le processeur graphique s'en charge, rien n'est redessiné). L'élément ne
+     garde que son grossissement. Repos et sommet sont les ombres d'avant ; entre les deux, un fondu. Contrôle : segment 101 du banc. ================= */
+  document.head.append(h('style', {id: 'fluide-122', text: ''
+    + '@keyframes hr9pouls{50%{transform:scale(1.07)}}@keyframes fl122monte{50%{opacity:1}}@keyframes fl122baisse{50%{opacity:0}}@keyframes fl122anneau{50%{transform:scale(1.4706);opacity:0}}'
+    /* les points qui battent : le halo du sommet monte ; l'ombre de repos, quand il y en a une, baisse */
+    + '.pd-pts i.nx,.hr9.suiv .hr9-orb .ic,.ra9-hero.cours .hr9-orb .ic{position:relative}'
+    + ':is(.pd-pts i.nx,dl.sys.sys9 .sys-row.is-bad>i,dl.sys.sys9 .sys-row.is-wait>i,.hr9.suiv .hr9-orb .ic,.ra9-hero.cours .hr9-orb .ic)::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 26px rgba(var(--c4),.5);opacity:0;animation:fl122monte 2.4s ease-in-out infinite}'
+    + ':is(.pd-pts i.nx,dl.sys.sys9 .sys-row.is-bad>i,.hr9.suiv .hr9-orb .ic,.ra9-hero.cours .hr9-orb .ic)::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:fl122baisse 2.4s ease-in-out infinite}'
+    /* l'anneau fin d'un point se dissolvait dès le début de la montée (il devenait flou) : son opacité suit cette courbe-là, pas un fondu régulier */
+    + '@keyframes fl122fin{0%,100%{opacity:1}12.5%,87.5%{opacity:.4}25%,75%{opacity:.07}37.5%,62.5%{opacity:0}}'
+    + '.pd-pts i.nx{box-shadow:none}.pd-pts i.nx::before{box-shadow:0 0 0 2px rgba(var(--c2),.45);animation-name:fl122fin!important;animation-timing-function:linear!important}'
+    + 'dl.sys.sys9 .sys-row.is-bad>i{box-shadow:none}dl.sys.sys9 .sys-row.is-bad>i::before{box-shadow:0 0 10px rgba(248,113,113,.8)}dl.sys.sys9 .sys-row.is-bad>i::before,dl.sys.sys9 .sys-row.is-bad>i::after{animation-duration:1.8s}'
+    + ':is(.hr9.suiv,.ra9-hero.cours) .hr9-orb .ic{box-shadow:none}:is(.hr9.suiv,.ra9-hero.cours) .hr9-orb .ic::before{box-shadow:0 0 16px rgba(var(--c2),.22)}'
+    /* les pastilles du Second cerveau : l'anneau s'élargit en s'effaçant (un disque qui grandit), la lueur monte */
+    + '.crv-pt{position:relative;animation:none;box-shadow:none}'
+    + '.crv-pt::before{content:"";position:absolute;left:-4px;top:-4px;width:17px;height:17px;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--crv) 18%,transparent);animation:fl122anneau 2.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*230ms)}'
+    + '.crv-pt::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 14px var(--crv);opacity:0;animation:fl122monte 2.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*230ms)}'
+    + '@media (prefers-reduced-motion:reduce){:is(.pd-pts i.nx,dl.sys.sys9 .sys-row>i,.hr9-orb .ic,.crv-pt)::before,:is(.pd-pts i.nx,dl.sys.sys9 .sys-row>i,.hr9-orb .ic,.crv-pt)::after{animation:none!important}}'}));
+
+  /* 0.122.0, fluidité : une animation sans fin de ce qui est HORS de l'écran est mise en pause, et reprend calée sur l'horloge de la page
+     (comme `uxCale` : la même phase que si elle n'avait jamais été arrêtée) dès que son élément revient à 120 points de l'écran. Rien de
+     visible ne change ; une longue page (Suivi : 18 lignes qui battent) ne fait plus travailler l'affichage que pour ce qu'on voit. */
+  if ('IntersectionObserver' in window && typeof CSSAnimation !== 'undefined' && document.documentElement.getAnimations) {
+    const parEl = new WeakMap();
+    const io = new IntersectionObserver((es) => es.forEach((e) => { (parEl.get(e.target) || []).forEach((a) => { try { if (e.isIntersecting) { if (a.playState === 'paused') { a.play(); a.startTime = 0; } } else if (a.playState === 'running') a.pause(); } catch (x) { /* animation retirée entre-temps */ } }); }), {rootMargin: '120px 0px'});
+    const suivre = () => { const v = document.getElementById('view'); if (!v) return;
+      try { v.getAnimations({subtree: true}).forEach((a) => { const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null, el = a.effect && a.effect.target; if (!tm || tm.iterations !== Infinity || !(a instanceof CSSAnimation) || !el) return;
+        const l = parEl.get(el); if (!l) { parEl.set(el, [a]); io.observe(el); } else if (!l.includes(a)) { l.push(a); io.unobserve(el); io.observe(el); } }); } catch (e) { /* rien */ } };
+    const RV122 = renderView;
+    renderView = function () { const r = RV122.apply(this, arguments); requestAnimationFrame(suivre); setTimeout(suivre, 900); return r; };
+    window.__FL122 = {suivre};
   }
 
   /* ================= 0.120.0 — DES INDICATEURS SUR LES ESPACES (sa demande du 30/11/2026 : « ce qui est en attente ou à faire, ou juste les

@@ -3078,6 +3078,43 @@ srv.listen(0, async () => {
         !!d.c4 && /retour possible encore 2 jours/i.test(d.c4.txt) && d.c4.ambre && !d.c4.dehors && !!d.c3 && /depuis 5 jours/.test(d.c3.txt) && !d.c1 && d.retour4 === 1 && d.ordre.slice(0, 2).sort().join() === 'c3,c4', JSON.stringify(d));
       await q3.context().close();
     });
+    await seg(101, async () => {
+      /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
+         boucle ne doit animer que `transform` et `opacity` (le processeur graphique s'en charge) ; une ombre, un tracé, une couleur animés en
+         boucle font redessiner l'écran à chaque image, en permanence. Trouvés ce jour-là : l'anneau du bouton central (toutes les vues), les
+         points « prochain passage » (Suivi, Équipe : 18), les pastilles du Second cerveau. CLIQUET : ce qui reste est nommé, rien ne s'ajoute. */
+      const CONNUS = {accueil: ['orbfil']};   /* le fil pointillé de l'orbite d'avant (un tracé SVG) : gardé tel quel */
+      const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true, commandes: 'delai', initiatives: true}, '#accueil'), vu = {};
+      for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'cerveau', 'agenda']) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q); await q.waitForTimeout(400);
+        vu[v] = await q.evaluate(() => { const OK = new Set(['transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset']), l = new Set();
+          document.getAnimations().forEach((a) => { const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; if (!tm || tm.iterations !== Infinity || (a.playState !== 'running' && a.playState !== 'paused')) return; let p = [];   /* en pause aussi : hors de l'écran, une animation sans fin attend */ try { a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((x) => { if (!OK.has(x) && !p.includes(x)) p.push(x); })); } catch (e) { /* rien */ }
+            if (p.length) l.add((a.animationName || 'script') + ' [' + p.join(',') + ']'); });
+          return [...l]; }); }
+      const trop = Object.keys(vu).filter((v) => vu[v].some((x) => !(CONNUS[v] || []).some((c) => x.startsWith(c + ' ')))).map((v) => v + ' : ' + vu[v].join(', '));
+      ok('fluidité : dans chaque vue, aucune animation sans fin n’anime autre chose que la position et l’opacité (hors celles nommées)', trop.length === 0, JSON.stringify(trop));
+      /* l'anneau du bouton central et les pastilles gardent leur allure de repos (instant zéro) : mêmes ombres qu'avant, portées par leurs couches */
+      const r = await q.evaluate(() => { const b = document.querySelector('.jv-btn'), cs = (e, ps) => getComputedStyle(e, ps || null); if (!b) return null;
+        return {anneau: cs(b, '::after').boxShadow, halos: [...b.querySelectorAll('.jv-ring')].map((x) => [x.className, cs(x).boxShadow !== 'none', cs(x).animationName]), anim: cs(b, '::after').animationName}; });
+      ok('fluidité : l’anneau du bouton central : l’anneau fin est fixe, ses deux halos se fondent (opacité), plus aucune ombre animée', !!r && /rgba\(56, 189, 248, 0\.5\) 0px 0px 0px 1px/.test(r.anneau) && r.anim === 'none' && r.halos.length === 2 && r.halos.every((h) => h[1] && /^jvholo[AB]$/.test(h[2])), JSON.stringify(r));
+      /* hors de l'écran, une animation sans fin attend ; revenue à l'écran, elle reprend calée sur l'horloge de la page */
+      await q.evaluate(() => { location.hash = '#suivi'; }); await calme(q); await q.waitForTimeout(1300);
+      const lirePts = () => q.evaluate(() => { const H = innerHeight, l = [...document.querySelectorAll('#view .pd-pts i.nx')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(), dans = r.top >= 90 && r.bottom <= H - 130 /* franchement à l'écran : ni sous l'en-tête, ni sous la barre */, loin = r.top > H + 400 || r.bottom < -400; return {dans, loin, etats: e.getAnimations().concat(document.getAnimations().filter((a) => a.effect && a.effect.target === e && a.effect.pseudoElement)).map((a) => a.playState), cale: e.getAnimations().every((a) => a.playState !== 'running' || a.startTime === 0)}; });
+        return {n: l.length, dans: l.filter((x) => x.dans).length, loin: l.filter((x) => x.loin).length, dansQuiTournent: l.filter((x) => x.dans && x.etats.length && x.etats.every((s) => s === 'running')).length, loinEnPause: l.filter((x) => x.loin && x.etats.length && x.etats.every((s) => s === 'paused')).length, cales: l.filter((x) => x.dans).every((x) => x.cale)}; });
+      const h1 = await lirePts();
+      await q.evaluate(() => { const l = [...document.querySelectorAll('#view .pd-pts i.nx')].filter((e) => e.getClientRects().length); l[l.length - 1].scrollIntoView({block: 'center', behavior: 'instant'}); }); await q.waitForTimeout(600); const h2 = await lirePts();
+      ok('fluidité : sur une longue page (Suivi), les points qui battent hors de l’écran sont en pause, ceux de l’écran tournent ; après un défilement, ceux qui arrivent reprennent (calés sur l’horloge de la page) et ceux qui sortent s’arrêtent',
+        h1.n >= 8 && h1.dans >= 1 && h1.loin >= 3 && h1.dansQuiTournent === h1.dans && h1.loinEnPause === h1.loin && h2.dans >= 1 && h2.dansQuiTournent === h2.dans && h2.loinEnPause === h2.loin && h2.loin >= 3 && h2.cales, JSON.stringify([h1, h2]));
+      /* garde-fou : la toile du Second cerveau, allégée au repos (positions inchangées plus réécrites, 30 images par seconde), flotte toujours.
+         Le gain lui-même n'est pas contrôlé ici : dans le banc le navigateur ne sert qu'une dizaine d'images par seconde, l'ancien code y passait
+         aussi ; il est mesuré à part (`docs/journal-jarvis.md`, 0.122.0 : 1 339 → 641 retouches en 2 secondes). */
+      await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q);
+      await jusqua(q, () => { const g = window.__CRV115 && window.__CRV115.toile && window.__CRV115.toile(); return !!g && g.etat().posee; }, null, 12000); await q.waitForTimeout(600);
+      const t = await q.evaluate(() => new Promise((fin) => { const sv = document.querySelector('.crv-graphe svg'), SA = Element.prototype.setAttribute; let ecr = 0, redite = 0, img = 0, min = 1e9, dern = 0, cette = false;
+        Element.prototype.setAttribute = function (k, v) { if (sv.contains(this) && (k === 'transform' || k === 'd')) { ecr++; cette = true; if (this.getAttribute(k) === String(v)) redite++; } return SA.apply(this, arguments); };
+        const t0 = performance.now(), f = (now) => { if (cette) { img++; if (dern) min = Math.min(min, now - dern); dern = now; cette = false; } if (now - t0 < 1500) requestAnimationFrame(f); else { Element.prototype.setAttribute = SA; fin({ecr, redite, img, min: Math.round(min)}); } }; requestAnimationFrame(f); }));
+      ok('fluidité : la toile du Second cerveau flotte toujours au repos (des positions sont écrites, sur plusieurs images)', t.ecr > 10 && t.img >= 5, JSON.stringify(t));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
