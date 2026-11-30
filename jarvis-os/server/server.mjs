@@ -42,11 +42,13 @@ import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
-import {createCommandes} from './commandes.mjs';   /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
+import {createCommandes} from './commandes.mjs';
+import {createInitiatives} from './initiatives.mjs';   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
+   /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.120.0';
+const VERSION = '0.121.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1984,6 +1986,26 @@ const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now,
       await exeEcrireCell('Prix', colL(iS) + l, 'Acheté'); if (iM >= 0 && typeof montant === 'number' && montant > 0) await exeEcrireCell('Prix', colL(iM) + l, Math.round(montant * 100) / 100);
       if (iA >= 0) await exeEcrireCell('Prix', colL(iA) + l, /^\d{4}-\d{2}-\d{2}$/.test(String(le || '')) ? le.split('-').reverse().join('/') : exeMaintenant(false).slice(0, 10));
       return {ok: true}; }}});
+/* 0.121.0 : les initiatives de JARVIS sur ses mails (sa demande du 30/11/2026 : « ça manque encore de prise d'initiative »). Sans IA ; rien
+   n'est fait sans son oui : le oui d'une date crée UN événement dans son agenda principal (jamais d'invité, jamais de mail), le oui d'un
+   document demandé ajoute UNE ligne à l'onglet Tâches de Pilotage. Mêmes gardes que le Radar ; aucun outil MCP, rien pour Hermes. */
+const INITIATIVES = createInitiatives({file: path.join(DATA, 'initiatives.json'), now, log: (t) => console.log(t),
+  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id})},
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  agir: {
+    agenda: async ({titre, date, heure, note}) => { if (!GG.status('').linked) return {ok: false, error: 'Google n’est pas relié.'};
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || (heure && !/^\d{2}:\d{2}$/.test(heure))) return {ok: false, error: 'Date illisible.'};
+      const t = clip(String(titre || '').replace(/[\u0000-\u001f<>]/g, ' ').trim(), 120) || 'À noter', lendemain = jourPlus(date, 1);
+      const deja = ((await GG.tool('Google Calendar', 'list_events', {calendarId: 'primary', startTime: date + 'T00:00:00', endTime: lendemain + 'T00:00:00', pageSize: 50})).events || []).some((e) => e && e.status !== 'cancelled' && exeCle(e.summary) === exeCle(t));
+      if (deja) return {ok: true, deja: true};
+      const fin = heure ? (+heure.slice(0, 2) >= 23 ? '23:59' : String(+heure.slice(0, 2) + 1).padStart(2, '0') + heure.slice(2)) : '';
+      await GG.tool('Google Calendar', 'create_event', heure ? {calendarId: 'primary', summary: t, startTime: date + 'T' + heure + ':00', endTime: date + 'T' + fin + ':00', ...(note ? {description: clip(note, 200)} : {})}
+        : {calendarId: 'primary', summary: t, startTime: date, endTime: lendemain, allDay: true, ...(note ? {description: clip(note, 200)} : {})});
+      return {ok: true}; },
+    tache: async ({texte, pour}) => { if (!pilLie()) return {ok: false, error: 'Pilotage n’est pas relié.'};
+      const t = clip(String(texte || '').replace(/[\u0000-\u001f<>]/g, ' ').trim(), 200); if (!t) return {ok: false, error: 'Tâche vide.'};
+      await GG.tool('Google Sheets', 'append_values', {spreadsheetId: PILOTAGE, range: 'Tâches!A1', values: [[frJour(paris(new Date(now())).ymd), enTexte(t), /^\d{4}-\d{2}-\d{2}$/.test(String(pour || '')) ? frJour(pour) : '', 'À faire', 'De JARVIS (lu dans un mail)']]});
+      tachesCache.at = 0; return {ok: true}; }}});
 /* 0.94.0 : une ligne de JARVIS dans le Journal de Pilotage quand une réponse à un mail du mois arrive (jours.mjs) : les colonnes de
    pilotage_ajouter (Date et heure, Bot, Type, Sujet, Détail), Bot « JARVIS », Type « ETAT » ; ni nom ni adresse, jamais un extrait du mail */
 const journalJarvis = async ({sujet, detail}) => {
@@ -2566,6 +2588,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (!authed(req)) return appareil(req) ? json(res, 423, {error: 'JARVIS est verrouillé.', verrou: true}) : json(res, 401, {error: 'Appareil non relié.'});
       if (p.startsWith('/api/radar')) { const r = await RADAR.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }
+      if (p.startsWith('/api/initiatives')) { const r = await INITIATIVES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.121.0 : mêmes gardes que le Radar */
       if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
       /* 0.91.0 : rangement des papiers par JARVIS. Derrière `authed` : un appareil relié, verrou passé (ni invité, ni jeton MCP, ni Raccourci) */
       if (p === '/api/depot' || p.startsWith('/api/depot/')) { const r = await DEPOT.traiter(req, p, url, {readBody, readRaw}); return json(res, r.status, r.body); }
@@ -2975,6 +2998,7 @@ server.listen(PORT, HOST, () => {
   TOUR.warm();   /* 0.36.0 : Smart Turn aussi */
   ROUT.demarrer(+process.env.JARVIS_ROUTINES_MS || 30000);   /* 0.41.0 : l'horloge des routines */
   RADAR.demarrer(+process.env.JARVIS_RADAR_TICK_MS || 60000);
+  setInterval(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 75000).unref();   /* 0.121.0 : toutes les 15 minutes, décalé des commandes */
   setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
