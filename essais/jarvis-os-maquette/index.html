@@ -10858,7 +10858,7 @@ void main(){
     + '.jrs-sem{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.jrs-j{border-radius:8px;padding:4px 5px;font-size:11.5px;line-height:1.25;border:1px solid rgba(var(--c1),.25);min-width:0;overflow:hidden}'
     + '.jrs-j b{display:block;font:600 11px var(--display);opacity:.8}.jrs-j span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jrs-t{background:rgba(var(--c1),.12)}.jrs-s{background:rgba(var(--c2),.16)}'
     + '.jrs-c{background:rgba(120,200,140,.14)}.jrs-f{background:rgba(255,255,255,.06);opacity:.75}.jrs-q,.jrs-x{border-color:var(--warn,#f5b041);background:rgba(245,176,65,.14)}.jrs-v{border-style:dashed;opacity:.8}.jrs-j.is-corr{outline:1px dashed rgba(var(--c1),.6)}'
-    + '.jrs-alerte{margin:0;color:var(--warn,#f5b041)}.jrs-rq{margin:0;opacity:.75;font-size:12.5px}.jrs-ok{margin:0;color:rgb(120,200,140)}.jrs-msg{margin:0;font-size:13px}.jrs-acts{flex-wrap:wrap;gap:6px}'
+    + '.jrs-alerte{margin:0;color:var(--warn,#f5b041)}.jrs-rq{margin:0;opacity:.75;font-size:12.5px}.jrs-ok{margin:0;color:rgb(var(--c2))}.jrs-msg{margin:0;font-size:13px}.jrs-acts{flex-wrap:wrap;gap:6px}'
     + '.jrs-form{display:grid;gap:6px}.jrs-txt{width:100%;box-sizing:border-box;font:14px var(--sans);border-radius:10px;padding:8px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(var(--c1),.35)}'}));
   /* 0.84.0 : le CRA de la semaine (sa décision du 25/11/2026 : Hermes à la place de Chronos dès le vendredi 27/11). Le vendredi à midi, la carte
      « CRA de la semaine » : 1 pour chaque journée travaillée, rien pour un congé ou un férié ; « Confirmer » (le vendredi, sans jour bloqué),
@@ -10889,7 +10889,12 @@ void main(){
     n.append(plus, long); return n;
   }
   window.__HM_COURT = hmCourt; window.__HM_RENDU = hmRendu;
-  document.head.append(h('style', {id: 'ux-hmcr', text: '.hm-cr{margin:8px 0 0}.hm-cr p{margin:0}.hm-etapes{margin:6px 0 0;padding:0 0 0 0;list-style:none;counter-reset:hme;display:grid;gap:5px}'
+  /* 0.119.0 (sa capture du 30/11/2026 : « le bloc en vert, c'est super moche et ça suit pas la même charte ») : un compte rendu d'Hermes est un
+     encart aux couleurs du thème (ambre s'il a échoué), plus un paragraphe vert */
+  document.head.append(h('style', {id: 'ux-hmcr', text: '.hm-cr{margin:8px 0 0;padding:11px 13px;border-radius:16px;border:1px solid rgba(var(--c1),.26);background:linear-gradient(180deg,rgba(var(--c1),.09),rgba(var(--c1),.02));font-size:14px;line-height:1.45;min-width:0;overflow-wrap:anywhere}'
+    + '.hm-cr.jrs-ok,.hm-cr.jrs-alerte{color:var(--fg)}.hm-cr.jrs-alerte{border-color:rgba(var(--warn),.5);background:linear-gradient(180deg,rgba(var(--warn),.09),rgba(var(--warn),.02))}.hm-cr>p>b:first-child{color:rgb(var(--c2));font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;margin-right:2px}.hm-cr.jrs-alerte>p>b:first-child{color:#fde68a}'
+    + '.cra-verif{margin:0;padding:8px 12px;border-radius:13px;border:1px solid rgba(var(--warn),.5);background:rgba(var(--warn),.08);color:#fde68a;font-size:13.5px;line-height:1.4}.cra-verif b{font-weight:600}.cra-frise{margin:4px 0 0}'
+    + '.hm-cr p{margin:0}.hm-etapes{margin:6px 0 0;padding:0 0 0 0;list-style:none;counter-reset:hme;display:grid;gap:5px}'
     + '.hm-etapes li{counter-increment:hme;display:flex;gap:9px;align-items:baseline;font-size:.95em}.hm-etapes li::before{content:counter(hme);flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--display,inherit);color:#04121f;background:linear-gradient(135deg,rgb(var(--c2)),rgb(var(--c4)));transform:translateY(2px)}'
     + '.hm-plus{appearance:none;-webkit-appearance:none;margin:6px 0 0;padding:4px 0;border:0;background:none;font:600 13px var(--sans,inherit);color:rgb(var(--c2));cursor:pointer;text-decoration:underline;text-underline-offset:3px}.hm-long{margin:6px 0 0!important;font-size:.92em;opacity:.86}.hm-long[hidden]{display:none}'}));
   const craSem = () => { const s = JRS.data && JRS.data.semaine; return s && (!CRA.force || s.lundi === CRA.force) ? s : null; };
@@ -10921,10 +10926,13 @@ void main(){
     const kids = [], nom = (d) => (d.lieu === 'C' ? 'Congé' : d.lieu === 'F' ? 'Férié' : d.lieu === 'T' ? 'Télétravail' : d.lieu === 'S' ? 'Sur site' : d.lieu === 'mixte' ? 'Travaillé' : d.lieu === '?' ? 'Non noté' : '—');
     kids.push(h('div', {class: 'cra-jours'}, s.jours.map((d) => h('div', {class: 'cra-j' + (d.bloque ? ' is-bloque' : '') + (d.q === 1 ? ' is-1' : ''), 'data-date': d.date},
       h('b', {text: d.jour.replace(/^(\S{3})\S*/, '$1')}), h('span', {text: d.bloque ? 'à voir' : nom(d)}), h('em', {text: d.bloque ? '?' : d.q === 1 ? '1' : 'rien'})))));
+    /* 0.119.0 : où en est la semaine, par la frise des cartes de Travail (jours notés, son oui, la saisie d'Hermes, soumise) */
+    { const fini = s.etat === 'soumise' || s.etat === 'deja', f = fini ? 4 : s.etat === 'valide' || s.etat === 'a_la_main' ? 2 : s.bloque ? 0 : 1, bl = s.etat === 'a_la_main' ? 2 : s.bloque && !fini ? 0 : -1;
+      kids.push(h('div', {class: 'trv-et cra-frise', role: 'img', 'aria-label': f + ' étapes sur 4'}, ['Jours notés', 'Ton oui', 'Saisie par Hermes', 'Soumise'].map((t, i) => h('div', {class: i === bl ? 'bloque' : i < f ? 'fait' : i === f ? 'encours' : ''}, h('i', {text: i === bl ? '!' : i < f ? '✓' : String(i + 1)}), t)))); }
     s.jours.filter((d) => d.bloque).forEach((d) => kids.push(h('p', {class: 'jrs-alerte'}, h('b', {text: d.jour + ' : '}), d.bloque + '.')));
     if (s.erreur) kids.push(h('p', {class: 'jrs-alerte', text: s.erreur}));
     if (s.retour) { const bon = s.retour.resultat === 'soumise' || s.retour.resultat === 'deja';   /* 0.109.0 : court s'il a réussi */
-      kids.push(hmRendu(s.retour.texte || s.retour.resultat, bon)); if (s.retour.premiere) kids.push(h('p', {class: bon ? 'jrs-ok' : 'jrs-alerte', text: 'Première exécution : vérifie sur le portail ce qui a été saisi.'})); }
+      kids.push(hmRendu(s.retour.texte || s.retour.resultat, bon)); if (s.retour.premiere) kids.push(h('p', {class: 'cra-verif'}, h('b', {text: 'À vérifier une fois : '}), 'c’est la première soumission d’Hermes, regarde sur le portail ce qui a été saisi.')); }
     else if (s.etat === 'valide') kids.push(h('p', {class: 'jrs-ok', text: 'Confirmé : Hermes saisit et soumet ta semaine dans les minutes qui viennent.'}));
     /* 27/11/2026 (sa capture) : « Confirmé : Hermes saisit… » ne reste pas sous un compte rendu d'échec : dès qu'Hermes a rendu, c'est son compte rendu qui parle */
     if (CRA.msg && !(s.retour && s.etat !== 'valide' && /^Confirmé/.test(CRA.msg))) kids.push(h('p', {class: 'jrs-msg', role: 'status', text: CRA.msg}));
@@ -12547,19 +12555,96 @@ void main(){
       return NT.loading;
     }
     const aValider = () => (NT.data || []).filter((n) => n.etat === 'a_valider' && !n.valide);
+    /* 0.119.0 (ses captures du 30/11/2026 : « pour moi ça veut rien dire, c'est moche, aucune info » ; « le but, c'est que JARVIS résume ce
+       qu'il a fait : les dépenses, le calcul, la formule, les documents joints, la chronologie ») : la carte dit le montant, d'où il vient et
+       où en est la note (la frise des cartes de Travail) ; la feuille déroule le calcul, ce qu'Hermes a fait dans l'ordre, les pièces du
+       justificatif, puis les champs saisis (repliés : c'est le moins parlant). Le détail (`n.detail` : lignes du calcul, surfaces, jours
+       ouvrés, pièces et pages) vient du kit du portail quand il le donne ; sans lui la feuille montre ce qui est vrai par construction (les
+       cinq pièces de la note de télétravail, dans l'ordre du justificatif). L'ambre reste réservé à ce qui attend son oui. */
     document.head.append(h('style', {id: 'ndf-notes', text: ''
-      + '.ndf-card{border-color:rgba(var(--warn),.55)!important}.ndf-card .item-title{font-size:17px}'
-      + '.ndf-sum{display:flex;align-items:baseline;gap:10px;margin:4px 0 8px}.ndf-sum b{font:700 24px/1.1 var(--display,inherit)}.ndf-sum span{color:var(--muted);font-size:13.5px}'
-      + '.ndf-box{margin:4px 0 14px;padding:14px 15px;border-radius:20px;border:1px solid rgba(var(--warn),.45);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025))}'
-      + '.ndf-box dl{margin:8px 0 0;display:grid;gap:6px}.ndf-box dl div{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}'
-      + '.ndf-box dt{font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-top:3px}.ndf-box dd{margin:0;font-size:14.5px;overflow-wrap:anywhere}'
-      + '.ndf-pj{margin:10px 0 0;font-size:13px;color:var(--muted)}.ndf-note{margin:10px 0 0;font-size:13px;color:var(--muted)}'}));
+      + '.ndf-card{border-color:rgba(var(--warn),.55)!important;display:grid;gap:10px}.ndf-card .item-title{font-size:17px;margin:0}.ndf-card .item-head{margin:0}'
+      + '.ndf-etat{flex:none;font:600 11.5px var(--sans);letter-spacing:.03em;padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--warn),.55);color:#fde68a;background:rgba(var(--warn),.1);white-space:nowrap}.ndf-etat.ok{border-color:rgba(var(--c2),.5);color:rgb(var(--c2));background:rgba(var(--c1),.1)}'
+      + '.ndf-sum{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0}.ndf-sum b{font:700 26px/1.1 var(--display,inherit);white-space:nowrap}.ndf-sum span{color:var(--muted);font-size:13.5px;min-width:0}'
+      + '.ndf-frise{margin:2px 0 0}'
+      + '.ndf-faits{list-style:none;margin:0;padding:0;display:grid;gap:7px}.ndf-faits li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:start;font-size:13.5px;line-height:1.35;color:var(--muted)}'
+      + '.ndf-faits .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.12)}.ndf-faits .ic svg{width:13px;height:13px}.ndf-faits b{color:var(--fg);font-weight:600}'
+      + '.ndf-box{margin:4px 0 14px;display:grid;gap:12px}'
+      + '.ndf-bloc{padding:14px 15px;border-radius:20px;border:1px solid rgba(var(--c1),.22);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));display:grid;gap:10px;min-width:0}'
+      + '.ndf-bloc.hero{border-color:rgba(var(--warn),.45)}.ndf-bloc.hero.ok{border-color:rgba(var(--c2),.4)}'
+      + '.ndf-bloc h4{margin:0;font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgb(var(--c2))}'
+      + '.ndf-form{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}.ndf-form .op{align-self:center;color:var(--dim);font:600 15px var(--display)}'
+      + '.ndf-fac{flex:1 1 86px;min-width:0;padding:8px 10px;border-radius:13px;border:1px solid rgba(var(--c1),.25);background:rgba(var(--c1),.07);display:grid;gap:2px}.ndf-fac small{font-size:11px;color:var(--muted);line-height:1.2}.ndf-fac b{font:700 15px/1.15 var(--display);overflow-wrap:anywhere}'
+      + '.ndf-fac.res{flex-basis:100%;border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c1),.16),rgba(var(--c4),.16))}.ndf-fac.res b{font-size:19px}'
+      + '.ndf-lignes{margin:0;display:grid;gap:0}.ndf-lignes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.ndf-lignes div:last-child{border-bottom:0}'
+      + '.ndf-lignes dt{font-size:14px}.ndf-lignes dd{margin:0;font:600 14px var(--display);white-space:nowrap;text-align:right}.ndf-lignes small{grid-column:1/-1;font-size:12px;color:var(--muted)}.ndf-lignes .tot dt,.ndf-lignes .tot dd{color:rgb(var(--c2))}'
+      + '.ndf-chrono{list-style:none;margin:0;padding:0;display:grid}.ndf-chrono li{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px;padding:0 0 13px}.ndf-chrono li:last-child{padding-bottom:0}'
+      + '.ndf-chrono li::before{content:"";position:absolute;left:11px;top:22px;bottom:-2px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.55),rgba(var(--c1),.15))}.ndf-chrono li:last-child::before{display:none}'
+      + '.ndf-chrono i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 11.5px var(--display);font-style:normal;border:2px solid rgba(var(--c1),.3);background:rgb(var(--k1));color:var(--muted);z-index:1}'
+      + '.ndf-chrono .fait i{border-color:rgb(var(--c2));color:rgb(var(--c2));background:rgba(var(--c1),.2);box-shadow:0 0 10px rgba(var(--c1),.4)}.ndf-chrono .encours i{border-color:rgb(var(--warn));color:rgb(var(--warn));box-shadow:0 0 10px rgba(var(--warn),.35)}'
+      + '.ndf-chrono b{display:block;font-size:14.5px;font-weight:600;line-height:1.3}.ndf-chrono small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:1px;overflow-wrap:anywhere}.ndf-chrono .encours b{color:#fde68a}.ndf-chrono .avenir b{color:var(--muted);font-weight:500}'
+      + '.ndf-pj{margin:0;display:flex;align-items:center;gap:9px;font-size:13.5px;min-width:0}.ndf-pj .ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.14)}.ndf-pj .ic svg{width:16px;height:16px}.ndf-pj b{display:block;overflow-wrap:anywhere}.ndf-pj small{display:block;color:var(--muted);font-size:12px}'
+      + '.ndf-pieces{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:ndfp}.ndf-pieces li{counter-increment:ndfp;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;align-items:center;font-size:13.5px}'
+      + '.ndf-pieces li::before{content:counter(ndfp);width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:700 11px var(--display);color:rgb(var(--c2));background:rgba(var(--c1),.12)}.ndf-pieces span{min-width:0;overflow-wrap:anywhere}.ndf-pieces em{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid var(--line-2)}'
+      + '.ndf-champs summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgb(var(--c2))}.ndf-champs summary::-webkit-details-marker{display:none}.ndf-champs summary::after{content:"›";font:600 17px var(--display);transform:rotate(90deg);transition:transform .2s}.ndf-champs[open] summary::after{transform:rotate(-90deg)}'
+      + '.ndf-champs dl{margin:10px 0 0;display:grid;gap:0}.ndf-champs dl div{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ndf-champs dl div:last-child{border-bottom:0}'
+      + '.ndf-champs dt{font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-top:3px}.ndf-champs dd{margin:0;font-size:14.5px;overflow-wrap:anywhere}'
+      + '.ndf-note{margin:0;font-size:13px;color:var(--muted)}'}));
+    const NDF_PIECES = {teletravail: [['Synthèse du mois', 'écrite par Hermes'], ['Appel de charges', 'tes mails'], ['Avis de taxe foncière', 'ton Drive'], ['Attestation d’assurance', 'tes mails'], ['Facture d’électricité', 'ton espace client']],
+      box: [['Facture de la box', 'ton espace client']], claude: [['Facture de l’abonnement', 'tes mails']], grok: [['Facture de l’abonnement', 'tes mails']]};
+    const nb2 = (v) => (typeof v === 'number' ? v.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/[  ]/g, ' ') : String(v == null ? '' : v));
+    const nbJ = (q) => String(q).replace('.', ',');
+    const jjmmaaaa = (d) => String(d || '').split('-').reverse().join('/');
+    const notePieces = (n) => (n.detail && Array.isArray(n.detail.pieces) && n.detail.pieces.length ? n.detail.pieces : NDF_PIECES[n.sorte] || []).map((p) => ({nom: p[0], source: p[1] || '', pages: +p[2] || 0}));
+    const noteTaille = (o) => (o >= 1048576 ? (o / 1048576).toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' Mo' : Math.max(1, Math.round(o / 1024)) + ' Ko');
+    const noteFaites = (n) => (n.etat === 'creee' || n.etat === 'deja' ? 4 : n.valide ? 3 : 2);   /* les étapes faites, sur 4 */
+    const noteDou = (n) => (n.jours != null ? nbJ(n.jours) + (n.jours > 1 ? ' jours' : ' jour') + ' de télétravail' + (n.detail && n.detail.ouvres ? ' sur ' + n.detail.ouvres + ' jours ouvrés' : '') : n.date ? 'facture du ' + jjmmaaaa(n.date) : moisDit(n.mois));
+    function noteFrise(n) {
+      const f = noteFaites(n), e = [n.sorte === 'teletravail' ? 'Pièces et calcul' : 'Facture lue', 'Vérifiée à blanc', 'Ton oui', 'Créée sur le portail'];
+      return h('div', {class: 'trv-et ndf-frise', role: 'img', 'aria-label': f + ' étapes sur 4'}, e.map((t, i) => h('div', {class: i < f ? 'fait' : i === f ? 'encours' : ''}, h('i', {text: i < f ? '✓' : String(i + 1)}), t)));
+    }
+    /* le calcul de la note de télétravail : la formule en trois facteurs, puis ses lignes quand le kit les donne */
+    function noteCalcul(n) {
+      if (n.sorte !== 'teletravail') return null;
+      const d = n.detail || {}, fac = (k, v, cls) => h('div', {class: 'ndf-fac' + (cls ? ' ' + cls : '')}, h('small', {text: k}), h('b', {text: v}));
+      const op = (t) => h('span', {class: 'op', 'aria-hidden': 'true', text: t});
+      const part = d.surface && d.surface[0] && d.surface[1] ? nbJ(d.surface[0]) + ' m² sur ' + nbJ(d.surface[1]) : 'sa surface sur celle du logement';
+      const jours = n.jours != null ? nbJ(n.jours) + (d.ouvres ? ' sur ' + d.ouvres : ' télétravaillés') : 'télétravaillés sur ouvrés';
+      const kids = [h('h4', {text: 'Le calcul'}), h('div', {class: 'ndf-form', role: 'group', 'aria-label': 'Formule'},
+        fac('Frais du logement du mois', typeof d.mensuel === 'number' ? euros(d.mensuel) : 'charges, taxes, assurance, électricité'), op('×'), fac('Part du bureau', part), op('×'), fac('Jours', jours), fac('Note du mois', euros(n.montant), 'res'))];
+      const l = (d.lignes || []).filter((x) => Array.isArray(x) && x[0]);
+      if (l.length) kids.push(h('dl', {class: 'ndf-lignes'}, l.map((x) => h('div', {}, h('dt', {text: x[0]}), h('dd', {text: (typeof x[1] === 'number' ? nb2(x[1]) : String(x[1] || '')) + (x[2] ? ' ' + x[2] : '')}), x[3] ? h('small', {text: x[3]}) : null)),
+        typeof d.mensuel === 'number' ? h('div', {class: 'tot'}, h('dt', {text: 'Frais du logement du mois'}), h('dd', {text: euros(d.mensuel)})) : null));
+      else kids.push(h('p', {class: 'ndf-note', text: 'La formule est celle du classeur de ta société de portage ; les montants de chaque ligne sont dans la synthèse, première page du justificatif.'}));
+      return h('section', {class: 'ndf-bloc ndf-calcul'}, kids);
+    }
+    /* ce qu'Hermes a fait, dans l'ordre : fait, en cours (son oui, en ambre), à venir */
+    function noteChrono(n) {
+      const f = noteFaites(n), pcs = notePieces(n), tt = n.sorte === 'teletravail', le = n.at ? new Date(n.at) : null;
+      const quand = le && !isNaN(le) ? 'le ' + pad2(le.getDate()) + '/' + pad2(le.getMonth() + 1) + ' à ' + le.getHours() + ' h ' + pad2(le.getMinutes()) : '';
+      const pj = n.justificatif ? n.justificatif + (n.taille ? ' · ' + noteTaille(n.taille) : '') : '';
+      const e = tt ? [['Lu tes jours dans JARVIS', noteDou(n)], ['Réuni les pièces', pcs.slice(1).map((p) => p.nom.toLowerCase() + (p.source ? ' (' + p.source + ')' : '')).join(', ')], ['Calculé le montant', euros(n.montant) + ', avec la formule du classeur'],
+        ['Assemblé le justificatif', (pj ? pj + ' : ' : '') + 'la synthèse et ' + (pcs.length - 1) + ' pièces en un seul PDF'], ['Vérifié à blanc sur le portail', 'dépense remplie jusqu’au dernier écran, puis annulée : rien n’a été créé' + (quand ? ' (' + quand + ')' : '')]]
+        : [['Récupéré la facture', pcs.map((p) => p.nom.toLowerCase() + (p.source ? ' (' + p.source + ')' : '')).join(', ')], ['Lu le montant et la date', euros(n.montant) + (n.date ? ', facture du ' + jjmmaaaa(n.date) : '')], ['Vérifié à blanc sur le portail', 'dépense remplie jusqu’au dernier écran, puis annulée : rien n’a été créé' + (quand ? ' (' + quand + ')' : '')]];
+      const fin = [[f >= 3 ? 'Ton oui est donné' : 'Attend ton oui', f >= 3 ? '' : n.premiere === false ? '' : 'c’est la première note de cette sorte', f >= 3 ? 'fait' : 'encours'],
+        [f >= 4 ? 'Créée sur le portail' : 'Crée la note sur le portail', f >= 4 ? 'avec son justificatif' : 'dans les 5 minutes après ton oui, puis JARVIS te prévient', f >= 4 ? 'fait' : f === 3 ? 'encours' : 'avenir']];
+      return h('section', {class: 'ndf-bloc'}, h('h4', {text: 'Ce qu’Hermes a fait'}), h('ol', {class: 'ndf-chrono'},
+        e.map(([t, s], i) => h('li', {class: 'fait'}, h('i', {text: '✓'}), h('div', {}, h('b', {text: t}), s ? h('small', {text: s}) : null))).concat(
+          fin.map(([t, s, c], i) => h('li', {class: c}, h('i', {text: c === 'fait' ? '✓' : String(e.length + i + 1)}), h('div', {}, h('b', {text: t}), s ? h('small', {text: s}) : null))))));
+    }
+    function noteJoint(n) {
+      const pcs = notePieces(n); if (!n.justificatif && !pcs.length) return null;
+      const pages = pcs.reduce((t, p) => t + p.pages, 0);
+      return h('section', {class: 'ndf-bloc'}, h('h4', {text: 'Le justificatif joint'}),
+        n.justificatif ? h('p', {class: 'ndf-pj'}, h('span', {class: 'ic', html: icon('doc', 16)}), h('span', {}, h('b', {text: n.justificatif}), h('small', {text: [n.taille ? noteTaille(n.taille) : '', pcs.length > 1 ? pcs.length + ' pièces dans cet ordre' : '', pages ? pages + ' pages' : ''].filter(Boolean).join(' · ')}))) : null,
+        pcs.length > 1 ? h('ol', {class: 'ndf-pieces'}, pcs.map((p) => h('li', {}, h('span', {text: p.nom + (p.pages ? ' · ' + p.pages + (p.pages > 1 ? ' pages' : ' page') : '')}), p.source ? h('em', {text: p.source}) : null))) : null);
+    }
     function noteBox(n) {
+      const att = n.etat === 'a_valider' && !n.valide;
       return h('div', {class: 'ndf-box'},
-        h('div', {class: 'ndf-sum'}, h('b', {text: euros(n.montant)}), h('span', {text: (n.date ? 'facture du ' + n.date.split('-').reverse().join('/') : moisDit(n.mois)) + (n.jours != null ? ' · ' + String(n.jours).replace('.', ',') + ' jours de télétravail' : '')})),
-        (n.champs || []).length ? h('dl', {}, n.champs.map(([k, v]) => h('div', {}, h('dt', {text: k}), h('dd', {text: v || '—'})))) : null,
-        n.justificatif ? h('p', {class: 'ndf-pj', text: '📎 ' + n.justificatif + (n.taille ? ' · ' + Math.max(1, Math.round(n.taille / 1024)) + ' Ko' : '') + ' (joint par Hermes)'}) : null,
-        h('p', {class: 'ndf-note', text: 'Hermes l’a vérifiée à blanc sur le portail. À ton oui, il la crée pour de vrai (le portail la contrôle et la rembourse seul) ; les mois suivants, cette sorte de note partira seule.'}));
+        h('section', {class: 'ndf-bloc hero' + (att ? '' : ' ok')}, h('div', {class: 'ndf-sum'}, h('b', {text: euros(n.montant)}), h('span', {text: noteDou(n)})), noteFrise(n)),
+        noteCalcul(n), noteChrono(n), noteJoint(n),
+        (n.champs || []).length ? h('details', {class: 'ndf-bloc ndf-champs'}, h('summary', {text: 'Ce qui sera saisi sur le portail (' + n.champs.length + ' champs)'}), h('dl', {}, n.champs.map(([k, v]) => h('div', {}, h('dt', {text: k}), h('dd', {text: v || '—'}))))) : null,
+        att ? h('p', {class: 'ndf-note', text: 'Ton oui porte sur ce montant, ces champs et ce justificatif : si l’un change, JARVIS te le redemande. Le portail contrôle et rembourse ensuite seul ; les mois suivants, cette sorte de note partira sans te déranger.'}) : null);
     }
     async function noteValider(n) {
       const api = notesAPI();
@@ -12569,15 +12654,21 @@ void main(){
       else toast('Note pas validée', r.error || 'Erreur.');
     }
     SHEETCFG.note = (n) => ({kicker: 'Note de frais · ' + moisDit(n.mois), title: (n.nom || 'Note de frais') + ' de ' + NOMS_MOIS[+n.mois.slice(5, 7) - 1],
-      say: n.etat === 'a_valider' && !n.valide ? 'La première de cette sorte : relis-la. À ton oui, Hermes la crée pour de vrai.' : n.valide ? 'Validée : Hermes la crée dans les 5 minutes.' : n.texte || '',
+      say: n.etat === 'a_valider' && !n.valide ? 'C’est la première ' + String(n.nom || 'note').toLowerCase() + ' : voici ce qu’Hermes a préparé. À ton oui, il la crée sur le portail.' : n.valide ? 'Validée : Hermes la crée dans les 5 minutes.' : n.texte || '',
       extraTop: () => noteBox(n),
       actions: n.etat === 'a_valider' && !n.valide ? [act('Valider et créer', {tone: 'main', confirm: true, showExtra: true, cost: 'free', go: () => { noteValider(n); return null; }}),
         act('Pas maintenant', {cost: 'free', go: () => null})] : []});
     function noteCard(n) {
+      const pcs = notePieces(n), att = n.etat === 'a_valider' && !n.valide, tt = n.sorte === 'teletravail';
       return h('article', {class: 'card item ndf-card', 'data-note': n.cle},
-        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Note de frais à valider'}), h('span', {class: 'item-when', text: moisDit(n.mois)})),
+        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Note de frais · ' + moisDit(n.mois)}), h('span', {class: 'ndf-etat' + (att ? '' : ' ok'), text: att ? 'Attend ton oui' : 'Validée'})),
         h('h3', {class: 'item-title', text: n.nom || 'Note de frais'}),
-        h('div', {class: 'ndf-sum'}, h('b', {text: euros(n.montant)}), h('span', {text: 'préparée par Hermes, vérifiée à blanc'})),
+        h('div', {class: 'ndf-sum'}, h('b', {text: euros(n.montant)}), h('span', {text: noteDou(n)})),
+        noteFrise(n),
+        h('ul', {class: 'ndf-faits'},
+          tt ? h('li', {}, h('span', {class: 'ic', html: icon('bolt', 13)}), h('span', {}, h('b', {text: 'Calcul : '}), 'frais du logement du mois × part du bureau × jours télétravaillés')) : null,
+          pcs.length ? h('li', {}, h('span', {class: 'ic', html: icon('doc', 13)}), h('span', {}, h('b', {text: 'Justificatif : '}), pcs.length > 1 ? 'un PDF de ' + pcs.length + ' pièces (' + pcs.map((p) => p.nom.toLowerCase()).join(', ') + ')' : pcs[0].nom.toLowerCase() + (pcs[0].source ? ', ' + pcs[0].source : ''))) : null,
+          h('li', {}, h('span', {class: 'ic', html: icon('check', 13)}), h('span', {}, h('b', {text: 'À blanc : '}), 'remplie sur le portail puis annulée, rien n’est encore créé'))),
         h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main', onclick: () => openItem('note', n)}, 'Relire et valider', costTag({cost: 'free'}))));
     }
     const VD_NDF = VIEWS.demandes;
