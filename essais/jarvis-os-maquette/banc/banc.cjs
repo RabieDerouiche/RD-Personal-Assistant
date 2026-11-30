@@ -2981,6 +2981,8 @@ srv.listen(0, async () => {
       const a = await q.evaluate(tuiles);
       ok('0.120 indicateurs : la porte « Espaces » de la barre porte un point ambre quand quelque chose l’attend dans un espace', p0 === 'ambre', JSON.stringify(p0));
       ok('0.120 indicateurs : sur Espaces, Travail porte une pastille ambre avec le nombre (la note à valider), Achats aussi (la proposition, le colis à retirer, ce qui est à décider)', /^ambre:[1-9]/.test(a.travail || '') && /^ambre:[2-9]/.test(a.achats || ''), JSON.stringify(a));
+      /* la mesure se fait tuiles posées (une tuile qui apparaît est inclinée un instant par son animation : contrôle instable sous la charge sinon) */
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
       const dehors = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .esp-sig')].filter((e) => { const k = e.getBoundingClientRect(), t = e.parentElement.getBoundingClientRect(); return k.right > t.right || k.top < t.top || k.right > W; }).length; });
       ok('0.120 indicateurs : chaque pastille tient dans sa tuile', dehors === 0, String(dehors));
       /* un changement récent sans rien à faire : point bleu, effacé par la visite */
