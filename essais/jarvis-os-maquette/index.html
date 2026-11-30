@@ -14378,9 +14378,21 @@ void main(){
       try { v.getAnimations({subtree: true}).forEach((a) => { const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null, el = a.effect && a.effect.target; if (!tm || tm.iterations !== Infinity || !(a instanceof CSSAnimation) || !el) return;
         const l = parEl.get(el); if (!l) { parEl.set(el, [a]); io.observe(el); } else if (!l.includes(a)) { l.push(a); io.unobserve(el); io.observe(el); } }); } catch (e) { /* rien */ } };
     const RV122 = renderView;
-    renderView = function () { const r = RV122.apply(this, arguments); requestAnimationFrame(suivre); setTimeout(suivre, 900); return r; };
+    /* le relevé des animations (2 à 3 ms) attend la fin du changement de page : il n'a rien à faire dans l'image où la page arrive */
+    renderView = function () { const r = RV122.apply(this, arguments); setTimeout(suivre, 1300); setTimeout(suivre, 2600); return r; };
     window.__FL122 = {suivre};
   }
+
+  /* 0.123.0, son choix du 30/11/2026 (« fige-le pendant les transitions ») : pendant qu'une page en remplace une autre, le globe de la barre
+     (et celui de l'accueil) ne se redessine pas : `holo.ts` lit `window.__jvGel` (l'instant de fin). Posé AVANT de construire la page : au
+     changement de vue (`renderView()` sans « keep ») et au toucher d'un filtre (le fondu). 0,42 seconde : la durée de la transition. Mesuré :
+     pendant l'arrivée d'une page, presque tous les dessins de l'écran étaient ceux du globe. Jamais pendant qu'il écoute, réfléchit ou parle.
+     Mesuré ensuite (médianes de 7 passages, processeur ralenti six fois) : le plus long trou d'un changement de page ne change pas (169 → 186 ms,
+     dans le bruit) : le gel soulage l'animation après le trou, pas le trou. Gardé parce qu'il l'a choisi ; à juger sur son iPhone. */
+  { const GEL = !/[?&]gel=0\b/.test(location.search), geler = () => { if (GEL) window.__jvGel = performance.now() + 420; };   /* « ?gel=0 » : le globe ne se fige pas (pour comparer) */
+    const RV123 = renderView;
+    renderView = function (keep) { if (!keep) geler(); return RV123.apply(this, arguments); };
+    document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('#view .seg button, #view .ux-seg button, #view [role="tab"], #view .mchip[aria-pressed], #view .chip[aria-pressed], #view .chips button'); if (t) geler(); }, true); }
 
   /* ================= 0.120.0 — DES INDICATEURS SUR LES ESPACES (sa demande du 30/11/2026 : « ce qui est en attente ou à faire, ou juste les
      infos récentes ou nouvelles, doit avoir une indication pour que j'aille regarder »). Chaque espace déclare son signal (`SEL.signaux`) :

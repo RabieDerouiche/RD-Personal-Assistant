@@ -122,6 +122,9 @@ export function createHolo(o: HoloOpts = {}): Orb {
     if (!cv.width || cv.width === 1 || el.clientWidth !== w || el.clientHeight !== hgt) size();
     if (!R0) return;
     const busy = state !== 'idle' || waveOn;
+    /* son choix du 30/11/2026 (« fige-le pendant les transitions ») : au repos, le globe ne se redessine pas pendant qu'une page en remplace une
+       autre (la page pose l'instant de fin dans window.__jvGel) ; il reprend où il en était (pas de saut : l'horloge du dessin est recalée) */
+    if (!busy && now < ((window as any).__jvGel || 0)) { last = now; return; }
     if (!busy && (frame++ & 1)) return;   /* 30 images par seconde au repos */
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const Lk = LOOK[state], k = 1 - Math.pow(0.02, dt);
