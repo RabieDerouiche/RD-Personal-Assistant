@@ -1,6 +1,8 @@
 # Second cerveau : où reprendre (note du 29/11/2026 au soir)
 
-**Reprise du 30/11/2026, midi** (session neuve, après la remise à zéro du forfait) : le coffre relu (43 notes, `cerveau_index`) ; l'étape 2 est faite (0.116.0) ; l'étape 1 lui est posée en QCM avec la question de l'app Obsidian (étape 5) : sa réponse est notée plus bas dès qu'elle arrive.
+**Reprise du 30/11/2026, midi** (session neuve, après la remise à zéro du forfait) : le coffre relu (43 notes, `cerveau_index`) ; l'étape 2 est faite (0.116.0) ; ses réponses au QCM de 12 h 30 : la toile → « Noms qui se chevauchent », « Zoom et déplacement », « Améliore les animations et le feeling, fais un truc premium » ; l'app Obsidian → **« Plus tard, je te le redirai » : ne plus lui reposer la question** ; la fusion de la 0.116.0 → faite (n° 283).
+
+**0.117.0 (30/11)** : la toile refaite (zoom, déplacement, plein écran, noms sans chevauchement) avec **trois allures à l'essai** (« Constellation », « Matière », « Synapses », pastilles sous la toile). Images et films envoyés dans la conversation. **Attend son choix** (QCM) : ensuite retirer les deux autres allures (`docs/journal-jarvis.md`, 30/11, « Reste »).
 
 Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde des notes pour reprendre le travail demain juste après le reset hebdomadaire dans une nouvelle session » (remise à zéro du forfait : lundi 30/11 à 12 h, heure de Paris). Puis, apprenant que le lot ne survivrait pas à la session : « si tu peux la finir histoire de ne rien perdre, vas-y ». **Le lot 1 est donc écrit dans le coffre depuis le 29/11 à 21 h 20. Rien n'attend sa réponse.**
 
@@ -19,11 +21,11 @@ Il a arrêté la session le 29/11 au soir : « on s'arrête là ce soir, garde d
 
 ## À faire, dans l'ordre
 
-1. **Lui demander ce qu'il voit** une fois la 0.115.0 prise par « Mettre à jour » : Espaces, « Second cerveau », la toile de ses 43 notes. Il juge sur l'iPhone, pas sur une capture.
+1. **Fait le 30/11** : son avis sur la toile (ci-dessus), d'où la 0.117.0.
 2. **Fait le 30/11 (0.116.0, `docs/jarvis-os.md`)** : les deux défauts du serveur trouvés en écrivant le lot. Une file dans `cerveau.mjs` (des écritures lancées ensemble ont chacune leur ligne d'historique) ; les notifications groupées par rafale (`cerveau-annonce.mjs` : la première tout de suite, puis un récapitulatif). Contrôles vus rouges sur le code d'avant, verts après. **Tant qu'il n'a pas pris la 0.116.0 par « Mettre à jour », écrire les notes une par une, jamais en parallèle** (et un lot lui envoie encore une notification par note).
 3. **Nourrir** : la règle est dans `CLAUDE.md` (un lot en fin de session, s'il y a du nouveau et du durable). Toute note nouvelle mène à une note existante et à la carte de son dossier ; la carte reçoit le lien en retour (donc deux écritures par note ajoutée).
-4. **Retouches de la toile**, s'il les demande : les noms des voisines d'un point très relié se chevauchent par endroits ; pas de déplacement ni de zoom au doigt.
-5. **L'app Obsidian (WebDAV)** : il a dit « plus tard » ; le coffre est maintenant relié, donc lui reposer la question (QCM) ; plan de sécurité avant tout code (`docs/en-cours/LISEZ-MOI.md`).
+4. **Toile** : son choix d'allure attendu, puis retirer les deux autres.
+5. **L'app Obsidian (WebDAV)** : « Plus tard, je te le redirai » (30/11) : c'est lui qui relance, ne pas reposer la question.
 
 ## Le plan du lot 1 (43 notes, 109 liens), tel qu'il est écrit
 
