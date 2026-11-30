@@ -769,6 +769,11 @@
       corriger: (id, dossier, nom) => req('/api/depot/corriger', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       valider: (id, dossier, nom) => req('/api/depot/valider', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       retirer: (id) => req('/api/depot/retirer', {id}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))},
+    /* 0.125.0 : la mémoire automatique (Hindsight sur son serveur) : ce qu'elle a retenu sans lui, effacer, et le réglage « retenir seul » */
+    souvenirs: {
+      liste: () => req('/api/souvenirs').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      oublier: (id) => req('/api/souvenirs/oublier', {id}).then((r) => r.status === 200).catch(() => false),
+      auto: (oui) => req('/api/config', {memoireAuto: !!oui}).then((r) => (r.status === 200 && r.j && r.j.config ? r.j.config.memoireAuto === true : null)).catch(() => null)},
     memoire: {
       liste: () => req('/api/memoire').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       ajouter: (texte, source) => req('/api/memoire', {texte, source}).then((r) => r.j).catch(() => ({ok: false, error: 'Serveur injoignable.'})),

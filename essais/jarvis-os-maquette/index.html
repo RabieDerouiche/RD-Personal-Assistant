@@ -10110,7 +10110,7 @@ void main(){
   }
   const SETV = {box: null, at: 0, html: '', force: false};   /* dernier rendu de Réglages (voir VIEWS.reglages) */
   const REG_ONGLETS = [['general', 'Général'], ['securite', 'Sécurité'], ['liens', 'Connexions'], ['voix', 'Voix'], ['alertes', 'Alertes'], ['memoire', 'Mémoire']];
-  const REG_RANGE = [[/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Ce que JARVIS retient|Skills)/, 'memoire']];
+  const REG_RANGE = [[/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Ce que JARVIS retient|Mémoire automatique|Skills)/, 'memoire']];
   /* 0.79.0 (son choix du 24/11/2026) : plus d'onglet « Tout ». Le banc de bout en bout lit encore la page entière : « jarvis.banc.reglages » */
   const REG_ENTIER = (() => { try { return localStorage.getItem('jarvis.banc.reglages') === 'entier'; } catch (e) { return false; } })();
   const regVoit = (o) => REG_ENTIER || !o || o === regOnglet();
@@ -10129,6 +10129,31 @@ void main(){
     + '.set-tabs button[aria-selected="true"]{color:#031022;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c1)))}'
     + '.set-tab-pt{position:absolute;top:6px;right:5px;width:8px;height:8px;border-radius:50%;background:#fbbf24}'}));
   const VIEWS_RELOAD_SIRI = () => { SETV.force = true; if (TAB === 'reglages') renderView(true); };
+  /* 0.125.0 (ses choix du 30/11/2026 : « Essai de Hindsight », règle « Deux étages ») : la mémoire automatique, installée à part sur son
+     serveur. Ses goûts et ses décisions restent dans le second cerveau, avec son oui ; ici, seulement ce qui a été retenu SANS lui (ce qu'il
+     dit à JARVIS, si ce réglage est allumé : éteint d'origine ; ce que Claude retient par le connecteur), qu'il efface d'un geste. Les notes
+     du coffre versées dans la mémoire n'y paraissent pas. Un serveur d'avant la 0.125.0 : pas de carte. */
+  async function souvenirsCard(JS) {
+    let st = await JS.souvenirs.liste(); if (!st) return null;
+    const card = h('section', {class: 'card set-card souv-card', id: 'souv-card'}, h('b', {text: 'Mémoire automatique (essai)'}));
+    const etat = h('p', {class: 'muted souv-etat'}), list = h('ul', {class: 'mem-list'}), out = h('p', {class: 'set-msg'}), corps = h('div', {style: 'display:grid;gap:6px;min-width:0'});
+    const jour = (q) => { const d = new Date(q); return q && !isNaN(d) ? ' le ' + d.toLocaleDateString('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric'}) : ''; };
+    const sel = h('select', {class: 'inp', id: 'souv-auto', 'aria-label': 'Ce que tu dis à JARVIS'}, [['0', 'Éteinte : rien n’est retenu sans toi'], ['1', 'Allumée : retenu seul, tu effaces ici']].map(([v, t]) => h('option', {value: v, text: t})));
+    const paint = () => {
+      etat.textContent = !st.installe ? 'Pas encore installée sur ton serveur.' : !st.service ? 'Installée, mais elle ne répond pas en ce moment : JARVIS se replie sur tes notes du second cerveau.'
+        : 'En service sur ton serveur. À chaque question, JARVIS retrouve par le sens ce qui s’y rapporte : tes notes du second cerveau, et ce qui est listé ici.';
+      corps.hidden = !st.installe; sel.value = st.auto ? '1' : '0';
+      const l = st.souvenirs || [];
+      list.replaceChildren(...(l.length ? l.map((x) => h('li', {class: 'mem-it souv-it'}, h('span', {}, x.texte, h('small', {class: 'muted', style: 'display:block', text: (x.source === 'claude' ? 'Retenu par Claude' : x.source === 'discussion' ? 'Tu l’as dit' : 'Retenu') + jour(x.quand)})),
+        h('button', {type: 'button', class: 'btn ghost sm', style: 'min-height:40px;flex:0 0 auto', 'aria-label': 'Effacer : ' + x.texte, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; const ok = await JS.souvenirs.oublier(x.id); if (!ok) { b.disabled = false; out.textContent = 'Pas effacé : la mémoire ne répond pas.'; return; } const r = await JS.souvenirs.liste(); st = r || {...st, souvenirs: l.filter((y) => y.id !== x.id)}; paint(); out.textContent = 'Effacé.'; }}, 'Effacer')))
+        : [h('li', {class: 'muted', text: st.service ? 'Rien pour l’instant.' : 'Liste indisponible tant qu’elle ne répond pas.'})]));
+    };
+    sel.onchange = async () => { sel.disabled = true; const r = await JS.souvenirs.auto(sel.value === '1'); sel.disabled = false; if (r === null) { sel.value = st.auto ? '1' : '0'; toast('Réglage pas enregistré', 'Le serveur de JARVIS ne répond pas.'); return; } st.auto = r; toast(r ? 'Mémoire automatique allumée' : 'Mémoire automatique éteinte', r ? 'Ce que tu dis à JARVIS est retenu ; tu l’effaces dans Réglages.' : 'Plus rien n’est retenu sans toi.'); };
+    corps.append(h('label', {for: 'souv-auto', style: 'font:600 13px var(--sans);color:var(--muted)', text: 'Ce que tu dis à JARVIS'}), sel, h('small', {class: 'pick-label', text: 'Retenu sans te demander'}), list,
+      h('p', {class: 'muted', text: 'Pour corriger un souvenir : efface-le, puis redis-le. Gardé sur ton serveur seulement ; rien de bancaire, aucun mot de passe ni code. Tes goûts et tes décisions restent dans le second cerveau, avec ton oui.'}), out);
+    card.append(etat, corps); paint();
+    return card;
+  }
   /* JARVIS OS 0.14.0 : carte « Sauvegarde de Pilotage » : la copie de la nuit, et ce qui a changé d'une copie à l'autre (valeurs avant et après) */
   /* 0.37.0 (choix du 21/11/2026, « Mémoire durable ») : ce que JARVIS retient de toi, et ton Profil (lu dans Drive, sans les finances) */
   async function memoireCard(JS) {
@@ -10740,6 +10765,7 @@ void main(){
       if (JS.coffre) { const cc = await coffreCard(JS); if (cc) { if (cc.dataset.etat === 'verrouille' || cc.dataset.etat === 'bloque') parts.unshift(cc); else parts.push(cc); } } /* JARVIS OS 0.74.0 : le coffre (en tête s'il attend son ouverture) */
       if (JS.voixGoogle) parts.push(await voixCard(JS)); /* JARVIS OS 0.40.0 : la voix Google, plafonnée */
       if (JS.memoire) parts.push(await memoireCard(JS)); /* JARVIS OS 0.37.0 : la mémoire durable */
+      if (JS.souvenirs) { const sc = await souvenirsCard(JS); if (sc) parts.push(sc); } /* JARVIS OS 0.125.0 : la mémoire automatique (essai de Hindsight) */
       if (JS.skills) parts.push(await skillsCard(JS)); /* JARVIS OS 0.38.0 : les skills des missions */
       /* 3. JARVIS : version, mise à jour du serveur, voix et modèle (repris de l'ancienne app) */
       const st = await JS.status(), upd = h('p', {class: 'set-msg'});
