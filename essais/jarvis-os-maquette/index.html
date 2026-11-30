@@ -2343,7 +2343,13 @@ void main(){
   /* les personnages vivants de l'écran, pour qu'un bot puisse parler après une action */
   const LIVE = new Map();
   const live = (b, ch) => { if (!LIVE.has(b)) LIVE.set(b, []); LIVE.get(b).push(ch); return ch; };
-  const C = (b, size, o) => live(b, makeChar(b, Object.assign({size, mode: b === 'claude' ? 'veille' : modeOf(b)}, o || {})));
+  /* 0.120.0 (sa remarque du 30/11/2026 : « des ralentissements en allant vers et depuis Espaces ; optimise sans compromis ») : mesuré au profil
+     du processeur, le personnage animé d'un bot (un canevas redessiné image par image) prenait le tiers du temps d'entrée dans Achats, puis
+     tournait en continu. Une fois Grok Bot arrêté, ces personnages n'ont plus lieu d'être : un médaillon fixe, sans canevas ni boucle. */
+  const CHR_OFF = {hydra: 'inbox', medusa: 'pulse', unicorn: 'tag', mermaid: 'plane', griffon: 'brief', cyclops: 'bolt', plutus: 'euro'}, RIEN = () => {};
+  const charOff = (b, size) => ({el: h('span', {class: 'chr-off', 'aria-hidden': 'true', style: 'width:' + size + 'px;height:' + size + 'px', html: icon(CHR_OFF[b], Math.round(size * 0.44))}), say: RIEN, bump: RIEN, talk: RIEN, setMode: RIEN, setFlip: RIEN, revive: RIEN, disabled: true});
+  const C = (b, size, o) => (typeof GOFF === 'object' && GOFF.on && Object.hasOwn(CHR_OFF, b) ? charOff(b, size) : live(b, makeChar(b, Object.assign({size, mode: b === 'claude' ? 'veille' : modeOf(b)}, o || {}))));
+  document.head.append(h('style', {id: 'chr-off', text: '.chr-off{flex:none;display:grid;place-items:center;border-radius:50%;color:rgb(var(--c2));border:1px solid rgba(var(--c1),.45);background:radial-gradient(circle at 35% 30%,rgba(var(--c4),.28),rgba(var(--c1),.1) 62%,rgba(var(--k1),.9));box-shadow:0 0 18px rgba(var(--c1),.28),inset 0 0 12px rgba(var(--c1),.18)}.chr-off svg{display:block}'}));
   const visibleChars = (b) => (LIVE.get(b) || []).filter((c) => c.el.isConnected && c.el.getClientRects().length).map((c) => ({c, w: c.el.getBoundingClientRect().width})).sort((x, y) => y.w - x.w).map((x) => x.c);
   const speak = (b, text) => { const c = visibleChars(b)[0]; if (c) { c.say(text); c.bump(); } };
   const syncModes = () => { LIVE.forEach((arr, b) => { LIVE.set(b, arr.filter((c) => c.el.isConnected)); arr.forEach((c) => c.setMode(b === 'claude' ? 'veille' : modeOf(b))); }); if (SH.ch && SH.bot) SH.ch.setMode(modeOf(SH.bot)); };

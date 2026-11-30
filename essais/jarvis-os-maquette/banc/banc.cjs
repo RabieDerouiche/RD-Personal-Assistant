@@ -2951,6 +2951,16 @@ srv.listen(0, async () => {
         ok('0.120 routines : « réussi » est dans la charte (plus de vert)', b.res > 0 && b.vert === 0, JSON.stringify([b.res, b.vert]));
         await q.context().close(); }
     });
+    await seg(97, async () => {
+      /* 0.120.0 (sa remarque du 30/11 : « des ralentissements en allant vers et depuis Espaces ; optimise sans compromis »). Profil du processeur :
+         en entrant dans Achats, le personnage animé de Kairos (un canevas redessiné image par image) prenait à lui seul le tiers du temps de la
+         page ; une fois Grok Bot arrêté, les personnages des bots ne sont plus dessinés : un médaillon fixe, aux couleurs du thème */
+      const q = await pageWith({grokOff: true}, '#espaces'), vu = {};
+      for (const v of ['achats', 'voyages', 'sorties', 'demandes', 'espaces']) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        vu[v] = await q.evaluate(() => ({canevas: document.querySelectorAll('#view canvas').length, medaillons: document.querySelectorAll('#view .chr-off').length})); }
+      ok('0.120 fluidité : Grok Bot arrêté, plus aucun personnage de bot animé (canevas) dans Achats, Voyages, Sorties, Pour moi ; un médaillon fixe à la place dans Achats', ['achats', 'voyages', 'sorties', 'demandes'].every((v) => vu[v].canevas === 0) && vu.achats.medaillons >= 1, JSON.stringify(vu));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
