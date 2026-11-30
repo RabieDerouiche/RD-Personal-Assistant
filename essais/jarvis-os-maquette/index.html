@@ -14222,7 +14222,7 @@ void main(){
     }
     async function cmdProp(p, oui) {
       if (CMD.busy) return; CMD.busy = p.id; const api = cmdAPI(); let r = null;
-      try { if (api) r = await api.proposition(p.id, oui); else { CMD.data.propositions = props().filter((x) => x.id !== p.id); r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      try { if (api) r = await api.proposition(p.id, oui); else { CMD.data.propositions = props().filter((x) => x.id !== p.id); if (window.__COMMANDES) window.__COMMANDES.propositions = (window.__COMMANDES.propositions || []).filter((x) => x.id !== p.id); r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
       CMD.busy = '';
       if (r && r.ok === false) { toast('Suivi pas fermé', r.error || 'Réessaie.'); return; }
       if (!cmdPrend(r) && api) await cmdLoad(true);
@@ -14292,10 +14292,13 @@ void main(){
     const heure = (hh) => (/^\d{2}:\d{2}$/.test(String(hh || '')) ? ' à ' + +hh.slice(0, 2) + ' h' + (hh.slice(3) !== '00' ? ' ' + hh.slice(3) : '') : '');
     const GENRE = {reponse: 'Tes mails · une réponse', date: 'Tes mails · une date', document: 'Tes mails · un document demandé'};
     document.head.append(h('style', {id: 'ini-121', text: '.ini-card{display:grid;gap:10px;min-width:0}.ini-card p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.ini-card small{color:var(--muted);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}'
+      /* ce qui attend son oui prend la teinte ambre du thème (bord en dégradé et halo) : `border-color` n'y faisait rien, le bord du thème est un dégradé teinté par --tint */
+      + 'html.theme-holo :is(.ndf-card.card,.cmd-prop.card,.ini-card.ini-oui){--tint:#fbbf24}'
       + '.ini-card .row-actions{flex-wrap:wrap}.ini-card.vise{box-shadow:0 0 0 2px rgba(var(--c2),.7),0 0 26px rgba(var(--c1),.45)}'}));
     async function iniRepond(p, oui) {
       if (INI.busy) return; INI.busy = p.id; const api = iniAPI(); let r = null;
-      try { if (api) r = await api.repondre(p.id, oui); else { INI.data.propositions = props().filter((x) => x.id !== p.id); r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      try { if (api) r = await api.repondre(p.id, oui); else { INI.data.propositions = props().filter((x) => x.id !== p.id); if (window.__INITIATIVES) window.__INITIATIVES.propositions = (window.__INITIATIVES.propositions || []).filter((x) => x.id !== p.id);   /* la maquette aussi retient le geste : une relecture ne ramène pas la carte */
+        r = {ok: true}; } } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
       INI.busy = '';
       if (r && r.ok === false) { toast(p.genre === 'date' ? 'Pas ajouté à ton agenda' : p.genre === 'document' ? 'Tâche pas créée' : 'Pas enregistré', r.error || 'Réessaie.'); return; }
       if (!iniPrend(r) && api) await iniLoad(true);

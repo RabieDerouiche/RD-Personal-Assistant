@@ -241,7 +241,8 @@ srv.listen(0, async () => {
         await q.tap('#gsearch .gs-x'); await q.waitForTimeout(200);
         /* Équipe : les chiffres mènent où ils disent */
         await q.goto(base + '#equipe'); await q.waitForTimeout(2500);
-        await q.evaluate(() => [...document.querySelectorAll('#view .stats .stat')].find((x) => /ordres? en cours/.test(x.textContent)).click()); await q.waitForTimeout(1200);
+        await q.evaluate(() => [...document.querySelectorAll('#view .stats .stat')].find((x) => /ordres? en cours/.test(x.textContent)).click()); await q.waitForTimeout(400);
+        await jusqua(q, () => { const pn = [...document.querySelectorAll('#dir .panel')].find((x) => /^Tes ordres/.test((x.querySelector('h2') || {}).textContent || '')), r = pn && pn.getBoundingClientRect(); return location.hash === '#suivi' && !!r && r.top < innerHeight && r.bottom > 0; }); await q.waitForTimeout(250);   /* la page est arrivée et a défilé jusqu'au bloc */
         const so = await q.evaluate(() => { const pn = [...document.querySelectorAll('#dir .panel')].find((x) => /^Tes ordres/.test((x.querySelector('h2') || {}).textContent || '')), r = pn && pn.getBoundingClientRect(); return {f: document.querySelector('.ux-seg [aria-pressed="true"]').dataset.f, hash: location.hash, dans: !!r && r.top < innerHeight && r.bottom > 0}; });
         await filtre(q, 'bots');   /* Équipe garde son filtre : retour sur « Bots », où sont les chiffres */
         await q.waitForFunction(() => [...document.querySelectorAll('#view .stats .stat')].some((x) => /passages? cette semaine/.test(x.textContent)), null, {timeout: 8000}).catch(() => null);   /* le Journal est lu un peu après */
@@ -737,12 +738,14 @@ srv.listen(0, async () => {
           ok('0.73.0 — B1 : app restée ouverte passé minuit, reprise le matin : pas rechargée sous une feuille ouverte ; au retour suivant, rechargée sur le nouveau jour (« Mardi 24 novembre », plus lundi 23)', /lundi 23 novembre/i.test(j0.hud) && j1.mark === 1 && j1.sheet && j2.mark === 0 && /mardi 24 novembre/i.test(j2.hud), JSON.stringify([j0, j1, j2]));
           /* une écriture « Dans 5 s » en attente quand l'app passe derrière : le rechargement attend qu'elle soit partie */
           await q.evaluate(() => { window.__b1jour = 2; document.getElementById('gs-btn').click(); }); await q.waitForTimeout(300); await q.fill('#gs-in', 'attestation école'); await q.waitForTimeout(400);
-          await q.evaluate(() => { const r = [...document.querySelectorAll('#gsearch .gs-row')].find((y) => /Envoyer l.attestation/.test(y.textContent)); if (r) r.click(); }); await q.waitForTimeout(1500);
+          await q.evaluate(() => { const r = [...document.querySelectorAll('#gsearch .gs-row')].find((y) => /Envoyer l.attestation/.test(y.textContent)); if (r) r.click(); }); await q.waitForTimeout(600);
+          await jusqua(q, () => !document.getElementById('sheet').hidden && [...document.querySelectorAll('#sheet button')].some((y) => /^C'est fait/.test(y.textContent.trim())));   /* 30/11 : la feuille est ouverte (sous charge, elle ne l'était pas toujours après un délai fixe, et « C'est fait » n'était pas touché) */
           await q.evaluate(() => { const x = [...document.querySelectorAll('#sheet button')].find((y) => /^C'est fait/.test(y.textContent.trim())); if (x) x.click(); }); await q.waitForTimeout(400);
           await vis(q, true); await q.clock.setFixedTime(new Date('2026-11-25T08:00:00')); await vis(q, false); await q.waitForTimeout(2000);
           const w1 = await jour(); await q.waitForTimeout(5000);
+          await jusqua(q, () => (window.__calls || []).some((c) => c.tool === 'update_values' && /^'?Échéances'?!/.test(c.input.range || '') && /"Fait"/.test(JSON.stringify(c.input.values))), null, 10000);
           const w2 = await q.evaluate(() => ({mark: window.__b1jour || 0, ecrit: (window.__calls || []).some((c) => c.tool === 'update_values' && /^'?Échéances'?!/.test(c.input.range || '') && /"Fait"/.test(JSON.stringify(c.input.values)))}));
-          await q.waitForTimeout(23000); const w3 = await jour();
+          await q.waitForTimeout(23000); let w3 = await jour().catch(() => ({mark: -1, today: ''})); for (let k = 0; k < 30 && w3.mark !== 0; k++) { await q.waitForTimeout(500); w3 = await jour().catch(() => ({mark: -1, today: ''})); }   /* 30/11 : sous charge, le rechargement peut finir un peu après */
           ok('0.73.0 — B1 : une écriture « Dans 5 s » encore en attente au changement de jour : la page attend qu’elle soit partie (statut « Fait » écrit), puis se recharge sur le nouveau jour', w1.mark === 2 && w2.mark === 2 && w2.ecrit && w3.mark === 0 && /\b25\b/.test(w3.today) && /nov/.test(w3.today), JSON.stringify([w1, w2, w3]));
           await ctx.close(); }
         /* page#3 : une question tapée dans la discussion, puis la discussion fermée sans l'envoyer (le brouillon est gardé hors du champ) :
@@ -3046,6 +3049,16 @@ srv.listen(0, async () => {
       const c = await q.evaluate(() => ({reste: document.querySelectorAll('#view .ini-card').length, tete: [...document.querySelectorAll('#view h2')].map((x) => x.textContent), toast: (document.getElementById('toasts') || {}).textContent || ''}));
       ok('0.121 Pour moi : « Vu » et « Non » retirent leur carte ; le bloc « JARVIS a remarqué » disparaît quand il est vide ; un non dit qu’il ne sera pas reproposé', c.reste === 0 && !c.tete.includes('JARVIS a remarqué') && /plus/i.test(c.toast), JSON.stringify(c));
       await q.context().close();
+      /* 30/11/2026 (trouvé en mesurant la 0.121.0) : ces cartes déclaraient un bord ambre que le thème ne dessinait pas (son bord est un dégradé
+         teinté par --tint) : ce qui attend son oui porte maintenant la teinte ambre du thème, bord et halo */
+      { const qa = await pageWith({grokOff: true, initiatives: true, commandes: true, notesTT: true}, '#demandes'); await calme(qa);
+        await qa.waitForFunction(() => document.querySelectorAll('#view .ini-card').length === 3 && !!document.querySelector('#view .cmd-prop') && !!document.querySelector('#view .ndf-card'), null, {timeout: 8000}).catch(() => {});
+        const t = await qa.evaluate(() => { const lire = (sel) => { const c = document.querySelector('#view ' + sel); if (!c) return null; const k = getComputedStyle(c); return {tint: k.getPropertyValue('--tint').trim().toLowerCase(), halo: k.boxShadow, bord: k.backgroundImage.slice(-220)}; };
+          return {date: lire('.ini-card[data-genre="date"]'), doc: lire('.ini-card[data-genre="document"]'), rep: lire('.ini-card[data-genre="reponse"]'), achat: lire('.cmd-prop'), note: lire('.ndf-card')}; });
+        const ambre = (x) => !!x && x.tint === '#fbbf24';
+        ok('ambre : les cartes qui attendent son oui (une date, un document demandé, un achat à confirmer, une note de frais) portent la teinte ambre du thème, bord et halo ; une simple réponse reçue garde la teinte de la page',
+          ambre(t.date) && ambre(t.doc) && ambre(t.achat) && ambre(t.note) && !!t.rep && t.rep.tint !== '#fbbf24' && t.date.halo !== t.rep.halo && t.date.bord !== t.rep.bord, JSON.stringify({date: t.date && t.date.tint, doc: t.doc && t.doc.tint, achat: t.achat && t.achat.tint, note: t.note && t.note.tint, rep: t.rep && t.rep.tint}));
+        await qa.context().close(); }
       /* la notification mène à sa carte */
       const q2 = await pageWith({grokOff: true, initiatives: true}, '#accueil'); await calme(q2);
       await q2.evaluate(() => { location.hash = '#voir-initiative-i3'; });
