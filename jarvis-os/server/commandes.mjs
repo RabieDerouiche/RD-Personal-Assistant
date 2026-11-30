@@ -11,7 +11,11 @@
    moi ». Sur son serveur seulement (commandes.json, 600) : aucun outil MCP, rien dans la mémoire, aucun montant dans une notification.
    Une adresse de suivi n'est jamais composée : c'est celle du mail, telle quelle, ou rien. Pas de photo : Gmail ne donne ici que le texte. */
 import fs from 'node:fs'; import crypto from 'node:crypto';
-import {montantDe, INTERMEDIAIRES} from './radar.mjs';
+/* Rien n'est importé du Radar (son banc l'interdit : aucun module ne doit pouvoir lire ses montants) : les deux petites aides sont recopiées ici. */
+const INTERMEDIAIRES = /^(paypal\.(fr|com)|stripe\.com|link\.com|wise\.com|lydia-app\.com|sumup\.com|paddle\.com|klarna\.com|alma\.eu|oney\.fr|cofidis\.fr|floa\.fr|floabank\.fr|younited-credit\.com|scalapay\.com)$/;
+const montantDe = (v) => { let t = String(v == null ? '' : v).replace(/[\s\u00a0\u202f]/g, ''); if (!/^\d[\d.,]*$/.test(t)) return null;
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''); else if (/,\d{1,2}$/.test(t)) t = t.replace(',', '.'); else t = t.replace(/,/g, '');
+  const n = Math.round(parseFloat(t) * 100) / 100; return Number.isFinite(n) ? n : null; };
 
 const plat = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘ʼ´`]/g, "'").replace(/&nbsp;|[  ]/g, ' ').toLowerCase();
 const TXT = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
