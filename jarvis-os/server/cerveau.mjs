@@ -200,5 +200,24 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
     log('cerveau : coffre restauré depuis une copie (' + c.notes.length + ' notes, historique ' + (hist ? 'complet' : 'recommencé') + ')');
     return {ok: true, notes: c.notes.length, historique: hist};
   }
-  return {index, lire, chercher, ecrire: chacunSonTour(ecrire), deplacer: chacunSonTour(deplacer), historique, compte: combien, instantane: chacunSonTour(instantane), restaurer: chacunSonTour(restaurer), liensDe};
+  /* 0.121.0 (sa remarque du 30/11/2026 : « c'est pour être utilisé et exploité efficacement selon le besoin, pas juste pour alimenter une
+     base que personne n'utilise ») : les notes qui recoupent une question, pour le Claude de JARVIS. Lecture seule, sans IA : les mots de la
+     question (quatre lettres au moins, ramenés à leur début pour ignorer pluriels et conjugaisons) comptent triple dans un titre, simple dans
+     le texte ; il en faut deux points ; trois notes au plus, 900 signes chacune ; jamais la Corbeille ni le plan (« Accueil.md »). */
+  const CREUX = new Set(['avec', 'pour', 'dans', 'sans', 'sous', 'vers', 'chez', 'mais', 'donc', 'alors', 'quoi', 'quel', 'quelle', 'quels', 'quelles', 'comment', 'pourquoi', 'quand', 'est-ce', 'cette', 'cela', 'tout', 'tous', 'toute', 'toutes', 'plus', 'moins', 'tres', 'bien', 'faire', 'fait', 'fais', 'font', 'veux', 'peux', 'peut', 'dois', 'faut', 'suis', 'sont', 'etre', 'avoir', 'moi', 'mes', 'mon', 'nous', 'vous', 'elle', 'elles', 'leur', 'leurs', 'aussi', 'encore', 'deja', 'jarvis', 'stp', 'merci', 'liee']);
+  const racines = (t) => new Set(plie(t).replace(/\[\[[^\]]*\]\]/g, ' ').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !CREUX.has(w)).map((w) => (w.length > 5 ? w.slice(0, 5) : w)));
+  async function pertinentes(question, n = 3) {
+    const q = [...racines(String(question || '').slice(0, 2000))]; if (!q.length) return [];
+    const out = [];
+    for (const c of toutes()) {
+      if (/^Corbeille\//.test(c) || c === 'Accueil.md') continue;
+      let texte = ''; try { texte = texteDe(path.join(dir, c)).texte; } catch { continue; }
+      const t = /^#\s+(.+)$/m.exec(texte), titre = t ? t[1].trim() : c.split('/').pop().replace(/\.md$/, ''), rt = racines(titre + ' ' + c.replace(/\.md$/, '')), rx = racines(texte);
+      const score = q.reduce((sc, w) => sc + (rt.has(w) ? 3 : rx.has(w) ? 1 : 0), 0); if (score < 2) continue;
+      const corps = texte.replace(/^#\s+.+$/m, '').replace(/\n{3,}/g, '\n\n').trim();
+      out.push({chemin: c, titre, score, texte: corps.length > 900 ? corps.slice(0, 900).trimEnd() + '…' : corps});
+    }
+    return out.sort((a, b) => b.score - a.score || (a.chemin < b.chemin ? -1 : 1)).slice(0, Math.max(1, Math.min(5, n))).map(({score, ...x}) => x);
+  }
+  return {index, lire, chercher, pertinentes, ecrire: chacunSonTour(ecrire), deplacer: chacunSonTour(deplacer), historique, compte: combien, instantane: chacunSonTour(instantane), restaurer: chacunSonTour(restaurer), liensDe};
 }
