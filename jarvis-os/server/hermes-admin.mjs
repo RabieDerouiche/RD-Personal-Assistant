@@ -30,7 +30,7 @@ const HISTO_MAX = 30, RESUMES_MAX = 30, ORDRES_MAX = 60, RENDU_MAX = 6000;
 const RAISONS = {
   illisible: 'ordre illisible pour le serveur', routine: 'routine inconnue du serveur (relancer install.sh d’Hermes)', action: 'action inconnue du serveur', vieux: 'ordre arrivé trop tard (plus de 10 minutes)',
   rejoue: 'ordre déjà traité', 'pas-posee': 'la routine n’est pas posée chez Hermes', passerelle: 'Hermes est arrêté', garde: 'le garde du forfait a arrêté Hermes',
-  limite: 'la limite du forfait Claude est atteinte', 'en-cours': 'un passage de cette routine est déjà en cours', pause: 'la routine est en pause : reprends-la d’abord',
+  limite: 'la limite du forfait Claude est atteinte', 'en-cours': 'un passage de cette routine est déjà en cours', pause: 'la routine est en pause : reprends-la d’abord', remise: 'la date de remise à zéro de la semaine n’est pas connue (le garde du forfait ne l’a pas encore lue)', jusqua: '« jusqu’à » ne vaut que pour une pause, et seulement jusqu’à la remise à zéro du forfait',
   'trop-tot': 'déjà lancée il y a moins de 5 minutes', plafond: 'plafond du jour atteint', hermes: 'Hermes a refusé', jours: 'jours inconnus', heures: 'heures illisibles (une à quatre)',
   pas: 'minutes hors du pas de 5', trop: 'quatre passages par jour au plus', forme: 'ces heures ne tiennent pas dans un seul horaire : même minute (9 h 15 et 13 h 15) ou même heure (9 h 00 et 9 h 15)',
   libre: 'expression libre refusée : des jours et des heures seulement', attente: 'un ordre pour cette routine attend déjà le serveur', indisponible: 'l’état des routines est indisponible', installation: 'le dossier des ordres n’existe pas sur ce serveur (relancer install.sh d’Hermes)'};
@@ -103,8 +103,26 @@ export function veillesBrief(routines, t) {
   return s;
 }
 
-export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, log = () => {}}) {
-  const A = () => { if (!S.hermesAdmin || typeof S.hermesAdmin !== 'object') S.hermesAdmin = {}; const a = S.hermesAdmin; if (!Array.isArray(a.ordres)) a.ordres = []; if (!a.resumes || typeof a.resumes !== 'object') a.resumes = {}; return a; };
+/* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour mettre les routines en pause jusqu'au reset hebdomadaire ») : la remise à zéro
+   de la semaine telle que le garde du forfait l'écrit dans usage.json (`remise` : « le JJ/MM à HH:MM », heure de Paris ; `fenetre` : « semaine… »).
+   Rend l'instant (ms) de la prochaine remise, ou null (fenêtre de 5 heures, texte illisible, fichier absent). */
+export function remiseDe(u, t) {
+  if (!u || typeof u !== 'object' || !/semaine/i.test(String(u.fenetre || ''))) return null;
+  const m = /(\d{1,2})\/(\d{1,2})\D{1,6}(\d{1,2})[:h](\d{2})/.exec(String(u.remise || '')); if (!m) return null;
+  const [j, mo, hh, mi] = [+m[1], +m[2], +m[3], +m[4]]; if (!(j >= 1 && j <= 31 && mo >= 1 && mo <= 12 && hh <= 23 && mi <= 59)) return null;
+  const fmt = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+  for (const an of [new Date(t).getUTCFullYear(), new Date(t).getUTCFullYear() + 1]) {
+    const g = Date.UTC(an, mo - 1, j, hh, mi), q = Object.fromEntries(fmt.formatToParts(new Date(g)).map((x) => [x.type, x.value]));
+    const e = g - (Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour, +q.minute) - g);   /* l'heure de Paris ramenée en UTC */
+    if (e > t - 864e5) return e;
+  }
+  return null;
+}
+const MARGE_REPRISE = 5 * 60000;   /* la reprise part cinq minutes après la remise à zéro */
+export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, log = () => {}}) {
+  const A = () => { if (!S.hermesAdmin || typeof S.hermesAdmin !== 'object') S.hermesAdmin = {}; const a = S.hermesAdmin; if (!Array.isArray(a.ordres)) a.ordres = []; if (!a.resumes || typeof a.resumes !== 'object') a.resumes = {}; if (!a.reprises || typeof a.reprises !== 'object' || Array.isArray(a.reprises)) a.reprises = {}; return a; };
+  const remiseA = () => { let r = null; try { r = remise(); } catch { r = null; } return Number.isFinite(r) && r > now() ? r : null; };
+  const repriseDe = (nom) => { const x = A().reprises[nom]; return x && Number.isFinite(x.le) ? x.le : null; };
   const h = (ms) => heureParis(ms, now()).replace(/^(\d)/, 'à $1');
   const libelle = (nom) => connues()[nom] || nom;
 
@@ -171,7 +189,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (r.etat === 'terminé') return {...base, etat: 'terminé', fini: true, resultat: r.resultat, cause: r.cause, fin: r.fin,
       texte: 'Lancée ' + quand + ', terminée ' + (r.fin ? h(Date.parse(r.fin)) : '') + ' : ' + (r.resultat === 'erreur' ? 'en erreur (' + (r.cause || 'erreur') + ').' : 'réussie.')};
     if (r.etat === 'sans suite') return {...base, etat: 'sans suite', fini: true, texte: 'Lancée ' + quand + ' : aucun passage vu au bout d’une heure (regarde l’état d’Hermes).'};
-    const fait = {pause: 'En pause depuis ' + heureParis(o.at, t) + ', jusqu’à nouvel ordre.', reprendre: 'Reprise ' + quand + '.', horaire: o.origine ? 'Horaire d’origine remis — pris en compte ' + quand + '.' : 'Horaire changé — pris en compte ' + quand + (o.moment ? ' : ' + o.moment : '') + '.'};
+    const fait = {pause: 'En pause depuis ' + heureParis(o.at, t) + (Number.isFinite(o.jusqua) ? ', jusqu’à la remise à zéro du forfait (reprise ' + h(o.jusqua) + ').' : ', jusqu’à nouvel ordre.'), reprendre: 'Reprise ' + quand + '.', horaire: o.origine ? 'Horaire d’origine remis — pris en compte ' + quand + '.' : 'Horaire changé — pris en compte ' + quand + (o.moment ? ' : ' + o.moment : '') + '.'};
     return {...base, etat: 'fait', fini: true, texte: fait[o.action] || 'Fait ' + quand + '.'};
   }
   const derniers = (nom, root) => { const l = A().ordres.filter((o) => o.routine === nom); return l.length ? vu(l[l.length - 1], root) : null; };
@@ -222,7 +240,16 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     const nom = String((b && b.nom) || ''), action = String((b && b.action) || '');
     if (!NOM.test(nom) || !Object.hasOwn(connues(), nom)) return {status: 400, body: {error: 'Routine inconnue.', code: 'routine'}};
     if (!ACTIONS.includes(action)) return {status: 400, body: {error: 'Action inconnue (lancer, pause, reprendre, horaire).', code: 'action'}};
-    const ordre = {id: crypto.randomBytes(8).toString('hex'), routine: nom, action, at: Math.floor(now() / 1000)}, garde = {id: ordre.id, routine: nom, action, at: now()};
+    /* 0.120.0 : « en pause jusqu'à la remise à zéro de la semaine » : pour root, une pause ordinaire ; JARVIS garde la reprise à poser (tick) */
+    let reprise = null;
+    if (b.jusqua !== undefined) {
+      if (action !== 'pause' || b.jusqua !== 'remise') return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
+      const rz = remiseA(); if (!rz) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
+      reprise = rz + MARGE_REPRISE;
+      const deja = routines.lire(), xd = deja.disponible ? deja.routines.find((y) => y.nom === nom) : null;
+      if (xd && xd.posee && (xd.pause || !xd.active)) { A().reprises[nom] = {le: reprise, at: now()}; save(); log('[hermes] reprise prévue : ' + nom); return {status: 200, body: {ok: true, ordre: null, reprise}}; }   /* déjà en pause : seule la reprise est gardée */
+    }
+    const ordre = {id: crypto.randomBytes(8).toString('hex'), routine: nom, action, at: Math.floor(now() / 1000)}, garde = {id: ordre.id, routine: nom, action, at: now(), ...(reprise ? {jusqua: reprise} : {})};
     if (action === 'horaire') {
       if (b.cron !== undefined || b.expr !== undefined || b.schedule !== undefined) return {status: 400, body: {error: 'Refusé : ' + RAISONS.libre + '.', code: 'libre'}};
       if (b.origine === true) { ordre.origine = true; garde.origine = true; }
@@ -236,18 +263,22 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (refus) return {status: 409, body: {error: 'Refusé : ' + dire(refus), code: refus.code}};
     const pb = ecrire(ordre);
     if (pb) return {status: 503, body: {error: 'Ordre impossible à poser : ' + RAISONS[pb] + '.', code: pb}};
-    const a = A(); a.ordres = [...a.ordres, garde].slice(-ORDRES_MAX); save();
+    const a = A(); a.ordres = [...a.ordres, garde].slice(-ORDRES_MAX);
+    if (action === 'pause' || action === 'reprendre') { delete a.reprises[nom]; if (reprise) a.reprises[nom] = {le: reprise, at: now()}; }   /* une pause simple ou une reprise à la main efface la reprise prévue */
+    save();
     log('[hermes] ordre posé : ' + action + ' ' + nom);
-    return {status: 200, body: {ok: true, ordre: vu(garde, root)}};
+    return {status: 200, body: {ok: true, ordre: vu(garde, root), ...(reprise ? {reprise} : {})}};
   }
   /* « Tout mettre en pause » / « Tout reprendre » : un ordre par routine posée qui n'y est pas déjà ; jamais « lancer » */
-  function tout(action) {
+  function tout(action, jusqua) {
     if (!['pause', 'reprendre'].includes(action)) return {status: 400, body: {error: 'Seulement « pause » ou « reprendre ».', code: 'action'}};
+    if (jusqua !== undefined && jusqua !== null && (action !== 'pause' || jusqua !== 'remise')) return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
+    if (jusqua && !remiseA()) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
     const r = routines.lire();
     if (!r.disponible) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
     const cibles = r.routines.filter((x) => x.posee && (action === 'pause' ? !x.pause && x.active : !!x.pause || !x.active)), faits = [], refus = [];
-    for (const x of cibles) { const p = poser({nom: x.nom, action}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
-    return {status: 200, body: {ok: true, action, faits, refus}};
+    for (const x of cibles) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
+    return {status: 200, body: {ok: true, action, faits, refus, ...(jusqua ? {reprise: remiseA() + MARGE_REPRISE} : {})}};
   }
 
   /* ---------- la feuille d'une routine ---------- */
@@ -284,7 +315,8 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
       ordre: derniers(nom, root), peut: {lancer: !refus, raison: refus ? dire(refus) : null},
       resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null, rendu: renduDe(nom),
       historique: passages, stats: {passages: finis, reussis, taux: finis ? Math.round((reussis / finis) * 100) : null, dureeMoyenne: durees.length ? Math.round(durees.reduce((s, d) => s + d, 0) / durees.length) : null},
-      erreur, plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR}}};
+      erreur, plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR},
+      remise: remiseA(), reprisePrevue: repriseDe(nom)}};
   }
 
   /* la liste (GET /api/hermes/routines) : le résumé de 0.92.0, avec pour chaque routine son dernier ordre encore en route */
@@ -295,13 +327,22 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     /* 0.109.0 : « dit » = ce qu'elle a fait à son dernier passage, en une phrase (le résumé de routine_fin), pour la carte de la liste */
     /* 0.110.0 : pour l'accueil, les points du dernier rendu (`points`, `renduAt`, `signal`) ; à défaut la phrase et son heure (`ditAt`) */
     const rs = r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
-      return {...x, ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
+      return {...x, ...(repriseDe(x.nom) ? {reprisePrevue: repriseDe(x.nom)} : {}), ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
     const une = aLaUne(rs, now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
-    return {...r, routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
+    return {...r, remise: remiseA(), routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
   async function tick() {
+    /* 0.120.0 : les reprises prévues à la remise à zéro : l'ordre « reprendre » part, une fois ; il est prévenu, que root l'accepte ou non */
+    for (const [nom, x] of Object.entries(A().reprises)) {
+      if (x && Number.isFinite(x.le) && x.le > now()) continue;
+      delete A().reprises[nom]; save();
+      if (!x || !Number.isFinite(x.le) || !Object.hasOwn(connues(), nom)) continue;
+      const p = poser({nom, action: 'reprendre'}), fait = p.status === 200;
+      log('[hermes] remise à zéro : reprise de ' + nom + (fait ? '' : ' refusée (' + ((p.body && p.body.code) || '?') + ')'));
+      if (push && S.push && S.push.subs && S.push.subs.length) await push.send({title: 'Hermes : « ' + libelle(nom) + ' » ' + (fait ? 'reprend' : 'reste en pause'), body: fait ? 'Le forfait de la semaine est remis à zéro : la pause que tu avais posée est finie.' : 'Le forfait est remis à zéro, mais la reprise n’a pas pu être demandée : reprends-la dans JARVIS.', url: '/#voir-routine-' + nom, tag: 'hermes-reprise-' + nom}, {urgency: 'normal'}).catch(() => {});
+    }
     const a = A(), suivis = a.ordres.filter((o) => o.action === 'lancer' && !o.notifie && now() - o.at < 3 * 3600e3);
     if (!suivis.length) return 0;
     const root = ordresRoot(); let n = 0;
@@ -322,7 +363,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   async function traiter(req, p, url, {readBody}) {
     if (p === '/api/hermes/routine' && req.method === 'GET') return detail(String(url.searchParams.get('nom') || ''));
     if (p === '/api/hermes/routine/ordre' && req.method === 'POST') return poser(await readBody(req));
-    if (p === '/api/hermes/routines/ordre' && req.method === 'POST') { const b = await readBody(req); return tout(String((b && b.action) || '')); }
+    if (p === '/api/hermes/routines/ordre' && req.method === 'POST') { const b = await readBody(req); return tout(String((b && b.action) || ''), b && b.jusqua !== undefined ? b.jusqua : undefined); }
     return null;
   }
   /* 0.110.0 : la phrase des veilles pour le brief du matin (rien d'autre de la liste n'en sort) */

@@ -41,7 +41,7 @@ import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /*
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
-import {createHermesAdmin} from './hermes-admin.mjs';   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
+import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
@@ -1221,7 +1221,9 @@ const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROU
    seul dossier hors de chez lui où son service écrit déjà (/var/lib/jarvis-reveil) ; root le lit, agit, et écrit le résultat, l'historique
    et l'erreur nettoyée dans le dossier du résumé, que JARVIS relit et revalide. Un passage lancé à la main qui se termine : une notification. */
 const HERMES_ADMIN = createHermesAdmin({routines: HERMES_ROUT, dossierEtat: path.dirname(process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json'),
-  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), log: (t) => console.log(t)});
+  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), log: (t) => console.log(t),
+  /* 0.120.0 : la remise à zéro de la semaine, lue dans ce que le garde du forfait écrit (pour « en pause jusqu'à la remise à zéro ») */
+  remise: () => { try { const f = process.env.JARVIS_HERMES_USAGE || '/var/lib/hermes-garde/usage.json', st = fs.lstatSync(f); return st.isFile() && st.size < 65536 ? remiseDe(JSON.parse(fs.readFileSync(f, 'utf8')), now()) : null; } catch { return null; } }});
 setInterval(() => { HERMES_ADMIN.tick().catch(() => {}); }, +process.env.JARVIS_HERMES_ORDRES_TICK_MS || 20000).unref();
 /* veilleur de santé (0.16.0) : toutes les 10 minutes, sans Claude ; prévient une fois de ce qui casse sans bruit */
 if (GG.status('').linked && !S.googleVu) { S.googleVu = true; save(); }

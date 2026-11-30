@@ -2905,6 +2905,34 @@ srv.listen(0, async () => {
       ok('0.120 Pour moi : « Oui, fermer le suivi » : la proposition part, il est prévenu (« Acheté » dans ses prix suivis), le compte de « Pour moi » baisse', !b.reste && /Suivi fermé/.test(b.toast) && /Acheté/.test(b.toast) && +b.n === +n0 - 1, JSON.stringify([n0, b]));
       await q.context().close();
     });
+    await seg(95, async () => {
+      /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour mettre les routines en pause jusqu'au reset hebdomadaire ») */
+      const lire = () => { const s = document.getElementById('sheet'); return {ouverte: !s.hidden, boutons: [...s.querySelectorAll('.ra-acts [data-ra]')].map((x) => x.dataset.ra + ':' + x.textContent), reprise: (s.querySelector('[data-ra="reprise"]') || {}).textContent || '', msg: (s.querySelector('.ra-ordre.ko, .ra-msg') || {}).textContent || ''}; };
+      { const q = await pageWith({grokOff: true, remise: true}, '#voir-routine-prix-suivis');
+        await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause-remise"]'), null, {timeout: 9000}).catch(() => {});
+        const a = await q.evaluate(lire);
+        ok('0.120 feuille d’une routine : à côté de « Mettre en pause », « En pause jusqu’à la remise à zéro »', a.ouverte && a.boutons.some((x) => x === 'pause:Mettre en pause') && a.boutons.some((x) => x === 'pause-remise:En pause jusqu’à la remise à zéro'), JSON.stringify(a));
+        await q.click('#sheet [data-ra="pause-remise"]'); await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause-remise-oui"]'), null, {timeout: 4000}).catch(() => {});
+        const b = await q.evaluate(lire);
+        ok('0.120 … un appui demande confirmation en donnant la date (« Confirmer : en pause jusqu’au … à … h »)', b.boutons.some((x) => /^pause-remise-oui:Confirmer : en pause jusqu’au \S+ \d\d\/\d\d à \d{1,2} h/.test(x)), JSON.stringify(b.boutons));
+        await q.click('#sheet [data-ra="pause-remise-oui"]'); await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="reprise"]'), null, {timeout: 12000}).catch(() => {});
+        const c = await q.evaluate(lire);
+        ok('0.120 … confirmé : la routine est en pause, la feuille dit quand elle reprendra seule (« Reprise prévue … à la remise à zéro du forfait »), « Reprendre » reste possible tout de suite', /^Reprise prévue \S+ \d\d\/\d\d à \d{1,2} h( \d\d)?, à la remise à zéro du forfait de la semaine/.test(c.reprise) && c.boutons.some((x) => x === 'reprendre:Reprendre') && !c.boutons.some((x) => /^pause/.test(x)), JSON.stringify(c));
+        await q.context().close(); }
+      { const q = await pageWith({grokOff: true, remise: true}, '#equipe');
+        await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-pause-remise"]'), null, {timeout: 9000}).catch(() => {});
+        const t0 = await q.evaluate(() => [...document.querySelectorAll('.hm-hermes .ra-tout button')].map((x) => x.textContent).join());
+        await q.evaluate(() => document.querySelector('.hm-hermes [data-ra="tout-pause-remise"]').click()); await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-pause-remise-oui"]'), null, {timeout: 4000}).catch(() => {});
+        await q.evaluate(() => document.querySelector('.hm-hermes [data-ra="tout-pause-remise-oui"]').click()); await q.waitForFunction(() => !!document.querySelector('.hm-hermes [data-ra="tout-msg"]'), null, {timeout: 9000}).catch(() => {});
+        const t2 = await q.evaluate(() => ({msg: (document.querySelector('.hm-hermes [data-ra="tout-msg"]') || {}).textContent || '', W: document.documentElement.clientWidth, dehors: [...document.querySelectorAll('.hm-hermes .ra-tout *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length}));
+        ok('0.120 carte d’Hermes : « Tout en pause jusqu’à la remise à zéro » à côté de « Tout mettre en pause » ; confirmé : « Pause demandée pour n routines, jusqu’au … » ; rien ne dépasse', /Tout mettre en pause,Tout en pause jusqu’à la remise à zéro/.test(t0) && /^Pause demandée pour \d routines?, jusqu’au \S+ \d\d\/\d\d à \d{1,2} h/.test(t2.msg) && t2.dehors === 0, JSON.stringify([t0, t2]));
+        await q.context().close(); }
+      { /* sans date de remise connue (le garde ne l'a pas lue), le bouton n'existe pas */
+        const q = await pageWith({grokOff: true}, '#voir-routine-prix-suivis');
+        await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause"]'), null, {timeout: 9000}).catch(() => {});
+        ok('0.120 : sans date de remise à zéro connue, la feuille ne propose que « Mettre en pause »', await q.evaluate(() => !!document.querySelector('#sheet [data-ra="pause"]') && !document.querySelector('#sheet [data-ra="pause-remise"]')));
+        await q.context().close(); }
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les

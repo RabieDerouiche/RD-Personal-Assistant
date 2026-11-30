@@ -11924,6 +11924,7 @@ void main(){
         const o = RA.d && RA.d.ordre, vif = (o && !o.fini) || (RA.d && RA.d.etat === 'en cours');
         RA.timer = setTimeout(() => { if (!raOuverte()) { RA.nom = null; return; } raCharger().then(() => { const o2 = RA.d && RA.d.ordre; if (o && !o.fini && o2 && o2.fini) P92.load(true); raSuite(); }); }, o && o.etat === 'posé' ? 1500 : vif ? 3000 : 30000);
       }
+      const raQuand = (ms) => { const q = new Date(ms); return radJour(q) + ' à ' + q.getHours() + ' h' + (q.getMinutes() ? ' ' + pad2(q.getMinutes()) : ''); };
       function raOrdre(corps) {
         const api = raAPI(); if (!api || RA.envoi) return;
         RA.envoi = true; RA.msg = ''; RA.confirme = ''; raPeindre(true);
@@ -12011,7 +12012,12 @@ void main(){
         k.push(h('div', {class: 'ra-acts', 'data-ra': 'gestes'},
           raConfirme('lancer', 'Lancer maintenant', 'Confirmer : lancer maintenant', 'main', {action: 'lancer'}, {off: !peut.lancer || attend, titre: peut.lancer ? null : peut.raison}),
           enPause ? raBouton('reprendre', 'Reprendre', '', () => raOrdre({action: 'reprendre'}), {off: !posee || attend})
-            : raConfirme('pause', 'Mettre en pause', 'Confirmer la pause, jusqu’à nouvel ordre', '', {action: 'pause'}, {off: !posee || attend})));
+            : raConfirme('pause', 'Mettre en pause', 'Confirmer la pause, jusqu’à nouvel ordre', '', {action: 'pause'}, {off: !posee || attend}),
+          /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour les mettre en pause jusqu'au reset hebdomadaire ») : la pause qui finit seule,
+             cinq minutes après la remise à zéro du forfait de la semaine (date lue par le garde ; sans elle, le bouton n'existe pas) */
+          !enPause && d.remise ? raConfirme('pause-remise', 'En pause jusqu’à la remise à zéro', 'Confirmer : en pause jusqu’au ' + raQuand(d.remise), '', {action: 'pause', jusqua: 'remise'}, {off: !posee || attend}) : null,
+          enPause && !d.reprisePrevue && d.remise ? raBouton('reprise-remise', 'Reprendre seule à la remise à zéro', '', () => raOrdre({action: 'pause', jusqua: 'remise'}), {off: !posee || attend}) : null));
+        if (enPause && d.reprisePrevue) k.push(h('p', {class: 'ra-note', 'data-ra': 'reprise', text: 'Reprise prévue ' + raQuand(d.reprisePrevue) + ', à la remise à zéro du forfait de la semaine. « Reprendre » la relance tout de suite.'}));
         if (!peut.lancer && peut.raison && !attend) k.push(h('p', {class: 'ra-note', 'data-ra': 'pourquoi', text: '« Lancer maintenant » : ' + peut.raison}));
         /* l'erreur en détail : seulement quand le dernier passage a échoué */
         if (d.erreur) k.push(h('section', {class: 'ra-sec ra-erreur', 'data-ra-sec': 'erreur'}, h('h3', {text: 'L’erreur en détail'}),
@@ -12065,15 +12071,15 @@ void main(){
         /* la carte d'Hermes : tout mettre en pause, tout reprendre */
         const hero = el.querySelector('.hm-hermes'); if (!hero || hero.querySelector('.ra-tout')) return;
         const posees = v.routines.filter((r) => r.posee), actives = posees.filter((r) => r.active && !r.pause), pauses = posees.filter((r) => r.pause || !r.active);
-        const tout = (action, n) => { const api = raAPI(); if (!api) return; RA.tout = 'envoi'; raListeMaj();
-          Promise.resolve(api.tout(action)).then((x) => { const f = x && x.ok ? x.faits.length : 0, re = x && x.ok ? x.refus.length : 0;
-            RA.tout = x && x.ok ? (action === 'pause' ? 'Pause demandée pour ' : 'Reprise demandée pour ') + f + (f > 1 ? ' routines' : ' routine') + (re ? ' ; ' + re + ' refusée' + (re > 1 ? 's' : '') + ' : ' + x.refus.map((y) => y.libelle).join(', ') : '') + '.' : (x && x.error) || 'Le serveur de JARVIS ne répond pas.'; })
+        const tout = (action, n, jusqua) => { const api = raAPI(); if (!api) return; RA.tout = 'envoi'; raListeMaj();
+          Promise.resolve(api.tout(action, jusqua)).then((x) => { const f = x && x.ok ? x.faits.length : 0, re = x && x.ok ? x.refus.length : 0;
+            RA.tout = x && x.ok ? (action === 'pause' ? 'Pause demandée pour ' : 'Reprise demandée pour ') + f + (f > 1 ? ' routines' : ' routine') + (jusqua && x.reprise ? ', jusqu’au ' + raQuand(x.reprise) : '') + (re ? ' ; ' + re + ' refusée' + (re > 1 ? 's' : '') + ' : ' + x.refus.map((y) => y.libelle).join(', ') : '') + '.' : (x && x.error) || 'Le serveur de JARVIS ne répond pas.'; })
             .catch(() => { RA.tout = 'Le serveur de JARVIS ne répond pas.'; }).finally(() => { RA.confirme = ''; P92.load(true); raListeMaj(); [4000, 12000].forEach((ms) => setTimeout(() => { P92.load(true); }, ms)); }); };   /* la réponse du serveur arrive en quelques secondes */
-        const bt = (cle, label, action, n) => (RA.confirme === cle
-          ? h('span', {class: 'ra-conf'}, h('button', {type: 'button', class: 'btn sm main', 'data-ra': cle + '-oui', onclick: () => tout(action, n)}, 'Confirmer : ' + n + (n > 1 ? ' routines' : ' routine')), h('button', {type: 'button', class: 'btn sm ghost', onclick: () => { RA.confirme = ''; raListeMaj(); }}, 'Annuler'))
+        const bt = (cle, label, action, n, jusqua) => (RA.confirme === cle
+          ? h('span', {class: 'ra-conf'}, h('button', {type: 'button', class: 'btn sm main', 'data-ra': cle + '-oui', onclick: () => tout(action, n, jusqua)}, 'Confirmer : ' + n + (n > 1 ? ' routines' : ' routine')), h('button', {type: 'button', class: 'btn sm ghost', onclick: () => { RA.confirme = ''; raListeMaj(); }}, 'Annuler'))
           : h('button', {type: 'button', class: 'btn sm', 'data-ra': cle, disabled: RA.tout === 'envoi' ? '' : null, onclick: () => { RA.confirme = cle; RA.tout = ''; raListeMaj(); }}, label));
         hero.append(h('div', {class: 'ra-tout'},
-          actives.length ? bt('tout-pause', 'Tout mettre en pause', 'pause', actives.length) : null, pauses.length ? bt('tout-reprendre', 'Tout reprendre', 'reprendre', pauses.length) : null,
+          actives.length ? bt('tout-pause', 'Tout mettre en pause', 'pause', actives.length) : null, actives.length && v.remise ? bt('tout-pause-remise', 'Tout en pause jusqu’à la remise à zéro', 'pause', actives.length, 'remise') : null, pauses.length ? bt('tout-reprendre', 'Tout reprendre', 'reprendre', pauses.length) : null,
           RA.tout && RA.tout !== 'envoi' ? h('p', {class: 'ra-ordre ' + (/^(Pause|Reprise) demandée/.test(RA.tout) ? 'ok' : 'ko'), 'data-ra': 'tout-msg', role: 'status', text: RA.tout}) : null));
       }
       const raListeMaj = () => { const el = $('view'), hero = el && el.querySelector('.hm-hermes'), t = hero && hero.querySelector('.ra-tout'); if (t) t.remove(); if (el) raListe(el); };

@@ -694,6 +694,12 @@
           const faits = [], ref = [];
           R.filter((r) => r.posee && (action === 'pause' ? r.active && !r.pause : !!r.pause || !r.active)).forEach((r) => { const x = ordre({nom: r.nom, action}); (x.ok ? faits : ref).push({nom: r.nom, libelle: r.libelle, raison: x.error}); });
           liste(); touche(); return Promise.resolve({ok: true, action, faits, refus: ref}); }};
+      /* 0.120.0 : la pause « jusqu'à la remise à zéro de la semaine » (date inventée : dans trois jours) */
+      if (SCEN.remise) { const RZ = now + 3 * 864e5, REP = {}, A0 = window.__HERMES_ADMIN; window.__HERMES_ROUTINES.remise = RZ;
+        window.__HERMES_ADMIN = {detail: (nom) => A0.detail(nom).then((d) => ({...d, remise: RZ, reprisePrevue: REP[nom] || null})),
+          ordre: (b) => { if (b.jusqua !== undefined && (b.action !== 'pause' || b.jusqua !== 'remise')) return Promise.resolve({ok: false, error: 'Refusé.'}); const {jusqua, ...c} = b;
+            return A0.ordre(c).then((x) => { if (x.ok && (b.action === 'pause' || b.action === 'reprendre')) { delete REP[b.nom]; if (jusqua) REP[b.nom] = RZ + 300000; } return jusqua && x.ok ? {...x, reprise: RZ + 300000} : x; }); },
+          tout: (action, jusqua) => A0.tout(action).then((x) => { if (x.ok && jusqua) { x.faits.forEach((f) => { REP[f.nom] = RZ + 300000; }); x.reprise = RZ + 300000; } window.__HERMES_ROUTINES.remise = RZ; return x; })}; }
     }
   }
   /* 0.115.0 : l'espace « Second cerveau » de la maquette : un coffre inventé (rien de son vrai coffre n'est dans ce dépôt), même forme que
