@@ -12,7 +12,7 @@ import fs from 'node:fs';
 
 const TXT = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').trim().slice(0, n);
 
-export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/memoire/cle', banque = 'proprio', seuil = 0.1, interdit = () => false, now = Date.now, log = () => {}, delaiMs = 4000}) {
+export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/memoire/cle', banque = 'proprio', seuil = 0.1, interdit = () => false, now = Date.now, log = () => {}, delaiMs = 4000, santeMs = 20000}) {
   const base = String(url).replace(/\/+$/, ''), racine = base + '/v1/default/banks/' + encodeURIComponent(banque);
   const C = {rappels: 0, rendus: 0, retenus: 0, refuses: 0, oublies: 0, erreur: '', erreurLe: 0};
   let cle = '', cleVue = 0, santeOk = null, santeLe = 0;
@@ -31,7 +31,7 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
   }
   /* le service répond-il ? gardé 20 secondes (la discussion le demande à chaque question) */
   async function sante(force) {
-    if (!force && santeOk !== null && now() - santeLe < 20000) return santeOk;
+    if (!force && santeOk !== null && now() - santeLe < santeMs) return santeOk;
     try { const r = await appel('GET', '/health', undefined, {ms: Math.min(1500, delaiMs), sansCle: true, absolu: true}); santeOk = r.status === 200; } catch (e) { santeOk = false; noter('santé', e); }
     santeLe = now(); return santeOk;
   }
