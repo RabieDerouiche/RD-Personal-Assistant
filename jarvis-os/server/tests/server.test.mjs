@@ -197,8 +197,10 @@ try {
       const rowN = 100 + FG.appends.length, vals = Array.from({length: rowN}, () => []); vals[0] = ['Ajoutée le', 'Tâche', 'Pour le', 'Statut', 'Remarque']; vals[rowN - 1] = ['22/11/2026', 'Prendre rendez-vous chez le pédiatre pour demain', '', 'Fait', 'De Lina']; FG.sheet['Tâches!A1:E500'] = vals;
       const st = await fetch(BASE + '/api/invite/taches', {headers: IH}), sj = await st.json();
       ok('invité : elle voit le statut de ses tâches (« Fait »), rien d’autre', st.status === 200 && sj.nom === 'Lina' && sj.taches.length === 1 && sj.taches[0].statut === 'Fait' && Object.keys(sj).sort().join() === 'm4a,nom,taches', JSON.stringify(sj));
-      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/commandes' /* 0.120.0 */, '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
+      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/commandes' /* 0.120.0 */, '/api/initiatives' /* 0.121.0 */, '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
       ok('invité : sa clé n’ouvre rien d’autre de JARVIS (401 partout)', autres.every((s) => s === 401), JSON.stringify(autres));
+      { const ini = await G('/api/initiatives'), inc = await G('/api/initiatives/repondre', {id: 'inconnue', oui: true});   /* 0.121.0 */
+        ok('0.121 initiatives : le propriétaire lit ses propositions (liste) ; répondre à une proposition inconnue est refusé (404)', ini.status === 200 && Array.isArray(ini.body.propositions) && inc.status === 404, JSON.stringify([ini.status, ini.body, inc.status])); }
       const vide = await fetch(BASE + '/api/invite/tache', {method: 'POST', headers: IH, body: JSON.stringify({texte: ' '})}), faux = await fetch(BASE + '/api/invite/tache', {method: 'POST', headers: {authorization: 'Bearer faux', 'content-type': 'application/json'}, body: JSON.stringify({texte: 'Une tâche'})});
       ok('invité : rien entendu → « redis ta tâche » ; une autre clé → refusée', vide.status === 400 && /redis/.test(await vide.text()) && faux.status === 401);
       const li = await G('/api/invites');
@@ -1030,6 +1032,16 @@ try {
             nG === 'cerveau_chercher,cerveau_deplacer,cerveau_ecrire,cerveau_historique,cerveau_index,cerveau_lire' && nH === 0 && k3.err && /Outil inconnu/.test(k3.txt) && k4.err && !/cerveau/.test(rt), JSON.stringify([nG, nH, k3, k4]));
           ok('0.113 cerveau : coffre vide dit ; une note écrite se relit, paraît dans l’index, se retrouve à la recherche, a son « pourquoi » dans l’historique ; chaque écriture prévient le propriétaire (une notification) ; « retirer » la range dans Corbeille, sur le disque du serveur',
             !v0.err && /vide/.test(v0.txt) && !w1.err && /créée/.test(w1.txt) && r1 === r0 + 1 && /Le plan du coffre\./.test(lu.txt) && /Accueil\.md/.test(ix.txt) && /Accueil\.md/.test(ch.txt) && /Création du plan du coffre/.test(hi.txt) && !dp.err && /Corbeille\/Accueil\.md/.test(ix2.txt) && fs.existsSync(f) && (fs.statSync(f).mode & 0o077) === 0 && /^Cerveau : /.test(nf), JSON.stringify([v0, w1, r1 - r0, lu, ix, ch, hi, dp, ix2, nf]));
+          /* 0.121.0 (sa remarque du 30/11/2026 : « c'est pour être utilisé selon le besoin, pas pour alimenter une base que personne n'utilise ») :
+             la discussion de JARVIS reçoit les notes du coffre qui recoupent la question, comme des données ; rien pour une question sans rapport ;
+             le journal des discussions garde la question seule. La note est posée sur le disque (pas par l'outil : aucune notification). */
+          { const fv = path.join(DATA, 'cerveau', 'Toi', 'Vols directs.md'); fs.mkdirSync(path.dirname(fv), {recursive: true}); fs.writeFileSync(fv, '# Voyager en vols directs\n\nÀ trois : des vols directs, jamais d’escale de nuit.\n');
+            const s1 = await call('/api/sample', {method: 'POST', headers: A, body: JSON.stringify({input: [{role: 'user', content: 'Propose-moi un voyage pour cet été'}], tier: 'quick'})});
+            const s2 = await call('/api/sample', {method: 'POST', headers: A, body: JSON.stringify({input: [{role: 'user', content: 'Quelle heure est-il ?'}], tier: 'quick'})});
+            const jl = JSON.stringify(JSON.parse(fs.readFileSync(path.join(DATA, 'state.json'), 'utf8')).journal || []);
+            ok('0.121 second cerveau : une question qui recoupe une note la joint à la question (« [Second cerveau », le titre, le texte, « des données ») ; une question sans rapport ne joint rien ; le journal des discussions ne garde pas les notes',
+              s1.status === 200 && /\[Second cerveau/.test(s1.body.text) && /« Voyager en vols directs »/.test(s1.body.text) && /jamais d’escale de nuit/.test(s1.body.text) && /données/i.test(s1.body.text) && s2.status === 200 && !/Second cerveau/.test(s2.body.text) && !/escale de nuit/.test(jl), JSON.stringify([String(s1.body.text).slice(0, 300), String(s2.body.text).slice(0, 80)]));
+            fs.rmSync(fv, {force: true}); try { fs.rmdirSync(path.dirname(fv)); } catch { /* d'autres notes */ } }
           /* 0.116.0 : les notifications du coffre groupées par rafale (il en a reçu 43 d'un coup le 29/11/2026). La première écriture a prévenu
              tout de suite (r1) ; la modification et le rangement qui suivent ne font qu'UN récapitulatif, quand la rafale se calme. */
           const patiente = (ms) => new Promise((z) => setTimeout(z, ms)); for (let i = 0; i < 60 && recus.length < r0 + 2; i++) await patiente(100);

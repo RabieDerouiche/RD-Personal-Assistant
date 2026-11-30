@@ -698,6 +698,10 @@
       retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       relire: () => req('/api/commandes/lire', {}).then((r) => r.status === 202).catch(() => false)},
+    /* 0.121.0 : ce que JARVIS a remarqué dans ses mails (une réponse attendue, une date, un document demandé) ; son oui, son non */
+    initiatives: {lire: () => req('/api/initiatives').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      repondre: (id, oui) => req('/api/initiatives/repondre', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      relire: () => req('/api/initiatives/lire', {}).then((r) => r.status === 202).catch(() => false)},
     radar: () => req('/api/radar').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     radarSet: (cle, valeur) => req('/api/radar/set', {cle, valeur}).then((r) => { if (r.status !== 200) throw new Error((r.j && r.j.error) || (r.status >= 500 ? 'Serveur JARVIS indisponible' : 'Refusé')); return r.j; }),
     radarProposition: (id, oui, modif) => req('/api/radar/proposition', {id, oui, modif: modif || null}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

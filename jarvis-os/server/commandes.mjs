@@ -112,7 +112,7 @@ const mots = (s) => [...new Set(plat(s).replace(/[^a-z0-9]+/g, ' ').split(' ').f
 const REQUETE = '{subject:commande subject:order subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:"point de retrait" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
 export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000}) {
-  const VIDE = () => ({v: 1, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], depart: false, statuts: {}, lu: 0});
+  const VIDE = () => ({v: 1, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0});
   let C = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.recs)) throw new Error('forme'); C = {...VIDE(), ...j}; } }
   catch (e) { try { fs.renameSync(file, file + '.abime-' + now()); } catch { /* rien */ } log('commandes : commandes.json illisible, mis de côté'); C = VIDE(); }
@@ -153,10 +153,16 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     const livreLe = main && main.statut === 'livree' ? ymdParis(main.le) : (pas.find((p) => p.statut === 'livree') ? ymdParis(Date.parse(pas.find((p) => p.statut === 'livree').le)) : ''), rj = dernier('retourJusqua');
     const fin = Date.parse(recs[recs.length - 1].le), finie = ['annulee', 'retournee', 'remboursee'].includes(statut) || (statut === 'livree' && now() - Math.max(fin, main ? main.le : 0) > 30 * 864e5);
     if (finie && now() - Math.max(fin, main ? main.le : 0) > 90 * 864e5) return null;
-    const transporteur = dernier('transporteur');
+    const transporteur = dernier('transporteur'), retour = statut === 'annulee' ? null : rj ? {jusqua: rj, estime: false} : statut === 'livree' && livreLe ? {jusqua: plusJours(livreLe, 14), estime: true} : null;
+    /* un délai qui expire (0.121.0) : les trois derniers jours d'un retour, un colis qui attend depuis quatre jours en point de retrait */
+    const auj = ymdParis(now()), ecart = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5), fr = (d) => d.slice(8) + '/' + d.slice(5, 7); let alerte = null;
+    if (statut === 'livree' && retour) { const j = ecart(auj, retour.jusqua);
+      if (j >= 0 && j <= 3) alerte = {genre: 'retour', jours: j, texte: (j === 0 ? 'Dernier jour pour un retour' : 'Retour possible encore ' + j + ' jour' + (j > 1 ? 's' : '')) + ' (jusqu’au ' + fr(retour.jusqua) + (retour.estime ? ', date estimée : 14 jours après la livraison' : '') + ').'}; }
+    if (statut === 'a_retirer' && !main) { const d = pas.filter((x) => x.statut === 'a_retirer').pop(), j = d ? ecart(ymdParis(Date.parse(d.le)), auj) : 0;
+      if (j >= 4) alerte = {genre: 'retrait', jours: j, texte: 'Ton colis t’attend en point de retrait depuis ' + j + ' jours : un point de retrait ne le garde que quelques jours avant de le renvoyer.'}; }
     return {id, marchand: c.marchand || (transporteur ? 'Colis ' + transporteur : 'Colis'), numero: c.numero || '', articles: arts.slice(0, 8).map((x) => ({nom: x.nom, quantite: x.quantite || 1, photo: ''})), total: (recs.find((r) => r.genre === 'commande' && r.total) || recs.find((r) => r.total) || {}).total || null,
       statut, etapes: etapes.slice(-12), commandeLe: ymdParis(Date.parse(conf.le)), prevue: dernier('prevue') || null, prevueFin: dernier('prevueFin') || null, transporteur, suiviUrl: dernier('suiviUrl'),
-      retour: statut === 'annulee' ? null : rj ? {jusqua: rj, estime: false} : statut === 'livree' && livreLe ? {jusqua: plusJours(livreLe, 14), estime: true} : null,
+      retour, alerte,
       mail: {objet: conf.objet || '', url: conf.fil ? 'https://mail.google.com/mail/u/0/#all/' + conf.fil : ''}, main: !!main, finie, _conf: recs.some((r) => r.genre === 'commande'), _clos: c.clos, _cle: c.cle};
   }
   const propre = ({_conf, _clos, _cle, ...c}) => c;
@@ -171,6 +177,12 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     const nom = (c) => (c.articles[0] ? c.articles[0].nom : 'Ta commande') + (c.marchand ? ' (' + c.marchand + ')' : '');
     if (!depart && bouge.length > 3) await push({title: bouge.length + ' commandes ont bougé', body: bouge.slice(0, 5).map((c) => TXT(nom(c), 50) + ' : ' + ANNONCE[c.statut]).join('\n'), url: '/#achats', tag: 'commandes-' + now()}).catch(() => {});
     else if (!depart) for (const c of bouge) await push({title: TXT(nom(c), 60) + ' : ' + ANNONCE[c.statut], body: c.statut === 'livree' ? 'Livrée' + (c.retour ? ' : retour possible jusqu’au ' + c.retour.jusqua.split('-').reverse().join('/') + '.' : '.') : c.statut === 'a_retirer' ? 'Ton colis t’attend en point de retrait.' : c.statut === 'non_remise' ? 'Le colis n’a pas pu t’être remis : regarde l’avis du transporteur.' : c.prevue ? 'Livraison prévue le ' + c.prevue.split('-').reverse().join('/') + '.' : 'Mis à jour d’après ton mail.', url: '/#voir-commande-' + c.id, tag: 'commande-' + c.id}).catch(() => {});
+    /* un délai qui expire : prévenu une fois par délai, jamais la nuit (l'alerte attend le matin sur la commande) */
+    const h = +new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', hour12: false}).format(new Date(now())).slice(0, 2);
+    for (const c of cmds) { if (!c.alerte || c.finie) continue; const k = c.id + '|' + c.alerte.genre; if (C.alertes.includes(k)) continue;
+      if (depart) { C.alertes.push(k); continue; } if (h < 8 || h >= 21) continue;
+      C.alertes = C.alertes.concat([k]).slice(-400);
+      await push({title: c.alerte.genre === 'retour' ? 'Retour : ' + (c.alerte.jours === 0 ? 'dernier jour' : 'plus que ' + c.alerte.jours + ' jour' + (c.alerte.jours > 1 ? 's' : '')) : 'Un colis t’attend en point de retrait', body: TXT(nom(c), 60) + ' : ' + c.alerte.texte, url: '/#voir-commande-' + c.id, tag: 'commande-delai-' + c.id}).catch(() => {}); }
     /* une commande annulée ou remboursée retire sa proposition encore en attente */
     C.props = C.props.filter((p) => { const c = cmds.find((x) => x.id === p.commande); return c && !['annulee', 'remboursee'].includes(c.statut); });
     const neuves = cmds.filter((c) => c._conf && !c._clos && !C.examinees.includes(c.id) && (!depart || now() - Date.parse(c.commandeLe) < 14 * 864e5));

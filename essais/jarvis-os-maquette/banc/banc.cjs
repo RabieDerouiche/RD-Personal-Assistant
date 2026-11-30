@@ -117,10 +117,12 @@ srv.listen(0, async () => {
         ok('onglet Espaces touché depuis un domaine : retour à Espaces', await p.evaluate(() => location.hash === '#espaces')); }
       /* l'app fluide (22/11/2026) : l'ancienne page part dans le sens du geste pendant que la nouvelle arrive ; le titre suit ; rien n'en reste ; les chiffres comptent sans valeur fausse */
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
-        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost'); return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
+        /* 30/11/2026 : la copie de l'ancienne page est retenue dès qu'elle est posée (machine chargée, un fondu était déjà fini 40 ms plus tard) */
+        await p.evaluate(() => { window.__gh = null; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }))).observe(document.body, {childList: true, subtree: true}); });
+        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost') || window.__gh; return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
         const seq = [];
         for (const [act, want] of [[() => p.evaluate(() => document.querySelector('.esp-tile[data-go="achats"]').click()), 'push'], [() => p.evaluate(() => document.getElementById('nav-back').click()), 'pop'], [() => p.evaluate(() => document.querySelector('.tab[data-tab="demandes"]').click()), 'left'], [() => p.evaluate(() => document.querySelector('.ux-seg [data-f="decider"]').click()), 'fade']]) {
-          await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
+          await p.evaluate(() => { window.__gh = null; }); await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
         ok('fluidité : entrer, revenir, changer d’onglet, changer de filtre : l’ancienne page part dans le bon sens pendant que la nouvelle arrive, sans identifiant en double, et rien n’en reste', seq.join(' ') === 'push:ux-out-push/ux-in-push/0/0 pop:ux-out-pop/ux-in-pop/0/0 left:ux-out-left/ux-in-left/0/0 fade:ux-out-fade/ux-in-fade/0/0', seq.join(' '));
         await p.evaluate(() => document.querySelector('.tab[data-tab="espaces"]').click()); await p.waitForTimeout(40);
         ok('fluidité : le titre de la page glisse avec elle', /^ux-in-right$/.test((await probe()).t), JSON.stringify(await probe()));
@@ -2485,7 +2487,10 @@ srv.listen(0, async () => {
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
         for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu', 'cerveau' /* 0.115.0 */]) {
-          await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(1300);
+          await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
+          /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
+          await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
+          await p.waitForTimeout(300);
           const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = [], vue = document.getElementById('view');
             const hors = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1) return true; if (x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return true;
               if (vue.contains(x) && x !== vue && !x.classList.contains('view-in') && (o === 'hidden' || o === 'clip') && x.getBoundingClientRect().right <= W + 3) return true; }   /* un décor rogné par son propre cadre, lui-même dans l'écran */
@@ -2991,6 +2996,50 @@ srv.listen(0, async () => {
       await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q); await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b2 = (await q.evaluate(tuiles)).cerveau;
       ok('0.120 indicateurs : une note du Second cerveau changée depuis sa dernière visite : point bleu sur l’espace ; il y entre, le point s’en va', b1 === 'bleu' && b2 === '', JSON.stringify([b1, b2]));
       await q.context().close();
+    });
+    await seg(100, async () => {
+      /* 0.121.0 (sa demande du 30/11/2026 : « ça manque encore de prise d'initiative » ; son QCM : les quatre cas) : ce que JARVIS a remarqué
+         dans ses mails arrive dans « Pour moi » ; un délai qui expire se lit sur la commande */
+      const q = await pageWith({grokOff: true, initiatives: true}, '#demandes'); await calme(q);
+      await q.waitForFunction(() => document.querySelectorAll('#view .ini-card').length === 3, null, {timeout: 8000}).catch(() => {});
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      const lire = () => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .ini-card')], pan = cs[0] ? cs[0].closest('.panel, section') : null;
+        return {tete: pan ? (pan.querySelector('h2') || {}).textContent : '', premier: (document.querySelector('#view h2') || {}).textContent, n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge') || {}).textContent || '',
+          cartes: cs.map((c) => ({g: c.dataset.genre, txt: c.querySelector('p').textContent, oui: !!c.querySelector('.ndf-etat'), ambre: !!c.querySelector('.ndf-etat') && /251, 191, 36/.test(getComputedStyle(c.querySelector('.ndf-etat')).borderTopColor), btns: [...c.querySelectorAll('.btn')].map((x) => x.textContent.trim()), mail: (c.querySelector('a.btn') || {}).href || '',
+            dehors: [c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, coupe: [...c.querySelectorAll('p, small')].filter((e) => e.scrollWidth > e.clientWidth + 1).length}))}; };
+      const a = await q.evaluate(lire), g = (k) => a.cartes.find((c) => c.g === k) || {btns: []};
+      ok('0.121 Pour moi : en tête, « JARVIS a remarqué » : trois cartes (une réponse, une date, un document demandé), chacune dit ce qu’il a lu', a.premier === 'JARVIS a remarqué' && a.cartes.length === 3 && /Claire Exemple t’a répondu/.test(g('reponse').txt) && /14 h 30.*agenda \?/.test(g('date').txt) && /te demande un document.*tâche \?/.test(g('document').txt), JSON.stringify(a));
+      ok('0.121 Pour moi : les boutons de chaque cas (réponse : ouvrir le mail, vu ; date : oui à mon agenda, non ; document : oui crée la tâche, non) ; le mail s’ouvre dans Gmail', g('reponse').btns.join('|') === 'Ouvrir le mail|Vu' && /^https:\/\/mail\.google\.com\//.test(g('reponse').mail) && g('date').btns.join('|') === 'Oui, à mon agenda|Voir le mail|Non' && g('document').btns.join('|') === 'Oui, crée la tâche|Voir le mail|Non', JSON.stringify(a.cartes.map((c) => c.btns)));
+      ok('0.121 Pour moi : la pastille ambre « Attend ton oui » seulement sur ce qui attend un oui (date, document), pas sur une simple réponse reçue', g('date').oui && g('date').ambre && g('document').oui && g('document').ambre && !g('reponse').oui && !g('reponse').ambre, JSON.stringify(a.cartes.map((c) => [c.g, c.oui, c.ambre])));
+      ok('0.121 Pour moi : rien ne dépasse de l’écran ni n’est coupé, même avec un objet de mail long ; les trois comptent dans « Pour moi »', a.cartes.every((c) => c.dehors === 0 && c.coupe === 0) && +a.n >= 3, JSON.stringify([a.n, a.cartes.map((c) => [c.dehors, c.coupe])]));
+      await q.evaluate(() => document.querySelector('#view .ini-card[data-genre="date"] .btn.main').click());
+      await q.waitForFunction(() => !document.querySelector('#view .ini-card[data-genre="date"]'), null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(() => ({reste: document.querySelectorAll('#view .ini-card').length, toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge') || {}).textContent || ''}));
+      ok('0.121 Pour moi : « Oui, à mon agenda » : la carte part, il est prévenu (ajouté à son agenda, le jour dit), le compte baisse', b.reste === 2 && /agenda/i.test(b.toast) && +b.n === +a.n - 1, JSON.stringify([a.n, b]));
+      await q.evaluate(() => { document.getElementById('toasts').textContent = ''; [...document.querySelectorAll('#view .ini-card[data-genre="reponse"] .btn')].find((x) => x.textContent.trim() === 'Vu').click(); });
+      await q.waitForFunction(() => !document.querySelector('#view .ini-card[data-genre="reponse"]'), null, {timeout: 6000}).catch(() => {});
+      await q.evaluate(() => { [...document.querySelectorAll('#view .ini-card[data-genre="document"] .btn')].find((x) => x.textContent.trim() === 'Non').click(); });
+      await q.waitForFunction(() => !document.querySelector('#view .ini-card'), null, {timeout: 6000}).catch(() => {});
+      const c = await q.evaluate(() => ({reste: document.querySelectorAll('#view .ini-card').length, tete: [...document.querySelectorAll('#view h2')].map((x) => x.textContent), toast: (document.getElementById('toasts') || {}).textContent || ''}));
+      ok('0.121 Pour moi : « Vu » et « Non » retirent leur carte ; le bloc « JARVIS a remarqué » disparaît quand il est vide ; un non dit qu’il ne sera pas reproposé', c.reste === 0 && !c.tete.includes('JARVIS a remarqué') && /plus/i.test(c.toast), JSON.stringify(c));
+      await q.context().close();
+      /* la notification mène à sa carte */
+      const q2 = await pageWith({grokOff: true, initiatives: true}, '#accueil'); await calme(q2);
+      await q2.evaluate(() => { location.hash = '#voir-initiative-i3'; });
+      await q2.waitForFunction(() => !!document.querySelector('#view .ini-card[data-ini="i3"].vise'), null, {timeout: 8000}).catch(() => {});
+      const v = await q2.evaluate(() => ({onglet: (document.querySelector('#tabs .tab.is-on, #tabs .tab[aria-current="page"], #tabs .tab.on') || {}).dataset || {}, vise: !!document.querySelector('#view .ini-card[data-ini="i3"].vise'), hash: location.hash}));
+      ok('0.121 notification : « /#voir-initiative-<id> » ouvre « Pour moi » sur sa carte', v.vise && v.hash === '#demandes', JSON.stringify(v));
+      await q2.context().close();
+      /* un délai qui expire, sur la commande */
+      const q3 = await pageWith({grokOff: true, commandes: 'delai'}, '#achats'); await calme(q3);
+      await q3.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      await q3.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)).click()); await calme(q3);
+      await q3.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      const d = await q3.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .cmd-box > .cmd-card')], al = (id) => { const x = document.querySelector('#view .cmd-card[data-cmd="' + id + '"] .cmd-alerte'); return x ? {txt: x.textContent, ambre: /251, 191, 36/.test(getComputedStyle(x).borderTopColor + getComputedStyle(x).color + getComputedStyle(x.querySelector('.ic') || x).color), dehors: x.getBoundingClientRect().right > W + 1} : null; };
+        return {ordre: cs.map((x) => x.dataset.cmd), c4: al('c4'), c3: al('c3'), c1: al('c1'), retour4: [...document.querySelectorAll('#view .cmd-card[data-cmd="c4"] .cmd-faits li')].filter((x) => /retour possible/i.test(x.textContent)).length}; });
+      ok('0.121 Commandes : un retour qui finit dans deux jours et un colis qui attend depuis cinq jours portent une alerte « À toi » en ambre, une seule ligne « Retour » (pas deux) ; les autres commandes n’en ont pas ; les commandes à délai passent en tête',
+        !!d.c4 && /retour possible encore 2 jours/i.test(d.c4.txt) && d.c4.ambre && !d.c4.dehors && !!d.c3 && /depuis 5 jours/.test(d.c3.txt) && !d.c1 && d.retour4 === 1 && d.ordre.slice(0, 2).sort().join() === 'c3,c4', JSON.stringify(d));
+      await q3.context().close();
     });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.

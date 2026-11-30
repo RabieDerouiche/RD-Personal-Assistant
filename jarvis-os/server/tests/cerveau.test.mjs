@@ -79,6 +79,30 @@ try {
       JSON.stringify(env)); }
   const src = fs.readFileSync(new URL('../cerveau.mjs', import.meta.url), 'utf8');
   ok('le module n’efface jamais (ni unlink, ni rm) et ne lance que git, dans le dossier du coffre', !/unlinkSync|rmSync|\brm\b -/.test(src) && (src.match(/execFile\(/g) || []).length === 1 && /execFile\('git'/.test(src));
+  /* ---------- 0.121.0 (sa remarque du 30/11/2026 : « c'est pour être utilisé et exploité efficacement selon le besoin, pas juste pour alimenter
+     une base que personne n'utilise ») : les notes qui recoupent une question, pour le Claude de JARVIS (lecture seule) ---------- */
+  { const V3 = path.join(DIR, 'coffre3'), C3 = createCerveau({dir: V3, now: () => T, sain: () => true, parJour: 60});
+    const pose = (chemin, contenu) => C3.ecrire({chemin, contenu, pourquoi: 'Note du banc : ' + chemin});
+    await pose('Accueil.md', '# Accueil\n\nLe plan du coffre : goûts, décisions, voyages, système.\n');
+    await pose('Toi/Goûts/Vivant et futuriste.md', '# Vivant et futuriste\n\nTu veux une interface vivante, futuriste, jamais terne. Liée à : [[Toi/Goûts]]\n');
+    await pose('Toi/Goûts/Jamais de recoloriage.md', '# Jamais de recoloriage\n\nChanger seulement les couleurs d’un écran, c’est ce que tu détestes le plus.\n');
+    await pose('Foyer/Voyager à trois.md', '# Voyager à trois\n\nVols directs, pas d’escale de nuit, un logement avec deux chambres.\n');
+    await pose('Décisions/Pas de refonte complète.md', '# Pas de refonte complète\n\nTu gardes l’interface actuelle : on améliore écran par écran.\n');
+    await pose('Corbeille/Vieille note.md', '# Vieille note sur les voyages\n\nUn ancien goût de voyage, retiré.\n');
+    await pose('Système/Longue.md', '# Note très longue sur les routines\n\n' + 'Les routines tournent chaque matin. '.repeat(120));
+    const P = typeof C3.pertinentes === 'function' ? C3.pertinentes : async () => [];
+    const a = await P('Propose-moi un voyage pour cet été'), b = await P('Refais l’écran d’accueil avec de nouvelles couleurs'), c = await P('Quelle heure est-il ?'), d = await P('que font les routines le matin ?'), e = await P('goûts voyage refonte interface couleurs routines décisions');
+    ok('0.121 notes utiles : une question sur un voyage trouve « Voyager à trois » (le mot du titre, au pluriel ou non) ; jamais une note de la Corbeille, ni le plan', a.length >= 1 && a[0].chemin === 'Foyer/Voyager à trois.md' && a[0].titre === 'Voyager à trois' && /Vols directs/.test(a[0].texte) && !a.some((x) => /^Corbeille\//.test(x.chemin) || x.chemin === 'Accueil.md'), JSON.stringify(a.map((x) => x.chemin)));
+    ok('0.121 notes utiles : une question sur un écran et ses couleurs trouve ses goûts (recoloriage) ; une question sans rapport ne trouve rien', b.some((x) => x.chemin === 'Toi/Goûts/Jamais de recoloriage.md') && c.length === 0, JSON.stringify([b.map((x) => x.chemin), c.length]));
+    ok('0.121 notes utiles : trois notes au plus, la plus proche d’abord ; le texte d’une longue note est coupé (900 signes)', e.length === 3 && d.length >= 1 && d[0].chemin === 'Système/Longue.md' && d[0].texte.length <= 901, JSON.stringify([e.map((x) => x.chemin), d.map((x) => [x.chemin, x.texte.length])]));
+    /* trouvé en essayant sur les titres de son vrai coffre (30/11/2026) : un sigle de trois lettres était ignoré, un mot banal ramenait une note sans rapport */
+    await pose('Toi/Travail/Toujours en QCM.md', '# Toujours en QCM\n\nToute question se pose avec l’outil de choix.\n');
+    await pose('Foyer/Tunisie pour l’Aïd 2027.md', '# Tunisie pour l’Aïd 2027\n\nLe projet de l’été prochain.\n');
+    await pose('Système/Rien ne part sans ton oui.md', '# Rien ne part sans ton oui\n\nAucun envoi sans accord.\n');
+    const f = await P('Rappelle-moi ma règle sur les QCM'), g = await P('On part où pour l’Aïd en 2027 ?');
+    ok('0.121 notes utiles : un sigle de trois lettres compte (« QCM » trouve « Toujours en QCM »)', f.some((x) => x.chemin === 'Toi/Travail/Toujours en QCM.md'), JSON.stringify(f.map((x) => x.chemin)));
+    ok('0.121 notes utiles : une note qui ne recoupe qu’un mot banal (« part ») est écartée quand une autre répond nettement mieux', g.length === 1 && g[0].chemin === 'Foyer/Tunisie pour l’Aïd 2027.md', JSON.stringify(g.map((x) => x.chemin)));
+    const avant = fs.readdirSync(V3, {recursive: true}).length; await P('voyage'); ok('0.121 notes utiles : chercher ne lit que, rien n’est écrit dans le coffre', fs.readdirSync(V3, {recursive: true}).length === avant); }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n'));
