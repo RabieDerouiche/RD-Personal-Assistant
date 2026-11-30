@@ -19,7 +19,8 @@ UTIL=memoire; PORT="${MEMOIRE_PORT:-8791}";   # le port ne change qu'au banc (l'
  BASE="$R/opt/memoire"; DONNEES="$R/var/lib/memoire"; CONF="$R/etc/memoire"; UNITE="$R/etc/systemd/system/memoire.service"
 MARGE_MIN="${MEMOIRE_MARGE_MIN:-2200}"   # Mo disponibles exigés AVANT d'installer (l'écoute déchargée : environ 2 600)
 RESTE_MIN="${MEMOIRE_RESTE_MIN:-300}"    # Mo qui doivent rester APRÈS le démarrage, sinon le service est arrêté et retiré
-MODELE="${MEMOIRE_MODELE:-claude-haiku-5-5}"
+MODELE="${MEMOIRE_MODELE:-claude-sonnet-5-5}"   # son choix du 30/11/2026, après comparaison avec Haiku (docs/memoire.md)
+EFFORT="${MEMOIRE_EFFORT:-medium}"              # effort de réflexion : low, medium, high, xhigh, max (sa question du 30/11 : « quel effort tu mets ? »)
 dire() { printf '[memoire] %s\n' "$*"; }
 echec() { printf '[memoire] REFUS : %s\n' "$*" >&2; exit 1; }
 faire() { if [ -n "$SIMU" ]; then printf 'SIMULÉ : %s\n' "$*"; else "$@"; fi; }
@@ -39,7 +40,7 @@ ecrire_env() { # $1 : fournisseur d'IA (none ou claude-code)
   { echo "# posé par jarvis-os/memoire/install.sh : ne pas modifier à la main (relancer le script)"
     echo "HINDSIGHT_API_HOST=127.0.0.1"; echo "HINDSIGHT_API_PORT=$PORT"
     echo "HINDSIGHT_API_LLM_PROVIDER=$1"
-    if [ "$1" = claude-code ]; then echo "HINDSIGHT_API_LLM_MODEL=$MODELE"; fi
+    if [ "$1" = claude-code ]; then echo "HINDSIGHT_API_LLM_MODEL=$MODELE"; echo "HINDSIGHT_API_LLM_REASONING_EFFORT=$EFFORT"; fi
     echo "HINDSIGHT_API_LLM_MAX_CONCURRENT=1"            # un seul appel à l'IA à la fois : le forfait est partagé
     echo "HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx"         # multilingual-e5-small, sans PyTorch
     echo "HINDSIGHT_API_RERANKER_PROVIDER=onnx"           # hs-rerank-1 (le vrai reclassement), sans PyTorch
@@ -111,7 +112,7 @@ etat() {
   if [ ! -f "$UNITE" ]; then dire "pas installé."; return 0; fi
   local m; m="$(mesure)"
   dire "service : $( [ -n "$SIMU" ] && echo simulé || systemctl is-active memoire 2>/dev/null || true) ; mémoire ${m% *} Mo ; disponibles ${m#* } Mo."
-  dire "IA : $(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null || echo inconnu)$(sed -n 's/^HINDSIGHT_API_LLM_MODEL=/ (/p' "$CONF/env" 2>/dev/null | sed 's/$/)/')."
+  dire "IA : $(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null || echo inconnu)$(sed -n 's/^HINDSIGHT_API_LLM_MODEL=/ (/p' "$CONF/env" 2>/dev/null | sed 's/$/)/')$(sed -n 's/^HINDSIGHT_API_LLM_REASONING_EFFORT=/ effort /p' "$CONF/env" 2>/dev/null)."
   [ -n "$SIMU" ] || dire "santé : $(curl -s -o /dev/null -m 5 -w '%{http_code}' "$(url /health)" || true)."
 }
 ia() { # l'extraction par Claude, par l'abonnement : sa connexion d'abord (lui, jamais root ni Claude)
@@ -122,7 +123,7 @@ ia() { # l'extraction par Claude, par l'abonnement : sa connexion d'abord (lui, 
     echec "l'utilisateur memoire n'est pas connecté à Claude. À faire PAR LUI, dans un terminal du serveur : sudo -u memoire env HOME=/var/lib/memoire $cli auth login  (puis relancer « ia »). Rien n'a changé."
   fi
   ecrire_env claude-code; faire systemctl restart memoire.service
-  if attendre_sante 300 && controle; then dire "IA active : extraction par Claude ($MODELE), par l'abonnement, un appel à la fois, aucune tâche de fond."
+  if attendre_sante 300 && controle; then dire "IA active : extraction par Claude ($MODELE, effort $EFFORT), par l'abonnement, un appel à la fois, aucune tâche de fond."
   else dire "avec l'IA, le service ne répond pas ou le contrôle échoue : retour à « sans IA »."; ecrire_env none; faire systemctl restart memoire.service; attendre_sante 300 || true; exit 1; fi
 }
 sans_ia() { garde_fous; [ -f "$UNITE" ] || echec "le service n'est pas installé."; ecrire_env none; faire systemctl restart memoire.service; attendre_sante 300 || echec "le service ne répond pas."; dire "revenu à « sans IA »."; }

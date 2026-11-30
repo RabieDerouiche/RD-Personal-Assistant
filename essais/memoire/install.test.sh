@@ -29,9 +29,12 @@ verif "relancé : la clé ne change pas" bash -c "[ \"\$(cat '$T/r/etc/memoire/c
 lancer etat
 verif "« etat » : dit le service et l'IA, jamais la clé" bash -c "grep -q 'IA : none' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
 lancer ia
-verif "« ia » : l'extraction passe à Claude par l'abonnement, modèle Haiku, toujours un appel à la fois et sans tâche de fond ; la clé est gardée" bash -c "f='$T/r/etc/memoire/env'; [ \$(cat '$T/code') = 0 ] && grep -q '^HINDSIGHT_API_LLM_PROVIDER=claude-code$' \$f && grep -q '^HINDSIGHT_API_LLM_MODEL=claude-haiku-5-5$' \$f && grep -q '^HINDSIGHT_API_LLM_MAX_CONCURRENT=1$' \$f && grep -q '^HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false$' \$f && grep -q '^HINDSIGHT_API_TENANT_API_KEY=$CLE$' \$f && grep -q 'SIMULÉ : systemctl restart memoire.service' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
+verif "« ia » : l'extraction passe à Claude par l'abonnement, modèle Sonnet (son choix), effort moyen, toujours un appel à la fois et sans tâche de fond ; la clé est gardée" bash -c "f='$T/r/etc/memoire/env'; [ \$(cat '$T/code') = 0 ] && grep -q '^HINDSIGHT_API_LLM_PROVIDER=claude-code$' \$f && grep -q '^HINDSIGHT_API_LLM_MODEL=claude-sonnet-5-5$' \$f && grep -q '^HINDSIGHT_API_LLM_REASONING_EFFORT=medium$' \$f && grep -q '^HINDSIGHT_API_LLM_MAX_CONCURRENT=1$' \$f && grep -q '^HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false$' \$f && grep -q '^HINDSIGHT_API_TENANT_API_KEY=$CLE$' \$f && grep -q 'SIMULÉ : systemctl restart memoire.service' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
 lancer sans-ia
-verif "« sans-ia » : retour à la recherche seule" bash -c "grep -q '^HINDSIGHT_API_LLM_PROVIDER=none$' '$T/r/etc/memoire/env' && ! grep -q 'LLM_MODEL' '$T/r/etc/memoire/env'"
+verif "« sans-ia » : retour à la recherche seule" bash -c "grep -q '^HINDSIGHT_API_LLM_PROVIDER=none$' '$T/r/etc/memoire/env' && ! grep -q 'LLM_MODEL' '$T/r/etc/memoire/env' && ! grep -q 'REASONING_EFFORT' '$T/r/etc/memoire/env'"
+MEMOIRE_MODELE=claude-haiku-5-5 MEMOIRE_EFFORT=low lancer ia
+verif "le modèle et l'effort se changent sans toucher au script (MEMOIRE_MODELE, MEMOIRE_EFFORT)" bash -c "grep -q '^HINDSIGHT_API_LLM_MODEL=claude-haiku-5-5$' '$T/r/etc/memoire/env' && grep -q '^HINDSIGHT_API_LLM_REASONING_EFFORT=low$' '$T/r/etc/memoire/env'"
+lancer sans-ia
 verif "aucun fichier temporaire de réglages ne traîne" bash -c "! ls -A '$T/r/etc/memoire' | grep -q '^\.env\.'"
 
 mkdir -p "$T/r/var/lib/memoire" && echo souvenir > "$T/r/var/lib/memoire/temoin"
