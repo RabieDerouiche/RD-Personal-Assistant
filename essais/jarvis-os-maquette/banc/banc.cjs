@@ -117,10 +117,12 @@ srv.listen(0, async () => {
         ok('onglet Espaces touché depuis un domaine : retour à Espaces', await p.evaluate(() => location.hash === '#espaces')); }
       /* l'app fluide (22/11/2026) : l'ancienne page part dans le sens du geste pendant que la nouvelle arrive ; le titre suit ; rien n'en reste ; les chiffres comptent sans valeur fausse */
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
-        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost'); return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
+        /* 30/11/2026 : la copie de l'ancienne page est retenue dès qu'elle est posée (machine chargée, un fondu était déjà fini 40 ms plus tard) */
+        await p.evaluate(() => { window.__gh = null; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }))).observe(document.body, {childList: true, subtree: true}); });
+        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost') || window.__gh; return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
         const seq = [];
         for (const [act, want] of [[() => p.evaluate(() => document.querySelector('.esp-tile[data-go="achats"]').click()), 'push'], [() => p.evaluate(() => document.getElementById('nav-back').click()), 'pop'], [() => p.evaluate(() => document.querySelector('.tab[data-tab="demandes"]').click()), 'left'], [() => p.evaluate(() => document.querySelector('.ux-seg [data-f="decider"]').click()), 'fade']]) {
-          await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
+          await p.evaluate(() => { window.__gh = null; }); await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
         ok('fluidité : entrer, revenir, changer d’onglet, changer de filtre : l’ancienne page part dans le bon sens pendant que la nouvelle arrive, sans identifiant en double, et rien n’en reste', seq.join(' ') === 'push:ux-out-push/ux-in-push/0/0 pop:ux-out-pop/ux-in-pop/0/0 left:ux-out-left/ux-in-left/0/0 fade:ux-out-fade/ux-in-fade/0/0', seq.join(' '));
         await p.evaluate(() => document.querySelector('.tab[data-tab="espaces"]').click()); await p.waitForTimeout(40);
         ok('fluidité : le titre de la page glisse avec elle', /^ux-in-right$/.test((await probe()).t), JSON.stringify(await probe()));
@@ -2485,7 +2487,10 @@ srv.listen(0, async () => {
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
         for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu', 'cerveau' /* 0.115.0 */]) {
-          await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(1300);
+          await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
+          /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
+          await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
+          await p.waitForTimeout(300);
           const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = [], vue = document.getElementById('view');
             const hors = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1) return true; if (x.tagName === 'DETAILS' && !x.open && !e.closest('summary')) return true;
               if (vue.contains(x) && x !== vue && !x.classList.contains('view-in') && (o === 'hidden' || o === 'clip') && x.getBoundingClientRect().right <= W + 3) return true; }   /* un décor rogné par son propre cadre, lui-même dans l'écran */
