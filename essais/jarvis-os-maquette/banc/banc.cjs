@@ -34,6 +34,11 @@ srv.listen(0, async () => {
     } catch (e) { await p.waitForTimeout(3500); return; }
     const reste = 1500 - (Date.now() - t0); if (reste > 0) await p.waitForTimeout(reste);
   };
+  /* 30/11/2026 (sa demande : des contrôles de non-régression sans allonger les bancs) : après un changement de vue, `calme` rend la main dès que
+     la vue ne bouge plus depuis 0,35 seconde (3 secondes au plus), au lieu d'une attente fixe ; le lanceur la compte pour 0,6 seconde. */
+  const calme = (p, max = 3000) => p.evaluate((max) => new Promise((ok) => { const d0 = performance.now(); let dernier = d0; const vue = document.getElementById('view');
+    const o = new MutationObserver(() => { dernier = performance.now(); }); o.observe(vue, {childList: true, subtree: true, characterData: true});
+    const i = setInterval(() => { const n = performance.now(); if (n - dernier > 350 || n - d0 > max) { clearInterval(i); o.disconnect(); ok(); } }, 50); }), max);
   const pageWith = async (scen, url, opt = {}) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); await ctx.addInitScript((sc) => { const d = Object.getOwnPropertyDescriptor(window, '__SCEN'); Object.defineProperty(window, '__SCEN', {configurable: true, get: d.get, set: (x) => d.set.call(window, Object.assign({}, sc, x || {}))}); }, scen); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); if (!opt.tot) await prete(p); return p; };   /* tot : la page est rendue tout de suite (pour ce qui se joue au lancement) */
   const page = async (url) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); await prete(p); return p; };
   /* 0.87.0 : Achats en un seul filtre ; « Trouver une idée » et « Mes recherches » sont sous « Idées » */
@@ -47,7 +52,7 @@ srv.listen(0, async () => {
      et la ferme ; il ne dépend d'aucun autre segment. */
   const SEGS = process.env.BANC_SEGS ? new Set(process.env.BANC_SEGS.split(',').map(Number)) : null, FILTRE = process.env.BANC_FILTRE ? new RegExp(process.env.BANC_FILTRE, 'i') : null, LISTE = process.env.BANC_LISTE === '1' || process.env.BANC_LISTE === '2', vus = {}, sig = {}, corps = [];
   const seg = async (id, fn) => { const src = fn.toString();
-    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length;
+    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length + 600 * (src.match(/await calme\(/g) || []).length * (/for \(const v of VUES\)/.test(src) ? 14 : 1);
       sig[id] = require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 16); corps.push(src); return; }
     if ((SEGS && !SEGS.has(id)) || (FILTRE && !FILTRE.test(src))) return;
     SEGC = id; try { await fn(); } catch (e) { ok('exception (segment ' + id + ')', false, String((e && e.stack) || e).slice(0, 700)); } SEGC = 0; };
@@ -344,7 +349,8 @@ srv.listen(0, async () => {
         const ev = await q.evaluate(() => (window.__calls || []).filter((c) => c.tool === 'create_event').map((c) => c.input).pop()), a2 = await vue();
         ok('plusieurs jours : écrit dans l\'agenda en journées entières, fin au lendemain du dernier jour (règle de Google), et relu sur ses trois jours', !!ev && ev.allDay === true && ev.startTime.slice(0, 10) === isoN(2) && ev.endTime.slice(0, 10) === isoN(5) && a2.mois.length === DM && a2.liste.length === 1, JSON.stringify([ev, a2]));
         await q.evaluate(() => { const l = [...document.querySelectorAll('.mlist .dl-row')].filter((x) => /grands-parents/.test(x.textContent)), c = l[1] || l[0] || (document.querySelector('.ech-date.is-multi') || document.body).closest('button, .dl-row, li, article') || document.querySelector('.ech-date.is-multi'); if (c) c.click(); }); await q.waitForTimeout(700);
-        ok('plusieurs jours : la feuille donne la période entière (du … au …, 3 jours)', await q.evaluate(() => /Du .+ au .+ · 3 jours, journées entières/.test(document.getElementById('sheet').textContent)));
+        /* 30/11/2026 : les deux ou trois derniers jours du mois, l'événement (J+2 à J+4) est tout entier dans le mois suivant : aucune ligne à toucher dans le mois affiché (ce contrôle échouait alors chaque fin de mois, sans défaut de la page) ; il est vérifié tous les autres jours */
+        ok('plusieurs jours : la feuille donne la période entière (du … au …, 3 jours)' + (DM ? '' : ' [fin de mois : événement hors du mois affiché, non vérifié aujourd’hui]'), !DM || await q.evaluate(() => /Du .+ au .+ · 3 jours, journées entières/.test(document.getElementById('sheet').textContent)));
         await q.screenshot({path: path.join(SH, 'plusieurs-jours.png')});
         await q.context().close(); }
     });
@@ -417,7 +423,8 @@ srv.listen(0, async () => {
       ok('agenda : « Maintenant » placé entre les heures du jour', await p.evaluate(() => { const l = [...document.querySelectorAll('.agt-list > *')]; const i = l.findIndex((x) => x.classList.contains('agt-now')); return i >= 0 && l.slice(0, i).every((x) => !x.querySelector('.agt-t.is-day')); }));
       ok('agenda : bande des 7 prochains jours, week-end teinté', await p.evaluate(() => document.querySelectorAll('.agw-d').length === 7 && document.querySelectorAll('.agw-d.is-we').length === 2 && document.querySelectorAll('.agw-dots i').length > 0));
       ok('agenda : légende repliée par défaut', await p.evaluate(() => { const d = document.querySelector('.lg-fold'); return !!d && !d.open && /Légende et filtres/.test(d.querySelector('summary').textContent); }));
-      ok('agenda : grille en couleurs vives, aujourd\'hui en dégradé', await p.evaluate(() => { const dark = ['#0f766e', '#6d28d9', '#be185d', '#1d4ed8', '#b45309', '#b91c1c']; const ics = [...document.querySelectorAll('.mgrid .mg-ic[style]')]; const t = document.querySelector('.mgrid .mg-d.is-today'); return ics.length > 0 && ics.every((x) => !dark.some((c) => x.getAttribute('style').includes(c))) && !!t && /gradient/.test(getComputedStyle(t).backgroundImage); }));
+      ok('agenda : grille en couleurs vives, aujourd\'hui en dégradé', await p.evaluate(() => { const dark = ['#0f766e', '#6d28d9', '#be185d', '#1d4ed8', '#b45309', '#b91c1c']; const ics = [...document.querySelectorAll('.mgrid .mg-ic[style]')]; const t = document.querySelector('.mgrid .mg-d.is-today'); const reste = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate();   /* 30/11/2026 : en fin de mois, les événements d'essai (à J+n) sont dans le mois suivant : la grille peut n'avoir aucune pastille */
+        return (ics.length > 0 || reste < 3) && ics.every((x) => !dark.some((c) => x.getAttribute('style').includes(c))) && !!t && /gradient/.test(getComputedStyle(t).backgroundImage); }));
       ok('agenda : liste du mois avec une barre de couleur par type', await p.evaluate(() => { const r = [...document.querySelectorAll('.mrow .dl-row')]; return r.length > 0 && r.every((x) => /--kc:/.test(x.getAttribute('style') || '')); }));
       await p.screenshot({path: path.join(SH, 'agenda.png')});
       await p.tap('.agw-d'); await p.waitForTimeout(700);
@@ -2730,6 +2737,156 @@ srv.listen(0, async () => {
         ok('0.107 atome : glissé vers la gauche (à contre-sens de la rotation d’origine), l’élan continue vers la gauche, puis la rotation reprend vers la gauche : ce qu’il a amené devant ne repart pas d’où il vient', g.a1[0] >= g.a0[0] && g.a1[1] <= g.a0[1] && g.a2[0] > g.a0[0] + 1 && g.a2[1] < g.a0[1] - 1 && g.a2[0] >= g.a1[0] && g.a3[0] > g.a2[0] + 3 && g.a3[1] < g.a2[1] - 3 && g.sens === -1, JSON.stringify(g));
         ok('0.107 atome : le doigt s’arrête avant de lâcher : aucun élan, les hologrammes restent où il les a posés 1,8 s, puis la rotation reprend en douceur dans le sens du geste', Math.abs(s.a1[0] - s.a0[0]) < 0.4 && s.a2[0] <= s.a1[0] + 0.01 && s.a3[0] < s.a0[0] - 2 && s.sens === 1, JSON.stringify(s));
         await p.context().close(); }
+    });
+    await seg(87, async () => {
+      /* 0.119.0 (ses captures du 30/11/2026 : « pour moi ça veut rien dire, c'est moche, aucune info » ; « que JARVIS résume ce qu'il a fait :
+         les dépenses, le calcul, la formule, les documents joints, la chronologie ») : la carte d'une note à valider et sa feuille */
+      const dehors = (sel) => { const W = document.documentElement.clientWidth, box = document.querySelector(sel); if (!box) return ['absent'];
+        return [...box.querySelectorAll('*')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && (k.right > W + 1 || k.left < -1); }).map((e) => e.tagName + '.' + String(e.className).split(' ')[0]).slice(0, 5); };
+      { const q = await pageWith({notesTT: true}, '#demandes'); await q.waitForTimeout(900);
+        const c = await q.evaluate(() => { const a = document.querySelector('article.ndf-card[data-note="teletravail:2026-11"]'); if (!a) return null;
+          return {texte: a.textContent, etapes: [...a.querySelectorAll('.ndf-frise > div')].map((x) => x.className + ':' + x.textContent), faits: [...a.querySelectorAll('.ndf-faits li')].map((x) => x.textContent), etat: (a.querySelector('.ndf-etat') || {}).textContent || ''}; });
+        ok('0.119 note de télétravail : la carte dit où en est la note (frise : pièces et calcul faits, vérifiée à blanc, son oui en cours, création à venir) et « Attend ton oui »',
+          !!c && c.etapes.length === 4 && /^fait:✓Pièces et calcul/.test(c.etapes[0]) && /^fait:✓Vérifiée à blanc/.test(c.etapes[1]) && /^encours:3Ton oui/.test(c.etapes[2]) && /^:4Créée sur le portail/.test(c.etapes[3]) && c.etat === 'Attend ton oui', JSON.stringify(c));
+        ok('0.119 note de télétravail : la carte dit d’où vient le montant (jours, calcul) et ce qui est joint (cinq pièces nommées) ; plus de « préparée par Hermes, vérifiée à blanc » sans rien d’autre',
+          !!c && /8 jours de télétravail/.test(c.texte) && c.faits.some((x) => /^Calcul : frais du logement du mois × part du bureau × jours télétravaillés/.test(x)) && c.faits.some((x) => /un PDF de 5 pièces/.test(x) && /appel de charges/.test(x) && /facture d’électricité/.test(x)) && !/préparée par Hermes, vérifiée à blanc/.test(c.texte), JSON.stringify(c));
+        ok('0.119 note de télétravail : rien de la carte ne dépasse de l’écran', (await q.evaluate(dehors, 'article.ndf-card')).length === 0, JSON.stringify(await q.evaluate(dehors, 'article.ndf-card')));
+        await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
+        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); if (!b) return null;
+          return {titres: [...b.querySelectorAll('h4, summary')].map((x) => x.textContent), facteurs: [...b.querySelectorAll('.ndf-fac small')].map((x) => x.textContent), res: (b.querySelector('.ndf-fac.res b') || {}).textContent || '',
+            chrono: [...b.querySelectorAll('.ndf-chrono li')].map((x) => x.className + ':' + x.querySelector('b').textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: (b.querySelector('.ndf-pj') || {}).textContent || '',
+            replie: !b.querySelector('.ndf-champs').open, champs: b.querySelectorAll('.ndf-champs dt').length, texte: b.textContent}; });
+        ok('0.119 feuille de la note : le calcul en une formule (frais du logement × part du bureau × jours = la note du mois)',
+          !!s && s.titres[0] === 'Le calcul' && s.facteurs.join('|') === 'Frais du logement du mois|Part du bureau|Jours|Note du mois' && /21,40/.test(s.res), JSON.stringify(s && [s.titres, s.facteurs, s.res]));
+        ok('0.119 feuille de la note : ce qu’Hermes a fait, dans l’ordre : cinq étapes faites (jours lus, pièces réunies, montant calculé, justificatif assemblé, vérifié à blanc), son oui en cours, la création à venir',
+          !!s && s.chrono.length === 7 && s.chrono.slice(0, 5).every((x) => /^fait:/.test(x)) && /^fait:Lu tes jours dans JARVIS/.test(s.chrono[0]) && /^fait:Vérifié à blanc sur le portail/.test(s.chrono[4]) && s.chrono[5] === 'encours:Attend ton oui' && s.chrono[6] === 'avenir:Crée la note sur le portail', JSON.stringify(s && s.chrono));
+        ok('0.119 feuille de la note : le justificatif et ses cinq pièces dans l’ordre, la taille en Mo (plus de « 1936 Ko (joint par Hermes) »), les champs saisis repliés',
+          !!s && s.pieces.length === 5 && /^Synthèse du mois/.test(s.pieces[0]) && /^Facture d’électricité/.test(s.pieces[4]) && /note-2026-11\.pdf/.test(s.pj) && /1,9 Mo/.test(s.pj) && !/joint par Hermes/.test(s.texte) && s.replie && s.champs === 7, JSON.stringify(s && [s.pieces, s.pj, s.replie, s.champs]));
+        ok('0.119 feuille de la note : rien ne dépasse de l’écran', (await q.evaluate(dehors, '#sheet .ndf-box')).length === 0, JSON.stringify(await q.evaluate(dehors, '#sheet .ndf-box')));
+        if (process.env.NDF_CAPTURE) { await q.screenshot({path: process.env.NDF_CAPTURE + '-feuille.png'}); await q.evaluate(() => { const s = document.querySelector('#sheet .sheet-body, #sheet'); s.scrollTop = 520; }); await q.waitForTimeout(300); await q.screenshot({path: process.env.NDF_CAPTURE + '-feuille2.png'}); }
+        ok('0.119 feuille de la note : « Valider et créer » reste le premier bouton', await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].map((x) => x.firstChild.textContent.trim())[0] === 'Valider et créer'));
+        await q.context().close(); }
+      { const q = await pageWith({notesTT: 'detail'}, '#demandes'); await q.waitForTimeout(900);
+        if (process.env.NDF_CAPTURE) await q.screenshot({path: process.env.NDF_CAPTURE + '-carte.png'});
+        const c = await q.evaluate(() => document.querySelector('article.ndf-card').textContent);
+        await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et valider/.test(x.textContent)).click()); await q.waitForTimeout(800);
+        const s = await q.evaluate(() => { const b = document.querySelector('#sheet .ndf-box'); return {fac: [...b.querySelectorAll('.ndf-fac b')].map((x) => x.textContent), lignes: [...b.querySelectorAll('.ndf-lignes div')].map((x) => x.textContent), pieces: [...b.querySelectorAll('.ndf-pieces li span')].map((x) => x.textContent), pj: b.querySelector('.ndf-pj').textContent}; });
+        ok('0.119 note avec le détail du kit : « 8 jours de télétravail sur 21 jours ouvrés », les facteurs chiffrés (374,50 €, 9 m² sur 60, 8 sur 21)', /8 jours de télétravail sur 21 jours ouvrés/.test(c) && /374,50/.test(s.fac[0]) && s.fac[1] === '9 m² sur 60' && s.fac[2] === '8 sur 21', JSON.stringify([c.slice(0, 160), s.fac]));
+        ok('0.119 note avec le détail du kit : chaque ligne du calcul avec d’où elle vient, le total des frais du mois, les pages de chaque pièce', s.lignes.length === 5 && /^Charges de copropriété210,00 €\/moisappel de charges du trimestre, divisé par 3$/.test(s.lignes[0]) && /^Frais du logement du mois374,50/.test(s.lignes[4]) && /^Appel de charges · 2 pages$/.test(s.pieces[1]) && /9 pages/.test(s.pj), JSON.stringify(s));
+        ok('0.119 note avec le détail du kit : rien ne dépasse de l’écran', (await q.evaluate(dehors, '#sheet .ndf-box')).length === 0, JSON.stringify(await q.evaluate(dehors, '#sheet .ndf-box')));
+        if (process.env.NDF_CAPTURE) { await q.screenshot({path: process.env.NDF_CAPTURE + '-detail.png'}); await q.evaluate(() => { let e = document.querySelector('#sheet .ndf-chrono'); for (; e && e.scrollHeight <= e.clientHeight + 4; e = e.parentElement); if (e) e.scrollTop = 560; }); await q.waitForTimeout(300); await q.screenshot({path: process.env.NDF_CAPTURE + '-detail2.png'}); }
+        await q.context().close(); }
+    });
+    await seg(88, async () => {
+      /* 0.119.0 (sa capture du 30/11/2026, la carte « CRA de la semaine » soumise : « le bloc en vert, c'est super moche et ça suit pas la même
+         charte ; soit une chronologie, soit des étapes, et ça respecte les couleurs ») */
+      const INIT = (etat) => { const j = (d, n, lieu) => ({date: '2026-11-' + d, jour: n, M: lieu, A: lieu, q: 1, lieu, bloque: ''});
+        const s = {lundi: '2026-11-23', libelle: 'du lundi 23 au vendredi 27 novembre', etat, demande: etat === 'a_valider', confirmable: true, empreinte: 'e', erreur: '', valide: etat === 'a_valider' ? null : {at: Date.now() - 4e6}, bloque: false,
+          retour: etat === 'soumise' ? {resultat: 'soumise', premiere: true, at: Date.now() - 36e5, texte: 'Les quantités n’ont pas changé : 1 du lundi au vendredi, rien le samedi ni le dimanche. Le total de la ligne est 5.00. J’ai cliqué « Submit » une fois. Résultat : soumise'}
+            : etat === 'a_la_main' ? {resultat: 'echec', premiere: false, at: Date.now() - 36e5, texte: 'La feuille de temps ne s’est pas ouverte : rien n’a été saisi.'} : null,
+          jours: [j(23, 'lundi 23', 'T'), j(24, 'mardi 24', 'T'), j(25, 'mercredi 25', 'T'), j(26, 'jeudi 26', 'S'), j(27, 'vendredi 27', 'S')]};
+        window.__JOURS = {mois: '2026-11', libelle: 'novembre 2026', etat: 'valide', demande: false, semaine: s, bilan: null}; };
+      const lire = () => { const c = document.querySelector('.cra-card'); if (!c) return null; const cr = c.querySelector('.hm-cr'), cs = cr ? getComputedStyle(cr) : null, W = document.documentElement.clientWidth, vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
+        return {frise: [...c.querySelectorAll('.cra-frise > div')].map((x) => x.className + ':' + x.textContent), cr: !!cr, bord: cs ? cs.borderTopWidth : '', rayon: cs ? parseFloat(cs.borderTopLeftRadius) : 0, vert: [...c.querySelectorAll('.hm-cr, .hm-cr *, .cra-verif, p')].filter((x) => vert(getComputedStyle(x).color)).map((x) => x.className || x.tagName),
+          verif: (c.querySelector('.cra-verif') || {}).textContent || '', ambre: c.querySelector('.cra-verif') ? getComputedStyle(c.querySelector('.cra-verif')).borderTopColor : '', dehors: [...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; };
+      { const q = await pageWith({grokOff: true}, '#accueil'); await q.evaluate(INIT, 'soumise'); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(1500);
+        const c = await q.evaluate(lire);
+        if (process.env.CRA_CAPTURE) { await q.evaluate(() => document.querySelector('.cra-card').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CRA_CAPTURE + '-soumis.png'}); }
+        ok('0.119 CRA de la semaine soumis : la frise des étapes (jours notés, ton oui, saisie par Hermes, soumise : les quatre faites)', !!c && c.frise.length === 4 && c.frise.every((x) => /^fait:✓/.test(x)) && /Soumise$/.test(c.frise[3]), JSON.stringify(c));
+        ok('0.119 CRA de la semaine soumis : le compte rendu d’Hermes est un encart aux couleurs du thème (bordé, arrondi), plus aucun texte vert dans la carte', !!c && c.cr && c.bord === '1px' && c.rayon >= 12 && c.vert.length === 0, JSON.stringify(c));
+        ok('0.119 CRA de la semaine soumis : « À vérifier une fois » en ambre (ce qui lui revient), à la place de la ligne verte « Première exécution »', !!c && /^À vérifier une fois : c’est la première soumission d’Hermes/.test(c.verif) && /251, 191, 36/.test(c.ambre) && c.dehors === 0, JSON.stringify(c));
+        await q.context().close(); }
+      { const q = await pageWith({grokOff: true}, '#accueil'); await q.evaluate(INIT, 'a_valider'); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(1500);
+        const a = await q.evaluate(lire);
+        ok('0.119 CRA de la semaine à confirmer : jours notés faits, « Ton oui » en cours (ambre), le reste à venir', !!a && /^fait:✓Jours notés/.test(a.frise[0]) && a.frise[1] === 'encours:2Ton oui' && a.frise[2] === ':3Saisie par Hermes' && a.frise[3] === ':4Soumise', JSON.stringify(a));
+        await q.evaluate(INIT, 'a_la_main'); await q.evaluate(() => { location.hash = '#accueil'; }); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(1500);
+        const m = await q.evaluate(lire);
+        if (process.env.CRA_CAPTURE) { await q.evaluate(() => document.querySelector('.cra-card').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CRA_CAPTURE + '-main.png'}); }
+        ok('0.119 CRA de la semaine en échec : la saisie d’Hermes est l’étape bloquée, son compte rendu reste entier dans un encart ambre', !!m && m.frise[2] === 'bloque:!Saisie par Hermes' && m.cr && m.vert.length === 0, JSON.stringify(m));
+        await q.context().close(); }
+    });
+    await seg(89, async () => {
+      /* 0.119.0 (ses captures du 30/11/2026) : la page d'un achat suivi, une fois Grok Bot arrêté : rien que ce produit, plus de Kairos */
+      const ouvrir = async (q) => { await q.evaluate(() => { const b = [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Suivis/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(500);
+        await q.evaluate(() => { const c = [...document.querySelectorAll('#view .fam .fam-hit')].find((x) => x.offsetParent); c.click(); }); await q.waitForTimeout(1100); };
+      const lire = () => { const v = document.getElementById('view'), W = document.documentElement.clientWidth;
+        return {idee: !!v.querySelector('.idee-wrap, .idee-box'), kairos: /Kairos/.test(v.textContent) || !!v.querySelector('[placeholder*="Kairos"],[aria-label*="Kairos"]'), titres: [...v.querySelectorAll('.panel-h h2, details.ach-regles summary')].map((x) => x.textContent),
+          tete: !!v.querySelector('.ach-tete .ach-pic') && !!v.querySelector('.ach-tete h2') && !!v.querySelector('.ach-tete .pill'), verdict: (v.querySelector('.verdict p') || {}).textContent || '', agir: [...v.querySelectorAll('.ach-agir .btn')].map((x) => x.firstChild.textContent), plus: [...v.querySelectorAll('.ach-plus .btn')].map((x) => x.firstChild.textContent),
+          boutons: [...v.querySelectorAll('button')].map((x) => x.textContent), ordre: [...(v.querySelector('.view-in') || v).children].map((x) => x.className.split(' ')[0]),
+          dehors: [...v.querySelectorAll('*')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; if (e.closest('.pc, .gauge')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 2; }).map((e) => e.tagName + '.' + String(e.className).split(' ')[0]).slice(0, 5)}; };
+      { const q = await pageWith({grokOff: true}, '#achats'); await q.waitForTimeout(900); await ouvrir(q);
+        const a0 = await q.evaluate(lire);
+        if (process.env.ACH_CAPTURE) { await q.screenshot({path: process.env.ACH_CAPTURE + '-haut.png'}); await q.evaluate(() => { const e = document.querySelector('.ach-rel') || document.querySelector('.ach-plus'); e.scrollIntoView({block: 'start'}); }); await q.waitForTimeout(700); await q.screenshot({path: process.env.ACH_CAPTURE + '-bas.png'}); await q.evaluate(() => window.scrollTo(0, 0)); }
+        /* la mesure des dépassements se fait blocs posés (un bloc qui apparaît est agrandi un instant par son animation) */
+        await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(300);
+        const a = Object.assign(a0, {dehors: (await q.evaluate(lire)).dehors});
+        if (0) { await q.screenshot({path: process.env.ACH_CAPTURE + '-haut.png'}); await q.evaluate(() => { const e = document.querySelector('.ach-rel') || document.querySelector('.ach-plus'); e.scrollIntoView({block: 'start'}); }); await q.waitForTimeout(400); await q.screenshot({path: process.env.ACH_CAPTURE + '-bas.png'}); }
+        ok('0.119 page d’un achat : ni « Trouver une idée » ni « Mes recherches d’idées » (rien à voir avec ce produit)', !a.idee && !a.titres.some((t) => /idée/i.test(t)), JSON.stringify(a.titres));
+        ok('0.119 page d’un achat : plus un seul « Kairos » (texte, champ, libellé) : c’est Hermes qui relève', !a.kairos && !a.boutons.some((b) => /Kairos/.test(b)), JSON.stringify([a.verdict, a.boutons.filter((b) => /Kairos/.test(b))]));
+        ok('0.119 page d’un achat : en tête la photo ou son emplacement, le nom, l’état ; puis le verdict, puis ce qu’il vient faire (« J’ai acheté ») avant le prix',
+          a.tete && a.verdict.length > 10 && /^J'ai acheté/.test(a.agir[0] || '') && a.ordre.indexOf('ach-agir') > a.ordre.indexOf('verdict') && a.ordre.indexOf('ach-agir') < a.ordre.indexOf('panel'), JSON.stringify([a.agir, a.ordre]));
+        ok('0.119 page d’un achat : le prix, les derniers relevés, les réglages, une question à Claude, les règles repliées ; plus de « Toutes les actions » ni de fil avec un bot',
+          /^(Le prix|Les \d+ variantes)/.test(a.titres[0]) && a.titres.includes('Derniers relevés') && a.titres.includes('Régler ce suivi') && a.titres.includes('Demander à Claude') && a.titres.includes('Tes règles pour cet achat') && !a.titres.some((t) => /^Toutes les actions|^Le fil de/.test(t)), JSON.stringify(a.titres));
+        ok('0.119 page d’un achat : seules restent les actions qui marchent sans Grok Bot (seuil, vendeur, pause, ne plus suivre) ; plus de « Comparer », « Historique », « Vérifier le prix maintenant »',
+          a.plus.concat(a.agir).every((b) => /^(J'ai acheté|Changer mon seuil Achat|Ajouter un vendeur|Mettre en pause|Ne plus suivre|Reprendre le suivi)$/.test(b)) && a.plus.includes('Mettre en pause') && a.plus.includes('Ne plus suivre') && !a.boutons.some((b) => /Comparer avec|Historique des prix|Vérifier le prix maintenant|^À /.test(b)), JSON.stringify([a.agir, a.plus]));
+        ok('0.119 page d’un achat : rien ne dépasse de l’écran', a.dehors.length === 0, JSON.stringify(a.dehors));
+        /* « J'ai acheté » : le prix payé, puis l'achat est noté sans passer par un bot */
+        await q.evaluate(() => document.querySelector('.ach-agir .btn').click()); await q.waitForTimeout(700);
+        const f = await q.evaluate(() => ({ouverte: !document.getElementById('sheet').hidden, texte: document.getElementById('sheet').textContent}));
+        ok('0.119 « J’ai acheté » ouvre la saisie du prix payé, sans Kairos dans la feuille', f.ouverte && /Prix payé/.test(f.texte) && !/Kairos/.test(f.texte), JSON.stringify(f.texte.slice(0, 200)));
+        await q.context().close(); }
+      { /* avant l'arrêt de Grok Bot, la page d'avant reste telle quelle */
+        const q = await page('#achats'); await q.waitForTimeout(900); await q.evaluate(() => document.querySelector('#view .fam .fam-hit').click()); await q.waitForTimeout(1100);
+        const a = await q.evaluate(lire);
+        ok('0.119 : sans l’arrêt de Grok Bot, la page d’un achat garde « Toutes les actions » et son fil ; mais « Trouver une idée » n’y est plus non plus', a.titres.some((t) => /^Toutes les actions/.test(t)) && a.titres.some((t) => /^Le fil de/.test(t)) && !a.idee, JSON.stringify(a.titres));
+        await q.context().close(); }
+    });
+    await seg(92, async () => {
+      /* 0.119.0 (sa capture du 30/11/2026, Radar : un achat en 4 fois annulé et remboursé restait compté en entier) */
+      const q = await pageWith({rembourse: true}, '#argent'); await calme(q);
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .seg button, #view .dm-seg button')].find((x) => /^Fixes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      const a = await q.evaluate(() => { const d = document.querySelector('.rad-plans-fin'); if (d) d.open = true; const r = document.querySelector('.rad-plan[data-plan="pl3"]');
+        return {h: (document.querySelector('.rad-plans .panel-h') || {}).innerText || '', dans: !!r && !!r.closest('.rad-plans-fin'), txt: r ? r.innerText : '', droite: r ? r.querySelector('.rad-yr').textContent : ''}; });
+      ok('0.119 Radar : un achat remboursé en entier sort de « En plusieurs fois » (le total ne le compte plus) et se range sous « Terminés ou plus à payer », avec « remboursé le … » ; plus de « Prochaine : … »',
+        /^En plusieurs fois \(1\)\s+59,10 € restent$/.test(a.h) && a.dans && /A\.B\.C/.test(a.txt) && /remboursé le \d\d\/\d\d/.test(a.txt) && !/Prochaine/.test(a.txt) && a.droite === '—', JSON.stringify(a));
+      await q.evaluate(() => document.querySelector('.rad-plan[data-plan="pl3"]').click()); await q.waitForFunction(() => /ne comptent plus/.test(document.getElementById('sheet').textContent), null, {timeout: 6000}).catch(() => {});   /* la phrase s'écrit lettre à lettre : attendue, pas chronométrée */
+      const f = await q.evaluate(() => document.getElementById('sheet').textContent);
+      ok('0.119 Radar : la fiche d’un achat remboursé le dit (date, montant) et garde « Remettre »', /Remboursé le \d\d\/\d\d \(200,00 €\) : ses échéances ne comptent plus/.test(f) && /Remettre/.test(f), f.slice(0, 260));
+      await q.context().close();
+    });
+    /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
+       problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
+       Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
+       plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
+       et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'cerveau'];
+    await seg(90, async () => {
+      /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
+      const PLAFOND = {accueil: 2, demandes: 7, suivi: 55, equipe: 55, espaces: 1, travail: 13, voyages: 1, sorties: 2};   /* Achats et le reste : zéro */
+      const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), vu = {};
+      for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        vu[v] = await q.evaluate(() => { const BOTS = /\b(Kairos|Iris|Argus|Chronos|Ath[ée]na|Ulysse|Plutus)\b/, vue = document.getElementById('view'), l = [];
+          const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e && e.offsetParent && BOTS.test(n.nodeValue)) l.push(n.nodeValue.trim().slice(0, 60)); }
+          vue.querySelectorAll('[placeholder],[aria-label]').forEach((x) => { const t = (x.getAttribute('placeholder') || '') + ' ' + (x.getAttribute('aria-label') || ''); if (x.offsetParent && BOTS.test(t)) l.push('@' + t.trim().slice(0, 60)); });
+          return l; }); }
+      const trop = VUES.filter((v) => vu[v].length > (PLAFOND[v] || 0)).map((v) => v + ' : ' + vu[v].length + ' (plafond ' + (PLAFOND[v] || 0) + ') ' + JSON.stringify([...new Set(vu[v])].slice(0, 4)));
+      ok('non-régression, Grok Bot arrêté : aucune vue ne nomme plus de bots qu’au 30/11/2026 (cliquet ; Achats, Argent, Papiers, Routines, Réglages, Second cerveau : zéro)', !trop.length, trop.join(' | '));
+      const baisse = VUES.filter((v) => vu[v].length < (PLAFOND[v] || 0)).map((v) => v + ' ' + vu[v].length + '/' + PLAFOND[v]);
+      if (baisse.length) console.log('  (cliquet des bots à resserrer dans le segment 90 : ' + baisse.join(', ') + ')');
+      await q.context().close();
+    });
+    await seg(91, async () => {
+      /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
+         connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
+      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], automatisations: ['hr-res'], equipe: ['hr-res'], suivi: ['hr-res']};
+      const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
+      for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+        const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];
+          const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.nodeValue.trim(); if (e && e.offsetParent && t.length > 1 && vert(getComputedStyle(e).color)) l.push([String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName, t.slice(0, 40)]); }
+          return l; });
+        for (const [c, t] of g) if (!(CONNUS[v] || []).includes(c)) neufs.push(v + ' .' + c + ' « ' + t + ' »'); }
+      ok('non-régression, charte : aucun nouveau texte vert dans aucune vue (les seuls connus : étape faite d’un voyage, réponse déjà donnée, « reçu » d’un mail de Travail, prix sous le seuil, « réussi » d’une routine)', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
+      await q.context().close();
     });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne

@@ -1,6 +1,8 @@
 # Demandes au serveur en attente
 
-**Aucune (29/11/2026, 0 h 15).** Le ton d'Hermes est posé (compte rendu : `docs/jarvis-os.md`, « Passage du 28/11/2026 au soir »). Les 0.109.0 à 0.112.0 arrivent par « Mettre à jour » (le serveur était en 0.108.0 le 28/11 à 23 h 43).
+**Une, à envoyer après la fusion de la 0.119.0 (30/11/2026).** Kit du portail à réinstaller par root pour que la note de télétravail porte son détail (calcul, pièces) : mettre `/root/rd` au commit de la 0.119.0, relancer `jarvis-os/hermes/portail/install.sh` depuis `/root/rd`, vérifier que `teletravail.py detail` existe dans la bibliothèque installée et que `pdfinfo` répond, puis laisser passer `ndf-auto` (5 minutes) : le journal doit dire « détail du calcul et des pièces ajouté pour JARVIS » pour la note de novembre si elle attend encore son oui (sinon rien : normal). Retour arrière : remettre `/root/rd` au commit d'avant et relancer `install.sh`. Rien d'autre n'est touché (ni réglages, ni coffre, ni minuteries). JARVIS, lui, se met à jour par « Mettre à jour » (0.119.0).
+
+Avant : aucune (29/11/2026, 0 h 15).
 
 À garder en tête pour la prochaine demande (session « Serveur JARVIS 2 », `session_01JvDfwzJbpLqSKJPKSk65Mq`) :
 

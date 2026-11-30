@@ -251,6 +251,21 @@ fs.rmSync(DIR, {recursive: true, force: true});
     const n1 = M2.push.length; await JM.tic();
     ok('notes : une sorte inconnue ignorée ; un échec notifié « pas créée », à faire à la main', M2.push.length === n1 + 1 && /abonnement Claude de novembre : pas créée/.test(M2.push[M2.push.length - 1].title) && !JM.brut().notes['autre:2026-11'], JSON.stringify(M2.push.slice(-1)));
     fs.rmSync(path.join(RT2, 'ndf-autre-2026-11.json')); }
+  /* 0.119.0 (sa demande du 30/11/2026 : « que JARVIS résume les dépenses, le calcul, la formule, les documents joints ») : le détail du kit */
+  { const NT = path.join(RT2, 'ndf-teletravail-2026-10.json'), emp = '0123456789abcdef0123456789abcdef', b0 = {sorte: 'teletravail', mois: '2026-10', etat: 'a_valider', montant: 21.4, jours: 8, champs: [['Montant TTC', '21,40']], justificatif: 'note-2026-10.pdf', taille: 2000, empreinte: emp, texte: 'Préparée.'};
+    fs.writeFileSync(NT, JSON.stringify({...b0, at: Tm + 9000}));
+    const n0 = M2.push.length; await JM.tic(); const p1 = M2.push.length - n0, v0 = JM.notesVues().find((x) => x.cle === 'teletravail:2026-10') || {};
+    await JM.traiter('POST', '/api/jours/note/valider', async () => ({sorte: 'teletravail', mois: '2026-10', empreinte: emp}));
+    const piege = {ouvres: 21, surface: [9, 60], mensuel: 374.5, intrus: 'x'.repeat(5000), lignes: [['Charges de copropriété', 210, '€/mois', 'appel de charges du trimestre, divisé par 3'], ['Faux', 'pas un nombre', '', ''], ['Trop', 1e12, '', ''], ['L'.repeat(400), 5, 'u'.repeat(99), 's'.repeat(999)], ...Array.from({length: 30}, (_, i) => ['Ligne ' + i, i, '€', ''])],
+      pieces: [['Synthèse du mois', 'écrite par Hermes', 1], ['Appel de charges', 'tes mails', 2], [42, 'x', 1], ['Pages folles', 'x', 1e9], ...Array.from({length: 20}, (_, i) => ['Pièce ' + i, '', 1])]};
+    fs.writeFileSync(NT, JSON.stringify({...b0, detail: piege, at: Tm + 9500}));
+    await JM.tic(); const v = JM.notesVues().find((x) => x.cle === 'teletravail:2026-10') || {}, d = v.detail || {};
+    ok('0.119 note : sans détail, rien d’inventé ; la même note réécrite avec son détail (même empreinte) n’est pas notifiée une seconde fois et garde son oui', !v0.detail && p1 === 1 && M2.push.length - n0 === 1 && v.valide === true, JSON.stringify([p1, M2.push.length - n0, v.valide]));
+    ok('0.119 note : le détail du kit est gardé borné (jours ouvrés, surfaces, frais du mois, 12 lignes et 8 pièces au plus, textes coupés, nombres faux et champs inconnus écartés)',
+      d.ouvres === 21 && d.mensuel === 374.5 && String(d.surface) === '9,60' && !('intrus' in d) && d.lignes.length === 12 && d.lignes[0][1] === 210 && !d.lignes.some((l) => l[0] === 'Faux' || l[0] === 'Trop') && d.lignes[1][0].length <= 60 && d.lignes[1][2].length <= 12 && d.lignes[1][3].length <= 90
+      && d.pieces.length === 8 && d.pieces[1][2] === 2 && !d.pieces.some((x) => typeof x[0] !== 'string') && d.pieces[2][2] === 0, JSON.stringify(d).slice(0, 400));
+    fs.writeFileSync(NT, JSON.stringify({...b0, detail: 'pas un objet', at: Tm + 9900})); await JM.tic();
+    ok('0.119 note : un détail mal formé est ignoré, la note reste lisible', !(JM.notesVues().find((x) => x.cle === 'teletravail:2026-10') || {detail: 1}).detail); }
   const JO = createJours({file: path.join(DIR, 'jo.json'), agenda: ag2, retours: RT2, mails: {...mails, modeles: () => ({})}, push: async () => [], now: () => Tm});
   await JO.lire('2026-11'); JO.confirmer('2026-11', JO.etat('2026-11').bilan.empreinte); const n1 = M2.crees.length; await JO.tic();
   ok('mails du mois : sans modèle sur le serveur, rien n’est préparé', M2.crees.length === n1); }

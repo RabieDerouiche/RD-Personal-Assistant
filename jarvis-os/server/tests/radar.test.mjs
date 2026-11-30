@@ -679,6 +679,136 @@ try {
   }
   /* la mémoire de JARVIS (lue par le serveur MCP, que Grok Bot peut joindre) refuse les chiffres d'un crédit */
   ok('Mémoire : refuse les chiffres d’un crédit (règle du 12/11/2026), garde le reste', interdit('Ma mensualité de crédit immobilier est de 1150 €') && interdit('Il reste 180 000 € à rembourser sur le prêt immobilier') && !interdit("J'ai un crédit immobilier à la banque") && !interdit('Je suis prêt à 8h'));
+  /* ---------- 0.119.0 (son retour du 30/11/2026 ; marchands, montants et identifiants inventés) : un achat en 4 fois chez un marchand dont le nom a
+     des points, annulé et remboursé le jour même, puis refait à l'identique. Avant : « A » au lieu de « A.B.C », les deux plans fondus en un, la
+     seconde confirmation rangée dans un plan « partiel » aux dates estimées, et le remboursement ignoré. Les mails ont la forme des vrais mails
+     « Paiement en 4X » ; les plans sont dans un fil, les confirmations dans un autre. ---------- */
+  { const lien = (pid) => '\n| Se connecter[](https://www.paypal.com/myaccount/paylater/planDetails?cpi=PAY_LATER_FR&plan_id=' + pid + '&paylater_source=email) |';
+    const P0 = 'cccccccc-1111-2222-3333-444444444444', P1 = 'aaaaaaaa-1111-2222-3333-444444444444', P2 = 'bbbbbbbb-1111-2222-3333-444444444444';
+    const planT = (mar, tot, e, pid) => ' Votre plan de paiements Paiement en 4X est prêt #### Prénom NOM, payer en plusieurs fois devient plus simple.\n\n| Bonjour Prénom NOM, |\n\n| Voici votre nouveau plan de paiements Paiement en 4X. |\n\n| Votre achat de ' + tot + ' € EUR auprès de ' + mar + ' a été divisé en 4 paiements plus petits. |\n\n| Voici la synthèse de votre prêt ainsi que votre échéancier de paiement : |\n\n| Mensualité |\n| ' + e + ' € EUR/mois |\n\n| Montant de la transaction |\n| ' + tot + ' € EUR |\n\n| Total |\n| ' + tot + ' € EUR |\n\n| * ' + e + ' € EUR à régler aujourd\'hui * ' + e + ' € EUR le 30 novembre 2026 * ' + e + ' € EUR le 30 décembre 2026 * ' + e + ' € EUR le 29 janvier 2027 * ' + e + ' € EUR le 27 février 2027 |\n\n| Nous ne débiterons pas votre compte tant que le marchand n\'aura pas traité votre commande. |' + lien(pid);
+    const confT = (mar, e, reste, pid) => ' Confirmation de votre Paiement en 4X #### Prénom NOM, nous avons reçu votre paiement.\n\n| Parfait ! Le remboursement de votre échéance Paiement en 4X a été reçu. |\n\n| Vous avez effectué un paiement de ' + e + ' € EUR pour votre Paiement en 4X auprès de ' + mar + '. Le paiement a été débité de votre Carte de débit se terminant par x-0000 le 30 novembre 2026. |\n\n| Voici les détails |\n\n| Montant du paiement |\n| ' + e + ' € EUR |\n\n| Mode de paiement |\n| BANQUE EXEMPLE Carte de débit x-0000 |\n\n| Date |\n| 30 novembre 2026 |\n\n| Marchand |\n| ' + mar + ' |\n\n| Montant restant |\n| ' + reste + ' € EUR |' + lien(pid).replace('Se connecter', 'Connexion à PayPal');
+    const rembT = (mar, tot, rendu = tot, compte = 'Paiement en 4X') => ' Vous avez reçu un remboursement de ' + mar + ' #### ' + mar + ' vous a envoyé un remboursement de ' + rendu + ' € EUR.\n\n| ' + mar + ' a émis un remboursement de ' + rendu + ' € EUR. |\n\n| L\'argent a été remboursé sur votre compte ' + compte + '. Il est possible qu\'il n\'apparaisse qu\'au bout de quelques jours sur votre compte. |\n\n| Récapitulatif de votre remboursement |\n\n| Numéro de transaction 00X00000X0000000X | Date de la transaction 30 novembre 2026 12:15:10 CET |\n\n| Montant total de l\'achat |\n| ' + tot + ' € EUR |\n\n| Montant remboursé |\n| ' + rendu + ' € EUR |\n\n| Remboursement payé par |\n\n| ' + mar + ' |\n\n| Détails du remboursement |\n\n| Remboursement sur ' + compte + ' |\n| ' + rendu + ' € EUR |';
+    const msg = (id, fil, objet, texte, date, sender = 'service@paypal.fr') => ({id, threadId: fil, sender, addressDisplayNames: [{displayName: 'Prénom NOM', emailAddress: 'x@exemple.fr'}], subject: objet, plaintextBody: texte, date, labelIds: ['INBOX']});
+    const OP = 'Votre plan de paiements Paiement en 4X est prêt', OC = 'Confirmation de votre Paiement en 4X', OR = 'Vous avez reçu un remboursement de A.B.C';
+    const M = {
+      p0: msg('p0', 'fp', OP, planT('Jouet Exemple Limited', '120,01', '30,00', P0), '2026-11-29T23:51:05Z'),
+      p1: msg('p1', 'fp', OP, planT('A.B.C', '200,00', '50,00', P1), '2026-11-30T00:12:19Z'),
+      p2: msg('p2', 'fp', OP, planT('A.B.C', '200,00', '50,00', P2), '2026-11-30T11:48:06Z'),
+      c0: msg('c0', 'fc', OC, confT('Jouet Exemple Limited', '30,00', '90,01', P0), '2026-11-30T00:38:25Z'),
+      c1: msg('c1', 'fc', OC, confT('A.B.C', '50,00', '150,00', P1), '2026-11-30T01:16:31Z'),
+      c2: msg('c2', 'fc', OC, confT('A.B.C', '50,00', '150,00', P2), '2026-11-30T11:54:35Z'),
+      r1: msg('r1', 'fr', OR, rembT('A.B.C', '200,00'), '2026-11-30T11:15:31Z')};
+    /* à part : un remboursement partiel, le remboursement d'un achat ordinaire (pas en plusieurs fois), un reçu ordinaire, un plan chez un autre organisme */
+    const AUTRES = {
+      rp: msg('rp', 'fr', OR, rembT('A.B.C', '200,00', '60,00'), '2026-11-30T11:15:31Z'),
+      ro: msg('ro', 'fr', OR, rembT('A.B.C', '200,00', '200,00', 'PayPal'), '2026-11-30T11:15:31Z'),
+      v1: msg('v1', 'fv', 'Reçu pour votre paiement à VIDEO EXEMPLE', '| Vous avez envoyé un paiement de 9,99 € EUR à VIDEO EXEMPLE. |\n| Marchand |\n| VIDEO EXEMPLE |\n| Montant |\n| 9,99 € EUR |', '2026-11-12T08:00:00Z'),
+      x1: msg('x1', 'fx', 'Consultez l’échéancier de vos achats financés', 'Suite à votre achat en 4 fois par carte bancaire sur le site exemple.com réalisé le 02/11/2026 d\'un montant de 80,00 €, nous vous informons du prélèvement de votre 1ère échéance :\n| MONTANT | DATE DE PRÉLÈVEMENT |\n| 20,00 € | 03/11/2026 |\n| 20,00 € | 03/12/2026 |\n| 20,00 € | 03/01/2027 |\n| 20,00 € | 03/02/2027 |\n| TOTAL À PAYER : 80,00 € |', '2026-11-03T09:00:00Z', 'conseiller@cofidis.fr')};
+    const lm = (m) => lireMail({id: m.id, fil: m.threadId, sender: m.sender, nom: 'Prénom NOM', objet: m.subject, texte: m.plaintextBody, date: m.date});
+    /* --- la lecture d'un mail --- */
+    const lp1 = lm(M.p1), lc1 = lm(M.c1), lp0 = lm(M.p0);
+    ok('Radar 0.119 : « auprès de A.B.C a été divisé » : le nom du marchand garde ses points (avant : « A »), avec la même clé que sa confirmation ; un nom sans point ne change pas',
+      lp1.service === 'A.B.C' && lp1.cle === 'paypal.fr:abc' && lc1.cle === lp1.cle && lc1.service === 'A.B.C' && lp1.planId === P1 && lp1.echeances.length === 4 && lp0.service === 'Jouet Exemple Limited' && lp0.cle === 'paypal.fr:jouetexemplelimited', JSON.stringify([lp1.service, lp1.cle, lc1.cle, lp0.service]));
+    const nomDe = (phrase, sender = 'service@paypal.fr') => lireMail({id: 'n', sender, nom: 'PayPal', objet: OC, texte: phrase, date: '2026-11-30T10:00:00Z'}).service;
+    const noms = [nomDe('| Votre achat de 80,00 € EUR auprès de St. Exemple a été divisé en 4 paiements plus petits. |'), nomDe('| Votre achat de 80,00 € EUR auprès de exemple.com a été divisé en 4 paiements plus petits. |'),
+      nomDe('| Vous avez effectué un paiement de 50,00 € EUR pour votre Paiement en 4X auprès de A.B.C. Le paiement a été débité de votre carte le 30 novembre 2026. |'),
+      nomDe('| Vous avez effectué un paiement de 20,00 € EUR pour votre Paiement en 4X auprès de MAGASIN EXEMPLE. Le paiement a été débité de votre carte le 30 novembre 2026. |'),
+      nomDe('| Votre achat de 80,00 € EUR auprès de BOUTIQUE EXEMPLE Inc. a été divisé en 4 paiements plus petits. |'), lm(AUTRES.x1).service];
+    ok('Radar 0.119 : un nom avec des points internes est gardé entier (« St. Exemple », « exemple.com », « sur le site exemple.com »), le point qui finit la phrase n’en fait pas partie (« auprès de A.B.C. Le paiement a été débité », « auprès de MAGASIN EXEMPLE. Le paiement… », « BOUTIQUE EXEMPLE Inc. »)',
+      noms.join(' | ') === 'St. Exemple | exemple.com | A.B.C | MAGASIN EXEMPLE | BOUTIQUE EXEMPLE | exemple.com', noms.join(' | '));
+    const lr = lm(M.r1), lrp = lm(AUTRES.rp), lro = lm(AUTRES.ro);
+    ok('Radar 0.119 : le remboursement d’un paiement en plusieurs fois est reconnu (genre « remboursement », marchand et non destinataire, montant remboursé, total de l’achat, heure du mail), un remboursement partiel aussi ; celui d’un achat ordinaire reste ignoré, et la confirmation d’une échéance (« Le remboursement de votre échéance… a été reçu ») reste une échéance payée',
+      lr.genre === 'remboursement' && lr.service === 'A.B.C' && lr.cle === 'paypal.fr:abc' && lr.montant === 200 && lr.total === 200 && lr.date === '2026-11-30' && lr.recu === '2026-11-30T11:15:31.000Z' && lr.sur === true
+      && lrp.genre === 'remboursement' && lrp.montant === 60 && lrp.total === 200 && lro.genre === 'autre' && !lro.sur && lc1.genre === 'echeance' && lc1.paye === true && lp1.recu === '2026-11-30T00:12:19.000Z',
+      JSON.stringify([[lr.genre, lr.service, lr.cle, lr.montant, lr.total, lr.recu, lr.sur], [lrp.genre, lrp.montant, lrp.total], [lro.genre, lro.sur], lc1.genre]));
+    /* --- le Radar : un faux Gmail dont on choisit les mails visibles ; `panne` fait échouer les recherches (limite de Google) --- */
+    const T0 = Date.parse('2026-11-30T14:00:00Z'), FINI = {scan: {fini: T0 - 3600e3, lus: 0, mois: 1, total: 1}, reparPlans: 1};
+    const monter = (nom, {etat = {}, cles = [], boite = M} = {}) => {
+      const fichier = path.join(DIR, 'radar119-' + nom + '.json'), pushs = [], qs = [], h = {t: T0, visibles: new Set(cles), panne: 0};
+      fs.writeFileSync(fichier, JSON.stringify({version: 7, fixes: [], revenus: {jour: 5, avance: true}, ...etat}));
+      const vis = () => Object.values(boite).filter((m) => h.visibles.has(m.id)).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const gmail = {lie: () => true, fil: async (id) => ({id, messages: vis().filter((m) => m.threadId === id)}),
+        chercher: async (q) => { qs.push(q); if (h.panne > 0) { h.panne--; throw new Error("Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user'"); }
+          const v = vis(); return {threads: [...new Set(v.map((m) => m.threadId))].map((f) => ({id: f, historyId: String(v.filter((m) => m.threadId === f).length), messages: v.filter((m) => m.threadId === f).map((m) => ({id: m.id}))}))}; }};
+      const R = createRadar({file: fichier, gmail, claude: async () => ({ok: true, text: '[]'}), push: async (m) => { pushs.push(m); return []; }, now: () => h.t, moisDepart: 1, attente: async () => {}, pauseQuota: 1});
+      return {R, h, pushs, qs, fichier};
+    };
+    const jouer = async (nom, lots, o = {}) => { const x = monter(nom, {etat: FINI, ...o}); for (const lot of lots) { lot.forEach((k) => x.h.visibles.add(k)); await x.R.lireMaintenant(); await x.R.attendre(); } return x; };
+    const DATES = '2026-11-30,2026-12-30,2027-01-29,2027-02-27';
+    /* le résultat attendu, quel que soit l'ordre : '' si tout y est, sinon ce qui cloche */
+    const juge = (e, {plans = 3, reste = 240, remis = false} = {}) => { const a = e.plans.find((p) => p.id === 'pp' + P1), b = e.plans.find((p) => p.id === 'pp' + P2), j = e.plans.find((p) => p.id === 'pp' + P0), def = [];
+      if (e.plans.length !== plans) def.push(e.plans.length + ' plans : ' + e.plans.map((p) => p.service).join(', '));
+      if (e.plans.some((p) => p.service === 'A')) def.push('un plan nommé « A »');
+      if (e.plans.some((p) => p.partiel)) def.push('un plan partiel');
+      if (!a || a.service !== 'A.B.C' || a.echeances.length !== 4 || !a.echeances[0].payee || !!a.retire === remis || !a.rembourse || a.rembourse.le !== '2026-11-30' || a.rembourse.montant !== 200 || a.rembourse.partiel || Object.keys(a.rembourse).sort().join() !== 'le,montant')
+        def.push('achat remboursé : ' + JSON.stringify(a && [a.service, a.echeances.length, a.payees, a.retire, a.rembourse]));
+      if (!b || b.service !== 'A.B.C' || b.echeances.map((x) => x.date).join() !== DATES || b.payees !== 1 || b.reste !== 150 || b.partiel || b.retire || b.rembourse || b.echeances.some((x) => x.estime))
+        def.push('achat refait : ' + JSON.stringify(b && [b.service, b.echeances.map((x) => x.date.slice(5) + (x.estime ? '~' : '')).join(' '), b.payees, b.reste, b.partiel, b.retire, b.rembourse]));
+      if (!j || j.service !== 'Jouet Exemple Limited' || j.fois !== 4 || j.payees !== 1 || j.reste !== 90 || j.retire || j.rembourse) def.push('autre marchand : ' + JSON.stringify(j && [j.service, j.fois, j.payees, j.reste, j.retire]));
+      const som = Math.round(e.ponctuels.reduce((s, x) => s + x.montant * 100, 0)) / 100, deP1 = (l) => l.some((x) => x.plan === 'pp' + P1);
+      if (som !== reste || deP1(e.ponctuels) === !remis || deP1(e.avenir) === !remis) def.push('reste à payer ' + som + ' (attendu ' + reste + ')');
+      return def.join(' ; '); };
+    const ORDRES = [['les plans, puis les confirmations, puis le remboursement', [['p0', 'p1', 'p2'], ['c0', 'c1', 'c2'], ['r1']]],
+      ['les confirmations et le remboursement avant les plans', [['c0', 'c1', 'c2'], ['r1'], ['p0', 'p1', 'p2']]],
+      ['le remboursement d’abord, puis le plan refait (arrivé après lui : jamais retiré), puis le reste', [['r1'], ['p2'], ['p1', 'p0'], ['c2', 'c1', 'c0']]],
+      ['tout en une seule lecture', [['p0', 'p1', 'p2', 'c0', 'c1', 'c2', 'r1']]],
+      ['une lecture entre chaque mail, dans l’ordre d’arrivée', [['p0'], ['p1'], ['c0'], ['c1'], ['r1'], ['p2'], ['c2']]],
+      ['une lecture entre chaque mail, du plus récent au plus ancien', [['c2'], ['p2'], ['r1'], ['c1'], ['c0'], ['p1'], ['p0']]]];
+    let x5 = null;
+    for (const [nom, lots] of ORDRES) { const x = await jouer('ordre' + ORDRES.findIndex((o) => o[0] === nom), lots), d = juge(x.R.etat()); if (lots.length === 7 && lots[0][0] === 'p0') x5 = x;
+      ok('Radar 0.119 : deux achats identiques le même jour, le premier remboursé (remboursé et retiré du reste à payer : 4 échéances, la 1re payée ; le second : ses 4 vraies dates, 1 payée, 150 € ; l’autre marchand inchangé ; ni plan « A » ni plan partiel) : ' + nom, !d, d); }
+    /* --- la notification, « Remettre », la relecture du même mail --- */
+    const nr = x5.pushs.filter((m) => /^Remboursé/.test(m.title));
+    ok('Radar 0.119 : un remboursement intégral lu un matin → une seule notification (« Remboursé : A.B.C », « Le paiement en 4 fois de 200,00 € ne compte plus dans ton reste à payer. »), qui ouvre le Radar ; son jour est celui du remboursement (ce qui était payé avant reste compté)',
+      nr.length === 1 && x5.pushs.length === 1 && nr[0].title === 'Remboursé : A.B.C' && nr[0].body === 'Le paiement en 4 fois de ' + eurTxt(200) + ' ne compte plus dans ton reste à payer.' && nr[0].url === '/#argent' && nr[0].tag === 'radar-remb-r1' && x5.R.brut().plansRetiresLe['pp' + P1] === '2026-11-30', JSON.stringify([x5.pushs, x5.R.brut().plansRetiresLe]));
+    const xd = monter('depart', {cles: Object.keys(M)}); await xd.R.traiter('GET', '/api/radar', null); await xd.R.attendre();
+    const dd = juge(xd.R.etat()), nq = xd.qs.length; xd.R.tic(); await xd.R.attendre();
+    ok('Radar 0.119 : à la lecture de départ, le remboursement est appliqué sans notification ; un Radar lu en entier avec ces règles n’a rien à réparer (aucune relecture des intermédiaires de paiement au tic)',
+      !dd && xd.pushs.length === 0 && xd.R.brut().reparPlans === 1 && xd.qs.length > nq && !xd.qs.some((q) => /from:\(paypal OR/.test(q)), JSON.stringify([dd, xd.pushs, xd.R.brut().reparPlans, xd.qs.slice(nq).map((q) => q.slice(0, 40))]));
+    const rm = x5.R.plan('pp' + P1, 'remettre'), dm = juge(x5.R.etat(), {remis: true, reste: 390});
+    await x5.R.relireTout(); await x5.R.attendre(); const dm2 = juge(x5.R.etat(), {remis: true, reste: 390});
+    x5.R.brut().reparPlans = 0; const nq5 = x5.qs.length; x5.R.tic(); await x5.R.attendre(); const dm3 = juge(x5.R.etat(), {remis: true, reste: 390});
+    const rr = x5.R.plan('pp' + P1, 'retirer'), dm4 = juge(x5.R.etat());
+    ok('Radar 0.119 : « Remettre » sur un paiement remboursé marche (ses 3 échéances recomptent, « remboursé » reste écrit) et n’est défait ni par « Tout relire » ni par la réparation, qui relisent le même mail ; aucune autre notification ; « Plus à payer » le retire de nouveau',
+      rm.ok === true && !dm && !dm2 && !dm3 && rr.ok === true && !dm4 && x5.qs.slice(nq5).some((q) => /from:\(paypal OR/.test(q)) && x5.R.brut().reparPlans === 1 && x5.pushs.length === 1, JSON.stringify([rm, dm, dm2, dm3, dm4, x5.pushs.length]));
+    /* --- un remboursement partiel ; le remboursement d'un achat ordinaire chez le même marchand --- */
+    const xp = await jouer('partiel', [['p1', 'c1', 'rp']], {boite: {...M, ...AUTRES}}), pp = xp.R.etat().plans.find((p) => p.id === 'pp' + P1);
+    ok('Radar 0.119 : un remboursement partiel (60 € sur 200 €) ne retire rien : il est noté sur le plan (partiel), ses échéances restent, aucune notification',
+      !!pp && !pp.retire && JSON.stringify(pp.rembourse) === JSON.stringify({le: '2026-11-30', montant: 60, partiel: true}) && pp.payees === 1 && pp.reste === 150 && xp.R.etat().ponctuels.length === 3 && xp.pushs.length === 0, JSON.stringify(pp && [pp.retire, pp.rembourse, pp.reste, xp.pushs]));
+    const xo = await jouer('ordinaire', [['p1', 'c1', 'ro']], {boite: {...M, ...AUTRES}}), po = xo.R.etat().plans.find((p) => p.id === 'pp' + P1);
+    ok('Radar 0.119 : le remboursement d’un achat ordinaire (pas en plusieurs fois) chez le même marchand ne touche pas son paiement en 4 fois (ignoré comme avant)',
+      !!po && !po.retire && !po.rembourse && po.reste === 150 && !(xo.R.brut().rembAttente || []).length && xo.pushs.length === 0, JSON.stringify(po && [po.retire, po.rembourse, po.reste, xo.R.brut().rembAttente]));
+    /* --- la réparation de ce qui est déjà enregistré : le mauvais résultat d'avant, tous les mails « déjà lus » --- */
+    const e4 = (dates, m, payees) => dates.map((date, i) => ({date, montant: m, ...(i < payees ? {payee: true, exact: true} : {})})), D4 = DATES.split(',');
+    const MAUVAIS = () => ({scan: {fini: T0 - 3600e3, lus: 9, mois: 1, total: 1}, jours: {matin: '2026-11-30', soir: '2026-11-30'}, vus: Object.keys(M).concat(['v1', 'x1']), fils: {fp: '3', fc: '3', fr: '1', fv: '1', fx: '1'},
+      releves: [{id: 'v1', fil: 'fv', objet: 'Reçu pour votre paiement à VIDEO EXEMPLE', dom: 'paypal.fr', cle: 'paypal.fr:videoexemple', service: 'VIDEO EXEMPLE', montant: 9.99, date: '2026-11-12', datePrel: null, genre: 'facture'}],
+      plans: {['pp' + P0]: {cle: 'paypal.fr:jouetexemplelimited', dom: 'paypal.fr', service: 'Jouet Exemple Limited', via: 'PayPal', fil: 'fp', objet: OP, id: 'pp' + P0, fois: 4, total: 120.01, echeances: e4(D4, 30, 1), date: '2026-11-30', maj: '2026-11-30', restant: 90.01, restantLe: '2026-11-30'},
+        ['pp' + P1]: {cle: 'paypal.fr:a', dom: 'paypal.fr', service: 'A', via: 'PayPal', fil: 'fp', objet: OP, id: 'pp' + P1, fois: 4, total: 200, echeances: e4(D4, 50, 1), date: '2026-11-30', maj: '2026-11-30', restant: 150, restantLe: '2026-11-30'},
+        ['pp' + P2]: {cle: 'paypal.fr:abc', dom: 'paypal.fr', service: 'A.B.C', via: 'PayPal', fil: 'fc', objet: OC, id: 'pp' + P2, fois: 4, total: null, partiel: true, date: '2026-11-30', maj: '2026-11-30', restant: 150, restantLe: '2026-11-30',
+          echeances: [{date: '2026-11-30', montant: 50, exact: true, payee: true}, {date: '2026-12-30', montant: 50, estime: true}, {date: '2027-01-30', montant: 50, estime: true}, {date: '2027-02-28', montant: 50, estime: true}]},
+        /* un plan de plus de 60 jours qu'il a dit « plus à payer » ; un plan récent dont le mail n'est plus dans sa boîte ; un plan récent au nom coupé au point, dit « plus à payer » */
+        plVieux: {cle: 'oney.fr:meubleexemple', dom: 'oney.fr', service: 'MEUBLE EXEMPLE', via: 'Oney', fil: 'fo', objet: '', id: 'plVieux', fois: 4, total: 400, echeances: e4(['2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05'], 100, 3), date: '2026-09-05', maj: '2026-09-05'},
+        plAilleurs: {cle: 'alma.eu:veloexemple', dom: 'alma.eu', service: 'VELO EXEMPLE', via: 'Alma', fil: 'fa', objet: '', id: 'plAilleurs', fois: 3, total: 300, echeances: e4(['2026-11-10', '2026-12-10', '2027-01-10'], 100, 1), date: '2026-11-10', maj: '2026-11-10'},
+        plPoint: {cle: 'cofidis.fr:exemple', dom: 'cofidis.fr', service: 'exemple', via: 'Cofidis', fil: 'fx', objet: '', id: 'plPoint', fois: 4, total: 80, echeances: e4(['2026-11-03', '2026-12-03', '2027-01-03', '2027-02-03'], 20, 0), date: '2026-11-03', maj: '2026-11-03'}},
+      plansRetires: ['plVieux', 'plPoint'], plansRetiresLe: {plVieux: '2026-11-20', plPoint: '2026-11-15'}});
+    const BOITE = {...M, v1: AUTRES.v1, x1: AUTRES.x1}, lisP = (x) => JSON.parse(fs.readFileSync(x.fichier, 'utf8')), estRepar = (q) => /^from:\(paypal OR cofidis OR alma OR oney OR klarna OR floa OR scalapay OR younited OR cetelem OR sofinco OR franfinance OR pledg\) newer_than:60d -in:spam -in:trash -in:sent/.test(q);
+    const xr = monter('repar', {etat: MAUVAIS(), cles: Object.keys(BOITE), boite: BOITE}), avantR = juge(xr.R.etat(), {plans: 6, reste: 440});
+    xr.R.tic(); await xr.R.attendre(); const eR = xr.R.etat(), dR = juge(eR, {plans: 6, reste: 440}), nR = xr.qs.filter(estRepar).length;
+    xr.R.tic(); await xr.R.attendre(); await xr.R.traiter('GET', '/api/radar', null); await xr.R.attendre();
+    ok('Radar 0.119 : le mauvais résultat déjà enregistré (plan « A », plan partiel, mails « déjà lus ») est réparé une seule fois, au premier tic, par une relecture des intermédiaires de paiement sur 60 jours ; sans notification ; les factures déjà comptées ne sont pas doublées',
+      !!avantR && !dR && nR === 1 && xr.qs.filter(estRepar).length === 1 && xr.R.brut().reparPlans === 1 && lisP(xr).reparPlans === 1 && xr.pushs.length === 0 && xr.R.brut().releves.length === 1 && xr.R.brut().plansRetiresLe['pp' + P1] === '2026-11-30', JSON.stringify([avantR.slice(0, 80), dR, nR, xr.qs.filter(estRepar).length, xr.R.brut().reparPlans, xr.pushs, xr.R.brut().releves.length]));
+    const vx = eR.plans.find((p) => p.id === 'plVieux'), al = eR.plans.find((p) => p.id === 'plAilleurs'), pt = eR.plans.filter((p) => p.via === 'Cofidis');
+    ok('Radar 0.119 : la réparation ne perd rien de ce qu’il a dit : un plan de plus de 60 jours « plus à payer » reste tel quel, un plan récent dont le mail n’a pas été relu est gardé, et un plan « plus à payer » dont le nom change (« exemple » → « exemple.com ») le reste',
+      !!vx && vx.retire === true && vx.payees === 3 && xr.R.brut().plansRetiresLe.plVieux === '2026-11-20' && !!al && al.reste === 200 && !al.retire && pt.length === 1 && pt[0].service === 'exemple.com' && pt[0].retire === true && pt[0].echeances.length === 4
+      && xr.R.brut().plansRetiresLe[pt[0].id] === '2026-11-15', JSON.stringify([vx && [vx.retire, vx.payees], al && [al.reste, al.retire], pt.map((p) => [p.id, p.service, p.retire]), xr.R.brut().plansRetiresLe]));
+    /* Google limite la relecture : rien n'est touché, le drapeau n'est pas posé ; elle repart au tic du matin suivant */
+    const xq = monter('repar-quota', {etat: MAUVAIS(), cles: Object.keys(BOITE), boite: BOITE}); xq.h.panne = 99;
+    xq.R.tic(); await xq.R.attendre(); const plansQ = JSON.stringify(xq.R.brut().plans), drapQ = xq.R.brut().reparPlans, nQ = xq.qs.filter(estRepar).length;
+    xq.R.tic(); await xq.R.attendre(); const nQ2 = xq.qs.filter(estRepar).length;
+    xq.h.panne = 0; xq.h.t = Date.parse('2026-12-01T06:00:00Z'); xq.R.tic(); await xq.R.attendre(); const dQ = juge(xq.R.etat(), {plans: 6, reste: 440});
+    ok('Radar 0.119 : une réparation coupée par la limite de Google ne change rien (plans intacts, drapeau non posé, pas de nouvel essai à chaque minute) et repart au tic du matin suivant',
+      plansQ === JSON.stringify(MAUVAIS().plans) && !drapQ && nQ >= 1 && nQ2 === nQ && !dQ && xq.R.brut().reparPlans === 1 && xq.pushs.length === 0, JSON.stringify([plansQ === JSON.stringify(MAUVAIS().plans), drapQ, nQ, nQ2, dQ, xq.R.brut().reparPlans]));
+  }
 } catch (e) { ok('exception', false, e.stack); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + results.length + ' vérifications).');
