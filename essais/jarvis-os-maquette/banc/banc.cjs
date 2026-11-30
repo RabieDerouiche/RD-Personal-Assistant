@@ -2832,7 +2832,8 @@ srv.listen(0, async () => {
       { const q = await pageWith({grokOff: true}, '#accueil'); await q.evaluate(INIT, 'a_valider'); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(1500);
         const a = await q.evaluate(lire);
         ok('0.119 CRA de la semaine à confirmer : jours notés faits, « Ton oui » en cours (ambre), le reste à venir', !!a && /^fait:✓Jours notés/.test(a.frise[0]) && a.frise[1] === 'encours:2Ton oui' && a.frise[2] === ':3Saisie par Hermes' && a.frise[3] === ':4Soumise', JSON.stringify(a));
-        await q.evaluate(INIT, 'a_la_main'); await q.evaluate(() => { location.hash = '#accueil'; }); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(1500);
+        await q.evaluate(INIT, 'a_la_main'); await q.evaluate(() => { location.hash = '#accueil'; }); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(500);
+        await jusqua(q, () => { const d = document.querySelectorAll('#view .cra-card .cra-frise > div')[2]; return !!d && d.classList.contains('bloque'); }); await q.waitForTimeout(300);   /* 30/11 : la carte redessinée dans son nouvel état (plus de délai fixe) */
         const m = await q.evaluate(lire);
         if (process.env.CRA_CAPTURE) { await q.evaluate(() => document.querySelector('.cra-card').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CRA_CAPTURE + '-main.png'}); }
         ok('0.119 CRA de la semaine en échec : la saisie d’Hermes est l’étape bloquée, son compte rendu reste entier dans un encart ambre', !!m && m.frise[2] === 'bloque:!Saisie par Hermes' && m.cr && m.vert.length === 0, JSON.stringify(m));
