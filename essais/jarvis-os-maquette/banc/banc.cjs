@@ -46,7 +46,10 @@ srv.listen(0, async () => {
   const jusqua = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, {timeout: ms}).catch(() => {});
   const ditFini = (p, max = 6000) => p.evaluate((max) => new Promise((ok) => { const t0 = performance.now(); let av = null, depuis = t0;
     const tic = () => { const sh = document.getElementById('sheet'), e = sh && !sh.hidden ? sh.querySelector('.sheet-say') : null, n = performance.now(); if (!e) return ok(); const t = e.textContent; if (t !== av) { av = t; depuis = n; } if (n - depuis > 450 || n - t0 > max) return ok(); setTimeout(tic, 60); }; tic(); }), max);
-  const suivreCopie = (p) => p.evaluate(() => { window.__gh = null; if (window.__ghO) return; window.__ghO = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }))); window.__ghO.observe(document.body, {childList: true, subtree: true}); });
+  const suivreCopie = (p) => p.evaluate(() => { window.__gh = null; window.__inn = ''; if (window.__ghO) return;
+    window.__ghO = new MutationObserver((ms) => { ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }));
+      const v = document.querySelector('#view .view-in'), c = v ? [...v.classList].filter((x) => /^ux-in-/.test(x)).join('') : ''; if (c) window.__inn = c; });
+    window.__ghO.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); });
   const pageWith = async (scen, url, opt = {}) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); await ctx.addInitScript((sc) => { const d = Object.getOwnPropertyDescriptor(window, '__SCEN'); Object.defineProperty(window, '__SCEN', {configurable: true, get: d.get, set: (x) => d.set.call(window, Object.assign({}, sc, x || {}))}); }, scen); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); if (!opt.tot) await prete(p); return p; };   /* tot : la page est rendue tout de suite (pour ce qui se joue au lancement) */
   const page = async (url) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); await prete(p); return p; };
   /* 0.87.0 : Achats en un seul filtre ; « Trouver une idée » et « Mes recherches » sont sous « Idées » */
@@ -127,10 +130,10 @@ srv.listen(0, async () => {
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
         /* 30/11/2026 : la copie de l'ancienne page est retenue dès qu'elle est posée (machine chargée, un fondu était déjà fini 40 ms plus tard) */
         await suivreCopie(p);
-        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost') || window.__gh; return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
+        const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost') || window.__gh; return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join('') || window.__inn || '', t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
         const seq = [];
         for (const [act, want] of [[() => p.evaluate(() => document.querySelector('.esp-tile[data-go="achats"]').click()), 'push'], [() => p.evaluate(() => document.getElementById('nav-back').click()), 'pop'], [() => p.evaluate(() => document.querySelector('.tab[data-tab="demandes"]').click()), 'left'], [() => p.evaluate(() => document.querySelector('.ux-seg [data-f="decider"]').click()), 'fade']]) {
-          await p.evaluate(() => { window.__gh = null; }); await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
+          await suivreCopie(p); await act(); await p.waitForTimeout(40); const a = await probe(); await p.waitForTimeout(700); const z = await p.evaluate(() => document.querySelectorAll('.ux-ghost').length); seq.push(want + ':' + a.g + '/' + a.inn + '/' + a.ids + '/' + z); }
         ok('fluidité : entrer, revenir, changer d’onglet, changer de filtre : l’ancienne page part dans le bon sens pendant que la nouvelle arrive, sans identifiant en double, et rien n’en reste', seq.join(' ') === 'push:ux-out-push/ux-in-push/0/0 pop:ux-out-pop/ux-in-pop/0/0 left:ux-out-left/ux-in-left/0/0 fade:ux-out-fade/ux-in-fade/0/0', seq.join(' '));
         await p.evaluate(() => document.querySelector('.tab[data-tab="espaces"]').click()); await p.waitForTimeout(40);
         ok('fluidité : le titre de la page glisse avec elle', /^ux-in-right$/.test((await probe()).t), JSON.stringify(await probe()));
@@ -143,7 +146,7 @@ srv.listen(0, async () => {
       /* 0.57.0 : l'effet « waouh » et la vitesse */
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
         await suivreCopie(p); await p.tap('.esp-tile[data-go="achats"]'); await p.waitForTimeout(60);
-        const z = await p.evaluate(() => { const v = document.querySelector('#view .view-in'); return {cls: [...v.classList].filter((c) => /^ux-in-/.test(c)).join(''), zt: v.style.getPropertyValue('--zt'), g: (document.querySelector('.ux-ghost') || window.__gh || {}).className}; });
+        const z = await p.evaluate(() => { const v = document.querySelector('#view .view-in'); return {cls: [...v.classList].filter((c) => /^ux-in-/.test(c)).join('') || window.__inn || '', zt: v.style.getPropertyValue('--zt'), g: (document.querySelector('.ux-ghost') || window.__gh || {}).className}; });
         ok('waouh : une tuile touchée s’ouvre en page depuis la tuile (zoom découpé), l’ancienne page recule', z.cls === 'ux-in-zoom' && /px$/.test(z.zt) && /ux-out-zoom/.test(z.g || ''), JSON.stringify(z));
         await p.waitForTimeout(900);
         ok('waouh : lumière sur la page (reflets qui balaient, bord néon tournant sur la carte phare, 3 au plus), cartes inclinables, titre holographique', await p.evaluate(() => document.querySelectorAll('#view .ux-shine').length > 0 && document.querySelectorAll('#view .ux-neon').length >= 1 && document.querySelectorAll('#view .ux-neon').length <= 3 && document.querySelectorAll('#view .ux-tiltable').length > 0 && !!document.querySelector('.ux-floor i')));
@@ -1521,8 +1524,9 @@ srv.listen(0, async () => {
         q = await pageWith({grokOff: true, reponses: true}, '#travail'); await q.waitForTimeout(1400);
         const f0 = await lire(), cible = f0.frise[f0.frise.length - 1];
         await q.evaluate((id) => [...document.querySelectorAll('button.trv-ev[data-vers]')].find((x) => x.dataset.vers === id).click(), cible); await q.waitForTimeout(300);
-        await jusqua(q, (id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c && c.getBoundingClientRect(); return !!c && c.classList.contains('vise') && r.top < innerHeight && r.bottom > 0; }, cible);   /* le défilement en douceur est fini */
-        const vise = await q.evaluate((id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c.getBoundingClientRect(); return {vise: c.classList.contains('vise'), visible: r.top < innerHeight && r.bottom > 0}; }, cible);
+        /* la carte brille un instant (« vise ») pendant que la page défile : sous charge le défilement finit après l'éclat ; on retient l'éclat dès qu'il est vu, puis on attend la carte à l'écran */
+        await jusqua(q, (id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c && c.getBoundingClientRect(); if (c && c.classList.contains('vise')) window.__viseVu = id; return !!c && window.__viseVu === id && r.top < innerHeight && r.bottom > 0; }, cible);
+        const vise = await q.evaluate((id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c.getBoundingClientRect(); return {vise: c.classList.contains('vise') || window.__viseVu === id, visible: r.top < innerHeight && r.bottom > 0}; }, cible);
         ok('0.101 Travail : « Ce qui vient » : chaque ligne est un bouton qui mène à sa carte (elle défile jusqu’à elle et la fait briller)', f0.frise.length >= 2 && vise.vise && vise.visible, JSON.stringify([f0.frise, cible, vise]));
         await q.context().close(); }
     });
@@ -1928,7 +1932,13 @@ srv.listen(0, async () => {
         /* lancer : confirmation en un appui, « Demandé à … — en cours… », puis le résultat */
         await appui('lancer'); let c = await feuille();
         const ordreDit = (re, ms) => jusqua(q, (src) => { const x = document.querySelector('#sheet [data-ra="ordre"]'); return !!x && new RegExp(src).test(x.textContent); }, re, ms);
-        await appui('lancer-oui'); const d1 = await feuille(); await ordreDit('en cours…$', 10000); const d2 = await feuille(); await ordreDit('^Lancée à ', 20000); await q.waitForTimeout(300); const d3 = await feuille();
+        /* l'état « en cours » ne dure que le temps du passage : sous charge, une lecture par à-coups le manquait ; il est noté au moment où il paraît */
+        await q.evaluate(() => { const s = document.getElementById('sheet'); window.__ord = {seq: [], encours: null};
+          const note = () => { const x = s.querySelector('[data-ra="ordre"]'), t = x ? x.textContent : ''; if (!t || window.__ord.seq[window.__ord.seq.length - 1] === t) return; window.__ord.seq.push(t);
+            if (/en cours…$/.test(t) && !window.__ord.encours) window.__ord.encours = {ordre: t, codeEtat: (s.querySelector('[data-ra="etat"]') || {dataset: {}}).dataset.etat, boutons: [...s.querySelectorAll('.ra button[data-ra]')].map((b) => b.dataset.ra + (b.disabled ? ' (inactif)' : ''))}; };
+          new MutationObserver(note).observe(s, {childList: true, subtree: true, characterData: true, attributes: true}); note(); });
+        await appui('lancer-oui'); const d1v = await feuille(); await ordreDit('^Lancée à ', 25000); await q.waitForTimeout(300); const d3 = await feuille();
+        const suite = await q.evaluate(() => window.__ord), d1 = {...d1v, ordre: suite.seq.find((t) => /en attente du serveur…$/.test(t)) || d1v.ordre}, d2 = suite.encours || {ordre: null, codeEtat: null, boutons: []};
         ok('0.96 : « Lancer maintenant » : un premier appui demande confirmation (« Confirmer : lancer maintenant », « Annuler »), rien n’est parti', c.boutons.includes('lancer-oui') && c.boutons.includes('lancer-non') && c.ordre === null, JSON.stringify(c.boutons));
         ok('0.96 : … confirmé : « Demandé à … — en attente du serveur… » puis « — en cours… » (les gestes sont inactifs pendant ce temps), puis le résultat « Lancée à …, terminée à … : réussie. »',
           /^Demandé à \d\d h \d\d — en attente du serveur…$/.test(d1.ordre) && /^Demandé à \d\d h \d\d — en cours…$/.test(d2.ordre) && d2.codeEtat === 'en cours' && d2.boutons.includes('lancer (inactif)') && /^Lancée à \d\d h \d\d, terminée à \d\d h \d\d : réussie\.$/.test(d3.ordre) && d3.etatOrdre === 'terminé' && d3.codeEtat === 'active', JSON.stringify([d1.ordre, d2.ordre, d2.boutons, d3.ordre]));
