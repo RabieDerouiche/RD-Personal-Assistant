@@ -115,7 +115,25 @@ setInterval(() => {}, 1000);`);
     const t1 = await essai('fige', T2, (o) => o.verdict(wav, tmp), 3);
     ok('fin de phrase figée : relancée après deux « trop long » de suite (pas au premier), puis elle répond', t1.r[0].error === 'trop long' && t1.r[1].error === 'trop long' && t1.r[2].ok === true && t1.r[2].p === 0.9 && t1.lances === 2, JSON.stringify(t1));
     const t2 = await essai('ferme', T2, (o) => o.verdict(wav, tmp), 3);
-    ok('fin de phrase dont l’entrée est fermée (EPIPE) : le serveur ne tombe pas', !nonRattrapees.length && t2.r[2].ok === true, JSON.stringify([t2, nonRattrapees])); }
+    ok('fin de phrase dont l’entrée est fermée (EPIPE) : le serveur ne tombe pas', !nonRattrapees.length && t2.r[2].ok === true, JSON.stringify([t2, nonRattrapees]));
+    /* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : l'écoute chargée à la demande. Avec un délai de repos, le programme
+       (1 Go de modèle) est arrêté après ce délai sans phrase et relancé à la suivante ; sans délai (0), rien ne change. */
+    { const lances = () => +fs.readFileSync(compteur, 'utf8'); fs.writeFileSync(compteur, '5'); process.env.CPT = compteur; process.env.MODE = 'normal';   /* à partir du 6e lancement : toujours « normal » */
+      const o = createEcoute({dir: DIR, py: '', helper: '', model: 'x', fakeHelper: fake, delaiMs: 1500, repos: () => 400});
+      const aEtat = typeof o.etat === 'function' ? o.etat : () => ({});
+      o.warm(); await attendre(250); const e0 = aEtat(), l0 = lances();
+      const r1 = await o.transcribe(wav, tmp); await attendre(250); const r2 = await o.transcribe(wav, tmp); const e1 = aEtat(), l1 = lances();   /* utilisée : le délai repart à chaque phrase */
+      await attendre(700); const e2 = aEtat();
+      const r3 = await o.transcribe(wav, tmp); const e3 = aEtat(), l3 = lances();
+      ok('écoute à la demande : chargée à l’éveil (et le temps de chargement est relevé), gardée tant qu’on lui parle, arrêtée après le délai de repos, relancée à la phrase suivante (qui est écrite)',
+        e0.charge === true && typeof e0.chargeMs === 'number' && e0.chargeMs >= 0 && r1.ok && r2.ok && r1.text === r2.text && e1.charge === true && l1 === l0 && e2.charge === false && e2.decharges === 1 && r3.ok && r3.text !== r1.text && e3.charge === true && l3 === l0 + 1, JSON.stringify([e0, l0, r1, r2, e1, l1, e2, r3, e3, l3]));
+      o.stop();
+      const p0 = lances(), fixe = createEcoute({dir: DIR, py: '', helper: '', model: 'x', fakeHelper: fake, delaiMs: 1500}); fixe.warm(); await attendre(250); await fixe.transcribe(wav, tmp); await attendre(700);
+      const ef = typeof fixe.etat === 'function' ? fixe.etat() : {}; const rf = await fixe.transcribe(wav, tmp);
+      ok('écoute sans délai de repos (réglage d’origine) : jamais arrêtée, un seul programme', ef.charge === true && ef.decharges === 0 && rf.ok && lances() === p0 + 1, JSON.stringify([ef, rf, lances() - p0])); fixe.stop();
+      const t0 = lances(), tr = createTour({dir: DIR, py: '', helper: '', fakeHelper: fake, delaiMs: 800, repos: () => 300}); tr.warm(); await attendre(200); const v1 = await tr.verdict(wav, tmp); await attendre(600);
+      const et = typeof tr.etat === 'function' ? tr.etat() : {}; const v2 = await tr.verdict(wav, tmp);
+      ok('fin de phrase à la demande : arrêtée après le délai de repos, relancée au verdict suivant', v1.ok === true && et.charge === false && et.decharges === 1 && v2.ok === true && lances() === t0 + 2, JSON.stringify([v1, et, v2, lances() - t0])); tr.stop(); } }
 
   /* 8. voix-push#8 : sauvegarde sans boucle quand Pilotage est illisible, et jamais deux copies à la fois */
   { let T = parisMs(JOUR, '03:00'), lectures = 0, panne = true; const S = {};

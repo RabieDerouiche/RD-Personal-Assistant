@@ -594,6 +594,8 @@
     idee: (b) => req('/api/idees', b).then((r) => r.j).catch(() => null),
     ideeEfface: (id) => req('/api/idees/efface', {id}).then((r) => r.status === 200).catch(() => false),
     ecouteEtat: () => req('/api/ecoute/install').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+    /* 0.124.0 : l'écoute chargée à la demande : le délai de repos en minutes (0 : toujours chargée) */
+    ecouteRepos: (minutes) => req('/api/config', {ecouteRepos: minutes}).then((r) => (r.status === 200 && r.j && r.j.config ? r.j.config.ecouteRepos : null)).catch(() => null),
     /* Raccourcis de l'iPhone (0.13.0) : clé à part pour « Dis Siri, Jarvis » et le bouton Action */
     raccourci: {
       etat: () => req('/api/raccourci/etat').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

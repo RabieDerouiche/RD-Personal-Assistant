@@ -48,7 +48,7 @@ import {createInitiatives} from './initiatives.mjs';   /* 0.121.0 : ce que JARVI
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.123.0';
+const VERSION = '0.124.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1952,11 +1952,14 @@ const rangeTick = setInterval(() => {
 
 /* ---------- 0.22.0 : la voix refaite (voix.mjs) — écoute Whisper, réponses instantanées, Haiku pour le reste ---------- */
 const WHISPER_DIR = process.env.JARVIS_WHISPER_DIR || path.join(os.homedir(), 'whisper');
-const ECOUTE = createEcoute({dir: WHISPER_DIR, py: path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'stt', 'whisper_helper.py'), parakeetHelper: path.join(HERE, 'stt', 'parakeet_helper.py'), model: process.env.JARVIS_WHISPER_MODEL || 'small', fakeHelper: process.env.JARVIS_STT_HELPER || '', log: (t) => { S.ecouteErr = {at: now(), t: String(t).slice(0, 300)}; }});
+/* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : l'écoute (environ 1 Go de modèle) peut n'être chargée qu'à la demande :
+   `S.config.ecouteRepos` minutes sans phrase et elle est arrêtée ; 0 (d'origine) : toujours chargée. L'app l'éveille quand le micro s'ouvre. */
+const ecouteRepos = () => Math.max(0, +(S.config && S.config.ecouteRepos) || 0) * 60000;
+const ECOUTE = createEcoute({repos: ecouteRepos, dir: WHISPER_DIR, py: path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'stt', 'whisper_helper.py'), parakeetHelper: path.join(HERE, 'stt', 'parakeet_helper.py'), model: process.env.JARVIS_WHISPER_MODEL || 'small', fakeHelper: process.env.JARVIS_STT_HELPER || '', log: (t) => { S.ecouteErr = {at: now(), t: String(t).slice(0, 300)}; }});
 const AUDIO = createAudio({py: process.env.JARVIS_AUDIO_PY || path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: process.env.JARVIS_AUDIO_HELPER || path.join(HERE, 'stt', 'audio_helper.py'), ffmpeg: process.env.JARVIS_FFMPEG ?? 'ffmpeg', tmp: path.join(DATA, 'stt')});   /* 0.64.0 : le message vocal d'un proche */
 let ECOUTE_INSTALL = {state: 'idle', at: 0, tail: ''};
 /* 0.36.0 : la fin de phrase reconnue à la voix (Smart Turn), installée avec l'écoute */
-const TOUR = createTour({dir: WHISPER_DIR, py: path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'stt', 'tour_helper.py'), fakeHelper: process.env.JARVIS_TOUR_HELPER || '', log: (t) => { S.tourErr = {at: now(), t: String(t).slice(0, 300)}; }});
+const TOUR = createTour({repos: ecouteRepos, dir: WHISPER_DIR, py: path.join(WHISPER_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'stt', 'tour_helper.py'), fakeHelper: process.env.JARVIS_TOUR_HELPER || '', log: (t) => { S.tourErr = {at: now(), t: String(t).slice(0, 300)}; }});
 /* 0.23.0 : le comparatif des produits suivis (comparatif.mjs) */
 /* 0.24.0 : une recherche d'idées prend 5 à 15 minutes (0.29.0 : deux passes d'Opus) : une notification quand elle est prête (ou impossible), qui ouvre ses propositions */
 /* 0.29.0 : le message dit aussi ce qui est « presque » (hors budget de peu, ou un critère absent) quand rien ne coche tout */
@@ -2855,7 +2858,8 @@ const server = http.createServer(async (req, res) => {
         return json(res, r.ok ? 200 : 502, r.ok ? {text: r.text, ms: r.ms, fin: true, ...(tour === null ? {} : {p: tour})} : {error: r.error});
       }
       if (p === '/api/ecoute/install' && req.method === 'POST') return json(res, 200, installEcoute());
-      if (p === '/api/ecoute/install') return json(res, 200, {...ECOUTE_INSTALL, ready: ECOUTE.ready()});
+      if (p === '/api/ecoute/eveil' && req.method === 'POST') { ECOUTE.warm(); TOUR.warm(); return json(res, 200, {ok: ECOUTE.ready(), ...ECOUTE.etat()}); }   /* 0.124.0 : le micro s'ouvre, le modèle se charge pendant qu'il commence à parler */
+      if (p === '/api/ecoute/install') return json(res, 200, {...ECOUTE_INSTALL, ready: ECOUTE.ready(), etat: ECOUTE.etat(), repos: Math.max(0, +(S.config && S.config.ecouteRepos) || 0)});
       if (p === '/api/voice/install' && req.method === 'POST') return json(res, 200, installVoice());
       if (p === '/api/voice/install') return json(res, 200, VOICE_INSTALL);
       /* 0.40.0 : la voix Google — état (compteur du mois, plafond), voix françaises disponibles, choix, essai d'une voix */
@@ -2901,7 +2905,9 @@ const server = http.createServer(async (req, res) => {
         const r = await serial(() => runClaude({kind: 'test', prompt: 'Test d\'accès aux données : avec tes outils de connecteurs, lis le titre de mon prochain événement d\'agenda et l\'objet du dernier mail reçu dans ma boîte. Réponds en deux phrases courtes. Si tu n\'as pas ces outils, dis-le.', system: SYSTEM + '\n' + dataRules(), model: MODELS.rapide, tools: {allow: readTools(), deny: ['Bash', 'Edit', 'Write', 'NotebookEdit']}, settings: guardSettings('chat'), cwd: path.join(DATA, 'work'), timeoutMs: 180000}));
         return json(res, 200, {ok: r.ok, answer: r.ok ? r.text : r.error, used: r.used || [], allowed: readTools()});
       }
-      if (p === '/api/config' && req.method === 'POST') { const b = await readBody(req); if (typeof b.grokPauseUntil === 'string' && (b.grokPauseUntil === '' || !isNaN(Date.parse(b.grokPauseUntil)))) S.config.grokPauseUntil = b.grokPauseUntil; save(); return json(res, 200, {config: S.config}); }
+      if (p === '/api/config' && req.method === 'POST') { const b = await readBody(req); if (typeof b.grokPauseUntil === 'string' && (b.grokPauseUntil === '' || !isNaN(Date.parse(b.grokPauseUntil)))) S.config.grokPauseUntil = b.grokPauseUntil;
+        if (Number.isInteger(b.ecouteRepos) && b.ecouteRepos >= 0 && b.ecouteRepos <= 240) { S.config.ecouteRepos = b.ecouteRepos; if (b.ecouteRepos === 0) { ECOUTE.warm(); TOUR.warm(); } }   /* 0.124.0 : minutes ; 0 : toujours chargée (rechargée aussitôt) */
+        save(); return json(res, 200, {config: S.config}); }
       if (p === '/api/state') return json(res, 200, {msgs: S.msgs.slice(-200), missions: S.missions});
       if (p === '/api/chat' && req.method === 'POST') {
         const b = await readBody(req);
@@ -2994,8 +3000,8 @@ setTimeout(() => { mcpList().then(() => console.log('Connecteurs Google : ' + (r
 server.listen(PORT, HOST, () => {
   console.log('JARVIS OS serveur ' + VERSION + ' sur http://' + HOST + ':' + PORT);
   passageLu();   /* 0.108.0 : à l'écoute, avant la première demande traitée */
-  ECOUTE.warm();   /* 0.22.0 : Whisper chargé une fois, pas à la première phrase */
-  TOUR.warm();   /* 0.36.0 : Smart Turn aussi */
+  if (!ecouteRepos()) ECOUTE.warm();   /* 0.22.0 : Whisper chargé une fois, pas à la première phrase ; 0.124.0 : sauf en « à la demande », où il attend l'éveil */
+  if (!ecouteRepos()) TOUR.warm();   /* 0.36.0 : Smart Turn aussi ; 0.124.0 : sauf en « à la demande » */
   ROUT.demarrer(+process.env.JARVIS_ROUTINES_MS || 30000);   /* 0.41.0 : l'horloge des routines */
   RADAR.demarrer(+process.env.JARVIS_RADAR_TICK_MS || 60000);
   setInterval(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 75000).unref();   /* 0.121.0 : toutes les 15 minutes, décalé des commandes */

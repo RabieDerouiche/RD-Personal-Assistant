@@ -43,6 +43,16 @@ try {
   /* 0.32.0 : l'écoute du serveur est Whisper (faux moteur du banc) : Réglages le dit et propose de passer à Parakeet */
   { const e = await p.evaluate(() => ({txt: document.querySelector('.set-wrap').textContent, btn: (document.getElementById('set-ecoute') || {}).textContent || ''}));
     ok('Réglages : écoute du serveur nommée (Whisper) et « Passer à Parakeet » proposé', /écoute Whisper prête/.test(e.txt) && /Passer à Parakeet/.test(e.btn) && /conversation continue/.test(e.txt) && /L’orbe/.test(e.txt), e.btn); }
+  /* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : Réglages : la mémoire de l'écoute se règle (toujours chargée, ou à la demande) */
+  { await p.waitForFunction(() => { const b = document.getElementById('set-ecoute-repos-box'); return !!b && !b.hidden; }, null, {timeout: 6000}).catch(() => {});
+    const r0 = await p.evaluate(() => { const s = document.getElementById('set-ecoute-repos'), b = document.getElementById('set-ecoute-repos-box'), W = document.documentElement.clientWidth; return s ? {val: s.value, opts: [...s.options].map((o) => o.value).join(), etat: (document.getElementById('set-ecoute-repos-etat') || {}).textContent || '', dehors: b.getBoundingClientRect().right > W + 1 || s.getBoundingClientRect().right > W + 1} : null; });
+    if (r0) { await p.selectOption('#set-ecoute-repos', '10'); await p.waitForFunction(() => /la première phrase après une pause/.test((document.getElementById('set-ecoute-repos-etat') || {}).textContent || ''), null, {timeout: 6000}).catch(() => {}); }
+    const srv1 = await (await fetch(BASE + '/api/ecoute/install', {headers: {authorization: 'Bearer ' + (await p.evaluate(() => JSON.parse(localStorage.getItem('jarvis.settings') || '{}').serverToken || ''))}})).json().catch(() => ({}));
+    const r1 = await p.evaluate(() => ({etat: (document.getElementById('set-ecoute-repos-etat') || {}).textContent || '', toast: (document.getElementById('toasts') || {}).textContent || ''}));
+    if (r0) { await p.selectOption('#set-ecoute-repos', '0'); await p.waitForTimeout(600); }
+    const srv2 = await (await fetch(BASE + '/api/ecoute/install', {headers: {authorization: 'Bearer ' + (await p.evaluate(() => JSON.parse(localStorage.getItem('jarvis.settings') || '{}').serverToken || ''))}})).json().catch(() => ({}));
+    ok('0.124 Réglages : « Mémoire de l’écoute » : toujours chargée par défaut ; choisir « à la demande, 10 min » l’enregistre sur le serveur, dit l’état de l’écoute et prévient que la première phrase attendra ; remettre « toujours chargée » revient à l’origine ; rien ne dépasse',
+      !!r0 && r0.val === '0' && r0.opts === '0,5,10,30' && !r0.dehors && /chargée/i.test(r0.etat) && srv1.repos === 10 && /la première phrase après une pause/.test(r1.etat) && /à la demande/i.test(r1.toast) && srv2.repos === 0, JSON.stringify([r0, srv1.repos, r1, srv2.repos])); }
   await p.tap('button:has-text("Tester mes données")'); await p.waitForTimeout(1500);
   const t = await p.evaluate(() => document.querySelector('.set-card .set-msg').textContent); ok('test des données : Pilotage lu par le serveur', /Pilotage lu : 1 ligne dans/.test(t), t);
   await p.screenshot({path: SH + 'set-2.png'});
@@ -594,7 +604,7 @@ try {
   /* 0.31.0 : mains libres — l'orbe garde le micro ouvert ; chaque phrase part seule à Claude (le même, avec ses données) ; la réponse est lue
      dès sa première phrase, puis il réécoute ; ta voix le coupe pendant qu'il parle ; « c'est tout » termine ; « Mains libres : non » rend la dictée */
   { const v = await ctx.newPage(); v.on('pageerror', (e) => errs.push('mains libres : ' + e.message));
-    const hits = {tts: 0, stt: 0, sample: 0, rapide: 0, tour: [], plain: []}, entendu = []; v.on('request', (r) => { const u = r.url(); if (/\/api\/tts$/.test(u)) hits.tts++; if (/\/api\/stt$/.test(u)) { hits.stt++; (r.headers()['x-tour'] ? hits.tour : hits.plain).push(Date.now()); } if (/\/api\/sample$/.test(u)) hits.sample++; if (/\/api\/rapide$/.test(u)) hits.rapide++; });
+    const hits = {tts: 0, stt: 0, sample: 0, rapide: 0, tour: [], plain: [], eveil: []}, entendu = []; v.on('request', (r) => { const u = r.url(); if (/\/api\/ecoute\/eveil$/.test(u) && r.method() === 'POST') hits.eveil.push(Date.now()); if (/\/api\/tts$/.test(u)) hits.tts++; if (/\/api\/stt$/.test(u)) { hits.stt++; (r.headers()['x-tour'] ? hits.tour : hits.plain).push(Date.now()); } if (/\/api\/sample$/.test(u)) hits.sample++; if (/\/api\/rapide$/.test(u)) hits.rapide++; });
     v.on('response', (r) => { if (/\/api\/stt$/.test(r.url())) r.text().then((t) => entendu.push(t.slice(0, 80))).catch(() => {}); });
     const oral = []; v.on('request', (r) => { if (/\/api\/sample$/.test(r.url())) { try { const j = JSON.parse(r.postData() || '{}'), tout = JSON.stringify(j.input || ''); oral.push(/À L'ORAL/.test(tout) && tout.indexOf("À L'ORAL") < tout.indexOf('État de Pilotage')); } catch (e) { /* rien */ } } });   /* 21/11/2026 : sa personnalité à l'oral */
     await v.addInitScript(() => {
@@ -609,6 +619,7 @@ try {
     await v.tap('.talk-slot .jv-btn'); await v.waitForTimeout(1500);
     let s0 = await st(); const n0 = s0.moi.length;
     ok('mains libres : l\'orbe ouvre la discussion avec Claude, micro ouvert pour toute la conversation (écoute Whisper du serveur)', s0.chat && s0.conv && /écoute/.test(s0.strip) && !s0.toggle && !s0.dictBtn && s0.gum === 1, JSON.stringify(s0));
+    ok('0.124 écoute à la demande : dès que le micro s’ouvre, la page éveille l’écoute du serveur (avant toute phrase envoyée), une fois', hits.eveil.length === 1 && hits.stt === 0, JSON.stringify([hits.eveil.length, hits.stt]));
     let tT = Date.now(); await v.evaluate(() => window.__talk(900)); await v.waitForTimeout(4500); let s1 = await st();
     /* 0.36.0 : « Voix plus vive » — fin de phrase par Smart Turn (faux modèle : une phrase courte est finie) : elle part dès 0,25 s de pause,
        écrite dans la même réponse (un seul envoi) ; l'heure est répondue par le serveur sans Claude (aucune question à Claude), lue par Pierre */
