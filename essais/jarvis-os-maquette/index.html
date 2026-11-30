@@ -9930,6 +9930,7 @@ void main(){
     if (id) { if (!IDEES.list || (IDEES.list.find((y) => y.id === id) || {}).statut !== 'pret') ideesLoad(); ideePage(el, id); return; }
     VACH0(el);
     if (!IDEES.list) ideesLoad();
+    if (SEL.achats) return;   /* 0.119.0 (sa capture du 30/11/2026 : « Trouver une idée » et la recherche « maison de poupée » en tête de la page du Yoto) : la recherche d'idées reste sur la liste des achats, jamais sur la page d'un achat */
     const hero = el.querySelector('.shop-hero'), box = h('div', {class: 'idee-wrap'}, ideeForm(), ideesList());
     if (hero) hero.after(box); else el.prepend(box);
   };
@@ -14018,6 +14019,77 @@ void main(){
       + '@media (prefers-reduced-motion:reduce){.crv-etoile.scint,.crv-flare,.crv-sel,.crv-outil,.crv-graphe.plein{animation:none}}'}));
     window.__CRV115 = {load: cerveauLoad, toile: () => CRV.g};   /* pour le banc : relire le coffre tout de suite */
     if (cerveauOn()) setTimeout(() => cerveauLoad(true), 1700);
+  }
+
+  /* ================= 0.119.0 — LA PAGE D'UN ACHAT SUIVI, REFAITE (ses captures du 30/11/2026 : « quand je clique sur le Yoto, il m'affiche
+     la recherche d'idées et la maison de poupée, aucun rapport » ; « il me propose d'en parler avec Kairos, qu'on est censé arrêter » ; « 36 000
+     choix, presque tous en liaison avec Kairos » ; « ça doit être pertinent, concis, bien représenté »). Une fois Grok Bot arrêté :
+     - la page ne garde que ce qui parle de CE produit : photo, état, verdict, « J'ai acheté » sous le verdict (c'est ce qu'il vient faire quand
+       le prix est bon), le prix face à ses seuils (les blocs d'avant, comparatif compris), les trois derniers relevés en chronologie, puis les
+       réglages ;
+     - les ordres qui partaient à Kairos (vérifier maintenant, comparer, historique, valeur de l'offre) sont retirés : aucune routine d'Hermes ne
+       les lit avec un accès au web (« Prix suivis » relève seule, « Réveil » n'a pas le web) ; restent les actions qui écrivent directement
+       dans Pilotage (acheté, seuil, vendeur, pause, ne plus suivre) ; une question libre part à Claude ;
+     - partout dans Achats, « Kairos » devient « Hermes » (c'est lui qui relève les prix depuis le 26/11/2026).
+     Avant l'arrêt (ligne « Grok Bot arrêté le » absente), rien ne change. ================= */
+  {
+    document.head.append(h('style', {id: 'ach-119', text: ''
+      + '.ach-tete{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;align-items:center;padding:14px;margin:0 0 12px}'
+      + '.ach-pic{width:78px;height:78px;border-radius:20px;display:grid;place-items:center;overflow:hidden;background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.32);color:rgb(var(--c2));box-shadow:0 0 18px rgba(var(--c1),.18)}.ach-pic img{width:100%;height:100%;object-fit:cover;display:block}.ach-pic svg{width:30px;height:30px}'
+      + '.ach-id{display:grid;gap:6px;min-width:0;justify-items:start}.ach-id small{color:var(--muted);font-size:12.5px;line-height:1.3}.ach-id h2{margin:0;font:700 21px/1.15 var(--display);overflow-wrap:anywhere}'
+      + '.ach-agir{display:grid;gap:8px;margin:0 0 16px}.ach-agir .btn{width:100%;justify-content:center;min-height:50px}'
+      + '.ach-rel{list-style:none;margin:0;padding:0;display:grid}.ach-rel li{position:relative;padding:0 0 13px 24px;cursor:pointer;-webkit-tap-highlight-color:transparent}.ach-rel li:last-child{padding-bottom:0}'
+      + '.ach-rel li::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;border:2px solid rgb(var(--c2));background:rgb(var(--k1));box-shadow:0 0 8px rgba(var(--c1),.5);z-index:1}'
+      + '.ach-rel li::after{content:"";position:absolute;left:8px;top:16px;bottom:-4px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.5),rgba(var(--c1),.12))}.ach-rel li:last-child::after{display:none}'
+      + '.ach-rel time{display:block;font:600 12px var(--display);letter-spacing:.03em;color:rgb(var(--c2))}.ach-rel p{margin:2px 0 0;font-size:13.5px;line-height:1.42;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.ach-rel li.ouvert p{display:block}'
+      + '.ach-plus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ach-plus .btn{min-height:48px;justify-content:center;text-align:center;white-space:normal;line-height:1.2}.ach-plus .btn.seul{grid-column:1/-1}'
+      + '.ach-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.ach-q .inp{min-width:0}'
+      + 'details.ach-regles{padding:13px 15px;margin:0 0 14px}details.ach-regles summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 15px var(--display)}details.ach-regles summary::-webkit-details-marker{display:none}details.ach-regles summary::after{content:"›";font:600 18px var(--display);color:var(--muted);transform:rotate(90deg);transition:transform .2s}details.ach-regles[open] summary::after{transform:rotate(-90deg)}details.ach-regles dl{margin:10px 0 0}'}));
+    const sansK = (t) => String(t == null ? '' : t).replace(/\bKairos\b/g, 'Hermes');
+    const GARDE = /^(Reprendre le suivi|J'ai acheté|Changer mon seuil Achat|Ajouter un vendeur|Mettre en pause|Ne plus suivre)$/;
+    const ACT119 = ACTIONS.famille;
+    ACTIONS.famille = (f) => { const l = ACT119(f); if (!GOFF.on) return l;
+      return l.filter((a) => GARDE.test(a.label)).map((a) => Object.assign({}, a, {go: (v) => { const e = a.go(v);
+        if (e && typeof e === 'object') { ['title', 'effect', 'say'].forEach((k) => { if (typeof e[k] === 'string') e[k] = sansK(e[k]); }); if (e.bot === 'unicorn' && BOT.hermes) e.bot = 'hermes'; }
+        return e; }})); };
+    const SF119 = SHEETCFG.famille;
+    SHEETCFG.famille = (f) => { const c = SF119(f); if (!GOFF.on) return c;
+      return Object.assign(c, {kicker: 'Achats', say: sansK(c.say), ...(BOT.hermes ? {bot: 'hermes'} : {}), facts: (c.facts || []).filter((x) => x[0] !== 'Prochain relevé')}); };
+    const FAMPAGE119 = famPage;
+    famPage = function (el, f) {
+      if (!GOFF.on) return FAMPAGE119(el, f);
+      /* la page d'avant, construite à part : on y reprend ses blocs vivants (prix, courbe, comparatif, règles) sans les réécrire */
+      const tmp = h('div'); FAMPAGE119(tmp, f);
+      const secs = [...tmp.querySelectorAll(':scope > section.panel')], titre = (x) => ((x.querySelector('h2') || {}).textContent || '');
+      const prix = secs.find((x) => /^(Les \d+ variantes|Le prix)/.test(titre(x))), regles = secs.find((x) => titre(x) === 'Tes règles'), comp = secs.find((x) => !/^(Les \d+ variantes|Le prix|Tes règles|Le fil de |Toutes les actions)/.test(titre(x)));
+      const key = 'ach:' + f.id, v = famVerdict(f), st = famState(f), ps = famProducts(f), acts = ACTIONS.famille(f), fini = ['achete', 'retire'].includes(st), A = (re) => acts.find((a) => re.test(a.label));
+      const best = ps.filter((p) => p.last && p.last.price != null).sort((a, b) => a.last.price - b.last.price)[0] || ps[0] || {};
+      const c = compOf(f), pv = c && c.data ? c.data.variantes.find((x) => x.photo && best.name && lvLow(x.nom) === lvLow(best.name)) || c.data.variantes.find((x) => x.photo) : null, im = pv ? compImg(pv.photo, f.title) : null;
+      const bouton = (a, cls) => h('button', {type: 'button', class: 'btn ' + (cls || ''), onclick: () => runAct('famille', f, a)}, a.label, a.pick ? h('span', {class: 'chev', 'aria-hidden': 'true', text: '›'}) : null);
+      el.append(backLink('Tous les achats', () => { SEL.achats = null; renderView(false); }));
+      el.append(h('section', {class: 'card ach-tete'}, h('div', {class: 'ach-pic'}, im || h('span', {html: icon('cart', 30)})), h('div', {class: 'ach-id'}, f.need ? h('small', {text: f.need}) : null, h('h2', {text: f.title}), stPill(st))));
+      el.append(h('div', {class: 'verdict'}, h('span', {class: 'ic', html: icon('bolt', 16)}), h('p', {text: sansK(v.text)})));
+      /* ce qu'il vient faire : « J'ai acheté » d'abord quand un prix est relevé, « Reprendre » si le suivi est en pause */
+      const tete = f.paused ? A(/^Reprendre/) : fini ? null : A(/^J'ai acheté/), second = !fini && !f.paused && !ACH_HOT.includes(st) ? A(/^Changer mon seuil/) : null;
+      if (tete) el.append(h('div', {class: 'ach-agir'}, bouton(tete, 'main'), second ? bouton(second) : null));
+      if (prix) { prix.querySelectorAll('.var-src').forEach((x) => { x.textContent = x.textContent.replace(/\s*Historique dans le fil ci-dessous\.?/, ''); }); el.append(prix); }
+      if (comp) el.append(comp);
+      const rel = filOf(key).filter((m) => m.who !== 'toi' && m.who !== 'claude').slice(-3).reverse();
+      el.append(panel('Derniers relevés', h('span', {class: 'aside', text: 'par Hermes'}), rel.length
+        ? h('ol', {class: 'ach-rel'}, rel.map((m) => { const li = h('li', {}, h('time', {text: m.d}), h('p', {text: sansK(m.t).replace(/^Relevé\s*:\s*/, '')})); li.addEventListener('click', () => li.classList.toggle('ouvert')); return li; }))
+        : h('p', {class: 'muted', text: 'Pas encore de relevé : Hermes relève les prix avec sa routine « Prix suivis ».'})));
+      const reste = acts.filter((a) => a !== tete && a !== second);
+      if (reste.length) el.append(panel('Régler ce suivi', null, h('div', {class: 'ach-plus'}, reste.map((a, i) => bouton(a, (a.tone === 'danger' ? 'ghost danger' : '') + (reste.length % 2 && i === reste.length - 1 ? ' seul' : ''))))));
+      const inp = h('input', {class: 'inp', type: 'text', maxlength: '400', enterkeyhint: 'send', placeholder: 'Une question sur ce produit ?', 'aria-label': 'Question à Claude sur ' + f.title});
+      el.append(panel('Demander à Claude', null, h('form', {class: 'ach-q', onsubmit: (ev) => { ev.preventDefault(); const q = inp.value.trim(); if (!q) { inp.focus(); return; } askClaude('famille', f, q, BOT.hermes ? 'hermes' : 'unicorn'); }}, inp, h('button', {type: 'submit', class: 'btn main sm'}, 'Demander'))));
+      const dl = regles && regles.querySelector('dl');
+      if (dl && dl.children.length) el.append(h('details', {class: 'card ach-regles'}, h('summary', {text: 'Tes règles pour cet achat'}), dl));
+    };
+    /* le reste d'Achats (liste, carte d'en-tête, écrans vides) : c'est Hermes qui relève, plus Kairos */
+    const VA119 = VIEWS.achats;
+    VIEWS.achats = (el) => { VA119(el); if (!GOFF.on) return;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
+      el.querySelectorAll('[placeholder*="Kairos"],[aria-label*="Kairos"]').forEach((x) => ['placeholder', 'aria-label'].forEach((k) => { if (x.hasAttribute(k)) x.setAttribute(k, sansK(x.getAttribute(k))); })); };
   }
 
   boot();

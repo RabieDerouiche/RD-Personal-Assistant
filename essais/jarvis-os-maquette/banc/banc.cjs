@@ -2798,6 +2798,42 @@ srv.listen(0, async () => {
         ok('0.119 CRA de la semaine en échec : la saisie d’Hermes est l’étape bloquée, son compte rendu reste entier dans un encart ambre', !!m && m.frise[2] === 'bloque:!Saisie par Hermes' && m.cr && m.vert.length === 0, JSON.stringify(m));
         await q.context().close(); }
     });
+    await seg(89, async () => {
+      /* 0.119.0 (ses captures du 30/11/2026) : la page d'un achat suivi, une fois Grok Bot arrêté : rien que ce produit, plus de Kairos */
+      const ouvrir = async (q) => { await q.evaluate(() => { const b = [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Suivis/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(500);
+        await q.evaluate(() => { const c = [...document.querySelectorAll('#view .fam .fam-hit')].find((x) => x.offsetParent); c.click(); }); await q.waitForTimeout(1100); };
+      const lire = () => { const v = document.getElementById('view'), W = document.documentElement.clientWidth;
+        return {idee: !!v.querySelector('.idee-wrap, .idee-box'), kairos: /Kairos/.test(v.textContent) || !!v.querySelector('[placeholder*="Kairos"],[aria-label*="Kairos"]'), titres: [...v.querySelectorAll('.panel-h h2, details.ach-regles summary')].map((x) => x.textContent),
+          tete: !!v.querySelector('.ach-tete .ach-pic') && !!v.querySelector('.ach-tete h2') && !!v.querySelector('.ach-tete .pill'), verdict: (v.querySelector('.verdict p') || {}).textContent || '', agir: [...v.querySelectorAll('.ach-agir .btn')].map((x) => x.firstChild.textContent), plus: [...v.querySelectorAll('.ach-plus .btn')].map((x) => x.firstChild.textContent),
+          boutons: [...v.querySelectorAll('button')].map((x) => x.textContent), ordre: [...(v.querySelector('.view-in') || v).children].map((x) => x.className.split(' ')[0]),
+          dehors: [...v.querySelectorAll('*')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; if (e.closest('.pc, .gauge')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 2; }).map((e) => e.tagName + '.' + String(e.className).split(' ')[0]).slice(0, 5)}; };
+      { const q = await pageWith({grokOff: true}, '#achats'); await q.waitForTimeout(900); await ouvrir(q);
+        const a0 = await q.evaluate(lire);
+        if (process.env.ACH_CAPTURE) { await q.screenshot({path: process.env.ACH_CAPTURE + '-haut.png'}); await q.evaluate(() => { const e = document.querySelector('.ach-rel') || document.querySelector('.ach-plus'); e.scrollIntoView({block: 'start'}); }); await q.waitForTimeout(700); await q.screenshot({path: process.env.ACH_CAPTURE + '-bas.png'}); await q.evaluate(() => window.scrollTo(0, 0)); }
+        /* la mesure des dépassements se fait blocs posés (un bloc qui apparaît est agrandi un instant par son animation) */
+        await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(300);
+        const a = Object.assign(a0, {dehors: (await q.evaluate(lire)).dehors});
+        if (0) { await q.screenshot({path: process.env.ACH_CAPTURE + '-haut.png'}); await q.evaluate(() => { const e = document.querySelector('.ach-rel') || document.querySelector('.ach-plus'); e.scrollIntoView({block: 'start'}); }); await q.waitForTimeout(400); await q.screenshot({path: process.env.ACH_CAPTURE + '-bas.png'}); }
+        ok('0.119 page d’un achat : ni « Trouver une idée » ni « Mes recherches d’idées » (rien à voir avec ce produit)', !a.idee && !a.titres.some((t) => /idée/i.test(t)), JSON.stringify(a.titres));
+        ok('0.119 page d’un achat : plus un seul « Kairos » (texte, champ, libellé) : c’est Hermes qui relève', !a.kairos && !a.boutons.some((b) => /Kairos/.test(b)), JSON.stringify([a.verdict, a.boutons.filter((b) => /Kairos/.test(b))]));
+        ok('0.119 page d’un achat : en tête la photo ou son emplacement, le nom, l’état ; puis le verdict, puis ce qu’il vient faire (« J’ai acheté ») avant le prix',
+          a.tete && a.verdict.length > 10 && /^J'ai acheté/.test(a.agir[0] || '') && a.ordre.indexOf('ach-agir') > a.ordre.indexOf('verdict') && a.ordre.indexOf('ach-agir') < a.ordre.indexOf('panel'), JSON.stringify([a.agir, a.ordre]));
+        ok('0.119 page d’un achat : le prix, les derniers relevés, les réglages, une question à Claude, les règles repliées ; plus de « Toutes les actions » ni de fil avec un bot',
+          /^(Le prix|Les \d+ variantes)/.test(a.titres[0]) && a.titres.includes('Derniers relevés') && a.titres.includes('Régler ce suivi') && a.titres.includes('Demander à Claude') && a.titres.includes('Tes règles pour cet achat') && !a.titres.some((t) => /^Toutes les actions|^Le fil de/.test(t)), JSON.stringify(a.titres));
+        ok('0.119 page d’un achat : seules restent les actions qui marchent sans Grok Bot (seuil, vendeur, pause, ne plus suivre) ; plus de « Comparer », « Historique », « Vérifier le prix maintenant »',
+          a.plus.concat(a.agir).every((b) => /^(J'ai acheté|Changer mon seuil Achat|Ajouter un vendeur|Mettre en pause|Ne plus suivre|Reprendre le suivi)$/.test(b)) && a.plus.includes('Mettre en pause') && a.plus.includes('Ne plus suivre') && !a.boutons.some((b) => /Comparer avec|Historique des prix|Vérifier le prix maintenant|^À /.test(b)), JSON.stringify([a.agir, a.plus]));
+        ok('0.119 page d’un achat : rien ne dépasse de l’écran', a.dehors.length === 0, JSON.stringify(a.dehors));
+        /* « J'ai acheté » : le prix payé, puis l'achat est noté sans passer par un bot */
+        await q.evaluate(() => document.querySelector('.ach-agir .btn').click()); await q.waitForTimeout(700);
+        const f = await q.evaluate(() => ({ouverte: !document.getElementById('sheet').hidden, texte: document.getElementById('sheet').textContent}));
+        ok('0.119 « J’ai acheté » ouvre la saisie du prix payé, sans Kairos dans la feuille', f.ouverte && /Prix payé/.test(f.texte) && !/Kairos/.test(f.texte), JSON.stringify(f.texte.slice(0, 200)));
+        await q.context().close(); }
+      { /* avant l'arrêt de Grok Bot, la page d'avant reste telle quelle */
+        const q = await page('#achats'); await q.waitForTimeout(900); await q.evaluate(() => document.querySelector('#view .fam .fam-hit').click()); await q.waitForTimeout(1100);
+        const a = await q.evaluate(lire);
+        ok('0.119 : sans l’arrêt de Grok Bot, la page d’un achat garde « Toutes les actions » et son fil ; mais « Trouver une idée » n’y est plus non plus', a.titres.some((t) => /^Toutes les actions/.test(t)) && a.titres.some((t) => /^Le fil de/.test(t)) && !a.idee, JSON.stringify(a.titres));
+        await q.context().close(); }
+    });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne
      relance que les segments dont le texte a changé quand la page et le commun n'ont pas bougé */
