@@ -50,6 +50,11 @@ export function liensDe(texte) {
 export function createCerveau({dir, now = () => Date.now(), sain = () => true, parJour = 60, log = () => {}}) {
   const jourDe = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
   let compte = {jour: '', n: 0};
+  /* 0.116.0 : une chose à la fois. Deux écritures lancées ensemble se disputaient l'index de git : les notes étaient écrites, mais une seule
+     ligne d'historique notée, les autres « pourquoi » perdus (vu le 29/11/2026 : six écritures ensemble, un seul commit). Tout ce qui écrit
+     dans le coffre ou lit son historique en entier passe par cette file, dans l'ordre d'arrivée ; un refus ne bloque pas la suite. */
+  let file = Promise.resolve();
+  const chacunSonTour = (f) => (...a) => { const p = file.then(() => f(...a)); file = p.catch(() => {}); return p; };
 
   /* aucun dossier du chemin n'est un lien ; la note, si elle existe, est un vrai fichier */
   function verifie(segs, creer) {
@@ -195,5 +200,5 @@ export function createCerveau({dir, now = () => Date.now(), sain = () => true, p
     log('cerveau : coffre restauré depuis une copie (' + c.notes.length + ' notes, historique ' + (hist ? 'complet' : 'recommencé') + ')');
     return {ok: true, notes: c.notes.length, historique: hist};
   }
-  return {index, lire, chercher, ecrire, deplacer, historique, compte: combien, instantane, restaurer, liensDe};
+  return {index, lire, chercher, ecrire: chacunSonTour(ecrire), deplacer: chacunSonTour(deplacer), historique, compte: combien, instantane: chacunSonTour(instantane), restaurer: chacunSonTour(restaurer), liensDe};
 }
