@@ -1,6 +1,6 @@
 # La mémoire (Hindsight), à l'essai
 
-Ce fichier dit ce qui est décidé, mesuré et prêt. Rien n'est installé sur son serveur tant que la demande au serveur n'a pas été faite et acceptée.
+Ce fichier dit ce qui est décidé, mesuré et prêt. L'installation sur son serveur (sans IA) a été lancée le 1/12/2026 à 0 h 40 ; son compte rendu : `docs/demandes-serveur-en-attente.md`.
 
 ## Pourquoi
 
@@ -32,9 +32,14 @@ Essai du 30/11 : la consigne d'extraction de Hindsight elle-même (`CONCISE_FACT
 
 `install.sh` (root, depuis `/root/rd`) : `installer` (sans IA), `etat`, `controle`, `ia`, `sans-ia`, `retirer [--tout]`. `memoire.service` : utilisateur `memoire`, `127.0.0.1:8791`, `MemoryHigh=1700M`, `MemoryMax=1900M`, `OOMScoreAdjust=700` (coupé avant Hermes), écriture limitée à `/var/lib/memoire`. `exigences.txt` : 186 paquets figés avec empreintes (`pip --require-hashes`). Clé tirée au sort à l'installation : `/etc/memoire/cle` (root:jarvis, 640), jamais affichée. Refus si moins de 2 200 Mo disponibles ; retrait seul s'il reste moins de 300 Mo une fois lancé. Banc : `bash essais/memoire/install.test.sh` (20, simulé) ; le contrôle réel (retenir, retrouver au-dessus du seuil, hors sujet en dessous, effacer) a tourné dans le bac à sable : 0,57 contre 0,00005.
 
+## Les portes dans JARVIS (0.125.0, branche `claude/notes-achats-redesign-wg3kjh`)
+
+Détail : `docs/jarvis-os.md`, 0.125.0. En bref : `hindsight.mjs` (client local, seuil 0,1, filtre `interdit`, jamais d'exception) ; la discussion de JARVIS joint les souvenirs (repli sur le coffre si le service manque) ; le coffre est versé dans la mémoire (`coffre:<chemin>`, sens unique) ; « retenir seul ce qu'il dit » est un réglage **éteint d'origine** ; récapitulatif dans Réglages › Mémoire (« Effacer ») ; mes sessions : `memoire_rappeler`, `memoire_retenir`. Trois mémoires vivent côte à côte pendant l'essai (la liste « Ce que JARVIS retient » de la 0.37.0, le coffre, Hindsight) : à simplifier avec lui quand l'essai aura parlé.
+
 ## Ce qui reste
 
-1. La demande au serveur (installation sans IA, mesure, contrôle, retour arrière ; suppression de `/root/essai-14.out` et `/root/mesure/charge.py`) : après sa mise à jour en 0.124.0 et son réglage « À la demande ».
-2. Les portes dans JARVIS : un module client, les outils du connecteur pour mes sessions, la discussion de JARVIS (à la place des notes du coffre choisies par mots), le récapitulatif où il corrige ou efface. Filtre `interdit` avant toute écriture (rien de bancaire, aucun mot de passe). Jamais nourrie par une routine qui lit le courrier ou le web (relecture de sécurité du 28/11).
-3. Sa connexion Claude sous `memoire`, puis `install.sh ia`.
-4. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
+1. Le compte rendu de l'installation sur son serveur (session « Serveur JARVIS 2 » : installation lancée le 1/12 à 0 h 40, sans IA) : `docs/demandes-serveur-en-attente.md`.
+2. Fusionner la 0.125.0, puis sa mise à jour par « Mettre à jour » : la carte des Réglages apparaît, le coffre est versé dans la mémoire dans les deux minutes.
+3. Sa connexion Claude sous `memoire` (lui seul), puis `install.sh ia` (Sonnet, effort moyen : le kit de la branche ; celui de la fusion n° 292 disait encore Haiku).
+4. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
+5. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
