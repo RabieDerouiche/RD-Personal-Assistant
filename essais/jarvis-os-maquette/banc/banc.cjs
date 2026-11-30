@@ -39,6 +39,14 @@ srv.listen(0, async () => {
   const calme = (p, max = 3000) => p.evaluate((max) => new Promise((ok) => { const d0 = performance.now(); let dernier = d0; const vue = document.getElementById('view');
     const o = new MutationObserver(() => { dernier = performance.now(); }); o.observe(vue, {childList: true, subtree: true, characterData: true});
     const i = setInterval(() => { const n = performance.now(); if (n - dernier > 350 || n - d0 > max) { clearInterval(i); o.disconnect(); ok(); } }, 50); }), max);
+  /* 30/11/2026 (sa demande : « commence par les contrôles instables ») : huit contrôles ne passaient qu'à la reprise de leur segment seul, tous
+     pour la même raison : ils lisaient l'écran après un délai fixe, qu'une machine chargée n'avait pas fini d'animer. Trois aides attendent
+     l'ÉTAT : `jusqua` (une condition, sans jamais lever : le contrôle qui suit dit ce qui manque), `ditFini` (la phrase tapée lettre à lettre
+     d'une feuille ne change plus), `suivreCopie` (retient la copie de l'ancienne page dès sa pose, même si elle est déjà repartie). */
+  const jusqua = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, {timeout: ms}).catch(() => {});
+  const ditFini = (p, max = 6000) => p.evaluate((max) => new Promise((ok) => { const t0 = performance.now(); let av = null, depuis = t0;
+    const tic = () => { const sh = document.getElementById('sheet'), e = sh && !sh.hidden ? sh.querySelector('.sheet-say') : null, n = performance.now(); if (!e) return ok(); const t = e.textContent; if (t !== av) { av = t; depuis = n; } if (n - depuis > 450 || n - t0 > max) return ok(); setTimeout(tic, 60); }; tic(); }), max);
+  const suivreCopie = (p) => p.evaluate(() => { window.__gh = null; if (window.__ghO) return; window.__ghO = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }))); window.__ghO.observe(document.body, {childList: true, subtree: true}); });
   const pageWith = async (scen, url, opt = {}) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); await ctx.addInitScript((sc) => { const d = Object.getOwnPropertyDescriptor(window, '__SCEN'); Object.defineProperty(window, '__SCEN', {configurable: true, get: d.get, set: (x) => d.set.call(window, Object.assign({}, sc, x || {}))}); }, scen); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); if (!opt.tot) await prete(p); return p; };   /* tot : la page est rendue tout de suite (pour ce qui se joue au lancement) */
   const page = async (url) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); await prete(p); return p; };
   /* 0.87.0 : Achats en un seul filtre ; « Trouver une idée » et « Mes recherches » sont sous « Idées » */
@@ -118,7 +126,7 @@ srv.listen(0, async () => {
       /* l'app fluide (22/11/2026) : l'ancienne page part dans le sens du geste pendant que la nouvelle arrive ; le titre suit ; rien n'en reste ; les chiffres comptent sans valeur fausse */
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
         /* 30/11/2026 : la copie de l'ancienne page est retenue dès qu'elle est posée (machine chargée, un fondu était déjà fini 40 ms plus tard) */
-        await p.evaluate(() => { window.__gh = null; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { const g = n.classList.contains('ux-ghost') ? n : n.querySelector('.ux-ghost'); if (g) window.__gh = g; } }))).observe(document.body, {childList: true, subtree: true}); });
+        await suivreCopie(p);
         const probe = () => p.evaluate(() => { const g = document.querySelector('.ux-ghost') || window.__gh; return {g: g ? g.className.replace('ux-ghost ', '') : '', ids: g ? g.querySelectorAll('[id]').length : 0, inn: [...document.querySelector('#view .view-in').classList].filter((c) => /^ux-in-/.test(c)).join(''), t: [...document.getElementById('view-title').classList].filter((c) => /^ux-in-/.test(c)).join('')}; });
         const seq = [];
         for (const [act, want] of [[() => p.evaluate(() => document.querySelector('.esp-tile[data-go="achats"]').click()), 'push'], [() => p.evaluate(() => document.getElementById('nav-back').click()), 'pop'], [() => p.evaluate(() => document.querySelector('.tab[data-tab="demandes"]').click()), 'left'], [() => p.evaluate(() => document.querySelector('.ux-seg [data-f="decider"]').click()), 'fade']]) {
@@ -134,8 +142,8 @@ srv.listen(0, async () => {
         ok('fluidité : la discussion redescend en s’effaçant, puis disparaît ; le ciel vit derrière', sink === 1 && await p.evaluate(() => !document.querySelector('.ux-ov-out') && document.getElementById('chat').hidden && !!document.querySelector('.ux-sky i'))); }
       /* 0.57.0 : l'effet « waouh » et la vitesse */
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2500);
-        await p.tap('.esp-tile[data-go="achats"]'); await p.waitForTimeout(60);
-        const z = await p.evaluate(() => { const v = document.querySelector('#view .view-in'); return {cls: [...v.classList].filter((c) => /^ux-in-/.test(c)).join(''), zt: v.style.getPropertyValue('--zt'), g: (document.querySelector('.ux-ghost') || {}).className}; });
+        await suivreCopie(p); await p.tap('.esp-tile[data-go="achats"]'); await p.waitForTimeout(60);
+        const z = await p.evaluate(() => { const v = document.querySelector('#view .view-in'); return {cls: [...v.classList].filter((c) => /^ux-in-/.test(c)).join(''), zt: v.style.getPropertyValue('--zt'), g: (document.querySelector('.ux-ghost') || window.__gh || {}).className}; });
         ok('waouh : une tuile touchée s’ouvre en page depuis la tuile (zoom découpé), l’ancienne page recule', z.cls === 'ux-in-zoom' && /px$/.test(z.zt) && /ux-out-zoom/.test(z.g || ''), JSON.stringify(z));
         await p.waitForTimeout(900);
         ok('waouh : lumière sur la page (reflets qui balaient, bord néon tournant sur la carte phare, 3 au plus), cartes inclinables, titre holographique', await p.evaluate(() => document.querySelectorAll('#view .ux-shine').length > 0 && document.querySelectorAll('#view .ux-neon').length >= 1 && document.querySelectorAll('#view .ux-neon').length <= 3 && document.querySelectorAll('#view .ux-tiltable').length > 0 && !!document.querySelector('.ux-floor i')));
@@ -219,7 +227,8 @@ srv.listen(0, async () => {
         /* recherche partout : une tâche s'ouvre dans Pour moi, centrée et mise en évidence */
         await q.goto(base + '#accueil'); await q.waitForTimeout(2000);
         await q.tap('#gs-btn'); await q.waitForTimeout(300); await q.fill('#gs-in', 'plombier'); await q.waitForTimeout(300);
-        await q.evaluate(() => [...document.querySelectorAll('#gsearch .gs-grp')].find((x) => /^Mes tâches/.test(x.querySelector('h3').textContent)).querySelector('.gs-row').click()); await q.waitForTimeout(1500);
+        await q.evaluate(() => [...document.querySelectorAll('#gsearch .gs-grp')].find((x) => /^Mes tâches/.test(x.querySelector('h3').textContent)).querySelector('.gs-row').click()); await q.waitForTimeout(400);
+        await jusqua(q, () => { const v = document.querySelector('[data-vise]'), r = v && v.getBoundingClientRect(); return !!v && r.top >= 60 && r.bottom <= innerHeight; }); await q.waitForTimeout(250);   /* le défilement en douceur est fini */
         const rt = await q.evaluate(() => { const v = document.querySelector('[data-vise]'), r = v && v.getBoundingClientRect(); return {hash: location.hash, f: (document.querySelector('.ux-seg [aria-pressed="true"]') || {dataset: {}}).dataset.f, dans: !!v && !!v.closest('#pm-taches') && /plombier/i.test(v.textContent) && r.top >= 60 && r.bottom <= innerHeight}; });
         ok('0.70 : recherche : une tâche touchée ouvre Pour moi (sur « Tout ») sur cette tâche, à l’écran (avant : Équipe › Demandes, sans la tâche)', rt.hash === '#demandes' && rt.f === 'tout' && rt.dans, JSON.stringify(rt));
         await q.tap('#gs-btn'); await q.waitForTimeout(300); await q.fill('#gs-in', 'suivi'); await q.waitForTimeout(300);
@@ -758,7 +767,7 @@ srv.listen(0, async () => {
             location.hash = '#voir-recent'; }, {d0: frD(0), d3: frD(3), dm5: frD(-5), dm12: frD(-12)});
           await q.waitForTimeout(2500); await q.evaluate(() => { location.hash = '#agenda'; }); await q.waitForTimeout(1200);
           const ouvre = async (cherche, ligne) => { await q.keyboard.press('Escape'); await q.waitForTimeout(250); await q.evaluate(() => document.getElementById('gs-btn').click()); await q.waitForTimeout(300); await q.fill('#gs-in', cherche); await q.waitForTimeout(400);
-            await q.evaluate((x) => { const r = [...document.querySelectorAll('#gsearch .gs-row')].find((y) => y.textContent.includes(x)); if (r) r.click(); }, ligne); await q.waitForTimeout(2600);
+            await q.evaluate((x) => { const r = [...document.querySelectorAll('#gsearch .gs-row')].find((y) => y.textContent.includes(x)); if (r) r.click(); }, ligne); await q.waitForTimeout(2600); await ditFini(q);
             return q.evaluate(() => { const s = document.getElementById('sheet'); return s.hidden ? null : {say: (s.querySelector('.sheet-say') || {}).textContent || '', smart: (s.querySelector('.smart') || {}).textContent || '', txt: s.innerText.replace(/\s+/g, ' '), btns: [...s.querySelectorAll('button')].map((x) => x.textContent.trim())}; }); };
           const clic = (re) => q.evaluate((src) => { const r = new RegExp(src), x = [...document.querySelectorAll('#sheet button')].find((y) => r.test(y.textContent.trim())); if (x) x.click(); return !!x; }, re);
           /* page-1#8 : une date passée se dit au passé */
@@ -1511,7 +1520,8 @@ srv.listen(0, async () => {
         await q.context().close();
         q = await pageWith({grokOff: true, reponses: true}, '#travail'); await q.waitForTimeout(1400);
         const f0 = await lire(), cible = f0.frise[f0.frise.length - 1];
-        await q.evaluate((id) => [...document.querySelectorAll('button.trv-ev[data-vers]')].find((x) => x.dataset.vers === id).click(), cible); await q.waitForTimeout(1500);   /* le temps que le défilement en douceur se finisse */
+        await q.evaluate((id) => [...document.querySelectorAll('button.trv-ev[data-vers]')].find((x) => x.dataset.vers === id).click(), cible); await q.waitForTimeout(300);
+        await jusqua(q, (id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c && c.getBoundingClientRect(); return !!c && c.classList.contains('vise') && r.top < innerHeight && r.bottom > 0; }, cible);   /* le défilement en douceur est fini */
         const vise = await q.evaluate((id) => { const c = document.querySelector('.trv-card[data-trv="' + id + '"]'), r = c.getBoundingClientRect(); return {vise: c.classList.contains('vise'), visible: r.top < innerHeight && r.bottom > 0}; }, cible);
         ok('0.101 Travail : « Ce qui vient » : chaque ligne est un bouton qui mène à sa carte (elle défile jusqu’à elle et la fait briller)', f0.frise.length >= 2 && vise.vise && vise.visible, JSON.stringify([f0.frise, cible, vise]));
         await q.context().close(); }
@@ -1523,7 +1533,7 @@ srv.listen(0, async () => {
         const etat = () => q.evaluate(() => { const c = [...document.querySelectorAll('.hud-core .orb-c')], f = document.querySelector('.orb-c.is-front'), foc = document.querySelector('.orb-foc'), anc = document.querySelector('.hud-core .holo-stage');
           return {hud: !!document.querySelector('section.hud.hud-o'), n: c.length, noms: c.map((x) => x.dataset.k).join(), front: f ? f.dataset.k : '', ligne: foc ? foc.textContent : '', globe: !!document.querySelector('.hud-core canvas.g-neuf'), ancien: anc ? getComputedStyle(anc).visibility : '',
             met: (document.querySelector('.hud-met') || {}).textContent || '', regl: !!document.getElementById('regl-btn'), cachees: [...document.querySelectorAll('.hud-core .hud-ro')].length >= 3 && [...document.querySelectorAll('.hud-core .hud-ro')].every((x) => x.hidden), pos: c.map((x) => x.style.transform).join('|'), derriere: c.filter((x) => x.style.zIndex === '0').length}; });
-        const e1 = await etat(); await q.waitForTimeout(1500); const e2 = await etat();
+        const e1 = await etat(); await q.waitForTimeout(400); /* 30/11 : on attend que ça ait bougé (6 s au plus), au lieu d'une seconde et demie fixe */ const e2 = await (async () => { for (let k = 0; k < 20; k++) { const e = await etat(); if (e.pos !== e1.pos) return e; await q.waitForTimeout(300); } return etat(); })();
         ok('0.100 orbite : six hologrammes autour du globe (Agenda, Pour toi, Travail, Argent, Hermes, Papiers), un « au point » dont la ligne sous le globe dit le détail ; le globe de particules remplace celui d’avant (caché, pas retiré) ; les quatre tuiles d’avant sont cachées',
           e1.hud && e1.n === 6 && e1.noms === 'AGENDA,POUR TOI,TRAVAIL,ARGENT,HERMES,PAPIERS' && !!e1.front && e1.ligne.startsWith(e1.front) && /›$/.test(e1.ligne) && e1.globe && e1.ancien === 'hidden' && e1.cachees, JSON.stringify(e1).slice(0, 500));
         ok('0.100 orbite : ça tourne (les hologrammes ont bougé en une seconde et demie), certains passent derrière le globe ; la météo est une ligne en haut à droite, Réglages une roue dans l’en-tête', e2.pos !== e1.pos && e1.derriere >= 1 && e1.derriere <= 4 && e1.met.length > 2 && e1.regl, JSON.stringify([e1.derriere, e1.met, e1.regl]));
@@ -1917,7 +1927,8 @@ srv.listen(0, async () => {
         ok('0.96 : toucher un passage montre ce qu’il a fait (son compte rendu)', /Trois mails à voir signalés/.test(f.detailPassage), f.detailPassage);
         /* lancer : confirmation en un appui, « Demandé à … — en cours… », puis le résultat */
         await appui('lancer'); let c = await feuille();
-        await appui('lancer-oui'); const d1 = await feuille(); await q.waitForTimeout(1700); const d2 = await feuille(); await q.waitForTimeout(4200); const d3 = await feuille();
+        const ordreDit = (re, ms) => jusqua(q, (src) => { const x = document.querySelector('#sheet [data-ra="ordre"]'); return !!x && new RegExp(src).test(x.textContent); }, re, ms);
+        await appui('lancer-oui'); const d1 = await feuille(); await ordreDit('en cours…$', 10000); const d2 = await feuille(); await ordreDit('^Lancée à ', 20000); await q.waitForTimeout(300); const d3 = await feuille();
         ok('0.96 : « Lancer maintenant » : un premier appui demande confirmation (« Confirmer : lancer maintenant », « Annuler »), rien n’est parti', c.boutons.includes('lancer-oui') && c.boutons.includes('lancer-non') && c.ordre === null, JSON.stringify(c.boutons));
         ok('0.96 : … confirmé : « Demandé à … — en attente du serveur… » puis « — en cours… » (les gestes sont inactifs pendant ce temps), puis le résultat « Lancée à …, terminée à … : réussie. »',
           /^Demandé à \d\d h \d\d — en attente du serveur…$/.test(d1.ordre) && /^Demandé à \d\d h \d\d — en cours…$/.test(d2.ordre) && d2.codeEtat === 'en cours' && d2.boutons.includes('lancer (inactif)') && /^Lancée à \d\d h \d\d, terminée à \d\d h \d\d : réussie\.$/.test(d3.ordre) && d3.etatOrdre === 'terminé' && d3.codeEtat === 'active', JSON.stringify([d1.ordre, d2.ordre, d2.boutons, d3.ordre]));
@@ -2668,9 +2679,11 @@ srv.listen(0, async () => {
           await q.evaluate(() => document.querySelector('.crv-outil[data-outil="centre"]').click()); await posee(); const e2 = await etat(), n2 = await lireN();
           ok('0.117 toile : « Recentrer » rend la vue d’ensemble (plus de note choisie, le doigt fait de nouveau défiler la page, le bouton s’efface), sans nom sur un autre', e2.chezSoi && !e2.centre && !e2.libre && e2.puces === 0 && !n2.sel && n2.chev === 0 && n2.noms >= 3 && n2.noms <= 8, JSON.stringify([e2, n2]));
           await doigts([['pointerdown', 1, 0.42, 0.5], ['pointerdown', 2, 0.58, 0.5], ['pointermove', 1, 0.39, 0.5], ['pointermove', 2, 0.61, 0.5], ['pointermove', 1, 0.36, 0.5], ['pointermove', 2, 0.64, 0.5], ['pointerup', 1, 0.36, 0.5], ['pointerup', 2, 0.64, 0.5]]); await posee();
-          const e3 = await etat(), n3 = await lireN();
+          /* 30/11 : les noms sont redistribués juste après la pose ; on attend qu'ils le soient (3 s au plus) avant de compter les chevauchements */
+          const lireNpose = async () => { let n = await lireN(); for (let k = 0; k < 10 && (n.chev || n.hors); k++) { await q.waitForTimeout(300); n = await lireN(); } return n; };
+          const e3 = await etat(), n3 = await lireNpose();
           await doigts([['pointerdown', 1, 0.6, 0.5], ['pointermove', 1, 0.5, 0.45], ['pointermove', 1, 0.4, 0.4], ['pointermove', 1, 0.3, 0.35]]); await q.waitForTimeout(400); await doigts([['pointerup', 1, 0.3, 0.35]]); await posee();
-          const e4 = await etat(), n4 = await lireN();
+          const e4 = await etat(), n4 = await lireNpose();
           ok('0.117 toile : deux doigts qui s’écartent zooment (ici 1,75 fois), plus de noms paraissent, toujours sans se recouvrir ; un doigt déplace alors la toile ; elle ne sort pas de son cadre', e3.k > 1.6 && e3.k < 1.9 && e3.libre && e3.centre && n3.chev === 0 && n3.hors === 0 && n3.noms > n2.noms && e4.x < e3.x - 20 && e4.y < e3.y - 10 && Math.abs(e4.k - e3.k) < 0.01 && n4.chev === 0 && n4.hors === 0, JSON.stringify([e3, n3, e4, n4]));
           await q.evaluate(() => { document.querySelector('.crv-graphe svg').__meme = true; document.querySelector('.crv-outil[data-outil="plein"]').click(); }); await posee(); const e5 = await etat();
           await q.evaluate(() => window.__CRV115.load(true)); await posee(); const e6 = await etat(), meme6 = await q.evaluate(() => !!window.__CRV115.toile().el.querySelector('svg').__meme);
