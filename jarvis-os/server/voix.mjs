@@ -31,15 +31,26 @@ export function choixEcoute(dir, env = process.env) {
   } catch { /* marque illisible : Whisper */ }
   return {moteur: 'whisper'};
 }
-export function createEcoute({dir, py, helper, parakeetHelper, model, fakeHelper, log = () => {}, delaiMs = 30000}) {
+/* 0.124.0 (son choix du 1/12/2026, « libérer 1 Go sans rien acheter ») : un programme d'écoute peut n'être chargé qu'à la demande. `repos()`
+   rend le délai sans usage, en millisecondes, après lequel il est arrêté (0 : jamais, le réglage d'origine). Il est relancé à l'éveil
+   (`warm`, appelé quand le micro s'ouvre) ou à la phrase suivante. Jamais arrêté pendant qu'une phrase attend sa réponse. */
+function repos(lire, arreter, occupe) {
+  let minuteur = null, decharges = 0;
+  const armer = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } let ms = 0; try { ms = +lire() || 0; } catch { ms = 0; } if (!(ms > 0)) return;
+    minuteur = setTimeout(() => { minuteur = null; if (occupe()) return armer(); if (arreter()) decharges++; }, ms); if (minuteur.unref) minuteur.unref(); };
+  return {armer, lever: () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } }, decharges: () => decharges};
+}
+export function createEcoute({dir, py, helper, parakeetHelper, model, fakeHelper, log = () => {}, delaiMs = 30000, repos: reposMs = () => 0}) {
   const ready = () => !!fakeHelper || (fs.existsSync(py) && (fs.existsSync(path.join(dir, 'ok')) || choixEcoute(dir).moteur === 'parakeet'));
-  let H = null;
+  let H = null, chargeMs = null, dernier = 0;
+  const R = repos(reposMs, () => { if (H && !H.dead) { try { H.child.kill(); } catch { /* rien */ } H = null; return true; } return false; }, () => !!(H && H.waits.size));
   function proc() {
+    dernier = Date.now(); R.armer();
     if (H && !H.dead) return H;
     const c = choixEcoute(dir);
     const cmd = fakeHelper ? [process.execPath, [fakeHelper]] : c.moteur === 'parakeet' && parakeetHelper ? [py, [parakeetHelper, c.engine, c.modelDir]] : [py, [helper, model, path.join(dir, 'models')]];
     const child = spawn(cmd[0], cmd[1], {stdio: ['pipe', 'pipe', 'pipe']});
-    const h = {child, buf: '', waits: new Map(), dead: false, ready: false, err: ''};
+    const h = {child, buf: '', waits: new Map(), dead: false, ready: false, err: '', t0: Date.now()};
     child.on('close', () => { h.dead = true; for (const w of h.waits.values()) w({ok: false, error: 'écoute arrêtée'}); h.waits.clear(); });
     child.on('error', () => { h.dead = true; });
     child.stdin.on('error', () => { /* 0.73.0 : écoute déjà arrêtée (EPIPE) : le serveur ne doit pas tomber ; « close » rend les attentes */ });
@@ -49,7 +60,7 @@ export function createEcoute({dir, py, helper, parakeetHelper, model, fakeHelper
       while ((i = h.buf.indexOf('\n')) >= 0) {
         const line = h.buf.slice(0, i); h.buf = h.buf.slice(i + 1);
         let m; try { m = JSON.parse(line); } catch { continue; }
-        if (m.ready) { h.ready = true; continue; }
+        if (m.ready) { h.ready = true; chargeMs = Date.now() - h.t0; continue; }
         const w = h.waits.get(m.id); if (w) { h.waits.delete(m.id); w(m); }
       }
     });
@@ -69,28 +80,32 @@ export function createEcoute({dir, py, helper, parakeetHelper, model, fakeHelper
       h.waits.set(id, (m) => { clearTimeout(timer); resolve(m); });
       try { h.child.stdin.write(JSON.stringify({id, wav: f, prompt: VOCAB}) + '\n'); } catch { clearTimeout(timer); h.waits.delete(id); resolve({ok: false, error: 'écoute injoignable'}); }
     });
-    fs.rm(f, {force: true}, () => {});
+    fs.rm(f, {force: true}, () => {}); R.armer();
     if (!r.ok) { log('écoute : ' + (r.error || 'échec') + (h.err ? ' — ' + h.err.slice(-200) : '')); return {ok: false, error: r.error || 'échec'}; }
     const text = String(r.text || '').replace(/\s+/g, ' ').trim();
     return {ok: true, text: halluc(text) ? '' : text, ms: Date.now() - t0};
   }
-  const stop = () => { if (H) { try { H.child.kill(); } catch { /* rien */ } H = null; } };
+  const stop = () => { R.lever(); if (H) { try { H.child.kill(); } catch { /* rien */ } H = null; } };
+  /* l'état du programme : chargé ou non, son dernier temps de chargement (jusqu'à « prêt »), son dernier usage, le nombre d'arrêts pour repos */
+  const etat = () => ({charge: !!(H && !H.dead && H.ready), enCharge: !!(H && !H.dead && !H.ready), chargeMs, dernier, decharges: R.decharges()});
   /* ce qui écoute : « parakeet » (et sa variante) ou « whisper » ; le faux moteur du banc se dit Whisper, sauf JARVIS_FAUX_MOTEUR */
   const moteur = () => { if (fakeHelper) return {moteur: process.env.JARVIS_FAUX_MOTEUR || 'whisper'}; const c = choixEcoute(dir); return c.moteur === 'parakeet' ? {moteur: 'parakeet', variante: c.variante} : {moteur: 'whisper', modele: model}; };
-  return {ready, warm, transcribe, stop, moteur};
+  return {ready, warm, transcribe, stop, moteur, etat};
 }
 
 /* 0.36.0 : la fin de phrase reconnue à la voix (Smart Turn v3.2, stt/tour_helper.py), installée par install/ecoute.sh (marque tour/ok).
    Un petit programme Python garde le modèle (8,7 Mo) en mémoire ; verdict(wav) → {ok, p} (probabilité que la phrase soit finie).
    JARVIS_TOUR_HELPER : faux modèle du banc. */
-export function createTour({dir, py, helper, fakeHelper, log = () => {}, delaiMs = 3000}) {
+export function createTour({dir, py, helper, fakeHelper, log = () => {}, delaiMs = 3000, repos: reposMs = () => 0}) {
   const model = path.join(dir, 'tour', 'smart-turn-v3.2-cpu.onnx');
   const ready = () => !!fakeHelper || (fs.existsSync(py) && fs.existsSync(path.join(dir, 'tour', 'ok')) && fs.existsSync(model));
-  let H = null;
+  let H = null, chargeMs = null, dernier = 0;
+  const R = repos(reposMs, () => { if (H && !H.dead) { try { H.child.kill(); } catch { /* rien */ } H = null; return true; } return false; }, () => !!(H && H.waits.size));
   function proc() {
+    dernier = Date.now(); R.armer();
     if (H && !H.dead) return H;
     const child = fakeHelper ? spawn(process.execPath, [fakeHelper], {stdio: ['pipe', 'pipe', 'pipe']}) : spawn(py, [helper, model], {stdio: ['pipe', 'pipe', 'pipe'], env: {...process.env, JARVIS_TOUR_THREADS: process.env.JARVIS_TOUR_THREADS || '1'}});
-    const h = {child, buf: '', waits: new Map(), dead: false, ready: false, lents: 0, err: ''};
+    const h = {child, buf: '', waits: new Map(), dead: false, ready: false, lents: 0, err: '', t0: Date.now()};
     child.on('close', () => { h.dead = true; for (const w of h.waits.values()) w({ok: false, error: 'fin de phrase arrêtée'}); h.waits.clear(); });
     child.on('error', () => { h.dead = true; });
     child.stdin.on('error', () => { /* 0.73.0 : programme déjà arrêté (EPIPE) : le serveur ne doit pas tomber ; « close » rend les attentes */ });
@@ -100,7 +115,7 @@ export function createTour({dir, py, helper, fakeHelper, log = () => {}, delaiMs
       while ((i = h.buf.indexOf('\n')) >= 0) {
         const line = h.buf.slice(0, i); h.buf = h.buf.slice(i + 1);
         let m; try { m = JSON.parse(line); } catch { continue; }
-        if (m.ready) { h.ready = true; continue; }
+        if (m.ready) { h.ready = true; chargeMs = Date.now() - h.t0; continue; }
         h.lents = 0;
         const w = h.waits.get(m.id); if (w) { h.waits.delete(m.id); w(m); }
       }
@@ -118,12 +133,13 @@ export function createTour({dir, py, helper, fakeHelper, log = () => {}, delaiMs
       h.waits.set(id, (m) => { clearTimeout(timer); resolve(m); });
       try { h.child.stdin.write(JSON.stringify({id, wav: f}) + '\n'); } catch { clearTimeout(timer); h.waits.delete(id); resolve({ok: false, error: 'fin de phrase injoignable'}); }
     });
-    fs.rm(f, {force: true}, () => {});
+    fs.rm(f, {force: true}, () => {}); R.armer();
     if (!r.ok || typeof r.p !== 'number') { log('fin de phrase : ' + (r.error || 'échec') + (h.err ? ' — ' + h.err.slice(-200) : '')); return {ok: false, error: r.error || 'échec'}; }
     return {ok: true, p: Math.max(0, Math.min(1, r.p)), ms: r.ms};
   }
-  const stop = () => { if (H) { try { H.child.kill(); } catch { /* rien */ } H = null; } };
-  return {ready, warm, verdict, stop};
+  const stop = () => { R.lever(); if (H) { try { H.child.kill(); } catch { /* rien */ } H = null; } };
+  const etat = () => ({charge: !!(H && !H.dead && H.ready), enCharge: !!(H && !H.dead && !H.ready), chargeMs, dernier, decharges: R.decharges()});
+  return {ready, warm, verdict, stop, etat};
 }
 
 /* un WAV mono 16 bits envoyé par l'iPhone : contrôle minimal (en-tête, taille) */
