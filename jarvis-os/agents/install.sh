@@ -8,8 +8,8 @@
 #   sudo bash /root/rd/jarvis-os/agents/install.sh etat          (lecture seule ; aucun secret affiché)
 #   sudo bash /root/rd/jarvis-os/agents/install.sh retirer --oui (retour arrière complet)
 #
-# Ce qu'il pose : l'utilisateur « agents » (sudo complet ; chaque commande sudo et chaque écriture attend le oui du
-# propriétaire dans T3 Code) ; deux copies du dépôt, une par agent, chacune signée de son nom (~/rd-claude, ~/rd-gemini) ;
+# Ce qu'il pose : l'utilisateur « agents » (sans root depuis le 1/12/2026 au soir : sudo réduit à des lectures du système ; journaux
+# par les groupes adm et systemd-journal) ; deux copies du dépôt, une par agent, chacune signée de son nom (~/rd-claude, ~/rd-gemini) ;
 # agy (Gemini) et ses réglages (chaque commande attend un oui), son connecteur JARVIS, ses règles ; les règles de Claude
 # sur ce serveur (~/.claude/CLAUDE.md) et ses réglages (sudo toujours soumis à un accord, même pour une lecture) ;
 # une clé SSH pour le dépôt ; deux commandes : gemini-seance (Gemini dans Termius), gemini-google (Gmail et Drive de Gemini).
@@ -131,10 +131,23 @@ installer() {
   dire "Utilisateur $U"
   if existe "$U" && [ -z "$SIMU" ]; then echo "déjà là"; else lancer adduser --disabled-password --gecos "" "$U"; fi
 
-  dire "sudo complet pour $U (vérifié par visudo avant d'être posé)"
+  # Plus de root pour les agents depuis le 1/12/2026 à 22 h 40 (sa décision, avec le passage de T3 Code en « full-access » : sans
+  # demande d'accord, un agent ne doit pas pouvoir devenir root ; un « sudo » dans « bash -c » ou un script échappe aux règles des agents).
+  # Restent des lectures du système, sans joker ni pager ; le reste en root passe par la session « Serveur JARVIS 2 », avec son oui.
+  dire "sudo pour $U : lectures du système seulement (vérifié par visudo avant d'être posé)"
   local s="$R/etc/sudoers.d/$U" t="$R/etc/sudoers.d/.$U.tmp"   # un nom à point est ignoré par sudo
-  printf '%s ALL=(ALL) NOPASSWD:ALL\n' "$U" > "$t"; chmod 440 "$t"
+  cat > "$t" <<SUDOERS
+# Posé par jarvis-os/agents/install.sh : des lectures, rien qui écrive ni qui ouvre un shell. Pas de root pour les agents.
+Defaults:$U env_reset, !requiretty
+$U ALL=(root) NOPASSWD: /usr/bin/systemctl status --no-pager *, /usr/bin/systemctl is-active *, /usr/bin/systemctl is-enabled *, \\
+  /usr/sbin/ufw status, /usr/sbin/ufw status verbose, /usr/sbin/ufw status numbered, /usr/bin/apt list --upgradable, \\
+  /usr/bin/ss -tlnp, /usr/bin/ss -ulnp, /usr/sbin/nft list ruleset, /usr/bin/tailscale status
+SUDOERS
+  chmod 440 "$t"
   if lancer visudo -cf "$t"; then mv "$t" "$s"; else rm -f "$t"; echo "Refus : visudo rejette la ligne. Rien d'autre n'a été posé."; exit 1; fi
+
+  dire "Journaux du système lisibles sans sudo (groupes adm et systemd-journal)"
+  lancer usermod -aG adm,systemd-journal "$U"
 
   dire "Ses services restent en marche hors connexion (linger)"
   lancer loginctl enable-linger "$U"
