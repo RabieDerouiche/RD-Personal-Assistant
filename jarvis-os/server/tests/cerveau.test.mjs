@@ -53,30 +53,7 @@ try {
     ok('écritures en même temps (0.116.0) : six notes lancées ensemble, puis un rangement et une modification ensemble : chacune a sa ligne d’historique, avec son « pourquoi » et sa seule note ; rien ne reste hors de l’historique',
       rs.every((r) => r.ok && r.historique === true) && r2[0].historique === true && r2[1].historique === true && Object.keys(parNote).length === 8 && noms.every((n) => parNote['Note ' + n + ' du lot'] === 'Lot/' + n + '.md') && parNote['Suite de B'] === 'Lot/B.md' && /Corbeille\/A\.md/.test(parNote['Ranger A'] || '') && propre === '' && !!r2[2] && r2[2].notes.length === 6,
       JSON.stringify([rs.map((r) => r.historique), r2.slice(0, 2).map((r) => r.historique), parNote, propre])); }
-  /* (2) Une notification par écriture : il en a reçu 43 d'un coup. Groupées par rafale (cerveau-annonce.mjs) : la première part tout de suite
-     (aucune écriture ne passe sans qu'il le voie), les suivantes en un seul récapitulatif quand la rafale se calme, ou au plafond d'attente. */
-  { const {createAnnonce} = await import('../cerveau-annonce.mjs');
-    let TA = Date.parse('2026-11-30T12:00:00Z'); const env = [], SA = {}, min = []; let gardes = 0;
-    const fab = () => createAnnonce({S: SA, save: () => { gardes++; }, now: () => TA, calme: 30000, plafond: 180000, envoyer: async (m) => { env.push({...m, a: TA}); },
-      poser: (f, ms) => { const m = {f, a: TA + ms, on: true}; min.push(m); return m; }, lever: (m) => { if (m) m.on = false; }});
-    const avance = async (ms) => { const fin = TA + ms; for (;;) { const m = min.filter((x) => x.on && x.a <= fin).sort((a, b) => a.a - b.a)[0]; if (!m) break; TA = Math.max(TA, m.a); m.on = false; await m.f(); } TA = fin; };
-    let AN = fab();
-    await AN.dire({sorte: 'créée', quoi: '« Toi/Goûts.md »', nom: 'Goûts', pourquoi: 'Ses goûts de design'}); await avance(600000);
-    ok('notifications (0.116.0) : une écriture seule prévient tout de suite, comme avant (« Cerveau : note créée », la note et son « pourquoi ») ; rien d’autre ensuite',
-      env.length === 1 && env[0].title === 'Cerveau : note créée' && env[0].body === '« Toi/Goûts.md » — Ses goûts de design' && min.every((m) => !m.on), JSON.stringify(env));
-    env.length = 0; const t0 = TA;
-    for (let i = 0; i < 43; i++) { await AN.dire({sorte: i < 37 ? 'créée' : i < 42 ? 'modifiée' : 'déplacée', quoi: '« Lot/Note ' + i + '.md »', nom: 'Note ' + i, pourquoi: 'Lot 1'}); await avance(7000); }
-    await avance(600000);
-    const der = env[env.length - 1] || {};
-    ok('notifications (0.116.0) : 43 écritures en cinq minutes ne font plus 43 notifications : la première tout de suite, un point au plafond d’attente (3 min), puis un seul récapitulatif 30 s après la dernière (« 43 changements » : 37 créées, 5 modifiées, 1 déplacée, quelques noms, « et N autres »)',
-      env.length === 3 && env[0].a === t0 && env[0].title === 'Cerveau : note créée' && env[1].a === t0 + 180000 && /^Cerveau : 26 changements$/.test(env[1].title) && der.title === 'Cerveau : 43 changements' && der.a === t0 + 42 * 7000 + 30000 && /^37 notes créées, 5 modifiées, 1 déplacée : Note 0, Note 1, /.test(der.body) && / et \d+ autres$/.test(der.body) && der.body.length <= 230,
-      JSON.stringify(env));
-    env.length = 0; await AN.dire({sorte: 'modifiée', quoi: '« A.md »', nom: 'A', pourquoi: 'Une retouche'}); await avance(5000); await AN.dire({sorte: 'modifiée', quoi: '« B.md »', nom: 'B', pourquoi: 'Une autre'});
-    const avantArret = env.length, enAttente = SA.cerveauRafale && SA.cerveauRafale.faits.length; min.forEach((m) => { m.on = false; });   /* le serveur redémarre avant le récapitulatif */
-    AN = fab(); AN.reprendre(); await avance(60000);
-    ok('notifications (0.116.0) : ce qui attendait son récapitulatif survit à un redémarrage du serveur (gardé dans l’état, dit à la reprise) ; après le calme, une écriture seule repart comme une première',
-      avantArret === 1 && enAttente === 2 && gardes > 0 && env.length === 2 && env[1].title === 'Cerveau : 2 changements' && /^2 notes modifiées : A, B$/.test(env[1].body) && (await AN.dire({sorte: 'déplacée', quoi: '« A.md » → « Corbeille/A.md »', nom: 'A', pourquoi: 'Rangée'}), env.length === 3 && env[2].title === 'Cerveau : note déplacée' && env[2].body === '« A.md » → « Corbeille/A.md » — Rangée'),
-      JSON.stringify(env)); }
+  /* 0.128.0 : les notifications du coffre (cerveau-annonce.mjs, 0.116.0) sont retirées avec ses outils : plus rien n'y écrit */
   const src = fs.readFileSync(new URL('../cerveau.mjs', import.meta.url), 'utf8');
   ok('le module n’efface jamais (ni unlink, ni rm) et ne lance que git, dans le dossier du coffre', !/unlinkSync|rmSync|\brm\b -/.test(src) && (src.match(/execFile\(/g) || []).length === 1 && /execFile\('git'/.test(src));
   /* ---------- 0.121.0 (sa remarque du 30/11/2026 : « c'est pour être utilisé et exploité efficacement selon le besoin, pas juste pour alimenter
