@@ -34,11 +34,14 @@ verif "connecteur JARVIS : l'adresse donnée suivie de /mcp, sans secret ; fichi
 verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé privée" bash -c "[ \$(stat -c %a '$H/.ssh/id_ed25519') = 600 ] && grep -q '^ssh-ed25519 AAAASIMULEE gemini-serveur$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
 verif "les deux commandes sont posées, exécutables" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ]"
 verif "l'environnement de gemini : PATH et services de l'utilisateur, une seule fois" bash -c "[ \$(grep -c 'ajout du kit Antigravity' '$H/.bashrc') = 1 ] && grep -q 'XDG_RUNTIME_DIR=/run/user/' '$H/.bashrc'"
+verif "ses règles sont lues quel que soit le dossier : ~/.gemini/GEMINI.md renvoie à celles du dépôt" bash -c "grep -q '/home/gemini/rd/GEMINI.md' '$H/.gemini/GEMINI.md'"
+verif "la commande du service permanent est posée, exécutable" bash -c "[ -x '$T/r/usr/local/bin/gemini-service' ]"
 
 python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; json.dump(c, open(f, 'w'))"
+echo "ma ligne à moi" >> "$H/.gemini/GEMINI.md"
 cp "$H/.ssh/id_ed25519" "$T/cle-avant"
 lancer installer
-verif "relancé : ses réglages, sa clé et son environnement ne sont pas remplacés" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && [ \$(grep -c 'ajout du kit Antigravity' '$H/.bashrc') = 1 ]"
+verif "relancé : ses réglages, sa clé et son environnement ne sont pas remplacés" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && grep -q 'ma ligne à moi' '$H/.gemini/GEMINI.md' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && [ \$(grep -c 'ajout du kit Antigravity' '$H/.bashrc') = 1 ]"
 
 lancer etat
 verif "« etat » : dit le mode, les connecteurs par leur nom, la clé publique seulement" bash -c "grep -q 'agentMode=«»' '$T/sortie' && grep -q 'toolPermission=request-review' '$T/sortie' && grep -q 'connecteurs : droits 600, jarvis$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
@@ -59,13 +62,26 @@ verif "« etat » après le client : « client posé », jamais le secret ni l'i
 ARGS=--retirer goog env GEMINI_BANC_ENTREE=1
 verif "« --retirer » : les cinq partent, JARVIS reste" bash -c "python3 -c \"import json; assert json.load(open('$MCP'))['mcpServers'] == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\""
 
+# ---- gemini-service : le service permanent (agy remplacé par un faux qui redit ses arguments)
+mkdir -p "$T/faux"; printf '#!/bin/bash\necho "agy $*"\n' > "$T/faux/agy"; chmod 755 "$T/faux/agy"
+serv() { GEMINI_BANC=1 HOME="$T/fauxhome" PATH="$T/faux:$PATH" bash "$KIT/gemini-service" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+verif "gemini-service : lisible, et sans -i (un bloc passé à sudo -i est recollé bout à bout : « trueagy », vu le 1/12/2026)" bash -c "bash -n '$KIT/gemini-service' && grep -q 'exec sudo -u gemini -H' '$KIT/gemini-service' && ! grep -v '^#' '$KIT/gemini-service' | grep -q 'sudo -i'"
+serv demarrer
+verif "« demarrer » : lance le service sous le nom serveur-jarvis" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^agy remote-control start --name serveur-jarvis$' '$T/sortie'"
+serv etat
+verif "« etat » et « arreter » : les commandes d'agy, rien d'autre" bash -c "grep -q '^agy remote-control status$' '$T/sortie'"
+serv arreter
+verif "« arreter » : arrête et désinscrit" bash -c "grep -q '^agy remote-control stop$' '$T/sortie'"
+serv nimporte
+verif "une commande inconnue : l'usage, sortie 1, agy n'est pas appelé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '^Usage' '$T/sortie' && ! grep -q '^agy ' '$T/sortie'"
+
 # ---- adresse de JARVIS refusée, retrait
 rm -f "$MCP"; URL='http://exemple.test/x' lancer installer
 verif "une adresse de JARVIS sans https ou avec un chemin : pas de connecteur, et le script le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'GEMINI_JARVIS_URL=https://' '$T/sortie' && python3 -c \"import json; assert json.load(open('$MCP'))['mcpServers'] == {}\""
 lancer retirer
 verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$T/r/etc/sudoers.d/gemini' ] && [ -d '$H' ]"
 lancer retirer --oui
-verif "« retirer --oui » : sudo, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
+verif "« retirer --oui » : sudo, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && grep -q 'remote-control stop' '$T/r/lance.log' && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
 
 echo; echo "$ok vérifications réussies, $ko en échec"
 [ "$ko" = 0 ]
