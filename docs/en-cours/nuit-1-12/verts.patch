@@ -1,0 +1,97 @@
+diff --git a/docs/journal-jarvis.md b/docs/journal-jarvis.md
+index 10b04f7..6d6db84 100644
+--- a/docs/journal-jarvis.md
++++ b/docs/journal-jarvis.md
+@@ -364,3 +364,9 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
+ - **Fait** : Réglages › Mémoire, sous « Ce que JARVIS retient » : une carte qui dit l'état du service (pas installée, installée mais muette, en service), un réglage « Ce que tu dis à JARVIS » (éteinte d'origine), et la liste « Retenu sans te demander » (ce qu'il a dit, ce que Claude a retenu, avec la date) avec « Effacer ». Les notes du coffre versées dans la mémoire n'y paraissent pas. Pas de bouton « Corriger » : la mémoire n'en offre pas ; le texte le dit (« efface-le, puis redis-le »). Un serveur d'avant la 0.125.0 : pas de carte. Classes existantes seulement (`mem-list`, `mem-it`, `inp`) : aucune couleur nouvelle.
+ - **Vérifié au banc** (`banc-serveur.mjs`, vrai serveur et faux service de mémoire) : contrôle écrit d'abord et vu rouge (carte absente), vert après ; mesuré : rien ne dépasse de l'écran (iPhone 15 Pro Max), boutons « Effacer » de 40 px au moins ; image relue.
+ - **Reste** : cette carte fait doublon avec « Ce que JARVIS retient » (0.37.0, liste écrite à la main et jointe à chaque demande) : les deux vivent côte à côte pendant l'essai ; à trancher avec lui quand la mémoire aura servi.
++
++### 1/12/2026 : les derniers textes verts passent à la charte
++- **Pourquoi** : son goût du 30/11 (« le bloc en vert, c'est super moche et ça suit pas la même charte ») : ce qui est fait se dit en cyan ou violet du thème, jamais en vert.
++- **Changé** (couleurs seulement, `rgb(var(--c2))`, poids et tailles gardés) : l'étape faite d'un voyage (`.trip-steps li.is-done`), la tuile « Oui » d'une demande (`.pm-tile.is-yes`, bordure et titre), le « reçu » d'un mail de Travail (`.trv-mails em`), le prix sous le seuil (`.pill.st-achat`, `.pnow.st-achat` et `.pnow-v` : la pastille « Faite » et « Terminée » du même nom suit), et les « réussies » d'une routine (`.hr9-st.ok`).
++- **Vérifié au banc** : segment 91, `CONNUS` vidé d'abord et vu rouge (cinq textes), vert après les corrections ; le contrôle dit désormais « aucun texte vert dans aucune vue ».
++- **Reste** : d'autres verts existent hors des vues mesurées par le segment 91 (par ex. `.pd-ch.cours`, `.idee-prix b`, `.set-msg`, `.demo.is-live`) ; à passer à la charte si le propriétaire les croise.
+diff --git a/essais/jarvis-os-maquette/banc/banc.cjs b/essais/jarvis-os-maquette/banc/banc.cjs
+index 5f1f795..b90166c 100644
+--- a/essais/jarvis-os-maquette/banc/banc.cjs
++++ b/essais/jarvis-os-maquette/banc/banc.cjs
+@@ -3146,15 +3146,15 @@ srv.listen(0, async () => {
+     });
+     await seg(91, async () => {
+       /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
+-         connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
+-      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], };
++         connus (plus aucun depuis le 1/12/2026 : CONNUS reste vide, à ne remplir que pour un cas assumé) ; une pastille d'un seul signe n'est pas un texte */
++      const CONNUS = {};
+       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
+       for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
+         const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];
+           const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.nodeValue.trim(); if (e && e.offsetParent && t.length > 1 && vert(getComputedStyle(e).color)) l.push([String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName, t.slice(0, 40)]); }
+           return l; });
+         for (const [c, t] of g) if (!(CONNUS[v] || []).includes(c)) neufs.push(v + ' .' + c + ' « ' + t + ' »'); }
+-      ok('non-régression, charte : aucun nouveau texte vert dans aucune vue (les seuls connus : étape faite d’un voyage, réponse déjà donnée, « reçu » d’un mail de Travail, prix sous le seuil, « réussi » d’une routine)', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
++      ok('non-régression, charte : aucun texte vert dans aucune vue', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
+       await q.context().close();
+     });
+   } catch (e) { ok('exception', false, e.stack); }
+diff --git a/essais/jarvis-os-maquette/index.html b/essais/jarvis-os-maquette/index.html
+index 6f5b057..70678bc 100644
+--- a/essais/jarvis-os-maquette/index.html
++++ b/essais/jarvis-os-maquette/index.html
+@@ -1236,7 +1236,7 @@
+   .fam-verdict { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; }
+   .fam-last { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+   .fam-last b { color: var(--dim); font-weight: 600; }
+-  .pill.st-achat { background: rgba(110, 231, 183, .18); color: #6ee7b7; }
++  .pill.st-achat { background: rgba(var(--c2), .18); color: rgb(var(--c2)); }
+   .pill.st-offre { background: rgba(var(--warn), .18); color: #fde68a; }
+   .pill.st-bon { background: rgba(45, 212, 191, .16); color: #5eead4; }
+   .pill.st-inconnu, .pill.st-attendre, .pill.st-pause { background: rgba(255, 255, 255, .07); color: var(--muted); }
+@@ -1380,8 +1380,8 @@
+   .pnow-w { font-size: 13px; color: var(--muted); }
+   .pnow-s { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--fg); opacity: .85; }
+   .pnow-a { margin-top: 10px; }
+-  .pnow.st-achat { border-color: rgba(110, 231, 183, .55); background: rgba(16, 185, 129, .1); }
+-  .pnow.st-achat .pnow-v { color: #6ee7b7; }
++  .pnow.st-achat { border-color: rgba(var(--c2), .55); background: rgba(var(--c2), .1); }
++  .pnow.st-achat .pnow-v { color: rgb(var(--c2)); }
+   .pnow.st-bon { border-color: rgba(45, 212, 191, .45); }
+   .pnow.st-achete { border-color: rgba(110, 231, 183, .35); }
+   .var-src { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }
+@@ -1540,7 +1540,7 @@
+   .trip-c { font: inherit; color: var(--fg); text-align: left; width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--glass-2), var(--glass)); cursor: pointer; }
+   .trip-ic { color: var(--accent); flex: 0 0 auto; padding-top: 2px; } .trip-tx { display: grid; gap: 4px; min-width: 0; } .trip-tx small { color: var(--muted); }
+   .trip-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; } .trip-steps li { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+-  .trip-steps li.is-done { color: #6ee7b7; border-color: rgba(52, 211, 153, .45); } .trip-steps li.is-now { color: #fff; border-color: var(--accent); background: rgba(var(--c1), .15); }
++  .trip-steps li.is-done { color: rgb(var(--c2)); border-color: rgba(var(--c2), .45); } .trip-steps li.is-now { color: #fff; border-color: var(--accent); background: rgba(var(--c1), .15); }
+   .trip-todo { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+   /* 0.23.0 : comparatif des produits suivis */
+   .cmp { display: grid; gap: 12px; } .cmp-resume { margin: 0; font-size: 15px; line-height: 1.45; }
+@@ -1623,7 +1623,7 @@
+   .pm-mail b, .pm-mail span, .pm-mail small, .pm-found p { overflow-wrap: anywhere; } .pm-mail small { color: var(--muted); } .pm-found p { margin: 0; font-size: 13.5px; } .pm-found .btn { justify-self: start; margin-top: 4px; }
+   .pm-yn, .pm-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pm-opts { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+   .pm-tile { font: inherit; color: var(--fg); text-align: left; display: grid; gap: 4px; align-content: start; border-radius: 14px; padding: 10px 12px; border: 1px solid var(--line); background: var(--glass-2); font-size: 13px; line-height: 1.35; min-height: 64px; }
+-  .pm-tile b { font-size: 14px; } .pm-tile.is-yes { border-color: rgba(52, 211, 153, .45); } .pm-tile.is-yes b { color: #6ee7b7; } .pm-tile.is-no { border-color: rgba(var(--warn), .45); } .pm-tile.is-no b { color: #fde68a; }
++  .pm-tile b { font-size: 14px; } .pm-tile.is-yes { border-color: rgba(var(--c2), .45); } .pm-tile.is-yes b { color: rgb(var(--c2)); } .pm-tile.is-no { border-color: rgba(var(--warn), .45); } .pm-tile.is-no b { color: #fde68a; }
+   .pm-opts .pm-tile b { font-family: var(--display); color: var(--accent); font-size: 16px; }
+   .pm-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: none; }
+   .pm-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13.5px; line-height: 1.4; }
+@@ -11070,7 +11070,7 @@ void main(){
+       + '.trv-ch{padding:4px 8px;border-radius:10px;font:600 12px var(--display);background:rgba(var(--c1),.12);border:1px solid rgba(var(--c1),.2);white-space:nowrap}.trv-ch.non{background:none;color:var(--muted)}.trv-ch.amb{color:#fde68a;border-color:rgba(var(--warn),.5)}'
+       + '.trv-alerte{margin:10px 0 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--warn),.5);background:rgba(var(--warn),.08);font-size:13.5px}.trv-alerte b{color:#fde68a}'
+       + '.trv-der{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(var(--c1),.14);color:var(--muted);font-size:13px}.trv-der b{color:var(--fg);font-weight:600}.trv-der .ok{color:rgb(var(--c2))}.trv-der .ko{color:var(--danger)}'
+-      + '.trv-mails{display:grid;gap:6px;margin:10px 0 0}.trv-mails>div{font-size:13.5px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(var(--c1),.14)}.trv-mails em{font-style:normal;color:var(--green);font-weight:600;white-space:nowrap}'
++      + '.trv-mails{display:grid;gap:6px;margin:10px 0 0}.trv-mails>div{font-size:13.5px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(var(--c1),.14)}.trv-mails em{font-style:normal;color:rgb(var(--c2));font-weight:600;white-space:nowrap}'
+       /* 0.94.0 : un mail du mois, « envoyé le … », puis chaque réponse (qui, quand, PDF, extrait) ; « Ouvrir le mail » dans la feuille */
+       + '.trv-mail-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.trv-mail-t span{min-width:0;overflow-wrap:anywhere}'
+       + '.trv-rep{margin:8px 0 0;padding:8px 0 0;border-top:1px solid rgba(var(--c1),.14)}.trv-rep b{font-weight:600}.trv-rep.neuf b{color:#fde68a}.trv-rep .trv-ch{margin-left:6px}'
+@@ -11904,7 +11904,7 @@ void main(){
+       document.head.append(h('style', {id: 'ux-0109', text: ''
+         + '.hr9-intro{margin:2px 0 10px;font-size:14px;line-height:1.45;color:var(--fg);opacity:.9}.hr9-lien{appearance:none;-webkit-appearance:none;border:0;background:none;padding:2px 0;font:700 14px var(--sans,inherit);color:rgb(var(--c2));cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
+         + '.hr9-stats{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.hr9-st{padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid rgba(var(--c1),.3);background:rgba(var(--c1),.1)}'
+-        + '.hr9-st.ok{color:var(--green);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}.hr9-st.ko,.hr9-st.pa{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.08)}.hr9-st.pr{border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c2),.14),rgba(var(--c4),.16))}'
++        + '.hr9-st.ok{color:rgb(var(--c2));border-color:rgba(var(--c2),.4);background:rgba(var(--c2),.08)}.hr9-st.ko,.hr9-st.pa{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.08)}.hr9-st.pr{border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c2),.14),rgba(var(--c4),.16))}'
+         + '#hr-routines .hr-list{gap:12px}'
+         + '.hmh-r li.hr9{position:relative;grid-template-columns:54px minmax(0,1fr);column-gap:13px;row-gap:3px;align-items:start;padding:14px 14px 13px;border-radius:20px;border:1px solid rgba(var(--c1),.28);background:linear-gradient(165deg,rgba(var(--k7),.44),rgba(var(--k1),.84));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.28);overflow:hidden;animation:hr9in .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);cursor:pointer;-webkit-tap-highlight-color:transparent}'
+         + '.hmh-r li.hr9>*{grid-column:2;min-width:0}.hmh-r li.hr9>.hr9-orb{grid-column:1;grid-row:1 / span 4}'
