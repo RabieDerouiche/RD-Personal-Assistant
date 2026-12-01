@@ -89,7 +89,7 @@ installer() {
   [ -n "$SIMU" ] || python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' || echec "Python 3.11 au moins. Rien n'a été installé."
   [ -n "$SIMU" ] || [ "$(uname -m)" = x86_64 ] || echec "la liste des paquets est figée pour x86_64. Rien n'a été installé."
   dire "marge avant : $d Mo disponibles."
-  if ! python3 -c 'import venv, ensurepip' 2>/dev/null; then faire apt-get install -y python3-venv; fi
+  if ! python3 -c 'import venv, ensurepip' 2>/dev/null; then faire env NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y python3-venv; fi   # sans needrestart : le 1/12/2026, il a relancé le relais du portail d'Hermes au passage
   id "$UTIL" >/dev/null 2>&1 || faire useradd --system --home-dir /var/lib/memoire --create-home --shell /usr/sbin/nologin "$UTIL"
   mkdir -p "$BASE" "$DONNEES" "$CONF"; chmod 755 "$BASE" "$CONF"; chmod 700 "$DONNEES"; faire chown "$UTIL:$UTIL" "$DONNEES"
   if [ ! -x "$BASE/venv/bin/hindsight-api" ]; then

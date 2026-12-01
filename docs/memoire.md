@@ -1,6 +1,6 @@
 # La mémoire (Hindsight), à l'essai
 
-Ce fichier dit ce qui est décidé, mesuré et prêt. L'installation sur son serveur (sans IA) a été lancée le 1/12/2026 à 0 h 40 ; son compte rendu : `docs/demandes-serveur-en-attente.md`.
+Ce fichier dit ce qui est décidé, mesuré et prêt. **Installée sur son serveur (sans IA) le 1/12/2026 à 0 h 50, contrôle conforme** (bonne note 0,566, hors sujet 0,00005) ; compte rendu : `docs/demandes-serveur-en-attente.md`. **Mesuré là-bas : 1 650 à 1 700 Mo** (100 Mo de plus que dans le bac à sable : le service vit à sa limite douce), 1 431 Mo disponibles ensuite, l'échange monte de 170 Mo ; ça tient, sans marge quand l'écoute se recharge.
 
 ## Pourquoi
 
@@ -38,7 +38,7 @@ Détail : `docs/jarvis-os.md`, 0.125.0. En bref : `hindsight.mjs` (client local,
 
 ## Ce qui reste
 
-1. Le compte rendu de l'installation sur son serveur (session « Serveur JARVIS 2 » : installation lancée le 1/12 à 0 h 40, sans IA) : `docs/demandes-serveur-en-attente.md`.
+1. Fait : installée (ci-dessus). À suivre quelques jours : l'échange et la pression mémoire quand l'écoute se recharge ; si ça gêne, la piste est l'offre au-dessus (VPS-2, étude du 30/11 dans `docs/en-cours/LISEZ-MOI.md`), pas un réglage.
 2. Fusionner la 0.125.0, puis sa mise à jour par « Mettre à jour » : la carte des Réglages apparaît, le coffre est versé dans la mémoire dans les deux minutes.
 3. Sa connexion Claude sous `memoire` (lui seul), puis `install.sh ia` (Sonnet, effort moyen : le kit de la branche ; celui de la fusion n° 292 disait encore Haiku).
 4. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.

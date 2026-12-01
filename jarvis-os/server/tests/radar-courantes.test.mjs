@@ -13,7 +13,8 @@ const env = {...process.env, PORT: String(PORT), JARVIS_DATA: DATA, JARVIS_OS_DI
 const c = async (u, o = {}) => { const x = await fetch(BASE + u, {...o, headers: {'content-type': 'application/json', ...(o.headers || {})}}); return {status: x.status, body: await x.json().catch(() => null)}; };
 const eur = (n) => Number(n).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/[   ]/g, ' ') + ' €', plat = (t) => String(t || '').replace(/[  ]/g, ' ');
 /* l'attendu, d'aujourd'hui à la fin du mois */
-const auj = new Date(), jour = auj.getDate(), dernier = new Date(auj.getFullYear(), auj.getMonth() + 1, 0).getDate();
+/* à l'heure de Paris, comme le serveur : le dernier soir du mois, entre 23 h et minuit UTC, le conteneur est encore au mois d'avant (banc tombé le 30/11/2026 à 23 h 47 UTC) */
+const auj = new Date(new Date().toLocaleString('en-US', {timeZone: 'Europe/Paris'})), jour = auj.getDate(), dernier = new Date(auj.getFullYear(), auj.getMonth() + 1, 0).getDate();
 const quarts = [[1, 7], [8, 14], [15, 21], [22, dernier]].filter(([, f]) => f >= jour).length;
 let jeudis = 0; for (let d = jour; d <= dernier; d++) if (new Date(auj.getFullYear(), auj.getMonth(), d).getDay() === 4) jeudis++;
 
@@ -28,7 +29,7 @@ try {
   srv = spawn(process.execPath, [SRV], {env, stdio: ['ignore', 'pipe', 'pipe']}); await new Promise((z) => srv.stdout.once('data', z));
   const jeton = (await c('/api/pair', {method: 'POST', body: JSON.stringify({code, device: 'iPhone du banc'})})).body.token, A = {authorization: 'Bearer ' + jeton};
   const require = createRequire(process.env.NODE_PATH ? path.join(process.env.NODE_PATH, 'x') : import.meta.url); const {chromium, devices} = require('playwright');
-  nav = await chromium.launch(); const ctx = await nav.newContext({...devices['iPhone 15 Pro Max'], locale: 'fr-FR'}); const p = await ctx.newPage();
+  nav = await chromium.launch(); const ctx = await nav.newContext({...devices['iPhone 15 Pro Max'], locale: 'fr-FR', timezoneId: 'Europe/Paris'}); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((j) => { try { if (!localStorage.getItem('jarvis.settings')) localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: j})); localStorage.setItem('jarvis.radar.reste', JSON.stringify({jusqua: 'mois'})); } catch (e) { /* rien */ } }, jeton);
   await p.goto(BASE + '/?serveur#argent'); await p.waitForSelector('.rad-courantes', {timeout: 30000});

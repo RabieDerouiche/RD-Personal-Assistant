@@ -1899,6 +1899,8 @@ async function memoireSync() {
 }
 function memoireSyncBientot() { clearTimeout(MEMS.minuteur); MEMS.minuteur = setTimeout(() => { memoireSync().catch(() => {}); }, +(process.env.JARVIS_MEMOIRE_SYNC_APRES_MS ?? 10000)); if (MEMS.minuteur.unref) MEMS.minuteur.unref(); }
 /* ce qu'IL vient de dire à JARVIS (sa question, jamais la réponse) : retenu seul, si c'est allumé */
+/* Appelé pour la DISCUSSION seulement (`conv`) : les autres demandes de l'app sont des consignes qu'elle fabrique (résumé d'un mail, carnet),
+   où le contenu d'un mail ou d'une page se ferait passer pour ses mots (relecture de sécurité du 28/11 : une mémoire partagée s'empoisonne ainsi). */
 const memoireDit = (q) => { try { if (!(S.config && S.config.memoireAuto === true)) return; const t = String(q || '').trim(); if (t.length < 30 || t.length > 2000) return;
   memoireOn().then((on) => { if (on) return HIND.retenir({texte: t, tags: ['discussion'], contexte: 'ce que le propriétaire a dit à JARVIS', quand: new Date(now()).toISOString()}); }).catch(() => {}); } catch { /* rien */ } };
 const souvenirDit = (x) => (x.document.startsWith('coffre:') ? 'note « ' + x.document.slice(7).replace(/\.md$/, '') + ' »' : x.tags.includes('claude') ? 'retenu par Claude' : 'ce qu’il a dit') + (x.quand && !x.document.startsWith('coffre:') ? ' le ' + frJour(String(x.quand).slice(0, 10)) : '');
@@ -2674,7 +2676,7 @@ const server = http.createServer(async (req, res) => {
         const o = {tier: b.tier, system: String(b.system || PAGE_SYS).slice(0, 16000) + memoireBloc() + GUIDE_JARVIS, input: Array.isArray(b.input) ? b.input : [{role: 'user', content: String(b.input || '')}], conv: !!b.conv};
         const q0 = questionDe(o.input); o.input = await avecCoffre(o.input);   /* 0.121.0 : les notes du coffre qui recoupent la question ; le journal garde la question seule */
         S.usage.samples = (S.usage.samples || 0) + 1; save();
-        if (!b.stream) { const r = await FLUX.demander(o); if (r.ok) { JOURNAL.noter(q0, r.text); memoireDit(q0); } return json(res, r.ok ? 200 : 502, r.ok ? {text: r.text} : {error: r.error}); }
+        if (!b.stream) { const r = await FLUX.demander(o); if (r.ok) { JOURNAL.noter(q0, r.text); if (o.conv) memoireDit(q0); } return json(res, r.ok ? 200 : 502, r.ok ? {text: r.text} : {error: r.error}); }
         res.writeHead(200, {'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no'});
         let arret = null, fini = false;
         res.on('close', () => { if (!fini && arret) arret(); });   /* la page a coupé (« Arrêter », discussion fermée) : Claude s'arrête aussi */
@@ -2682,7 +2684,7 @@ const server = http.createServer(async (req, res) => {
         send('ouvert', {version: VERSION});
         const r = await FLUX.demander({...o, onDelta: (d) => send('delta', {d}), coupe: (fn) => { arret = fn; }});
         fini = true;
-        if (r.ok) { send('done', {text: r.text, premier: r.premier, total: r.total, secours: r.secours, modele: r.modele, profondeur: r.profondeur}); JOURNAL.noter(q0, r.text); memoireDit(q0); } else send('error', {message: r.error});   /* 0.42.0 : le journal des discussions */
+        if (r.ok) { send('done', {text: r.text, premier: r.premier, total: r.total, secours: r.secours, modele: r.modele, profondeur: r.profondeur}); JOURNAL.noter(q0, r.text); if (o.conv) memoireDit(q0); } else send('error', {message: r.error});   /* 0.42.0 : le journal des discussions */
         S.lastPageTiming = FLUX.etat().dernier; if (!res.writableEnded) res.end(); return;
       }
       /* 0.36.0 (choix du 21/11/2026, « Voix plus vive ») : les réponses instantanées en mains libres — heure, date, météo, agenda, ce qui
