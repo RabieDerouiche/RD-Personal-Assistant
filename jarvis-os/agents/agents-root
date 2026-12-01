@@ -1,0 +1,49 @@
+#!/bin/bash
+# La fenêtre d'admin des agents (sa décision du 1/12/2026 au soir) : au quotidien, le compte « agents » (Claude et Gemini dans
+# T3 Code) n'a pas root ; quand il en faut, le propriétaire l'ouvre pour un temps, et elle se referme toute seule.
+#
+#   sudo agents-root 30        root complet pour les agents pendant 30 minutes (1 à 120)
+#   sudo agents-root fermer    le retire tout de suite
+#   sudo agents-root etat      ouverte ou fermée, et jusqu'à quand
+#
+# Seul le propriétaire peut l'ouvrir : il faut son mot de passe (sudo), et les agents n'ont pas cette commande dans leur sudo.
+# Conseil : pendant la fenêtre, passer la discussion de l'agent en « Supervised » (chaque commande root s'affiche et attend son oui).
+# À savoir : la fermeture retire le droit, elle n'arrête pas un programme déjà lancé en root pendant la fenêtre.
+# Posé par jarvis-os/agents/install.sh. Banc : essais/agents/kit.test.sh (AGENTS_ROOT_RACINE, AGENTS_ROOT_SIMULER).
+set -euo pipefail
+R=${AGENTS_ROOT_RACINE:-}; SIMU=${AGENTS_ROOT_SIMULER:-}
+U=agents; F=$R/etc/sudoers.d/agents-root; UNITE=agents-root-fermer
+lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; [ "$1" != visudo ] || [ -z "${AGENTS_ROOT_VISUDO_KO:-}" ]; else "$@"; fi; }
+note() { if [ -n "$SIMU" ]; then printf 'journal : %s\n' "$*" >> "$R/lance.log"; else logger -t agents-root -- "$*"; fi; }
+
+[ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { echo "À lancer par toi, avec sudo : sudo agents-root ${1:-30}"; exit 1; }
+if [ "${SUDO_USER:-}" = "$U" ]; then echo "Refus : le compte $U ne peut pas s'ouvrir lui-même la fenêtre d'admin."; note "refus : demandé par $U"; exit 1; fi
+
+fermer() {
+  lancer systemctl stop "$UNITE.timer" "$UNITE.service" > /dev/null 2>&1 || true
+  if [ -f "$F" ]; then rm -f "$F"; note "fenêtre fermée"; echo "Fenêtre d'admin fermée : les agents n'ont plus root."
+  else echo "La fenêtre d'admin était déjà fermée."; fi
+}
+
+case "${1:-}" in
+  fermer) fermer;;
+  etat)
+    if [ -f "$F" ]; then echo "Fenêtre d'admin OUVERTE (root complet pour $U)."
+      [ -n "$SIMU" ] || systemctl list-timers "$UNITE.timer" --no-pager 2> /dev/null | sed -n '2p' | awk '{print "Fermeture prévue : " $1, $2, $3}'
+    else echo "Fenêtre d'admin fermée."; fi;;
+  *)
+    m=${1:-}
+    if ! printf '%s' "$m" | grep -Eq '^[0-9]{1,3}$' || [ "$m" -lt 1 ] || [ "$m" -gt 120 ]; then
+      echo "Usage : sudo agents-root <minutes, 1 à 120> | fermer | etat"; exit 1
+    fi
+    t="$R/etc/sudoers.d/.agents-root.tmp"   # un nom à point est ignoré par sudo
+    mkdir -p "$R/etc/sudoers.d"
+    printf '# Fenêtre d admin ouverte par agents-root : retirée seule au bout de %s minutes.\n%s ALL=(ALL) NOPASSWD:ALL\n' "$m" "$U" > "$t"; chmod 440 "$t"
+    if ! lancer visudo -cf "$t"; then rm -f "$t"; echo "Refus : visudo rejette le fichier. Rien n'a été ouvert."; exit 1; fi
+    lancer systemctl stop "$UNITE.timer" "$UNITE.service" > /dev/null 2>&1 || true   # une fenêtre déjà ouverte : son délai repart de zéro
+    mv "$t" "$F"
+    lancer systemd-run --quiet --on-active="${m}m" --unit="$UNITE" /usr/local/sbin/agents-root fermer
+    note "fenêtre ouverte pour $m minutes par ${SUDO_USER:-root}"
+    echo "Fenêtre d'admin ouverte pour $m minutes : Claude et Gemini ont root. Elle se ferme seule ; « sudo agents-root fermer » la ferme avant."
+    echo "Conseil : passe leur discussion en « Supervised » pendant ce temps.";;
+esac
