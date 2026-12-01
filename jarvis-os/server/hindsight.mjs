@@ -35,11 +35,11 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     try { const r = await appel('GET', '/health', undefined, {ms: Math.min(1500, delaiMs), sansCle: true, absolu: true}); santeOk = r.status === 200; } catch (e) { santeOk = false; noter('santé', e); }
     santeLe = now(); return santeOk;
   }
-  async function rappeler(question, {n = 3, tags, seuil: s = seuil} = {}) {
+  async function rappeler(question, {n = 3, tags, seuil: s = seuil, delai = delaiMs} = {}) {   /* delai : par usage (court dans la discussion, long là où l'attente ne gêne pas) */
     const q = TXT(question, 1500); if (!q || !pret()) return [];
     C.rappels++; const t0 = now();
     try {
-      const r = await appel('POST', '/memories/recall', {query: q, budget: 'low', max_tokens: 900, ...(Array.isArray(tags) && tags.length ? {tags: tags.map((x) => TXT(x, 40)).slice(0, 8), tags_match: 'any'} : {})});
+      const r = await appel('POST', '/memories/recall', {query: q, budget: 'low', max_tokens: 900, ...(Array.isArray(tags) && tags.length ? {tags: tags.map((x) => TXT(x, 40)).slice(0, 8), tags_match: 'any'} : {})}, {ms: delai});
       if (r.status !== 200 || !r.body || !Array.isArray(r.body.results)) { if (r.status) noter('rappel', {message: 'réponse ' + r.status}); return []; }
       C.abandons = 0; C.dernierMs = now() - t0;
       const l = r.body.results.map((x) => ({id: String(x.id || ''), texte: TXT(x.text, 4000), score: x.scores && typeof x.scores.reranker === 'number' ? x.scores.reranker : null, document: String(x.document_id || ''), tags: Array.isArray(x.tags) ? x.tags.map(String) : [], quand: String(x.mentioned_at || x.occurred_start || '')}))
