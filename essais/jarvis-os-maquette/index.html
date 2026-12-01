@@ -14191,7 +14191,12 @@ void main(){
     const ST = {commandee: 'Commandée', preparee: 'En préparation', expediee: 'Expédiée', en_livraison: 'En livraison', a_retirer: 'À retirer', non_remise: 'Non remise', livree: 'Livrée', annulee: 'Annulée', retournee: 'Retournée', remboursee: 'Remboursée'};
     const RANG = {commandee: 1, preparee: 1, expediee: 2, en_livraison: 3, a_retirer: 3, non_remise: 3, livree: 4};
     const aLui = (c) => c.statut === 'a_retirer' || c.statut === 'non_remise';   /* ce qui lui revient : en ambre */
-    const titre = (c) => { const a = (c.articles || []).filter((x) => x && x.nom); return a.length ? a[0].nom + (a.length > 1 ? ' et ' + (a.length - 1) + (a.length > 2 ? ' autres' : ' autre') : '') : 'Commande chez ' + (c.marchand || 'un marchand'); };
+    /* 0.126.0 (ses retours du 1/12/2026 : « à la base je devrais avoir le nom du produit », « il indique les échantillons mais pas le parfum qui est le
+       produit principal ») : le titre est le produit principal (le serveur le choisit : le plus cher) ; les autres articles sont comptés à part */
+    const arts = (c) => (c.articles || []).filter((x) => x && x.nom), princ = (c) => arts(c).find((x) => x.principal) || arts(c)[0] || null;
+    const titre = (c) => c.titre || (princ(c) ? princ(c).nom : 'Commande' + (c.marchand ? ' chez ' + c.marchand : ''));
+    const autres = (c) => Math.max(0, typeof c.autres === 'number' ? c.autres : arts(c).length - 1);
+    const quand = (e) => jj(e.le) + (e.heure ? ' à ' + e.heure : ''), recent = (c) => (c.etapes || []).slice().sort((a, b) => (a.le + (a.heure || '') < b.le + (b.heure || '') ? 1 : -1));
     const photo = (c) => { const a = (c.articles || []).find((x) => x && /^https:\/\//.test(String(x.photo || ''))); if (!a) return h('span', {html: icon('cart', 24)});
       const im = h('img', {src: a.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(h('span', {html: icon('cart', 24)}))); return im; };
     document.head.append(h('style', {id: 'cmd-120', text: ''
@@ -14204,6 +14209,11 @@ void main(){
       + '.cmd-chrono{list-style:none;margin:0;padding:0;display:grid}.cmd-chrono li{position:relative;padding:0 0 12px 24px}.cmd-chrono li:last-child{padding-bottom:0}.cmd-chrono li::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;border:2px solid rgb(var(--c2));background:rgb(var(--k1));z-index:1}'
       + '.cmd-chrono li::after{content:"";position:absolute;left:8px;top:16px;bottom:-4px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.5),rgba(var(--c1),.12))}.cmd-chrono li:last-child::after{display:none}.cmd-chrono time{display:block;font:600 12px var(--display);color:rgb(var(--c2))}.cmd-chrono span{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}'
       + '.cmd-faits li.cmd-alerte{color:var(--fg)}.cmd-faits li.cmd-alerte .ic{color:rgb(var(--warn));background:rgba(var(--warn),.14)}.cmd-faits li.cmd-alerte b{color:#fde68a}'
+      + '.cmd-plus{font-size:12.5px;color:var(--muted)}.cmd-fiche{gap:16px}.cmd-sec{display:grid;gap:8px;min-width:0}.cmd-sec > h4{margin:0;font:600 11.5px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgb(var(--c2))}'
+      + '.cmd-arts{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cmd-arts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 11px;border-radius:12px;background:rgba(var(--c1),.07);border:1px solid rgba(var(--c1),.14)}.cmd-arts li.princ{border-color:rgba(var(--c2),.45);background:rgba(var(--c1),.12)}'
+      + '.cmd-arts .q{font:600 13px var(--display);color:rgb(var(--c2));white-space:nowrap}.cmd-arts .n{display:grid;gap:2px;min-width:0}.cmd-arts .n b{font:600 14.5px/1.3 var(--sans);overflow-wrap:anywhere}.cmd-arts .n small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.cmd-arts .p{font:600 14px var(--display);white-space:nowrap}.cmd-arts .p.off{font-weight:500;color:var(--muted)}'
+      + '.cmd-prix{display:grid;gap:5px}.cmd-prix > div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}.cmd-prix > div b{font-weight:500;color:var(--fg);white-space:nowrap}.cmd-prix > div.tot{padding-top:7px;border-top:1px solid var(--line-2);color:var(--fg);font-weight:600}.cmd-prix > div.tot b{font:600 16px var(--display)}'
+      + '.cmd-chrono small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}.cmd-chrono a{color:rgb(var(--c2));text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:9px 0;margin:-9px 0}#sheet .cmd-fiche .btn,#sheet .cmd-fiche a.btn{min-height:42px}'
       + '.cmd-prop{border-color:rgba(var(--warn),.55)!important;display:grid;gap:10px}.cmd-prop p{margin:0;font-size:15px;line-height:1.4}.cmd-prop small{color:var(--muted);font-size:12.5px}'}));
     function cmdFrise(c) {
       if (!RANG[c.statut]) return null;
@@ -14217,7 +14227,7 @@ void main(){
       if (CMD.busy) return; CMD.busy = c.id; const api = cmdAPI(); let r = null;
       try {
         if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
-        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; } else { x.statut = v; x.main = true; x.finie = v !== 'livree'; x.etapes = (x.etapes || []).concat([{le: isoOf(new Date()), statut: v, texte: ST[v] + ' (dit par toi)'}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
+        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; } else { x.statut = v; x.main = true; x.finie = v !== 'livree'; x.etapes = (x.etapes || []).concat([{le: isoOf(new Date()), heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
       CMD.busy = '';
       if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
@@ -14225,13 +14235,28 @@ void main(){
       toast(quoi === 'retirer' ? 'Retirée de la liste' : v === 'auto' ? 'Suivie de nouveau par tes mails' : 'Noté : ' + ST[v].toLowerCase(), titre(c));
       closeSheet(); renderView(true);
     }
+    /* 0.126.0 (« l'écran détail ne sert presque à rien : il devrait afficher des détails de la commande, une chronologie, un truc qui n'est pas
+       affiché dans l'écran des commandes ») : la fiche montre ce que la carte ne montre pas : le contenu complet (quantité, variante, prix), le
+       détail du prix, le colis (transporteur, numéro de suivi), la chronologie mail par mail (heure, qui l'a écrit, le mail), la facture jointe */
     function cmdSheet(c) {
-      const et = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1)), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut);
+      const et = recent(c), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), px = c.prix || {}, col = c.colis || {}, as = arts(c).slice().sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0)), nbr = (v) => typeof v === 'number';
+      const sec = (k, t, ...x) => h('section', {class: 'cmd-sec', 'data-sec': k}, h('h4', {text: t}), ...x), ligne = (k, v, cl) => h('div', cl ? {class: cl} : {}, h('span', {text: k}), h('b', {text: v}));
+      const fait = (ic, k, v) => h('li', {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
+      const lien = (u, t, cl) => (/^https:\/\//.test(String(u || '')) ? h('a', {class: cl || '', href: u, target: '_blank', rel: 'noopener noreferrer', text: t}) : null);
+      const aPrix = [px.sousTotal, px.livraison, px.taxes, px.remise].some(nbr) || (nbr(px.total) && as.length > 1), retourDit = c.statut === 'livree' && c.retour && c.retour.jusqua;
+      const aColis = !!(col.transporteur || col.numero || /^https:\/\//.test(String(col.url || '')) || c.retraitJusqua || retourDit);
       openSheet({kicker: 'Commande' + (c.marchand ? ' · ' + c.marchand : '') + (c.numero ? ' · n° ' + c.numero : ''), title: titre(c), actions: [],
         say: ST[c.statut] + (c.statut === 'livree' && c.retour && c.retour.jusqua ? ' : retour possible jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours, estimé)' : '') + '.' : prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? ' : livraison prévue ' + prevueDite(c) + '.' : '.'),
         extra: () => h('div', {class: 'stack cmd-fiche'},
-          (c.articles || []).length > 1 ? h('p', {class: 'muted', text: c.articles.map((a) => (a.quantite > 1 ? a.quantite + ' × ' : '') + a.nom).join(' · ')}) : null,
-          et.length ? h('ol', {class: 'cmd-chrono'}, et.map((e) => h('li', {}, h('time', {text: jj(e.le)}), h('span', {text: e.texte || ST[e.statut] || ''})))) : null,
+          as.length ? sec('contenu', 'Contenu' + (as.length > 1 ? ' · ' + as.length + ' articles' : ''), h('ul', {class: 'cmd-arts'}, as.map((a) => h('li', {class: a.principal && as.length > 1 ? 'princ' : ''}, h('span', {class: 'q', text: (a.quantite || 1) + ' ×'}),
+            h('span', {class: 'n'}, h('b', {text: a.nom}), a.variante ? h('small', {text: a.variante}) : null), h('span', {class: 'p' + (a.prix === 0 ? ' off' : ''), text: nbr(a.prix) ? (a.prix === 0 ? 'Offert' : eur2(a.prix)) : ''}))))) : null,
+          aPrix ? sec('prix', 'Prix', h('div', {class: 'cmd-prix'}, nbr(px.sousTotal) ? ligne('Sous-total', eur2(px.sousTotal)) : null, nbr(px.livraison) ? ligne('Livraison', px.livraison === 0 ? 'Offerte' : eur2(px.livraison)) : null, nbr(px.remise) && px.remise > 0 ? ligne('Remise', '− ' + eur2(px.remise)) : null,
+            nbr(px.taxes) ? ligne('dont taxes', eur2(px.taxes)) : null, nbr(px.total) ? ligne('Total', eur2(px.total), 'tot') : null)) : null,
+          aColis ? sec('colis', 'Colis', h('ul', {class: 'cmd-faits'}, col.transporteur ? fait('send', 'Transporteur', col.transporteur) : null, col.numero ? fait('tag', 'N° de suivi', col.numero) : null,
+            prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', prevueDite(c)) : null, c.statut === 'a_retirer' && c.retraitJusqua ? fait('map', 'À retirer', 'avant le ' + jj(c.retraitJusqua) + ' inclus') : null,
+            retourDit ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null), RANG[c.statut] && c.statut !== 'livree' ? lien(col.url, 'Suivre le colis', 'btn sm main') : null) : null,
+          et.length ? sec('chrono', 'Chronologie', h('ol', {class: 'cmd-chrono'}, et.map((e) => { const l = lien(e.mail, 'Ouvrir ce mail'); return h('li', {}, h('time', {text: quand(e)}), h('span', {text: e.texte || ST[e.statut] || ''}), e.de || l ? h('small', {}, e.de || '', e.de && l ? ' · ' : '', l) : null); }))) : null,
+          c.facture && c.facture.nom ? sec('facture', 'Facture', h('p', {class: 'muted', style: 'margin:0;overflow-wrap:anywhere', text: c.facture.nom + ' : jointe au mail de la commande.'}), lien(c.facture.mail, 'Ouvrir le mail de la facture', 'btn sm')) : null,
           c.main ? h('p', {class: 'muted', text: 'Statut dit par toi : tes mails plus anciens ne le changent pas.'}) : null,
           h('div', {class: 'row-actions'},
             c.statut !== 'livree' && !fini ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
@@ -14241,19 +14266,22 @@ void main(){
             /^https:\/\//.test(String((c.mail || {}).url || '')) ? h('a', {class: 'btn sm', href: c.mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null,
             btn('Retirer de la liste', () => cmdGeste(c, 'retirer'), 'sm ghost danger')))});
     }
+    /* 0.126.0 : la carte va à l'essentiel : le vendeur (jamais le transporteur), le produit principal, où en est le colis, ce qui lui revient */
     function cmdCard(c) {
-      const fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), der = (c.etapes || []).slice().sort((a, b) => (a.le < b.le ? 1 : -1))[0], pv = prevueDite(c);
-      const fait = (ic, k, v) => h('li', {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
+      const fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), der = recent(c)[0], pv = prevueDite(c), nb = autres(c);
+      const fait = (ic, k, v, cl) => h('li', cl ? {class: cl} : {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
       /* 0.121.0 : un délai qui expire (les derniers jours d'un retour, un colis qui attend en point de retrait) : à lui d'agir, en ambre */
       const al = !fini && c.alerte && c.alerte.texte ? c.alerte : null, alerte = (a) => { const t = String(a.texte); return h('li', {class: 'cmd-alerte', 'data-alerte': a.genre}, h('span', {class: 'ic', html: icon(a.genre === 'retour' ? 'clock' : 'map', 13)}), h('span', {}, h('b', {text: 'À toi : '}), t.charAt(0).toLowerCase() + t.slice(1))); };
+      const avant = c.retraitJusqua ? ' : à retirer avant le ' + String(c.retraitJusqua).slice(8) + '/' + String(c.retraitJusqua).slice(5, 7) + ' inclus' : '';
       return h('article', {class: 'card cmd-card', 'data-cmd': c.id, 'data-statut': c.statut},
-        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [c.marchand, c.commandeLe ? 'commandé ' + jj(c.commandeLe) : ''].filter(Boolean).join(' · ')}), h('b', {text: titre(c)}), h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
+        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [c.marchand, c.commandeLe ? 'commandé ' + jj(c.commandeLe) : '', typeof c.total === 'number' ? eur2(c.total) : ''].filter(Boolean).join(' · ')}), h('b', {text: titre(c)}),
+          nb ? h('span', {class: 'cmd-plus', text: '+ ' + nb + (nb > 1 ? ' autres articles' : ' autre article')}) : null, h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
         cmdFrise(c),
         h('ul', {class: 'cmd-faits'},
           pv && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', pv + (c.transporteur ? ', par ' + c.transporteur : '')) : null,
-          al ? alerte(al) : c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait') : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
+          al ? alerte(al) : c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait' + avant) : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
           c.statut === 'livree' && c.retour && c.retour.jusqua && !(al && al.genre === 'retour') ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
-          der ? fait('pulse', 'Dernier mail', jj(der.le) + ' · ' + (der.texte || ST[der.statut] || '')) : null),
+          der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
         h('div', {class: 'cmd-acts'},
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
           RANG[c.statut] && c.statut !== 'livree' ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null,   /* bouton principal seulement quand le colis est en route ou à retirer */
