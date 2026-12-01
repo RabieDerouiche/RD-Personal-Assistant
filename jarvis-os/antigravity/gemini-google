@@ -1,0 +1,48 @@
+#!/bin/bash
+# Pose l'accès Google d'Antigravity (Gmail, Drive, Docs, Sheets, Agenda : les serveurs MCP officiels de Google).
+# L'identifiant et le secret du client OAuth se tapent ICI, au clavier, par le propriétaire : refusé par un tube,
+# donc par une session. Le secret n'est jamais affiché ; le fichier est en 600. Les autres connecteurs sont gardés.
+#   gemini-google            pose ou remplace les cinq connecteurs Google
+#   gemini-google --retirer  les retire
+# Posé par jarvis-os/antigravity/install.sh. Banc : essais/antigravity/kit.test.sh (GEMINI_BANC_ENTREE=1 : entrée lue sans clavier).
+set -euo pipefail
+# le refus d'un tube passe AVANT tout le reste : une session ne doit même pas arriver jusqu'à la question
+if [ -z "${GEMINI_BANC_ENTREE:-}" ] && [ "${1:-}" != "--retirer" ] && ! [ -t 0 ]; then
+  echo "Refus : l'identifiant et le secret se tapent au clavier, par toi, dans Termius (ni tube, ni session). Rien n'a été écrit."; exit 1
+fi
+if [ -z "${GEMINI_BANC_ENTREE:-}" ] && [ "$(id -un)" != gemini ]; then exec sudo -iu gemini "$0" "$@"; fi
+F=${GEMINI_MCP:-$HOME/.gemini/config/mcp_config.json}
+
+fusion() {   # G_ID et G_SEC par l'environnement (jamais en argument : un argument se lit dans la liste des processus)
+  G_F="$F" python3 -c '
+import json, os
+f = os.environ["G_F"]; ident = os.environ.get("G_ID", ""); sec = os.environ.get("G_SEC", "")
+noms = {"gmail": "gmailmcp", "drive": "drivemcp", "docs": "docsmcp", "sheets": "sheetsmcp", "calendar": "calendarmcp"}
+os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+try:
+    with open(f) as h: c = json.load(h)
+except FileNotFoundError:
+    c = {}
+s = c.setdefault("mcpServers", {})
+for n, hote in noms.items():
+    if ident: s[n] = {"serverUrl": "https://" + hote + ".googleapis.com/mcp/v1", "oauth": {"clientId": ident, "clientSecret": sec}}
+    else: s.pop(n, None)
+t = f + ".tmp"
+with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
+os.chmod(t, 0o600); os.replace(t, f)
+print("Connecteurs du fichier : " + ", ".join(sorted(s)))
+'
+}
+
+if [ "${1:-}" = "--retirer" ]; then G_ID="" G_SEC="" fusion; echo "Les cinq connecteurs Google sont retirés."; exit 0; fi
+
+echo "Client OAuth créé dans Google Cloud (type « Web application », retour autorisé : https://antigravity.google/oauth-callback)."
+if [ -t 0 ]; then
+  read -r -p "Identifiant du client : " ID
+  read -r -s -p "Secret du client (il ne s'affiche pas) : " SEC; echo
+else read -r ID; read -r SEC; fi
+if ! printf '%s' "$ID" | grep -Eq '^[0-9A-Za-z._-]{20,200}$'; then echo "Refus : l'identifiant n'a pas la forme attendue. Rien n'a été écrit."; exit 1; fi
+if ! printf '%s' "$SEC" | grep -Eq '^[0-9A-Za-z_-]{10,200}$'; then echo "Refus : le secret n'a pas la forme attendue. Rien n'a été écrit."; exit 1; fi
+G_ID="$ID" G_SEC="$SEC" fusion
+unset ID SEC
+echo "Posé (fichier en 600). Dans agy : /mcp, puis « Authenticate » pour gmail, drive, docs, sheets et calendar."

@@ -87,6 +87,7 @@ bancs.push({nom: 'portail', sorte: 'hermes', poids: POIDS.attente, defaut: 90000
 /* les petits bancs d'Hermes et celui de la mémoire partagent des dossiers du système : un seul à la fois (verrou « hermes ») */
 for (const n of ['ordres', 'relance', 'garde', 'routines-conf', 'note']) bancs.push({nom: n, sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/hermes/' + n + '.test.sh'], entrees: [HERMES, 'essais/hermes'].concat(n === 'ordres' ? [SERVEUR + '/hermes-admin.mjs', SERVEUR + '/hermes-routines.mjs'] : [])});
 bancs.push({nom: 'memoire', sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/memoire/install.test.sh'], entrees: ['jarvis-os/memoire', 'essais/memoire']});   /* 30/11/2026 : le kit de la mémoire (Hindsight), simulé */
+bancs.push({nom: 'antigravity', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/antigravity/kit.test.sh'], entrees: ['jarvis-os/antigravity', 'essais/antigravity']});   /* 1/12/2026 : le kit d'Antigravity (agy), simulé dans un dossier temporaire */
 /* les bancs trouvent Playwright par NODE_PATH : s'il manque, celui de la machine */
 const ENV = {}; if (!process.env.NODE_PATH) for (const d of ['/opt/node-tools/node_modules', '/usr/local/lib/node_modules_global']) if (!ENV.NODE_PATH && fs.existsSync(path.join(d, 'playwright'))) ENV.NODE_PATH = d;
 

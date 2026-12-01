@@ -1,0 +1,9 @@
+#!/bin/bash
+# Ouvre la séance d'Antigravity sur le serveur, ou la retrouve si elle tourne déjà (tmux : elle survit à la coupure de Termius).
+# Remote Control est allumé d'office : la séance se pilote ensuite depuis l'iPhone (https://antigravity.google.com).
+# Quitter sans l'arrêter : Ctrl+b puis d.   Posé par jarvis-os/antigravity/install.sh.
+set -euo pipefail
+[ "$(id -un)" = gemini ] || exec sudo -iu gemini "$0" "$@"
+export PATH="$HOME/.local/bin:$PATH" XDG_RUNTIME_DIR="/run/user/$(id -u)"
+cd "$HOME/rd" 2> /dev/null || cd "$HOME"
+exec tmux new-session -A -s gemini "agy --remote-control"
