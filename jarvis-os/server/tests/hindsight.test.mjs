@@ -52,6 +52,12 @@ if (M) try {
     ok('lenteur : trois rappels de suite abandonnés au délai sont comptés, et le diagnostic le dit (« ne sert à rien » tant que ça dure) ; un rappel qui répond remet le compte à zéro et donne sa durée', el.abandons === 3 && sl.ok === false && /abandonn/.test(sl.detail) && er.abandons === 0 && typeof er.dernierMs === 'number' && er.dernierMs < 300 && sr.ok === true && /répond en/.test(sr.detail), JSON.stringify([el, sl, er, sr])); }
   { const HP = createHindsight({url: URLF, cleFile, banque: 'essai', delaiMs: 300}); F.lent = 700; const court = await HP.rappeler('vacances voyages'), long = await HP.rappeler('vacances voyages', {delai: 2500}); F.lent = 0;
     ok('délai par usage : là où l’attente ne gêne pas (une session de Claude, une mission), le rappel peut attendre plus longtemps que dans la discussion', court.length === 0 && long.length === 3, JSON.stringify([court.length, long.length])); }
+  /* 0.129.0 (vu le 1/12/2026 sur sa vraie mémoire : pour une question sur les chantiers, trois souvenirs sans rapport passaient le seuil de 0,1
+     derrière deux très bons) : ce qui est deux fois moins pertinent que le meilleur est écarté ; seul, un souvenir faible mais au-dessus du seuil reste */
+  { const HB = createHindsight({url: URLF, cleFile, banque: 'bruit', delaiMs: 600});
+    await HB.retenir({texte: 'Quand un chantier est fini et testé, il veut la fusion tout de suite.', tags: ['claude'], attendre: true}); await HB.retenir({texte: 'Son assurance habitation couvre le chantier de la cuisine.', tags: ['retenu'], attendre: true});
+    const b1 = await HB.rappeler('Comment livrer un chantier fini ?'), b2 = await HB.rappeler('Parle-moi de son assurance');
+    ok('bruit : derrière un souvenir très pertinent (0,5), un souvenir deux fois moins pertinent (0,2) n’est pas rendu ; quand il est seul à recouper la question, il l’est', b1.length === 1 && /fusion tout de suite/.test(b1[0].texte) && b2.length === 1 && /assurance/.test(b2[0].texte) && b2[0].score === 0.2, JSON.stringify([b1.map((x) => [x.score, x.texte.slice(0, 30)]), b2.map((x) => [x.score, x.texte.slice(0, 30)])])); }
   const e = H.etat();
   ok('état : prête, compteurs de rappels, de souvenirs retenus et refusés, dernière erreur ; jamais la clé', e.pret === true && e.rappels > 5 && e.retenus >= 8 && e.refuses >= 1 && typeof e.erreur === 'string' && !JSON.stringify(e).includes(CLE), JSON.stringify(e));
   const src = fs.readFileSync(new URL('../hindsight.mjs', import.meta.url), 'utf8');
