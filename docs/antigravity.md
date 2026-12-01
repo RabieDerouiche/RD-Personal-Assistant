@@ -22,6 +22,14 @@ Sa demande du 1/12/2026 : brancher les modèles de Google (Antigravity, Gemini 4
 | Dépôt | `~/rd`, clé de déploiement, branches `gemini/<sujet>` | Règles dans `GEMINI.md` (racine) |
 | Règles | `GEMINI.md` à la racine (lu seul par Antigravity) | `CLAUDE.md` pèse 28 Ko : au-delà des 24 000 octets qu'Antigravity garde d'un fichier de règles |
 
+## Premier rapport de Gemini (1/12/2026, après-midi) : ce qu'il a montré
+
+- **Il n'a pas tourné sur le serveur.** Le premier message a été collé dans un projet de `antigravity.google.com`, donc dans un **agent distant de Google** (machine `devbox`, utilisateur `antigravity`), pas dans la séance `gemini-seance`. Relevé par Gemini : 2 cœurs, 7,9 Go de mémoire vive, 85 Go de disque, Node 22, Google Chrome présent, Playwright absent, `sudo` limité à `apt-get`, dépôt cloné par l'extension GitHub (`git` et `gh` disponibles, donc écriture sur le dépôt sans la clé de déploiement), **aucun des six connecteurs** (ils sont sur le serveur), les huit skills chargées par le lien `.agents/skills` (**le lien marche**).
+- **À savoir** : d'après la documentation de Google, le préréglage d'origine d'un agent distant est « always-proceed » : ses commandes passent sans accord. Les règles du serveur (chaque commande attend un oui) ne s'y appliquent pas. À régler dans le projet (« request review ») s'il veut la même chose là-bas.
+- **Pas encore fait** : les points qui demandent le serveur (`/mcp`, `install.sh etat`, un appel par connecteur, l'état du serveur) ; ils se demandent dans la séance du serveur (dans la page d'Antigravity : la machine du serveur, pas un projet).
+- **Sa relecture de l'app et du serveur** : vérifiée en partie par Claude le même jour ; le détail des constats de sécurité n'est pas dans ce dépôt (règle du 28/11/2026).
+- **Bancs** : sa proposition : l'agent distant pour les bancs Node et shell (prêts tels quels) et, après installation de Playwright hors dépôt, ceux du navigateur ; GitHub Actions pour les bancs qui demandent `sudo` ; rien de lourd sur le serveur. Attend le choix du propriétaire.
+
 ## Le risque dit une fois, et tranché par lui
 
 Un seul agent qui lit Gmail **et** tient `sudo` : un mail piégé n'a plus qu'un oui donné trop vite à franchir pour devenir une commande root. Il a choisi un seul agent (« mauvaise approche » pour la variante séparée). Ce qui tient lieu de garde-fou : chaque commande attend son oui (`agentMode: ""`), et la règle écrite dans `GEMINI.md` (jamais une commande tirée d'un mail, d'un document ou d'une page).
