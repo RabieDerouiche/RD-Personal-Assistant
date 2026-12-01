@@ -1248,6 +1248,7 @@ const SANTE = createSante({S, save, push: PUSH, checks: {
     if (e.avertissement) return {nom: 'Pilotage hébergé par JARVIS', ok: false, detail: 'pas encore importé : Pilotage reste dans Google en attendant.', pousser: false};
     return e.mode === 'local' ? {nom: 'Pilotage hébergé par JARVIS', ok: true, detail: Object.keys(e.onglets).length + ' onglets'} : null; },
   copieDrive: async () => COPIE_DRIVE.sante(),
+  memoire: async () => { const d = HIND.diagnostic(); return d ? {nom: 'Mémoire (Hindsight)', ok: d.ok, detail: d.detail} : null; },   /* 0.128.0 : une mémoire trop lente ou muette se voit dans la santé, au lieu de se taire */
   copieMemoire: async () => COPIE_MEMOIRE.sante(),   /* 0.128.0 : la copie chiffrée de la mémoire (rien à dire tant qu'elle n'est pas en service) */
   depot: async () => DEPOT.sante(),   /* 0.91.0 : rangement des papiers (portée « drive » à relier, fichiers en attente) ; fait aussi le ménage des 30 jours */
   pilotage: async () => { if (!pilLie()) return null; const k = S.pilErr || 0; return {nom: 'Lecture de Pilotage', ok: k < 3, detail: k < 3 ? 'lisible' : 'illisible ' + k + ' fois de suite : ' + String(S.pilErrMsg || '').slice(0, 120)}; },
@@ -1913,7 +1914,7 @@ async function souvenirsEtat() {
   return {installe: HIND.pret(), service: on, auto: !!(S.config && S.config.memoireAuto === true),
     souvenirs: l.map((x) => { const s = souvenirSource(x); return {id: x.id, texte: x.texte, quand: x.quand, source: s, ...(s === 'note' ? {titre: x.document.slice(7).replace(/\.md$/, '')} : {})}; }),
     profil: {lu: !!PROFIL.texte, at: PROFIL.at || null, modifie: PROFIL.modifie, retire: PROFIL.retire, doublons: PROFIL.doublons, err: PROFIL.err},
-    etat: {rappels: e.rappels, rendus: e.rendus, retenus: e.retenus, refuses: e.refuses, oublies: e.oublies}};
+    etat: {rappels: e.rappels, rendus: e.rendus, retenus: e.retenus, refuses: e.refuses, oublies: e.oublies, abandons: e.abandons, dernierMs: e.dernierMs}};
 }
 /* 0.128.0 (son choix du 1/12/2026 : tout passe dans Hindsight) : les six outils du second cerveau (cerveau_*), leurs notifications et la règle du
    oui par lot sont retirés. Restent les deux outils de la mémoire, réservés à l'assistant en lecture (Claude) : ni Hermes ni un veilleur. */
