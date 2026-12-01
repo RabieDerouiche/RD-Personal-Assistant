@@ -59,14 +59,16 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
       C.retenus++; return {ok: true, document: doc};
     } catch (e) { noter('retenir', e); return {ok: false, error: 'La mémoire ne répond pas.'}; }
   }
-  async function liste({limite = 50, q = ''} = {}) {
+  async function liste({limite = 50, q = '', tags, depuis = 0} = {}) {
     if (!pret()) return [];
     try {
-      const r = await appel('GET', '/memories/list?limit=' + Math.max(1, Math.min(200, +limite || 50)) + (q ? '&q=' + encodeURIComponent(TXT(q, 100)) : ''));
+      const r = await appel('GET', '/memories/list?limit=' + Math.max(1, Math.min(200, +limite || 50)) + (depuis > 0 ? '&offset=' + Math.floor(depuis) : '') + (q ? '&q=' + encodeURIComponent(TXT(q, 100)) : '') + (Array.isArray(tags) && tags.length ? tags.map((t) => '&tags=' + encodeURIComponent(TXT(t, 40))).join('') + '&tags_match=any' : ''));
       if (r.status !== 200 || !r.body || !Array.isArray(r.body.items)) { if (r.status) noter('liste', {message: 'réponse ' + r.status}); return []; }
       return r.body.items.map((x) => ({id: String(x.id || ''), texte: TXT(x.text, 1200), quand: String(x.date || x.mentioned_at || ''), document: String(x.document_id || ''), tags: Array.isArray(x.tags) ? x.tags.map(String) : [], type: String(x.fact_type || x.type || '')})).filter((x) => x.id && x.texte);
     } catch (e) { noter('liste', e); return []; }
   }
+  /* 0.128.0 : toute la banque, par pages de 200 (le récapitulatif entier, la copie de nuit) ; s'arrête à `max` */
+  async function tout({max = 2000, tags} = {}) { const l = []; for (let d = 0; d < max; d += 200) { const p = await liste({limite: 200, depuis: d, tags}); l.push(...p); if (p.length < 200) break; } return l.slice(0, max); }
   async function oublier(id) {
     const i = TXT(id, 80); if (!i || !/^[\w-]+$/.test(i) || !pret()) return {ok: false, error: 'Souvenir inconnu.'};
     try { const r = await appel('PATCH', '/memories/' + i, {state: 'invalidated', reason: 'effacé par le propriétaire dans JARVIS'}); if (r.status !== 200) return {ok: false, error: r.status === 404 ? 'Souvenir inconnu.' : 'La mémoire n’a pas effacé ce souvenir.'}; C.oublies++; return {ok: true}; }
@@ -78,5 +80,5 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     catch (e) { noter('oublier un document', e); return {ok: false, n: 0}; }
   }
   const etat = () => ({pret: pret(), sante: santeOk, rappels: C.rappels, rendus: C.rendus, retenus: C.retenus, refuses: C.refuses, oublies: C.oublies, erreur: C.erreur, erreurLe: C.erreurLe, seuil});
-  return {pret, sante, rappeler, retenir, liste, oublier, oublierDocument, etat};
+  return {pret, sante, rappeler, retenir, liste, tout, oublier, oublierDocument, etat};
 }

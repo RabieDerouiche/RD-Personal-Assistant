@@ -445,7 +445,7 @@ export function createGoogle({S, save, log = () => {}}) {
     return j;
   }
   const DOSSIER = 'application/vnd.google-apps.folder', marque = (v) => `appProperties has { key='jarvis' and value='${v}' }`;
-  const marqueSure = (m) => { if (!['pilotage', 'cerveau'].includes(m)) throw new ToolError('tool_error', 'Marque de copie inconnue.'); return m; };
+  const marqueSure = (m) => { if (!['pilotage', 'cerveau', 'memoire'].includes(m)) throw new ToolError('tool_error', 'Marque de copie inconnue.'); return m; };
   const idSur = (id) => { if (!/^[A-Za-z0-9_-]{2,200}$/.test(String(id || ''))) throw new ToolError('tool_error', 'Identifiant Drive invalide.', 400); return String(id); };
   const lettre = (i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
   const interne = {
