@@ -3169,15 +3169,15 @@ srv.listen(0, async () => {
     });
     await seg(91, async () => {
       /* classe « un texte hors charte » (ses remarques du 28/11 et du 30/11 : le vert casse l'immersion) : aucun texte vert en dehors de ceux
-         connus au 30/11/2026, nommés par leur classe (à reprendre un à un) ; une pastille d'un seul signe n'est pas un texte */
-      const CONNUS = {accueil: ['is-done'], demandes: ['B'] /* « Oui, vas-y » d'une réponse déjà donnée */, travail: ['EM'], achats: ['pill', 'pnow-v'], };
+         connus (plus aucun depuis le 1/12/2026 : CONNUS reste vide, à ne remplir que pour un cas assumé) ; une pastille d'un seul signe n'est pas un texte */
+      const CONNUS = {};
       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), neufs = [];
       for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
         const g = await q.evaluate(() => { const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; }, vue = document.getElementById('view'), l = [];
           const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.nodeValue.trim(); if (e && e.offsetParent && t.length > 1 && vert(getComputedStyle(e).color)) l.push([String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName, t.slice(0, 40)]); }
           return l; });
         for (const [c, t] of g) if (!(CONNUS[v] || []).includes(c)) neufs.push(v + ' .' + c + ' « ' + t + ' »'); }
-      ok('non-régression, charte : aucun nouveau texte vert dans aucune vue (les seuls connus : étape faite d’un voyage, réponse déjà donnée, « reçu » d’un mail de Travail, prix sous le seuil, « réussi » d’une routine)', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
+      ok('non-régression, charte : aucun texte vert dans aucune vue', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
       await q.context().close();
     });
   } catch (e) { ok('exception', false, e.stack); }
