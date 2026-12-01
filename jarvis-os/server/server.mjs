@@ -1941,8 +1941,8 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id}),
     pj: (messageId, attachmentId) => GG.tool('Gmail', 'get_attachment', {messageId, attachmentId})},   /* 0.52.0 : le PDF d'une facture sans montant, lu sur le serveur (pdf.mjs) */
   claude: (prompt, system) => { const box = path.join(DATA, 'radar'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
-    return runClaude({kind: 'radar', titre: 'Radar : lecture de factures', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 180000,
-      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task']}}); },
+    return runClaude({kind: 'radar', titre: 'Radar : lecture de factures', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 180000, settings: guardSettings('chat'),
+      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'LS', 'NotebookEdit', 'NotebookRead', 'WebFetch', 'WebSearch', 'Task']}}); },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'high'}) : Promise.resolve([]))});
 /* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
    prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
@@ -2007,8 +2007,8 @@ const JOURS = createJours({file: path.join(DATA, 'jours.json'), now, retours: pr
   agenda: {lie: () => GG.status('').linked, calendriers: async () => ((await GG.tool('Google Calendar', 'list_calendars', {})) || {}).calendars || [],
     evenements: async (calendarId, debut, fin) => ((await GG.tool('Google Calendar', 'list_events', {calendarId, startTime: debut + 'T00:00:00', endTime: fin + 'T00:00:00', pageSize: 250})) || {}).events || []},
   claude: (prompt, system) => { const box = path.join(DATA, 'jours'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
-    return runClaude({kind: 'jours', titre: 'Jours du mois : lecture d’une correction', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 90000,
-      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task']}}); },
+    return runClaude({kind: 'jours', titre: 'Jours du mois : lecture d’une correction', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 90000, settings: guardSettings('chat'),
+      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'LS', 'NotebookEdit', 'NotebookRead', 'WebFetch', 'WebSearch', 'Task']}}); },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'high'}) : Promise.resolve([]))});
 /* 0.85.0 : l'espace « Travail » : les passages de Chronos lus dans l'onglet Journal de Pilotage ; 0.94.0 : les mails du mois et leurs
    réponses ne sont plus cherchés ici (trois recherches de dix fils à chaque ouverture : le quota de Gmail) mais lus dans le suivi de JOURS */

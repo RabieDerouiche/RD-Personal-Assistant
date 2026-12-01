@@ -57,6 +57,54 @@ try {
       const code = await gd('mission', t, i, cwd); if (code !== want) faux.push(t + ' ' + i.file_path + ' depuis ' + path.basename(cwd) + ' → ' + code); }
     ok('garde-fou 0.102 : hors d’un dossier de mission (la conversation dans work/, tache/, raccourci/), rien ne s’écrit', !faux.length, faux.join(' | ')); }
 
+  /* garde-fou : fail-closed (entrée invalide, outil inconnu) et recherche sur dossier parent ou motif avec traversée */
+  { const gdBrut = (mode, payload) => new Promise((z) => {
+      const c = spawn(process.execPath, [path.join(HERE, '..', 'hooks', 'guard.mjs'), mode], {env: {...process.env, HOME: HOMEX, JARVIS_DATA: DX, JARVIS_BELL_DOMAIN: ''}});
+      c.on('close', (code) => z(code)); c.stdin.end(payload);
+    });
+    const mauvais = [];
+    for (const [lbl, p] of [['vide', ''], ['json-coupe', '{"tool_name":'], ['null', 'null'], ['sans-nom', JSON.stringify({tool_input: {}})], ['bash', JSON.stringify({tool_name: 'Bash', tool_input: {command: 'id'}, cwd: WK})], ['inconnu', JSON.stringify({tool_name: 'OutilFutur', tool_input: {}, cwd: WK})]]) {
+      const code = await gdBrut('chat', p); if (code !== 2) mauvais.push(lbl + ' → ' + code);
+    }
+    ok('garde-fou : entrée invalide, vide, sans outil ou outil hors liste (Bash, inconnu) refusés par défaut', !mauvais.length, mauvais.join(' | '));
+
+    const parentHome = path.dirname(HOMEX), voisin = path.join(TMP, 'voisin');
+    fs.mkdirSync(voisin, {recursive: true});
+    fs.symlinkSync(parentHome, path.join(WK, 'vers-parent'));
+    const casParent = [
+      ['Grep', {pattern: 'refresh', path: parentHome}, WK, 2],
+      ['Grep', {pattern: 'refresh', path: '/'}, WK, 2],
+      ['Glob', {pattern: '**/*.json', path: parentHome}, WK, 2],
+      ['Glob', {pattern: '/**/*.json'}, WK, 2],
+      ['Glob', {pattern: parentHome + '/**/*.json'}, WK, 2],
+      ['LS', {path: parentHome}, WK, 2],
+      ['LS', {path: '/'}, WK, 2],
+      ['Grep', {pattern: 'refresh'}, parentHome, 2],
+      ['Glob', {pattern: '*/../../*.json'}, WK, 2],
+      ['Grep', {pattern: 'refresh', glob: '*/../../*.json'}, WK, 2],
+      ['Glob', {path: voisin, pattern: '../home/.jarvis/*.json'}, WK, 2],
+      ['Grep', {pattern: 'refresh', path: 'vers-parent'}, WK, 2],
+      ['LS', {path: 'vers-parent'}, WK, 2],
+      ['Glob', {pattern: '**/*.md'}, WK, 0],
+      ['Grep', {pattern: 'test', glob: '*.md'}, WK, 0],
+      ['LS', {path: '.'}, WK, 0],
+    ];
+    const fauxP = [];
+    for (const [t, i, cwd, want] of casParent) {
+      const code = await gd('mission', t, i, cwd);
+      if (code !== want) fauxP.push(t + ' ' + JSON.stringify(i) + ' (cwd=' + path.basename(cwd) + ') → ' + code);
+    }
+    ok('garde-fou : recherche (Grep, Glob, LS) sur dossier parent des données, racine, lien parent ou motif à traversée refusée ; recherche locale permise', !fauxP.length, fauxP.join(' | '));
+
+    const srvSrc = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
+    const appels = [...srvSrc.matchAll(/(?<!function\s)runClaude\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
+    const sansGarde = appels.filter((a) => !/settings\s*:\s*guardSettings\(/.test(a)).map((a) => (a.match(/kind\s*:\s*'([^']+)'/) || [])[1] || '?');
+    const radarCall = appels.find((a) => /kind\s*:\s*'radar'/.test(a)) || '';
+    const joursCall = appels.find((a) => /kind\s*:\s*'jours'/.test(a)) || '';
+    const outilsOk = ['LS', 'MultiEdit', 'NotebookRead'].every((t) => radarCall.includes("'" + t + "'") && joursCall.includes("'" + t + "'"));
+    ok('serveur : tous les appels runClaude (dont radar et jours) chargent guardSettings et interdisent LS, MultiEdit et NotebookRead', appels.length >= 10 && sansGarde.length === 0 && outilsOk, JSON.stringify({nb: appels.length, sansGarde, outilsOk}));
+  }
+
   /* 0.102.0 : WebFetch n'ouvre qu'une adresse déjà là, hors de la portée d'écriture de Claude (un mail piégé ne fait plus sortir ce qui a été lu) */
   { const TR = path.join(TMP, 'transcription.jsonl'), SECRET = 'c2VjcmV0LWR1LW1haWw';
     const u = (content, plus = {}) => JSON.stringify({type: 'user', message: {role: 'user', content}, ...plus});
