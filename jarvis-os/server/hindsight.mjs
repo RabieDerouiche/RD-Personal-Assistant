@@ -14,7 +14,7 @@ const TXT = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u
 
 export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/memoire/cle', banque = 'proprio', seuil = 0.1, interdit = () => false, now = Date.now, log = () => {}, delaiMs = 4000, santeMs = 20000}) {
   const base = String(url).replace(/\/+$/, ''), racine = base + '/v1/default/banks/' + encodeURIComponent(banque);
-  const C = {rappels: 0, rendus: 0, retenus: 0, refuses: 0, oublies: 0, erreur: '', erreurLe: 0};
+  const C = {rappels: 0, rendus: 0, retenus: 0, refuses: 0, oublies: 0, erreur: '', erreurLe: 0, abandons: 0, dernierMs: null};   /* abandons : rappels de suite restés sans réponse dans le délai */
   let cle = '', cleVue = 0, santeOk = null, santeLe = 0;
   /* la clé : relue quand son fichier change (le kit la retire et la recrée à une réinstallation) ; jamais gardée ailleurs, jamais journalisée */
   const lireCle = () => { try { const st = fs.statSync(cleFile); if (st.mtimeMs !== cleVue || !cle) { cle = fs.readFileSync(cleFile, 'utf8').trim(); cleVue = st.mtimeMs; } return cle; } catch { cle = ''; cleVue = 0; return ''; } };
@@ -35,18 +35,19 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     try { const r = await appel('GET', '/health', undefined, {ms: Math.min(1500, delaiMs), sansCle: true, absolu: true}); santeOk = r.status === 200; } catch (e) { santeOk = false; noter('santé', e); }
     santeLe = now(); return santeOk;
   }
-  async function rappeler(question, {n = 3, tags, seuil: s = seuil} = {}) {
+  async function rappeler(question, {n = 3, tags, seuil: s = seuil, delai = delaiMs} = {}) {   /* delai : par usage (court dans la discussion, long là où l'attente ne gêne pas) */
     const q = TXT(question, 1500); if (!q || !pret()) return [];
-    C.rappels++;
+    C.rappels++; const t0 = now();
     try {
-      const r = await appel('POST', '/memories/recall', {query: q, budget: 'low', max_tokens: 900, ...(Array.isArray(tags) && tags.length ? {tags: tags.map((x) => TXT(x, 40)).slice(0, 8), tags_match: 'any'} : {})});
+      const r = await appel('POST', '/memories/recall', {query: q, budget: 'low', max_tokens: 900, ...(Array.isArray(tags) && tags.length ? {tags: tags.map((x) => TXT(x, 40)).slice(0, 8), tags_match: 'any'} : {})}, {ms: delai});
       if (r.status !== 200 || !r.body || !Array.isArray(r.body.results)) { if (r.status) noter('rappel', {message: 'réponse ' + r.status}); return []; }
+      C.abandons = 0; C.dernierMs = now() - t0;
       const l = r.body.results.map((x) => ({id: String(x.id || ''), texte: TXT(x.text, 4000), score: x.scores && typeof x.scores.reranker === 'number' ? x.scores.reranker : null, document: String(x.document_id || ''), tags: Array.isArray(x.tags) ? x.tags.map(String) : [], quand: String(x.mentioned_at || x.occurred_start || '')}))
         .filter((x) => x.id && x.texte && x.score !== null && x.score >= s)   /* pas de score de reclassement : pas de seuil possible, donc rien */
         .sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(10, +n || 3)))
         .map((x) => ({...x, texte: x.texte.length > 700 ? x.texte.slice(0, 700).trimEnd() + '…' : x.texte}));
       C.rendus += l.length; return l;
-    } catch (e) { noter('rappel', e); return []; }
+    } catch (e) { if ((e && e.name === 'AbortError') || /aborted|timeout/i.test(String(e && e.message))) C.abandons++; noter('rappel', e); return []; }
   }
   async function retenir({texte, document, tags = [], contexte = '', quand, attendre = false} = {}) {
     const t = TXT(texte, 4000); if (!t) return {ok: false, error: 'Rien à retenir.'};
@@ -79,6 +80,9 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     try { const r = await appel('DELETE', '/documents/' + encodeURIComponent(d)); if (r.status !== 200) return {ok: false, n: 0}; return {ok: true, n: +(r.body && r.body.memory_units_deleted) || 0}; }
     catch (e) { noter('oublier un document', e); return {ok: false, n: 0}; }
   }
-  const etat = () => ({pret: pret(), sante: santeOk, rappels: C.rappels, rendus: C.rendus, retenus: C.retenus, refuses: C.refuses, oublies: C.oublies, erreur: C.erreur, erreurLe: C.erreurLe, seuil});
-  return {pret, sante, rappeler, retenir, liste, tout, oublier, oublierDocument, etat};
+  /* 0.128.0 : ce que la santé du serveur dit de la mémoire. Le 1/12/2026, un rappel prenait 8 s sur son serveur, JARVIS abandonnait à 4 s, et rien ne le montrait. */
+  const diagnostic = () => (!pret() ? null : C.abandons >= 3 ? {ok: false, detail: C.abandons + ' rappels de suite abandonnés (pas de réponse en ' + Math.round(delaiMs / 1000) + ' s) : la mémoire est en service mais ne sert à rien tant que ça dure.'}
+    : santeOk === false ? {ok: false, detail: 'installée, mais elle ne répond pas.'} : {ok: true, detail: typeof C.dernierMs === 'number' ? 'répond en ' + (C.dernierMs / 1000).toFixed(1).replace('.', ',') + ' s' : 'en service'});
+  const etat = () => ({pret: pret(), sante: santeOk, abandons: C.abandons, dernierMs: C.dernierMs, rappels: C.rappels, rendus: C.rendus, retenus: C.retenus, refuses: C.refuses, oublies: C.oublies, erreur: C.erreur, erreurLe: C.erreurLe, seuil});
+  return {pret, sante, rappeler, retenir, liste, tout, oublier, oublierDocument, etat, diagnostic};
 }

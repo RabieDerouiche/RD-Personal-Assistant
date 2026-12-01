@@ -47,6 +47,11 @@ if (M) try {
   fs.writeFileSync(cleFile, 'b'.repeat(64)); const q10 = await H.rappeler('vacances voyages'); fs.writeFileSync(cleFile, CLE);
   const q11 = await H.rappeler('vacances voyages');
   ok('la clé est relue quand son fichier change (réinstallation du service) : mauvaise clé = rappel vide, bonne clé = rappel rendu', q10.length === 0 && q11.length === 3, JSON.stringify([q10.length, q11.length]));
+  /* 0.128.0 (le défaut du 1/12/2026 : sur son serveur un rappel prenait 8 s, JARVIS abandonnait à 4 s, et personne ne le voyait) : la lenteur se compte et se dit */
+  { const HL = createHindsight({url: URLF, cleFile, banque: 'essai', delaiMs: 300}); F.lent = 700; for (let k = 0; k < 3; k++) await HL.rappeler('vacances voyages'); const el = HL.etat(), sl = HL.diagnostic(); F.lent = 0; await HL.rappeler('vacances voyages'); const er = HL.etat(), sr = HL.diagnostic();
+    ok('lenteur : trois rappels de suite abandonnés au délai sont comptés, et le diagnostic le dit (« ne sert à rien » tant que ça dure) ; un rappel qui répond remet le compte à zéro et donne sa durée', el.abandons === 3 && sl.ok === false && /abandonn/.test(sl.detail) && er.abandons === 0 && typeof er.dernierMs === 'number' && er.dernierMs < 300 && sr.ok === true && /répond en/.test(sr.detail), JSON.stringify([el, sl, er, sr])); }
+  { const HP = createHindsight({url: URLF, cleFile, banque: 'essai', delaiMs: 300}); F.lent = 700; const court = await HP.rappeler('vacances voyages'), long = await HP.rappeler('vacances voyages', {delai: 2500}); F.lent = 0;
+    ok('délai par usage : là où l’attente ne gêne pas (une session de Claude, une mission), le rappel peut attendre plus longtemps que dans la discussion', court.length === 0 && long.length === 3, JSON.stringify([court.length, long.length])); }
   const e = H.etat();
   ok('état : prête, compteurs de rappels, de souvenirs retenus et refusés, dernière erreur ; jamais la clé', e.pret === true && e.rappels > 5 && e.retenus >= 8 && e.refuses >= 1 && typeof e.erreur === 'string' && !JSON.stringify(e).includes(CLE), JSON.stringify(e));
   const src = fs.readFileSync(new URL('../hindsight.mjs', import.meta.url), 'utf8');

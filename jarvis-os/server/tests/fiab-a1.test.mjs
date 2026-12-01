@@ -270,8 +270,8 @@ try {
     const SB = await demarrer({data, flags: ['athena'], env: {JARVIS_TRAVAIL_DELAI_MS: '400'}, etat: {memRange: {dernier: 0, dernierJour: '', enCours: true, n: 0},
       missions: [{id: ids.vieille, agent: 'claude', text: 'Vieille mission', status: 'terminee', at: vieux, done: vieux + 60000, result: 'ok'}, {id: ids.recente, agent: 'claude', text: 'Mission d’hier', status: 'terminee', at: t - J, done: t - J + 60000, result: 'ok'},
         {id: ids.attend, agent: 'claude', text: 'Mission qui attend son accord', status: 'a_approuver', at: vieux}]}});
-    const rg = await SB.G('/api/memoire/ranger', {});
-    ok('mémoire : un rangement coupé par un redémarrage (« en cours » sur disque) ne bloque plus le suivant', rg.status === 200 && rg.body.ok === true && rg.body.rangement && rg.body.rangement.enCours === false, JSON.stringify([rg.status, rg.body.error, rg.body.rangement]));
+    const rg = await SB.G('/api/memoire/ranger', {}), viv = await SB.G('/api/souvenirs');
+    ok('0.128.0 : la relecture du dimanche est retirée : un état « rangement en cours » resté sur le disque ne gêne pas le démarrage, son adresse n’existe plus (404), le serveur répond', rg.status === 404 && viv.status === 200, JSON.stringify([rg.status, viv.status]));
     await sleep(1200); const reste = (n) => fs.existsSync(path.join(W, n));
     ok('dossiers de travail : effacés 30 jours après la fin (ou oubliés depuis 30 jours) ; gardés : mission récente, mission qui attend, photos, dossier récent', !reste(ids.orphelin) && !reste(ids.vieille) && reste(ids.recente) && reste(ids.attend) && reste(ids.orphelinNeuf) && reste('photos-0a1b2c3d4e5f') && fs.existsSync(W), JSON.stringify(Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, reste(v)]))));
     const ev = await sse(SB, 'Prépare la veille'), dn = (ev.find((e) => e.ev === 'done') || {d: {}}).d;

@@ -45,6 +45,8 @@ ecrire_env() { # $1 : fournisseur d'IA (none ou claude-code)
     echo "HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx"         # multilingual-e5-small, sans PyTorch
     echo "HINDSIGHT_API_RERANKER_PROVIDER=onnx"           # hs-rerank-1 (le vrai reclassement), sans PyTorch
     echo "HINDSIGHT_API_RERANKER_ONNX_THREADS=2"
+    echo "HINDSIGHT_API_RERANKER_ONNX_MAX_TOKENS=128"     # 1/12/2026 : reclasser 48 notes entières prenait 7,5 s sur son serveur (JARVIS abandonne à 4 s) ; 128 jetons par candidat : 1,4 s, mêmes résultats
+    echo "HINDSIGHT_API_RERANKER_MAX_CANDIDATES=60"       # plafond large pour quand la banque grossira (un plafond serré perd la bonne note)
     echo "HINDSIGHT_API_ENABLE_OBSERVATIONS=false"        # pas de synthèse en tâche de fond : l'IA ne travaille que sur demande
     echo "HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false"
     echo "HINDSIGHT_API_MCP_ENABLED=false"                # une seule porte : JARVIS
