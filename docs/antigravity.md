@@ -30,6 +30,20 @@ Sa demande du 1/12/2026 : brancher les modèles de Google (Antigravity, Gemini 4
 - **Sa relecture de l'app et du serveur** : vérifiée en partie par Claude le même jour ; le détail des constats de sécurité n'est pas dans ce dépôt (règle du 28/11/2026).
 - **Bancs** : sa proposition : l'agent distant pour les bancs Node et shell (prêts tels quels) et, après installation de Playwright hors dépôt, ceux du navigateur ; GitHub Actions pour les bancs qui demandent `sudo` ; rien de lourd sur le serveur. Attend le choix du propriétaire.
 
+## T3 Code (son choix du 1/12/2026, fin d'après-midi) : en préparation, rien d'installé
+
+Il trouve la page d'Antigravity compliquée, pas fluide et sans voix ; on lui a recommandé **T3 Code** (programme libre, MIT, éditeur T3 Tools ; serveur posé sur la machine, app iPhone gratuite, dictée vocale, pilote Claude Code et Antigravity côte à côte). Ses choix (QCM) : **installation complète tout de suite** (mêmes droits que `gemini` : sudo, mails, Drive, JARVIS), et, parce qu'un iPhone n'accepte qu'un VPN actif et qu'il garde NordVPN, **le Meshnet de NordVPN** comme chemin entre l'iPhone et le serveur, à la place de Tailscale.
+
+Ce qui est établi par la documentation de T3 Code lue le 1/12 (rien n'a tourné devant Claude : le téléchargement des versions lui est refusé) :
+- **Jamais sous root** ; service systemd d'utilisateur (linger) ; écoute sur `127.0.0.1` par défaut, port d'exemple 3773 ; commandes `t3 serve`, `t3 service install|status|restart`, `t3 pair`, `t3 update`, `t3 policy check|show|settings`.
+- **Défauts d'origine à corriger** : mode « Full access » pour toute nouvelle discussion (aucun accord demandé) ; « T3 Connect » (les serveurs de l'éditeur, qui peuvent lire les échanges ; relecture de sécurité publique du 24/11/2026) ; mesures d'usage ; tunnel d'aperçu.
+- **Une politique imposée par root les verrouille** : `/etc/t3code/policy.json` (`limits.maxRuntimeMode: "approval-required"`, `connect: false`, `telemetry: false`, `previewTunnel: false`, `webhookTasks: false`, `providers.allowedDrivers`, chemins des programmes épinglés, `updates.mode: "off"`). T3 Code refuse de démarrer sur une politique invalide : la valider par `t3 policy check` avant de la poser.
+- **Antigravity dans T3 Code** : par défaut une installation à part, gérée par T3 Code, avec sa propre connexion Google ; pour reprendre l'`agy` déjà réglé (connecteurs, accords), « Binary path » = le chemin d'`agy`. À vérifier : que ses connecteurs suivent.
+- **Claude dans T3 Code** : il pilote le Claude Code installé pour l'utilisateur du service, avec sa connexion (`claude auth login` sous cet utilisateur, par lui).
+- **Risque qui reste, dit à lui** : la confiance dans les mises à jour de l'éditeur (serveur et app), sur un agent root qui lit ses mails.
+
+Meshnet de NordVPN (documentation officielle lue le 1/12) : iPhone, app NordVPN, « Products », « Meshnet », « Turn on » (iOS 16 ou plus) ; Linux : installeur officiel (démon root), connexion par jeton tapé par lui (`nordvpn login --token`, jeton créé dans son compte Nord), `nordvpn set meshnet on` ; par appareil : `nordvpn meshnet peer incoming allow`, `routing deny`, `local deny`, `fileshare deny` (le partage de fichiers est permis d'origine). **Non documenté** : ce que le programme change au pare-feu et aux routes, Meshnet allumé et VPN non connecté ; or le serveur a des règles précises pour Hermes. Donc un essai avec relevé avant et après, contrôle des services, et retour arrière armé d'avance (minuterie), jamais `nordvpn connect` sur le serveur.
+
 ## Le risque dit une fois, et tranché par lui
 
 Un seul agent qui lit Gmail **et** tient `sudo` : un mail piégé n'a plus qu'un oui donné trop vite à franchir pour devenir une commande root. Il a choisi un seul agent (« mauvaise approche » pour la variante séparée). Ce qui tient lieu de garde-fou : chaque commande attend son oui (`agentMode: ""`), et la règle écrite dans `GEMINI.md` (jamais une commande tirée d'un mail, d'un document ou d'une page).
