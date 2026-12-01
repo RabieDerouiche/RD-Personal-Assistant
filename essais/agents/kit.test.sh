@@ -35,7 +35,14 @@ neuf; lancer installer
 verif "installation neuve : terminée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^== Installé' '$T/sortie'"
 verif "ce qui serait lancé en root : paquets, utilisateur agents sans mot de passe, visudo avant de poser, linger" bash -c "l='$T/r/lance.log'; grep -q '^env NEEDRESTART_SUSPEND=1 .*apt-get install -y --no-install-recommends tmux git curl' \$l && grep -q '^adduser --disabled-password --gecos  agents$' \$l && grep -q '^visudo -cf .*/etc/sudoers.d/.agents.tmp$' \$l && grep -q '^loginctl enable-linger agents$' \$l"
 verif "sudo : une seule ligne pour agents, fichier en 440, rien pour gemini, aucun fichier temporaire" bash -c "f='$T/r/etc/sudoers.d/agents'; [ \"\$(cat \$f)\" = 'agents ALL=(ALL) NOPASSWD:ALL' ] && [ \$(stat -c %a \$f) = 440 ] && [ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/etc/sudoers.d/.agents.tmp' ]"
-verif "réglages de Gemini : mode auto coupé, chaque commande demande un oui ; fichier en 600" bash -c "python3 -c \"import json; c = json.load(open('$REG')); assert c['agentMode'] == '' and c['toolPermission'] == 'request-review' and c['permissions']['ask'] == ['command(*)']\" && [ \$(stat -c %a '$REG') = 600 ]"
+verif "réglages de Gemini (sa demande du 1/12 : moins d'accords) : lectures courantes permises, sudo/su/doas toujours sous accord, ses secrets interdits, mode auto coupé ; fichier en 600" bash -c "python3 -c \"
+import json; c = json.load(open('$REG')); p = c['permissions']
+assert c['agentMode'] == '' and 'command(*)' not in p.get('ask', [])
+assert all(r in p['ask'] for r in ('command(sudo)', 'command(su)', 'command(doas)'))
+assert all(r in p['allow'] for r in ('command(git status)', 'command(git log)', 'command(git diff)', 'command(ls)', 'command(grep)', 'command(free)'))
+assert not any(r.startswith('command(sudo') or r in ('command(*)', 'command(bash)', 'command(sh)', 'command(rm)', 'command(curl)', 'command(find)', 'command(sort)', 'command(uniq)', 'command(sed)', 'command(awk)', 'command(tee)', 'command(xargs)') for r in p['allow'])
+d = ' '.join(p['deny']); assert all(s in d for s in ('credentials', 'id_ed25519', 'mcp_config', 'oauth_tokens'))
+\" && [ \$(stat -c %a '$REG') = 600 ]"
 verif "connecteur JARVIS de Gemini : l'adresse donnée suivie de /mcp ; fichier en 600" bash -c "python3 -c \"import json; s = json.load(open('$MCP'))['mcpServers']; assert s == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\" && [ \$(stat -c %a '$MCP') = 600 ]"
 verif "règles de Gemini lues partout : sa copie rd-gemini, pas celle de Claude" bash -c "grep -q '/home/agents/rd-gemini/GEMINI.md' '$H/.gemini/GEMINI.md' && grep -q \"rd-claude : n'y touche pas\" '$H/.gemini/GEMINI.md'"
 verif "règles de Claude sur le serveur posées dans ~/.claude/CLAUDE.md, identiques à celles du kit" bash -c "cmp -s '$KIT/claude-serveur.md' '$H/.claude/CLAUDE.md'"
@@ -49,7 +56,7 @@ python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'chois
 python3 -c "import json; f = '$CS'; c = json.load(open(f)); c['model'] = 'opus'; c['permissions']['allow'] = ['Read']; json.dump(c, open(f, 'w'))"
 echo "vieille consigne" > "$H/.gemini/GEMINI.md"; cp "$H/.ssh/id_ed25519" "$T/cle-avant"
 lancer installer
-verif "relancé : les réglages de sécurité de Gemini sont remis (mode auto recoupé, accord avant chaque commande), ses autres réglages gardés" bash -c "python3 -c \"import json; c = json.load(open('$REG')); assert c['agentMode'] == '' and c['permissions']['ask'] == ['command(*)'] and c['model'] == 'choisi-par-lui'\""
+verif "relancé : les réglages de Gemini sont remis (mode auto recoupé, sudo sous accord, lectures permises), ses autres réglages gardés, l'ancien « accord avant chaque commande » retiré" bash -c "python3 -c \"import json; c = json.load(open('$REG')); p = c['permissions']; assert c['agentMode'] == '' and 'command(sudo)' in p['ask'] and 'command(*)' not in p['ask'] and 'command(ls)' in p['allow'] and c['model'] == 'choisi-par-lui'\""
 verif "« etat » : un toolPermission absent est dit « request-review (défaut) », pas vide (agy n'écrit que ce qui diffère du défaut)" bash -c "AGENTS_RACINE='$T/r' AGENTS_SIMULER=1 bash '$S' etat 2>&1 | grep -q 'toolPermission=request-review (défaut)'"
 verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
 

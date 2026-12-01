@@ -162,7 +162,7 @@ installer() {
   dire "Son environnement (PATH, services de l'utilisateur)"
   sous bash -c 'touch ~/.bashrc; grep -q "ajout du kit des agents" ~/.bashrc || printf "%s\n" "# ajout du kit des agents" "export PATH=\"\$HOME/.local/bin:\$PATH\"" "export XDG_RUNTIME_DIR=/run/user/\$(id -u)" >> ~/.bashrc'
 
-  dire "Réglages de Gemini (agy) : chaque commande attend un oui (remis à chaque passage, ses autres réglages gardés)"
+  dire "Réglages de Gemini (agy) : lectures courantes seules, sudo sous accord, ses secrets interdits (remis à chaque passage, ses autres réglages gardés)"
   # agy réécrit ce fichier et n'y garde que ce qui diffère du défaut (toolPermission « request-review » disparaît : c'est le défaut) ;
   # le kit remet le mode auto coupé et l'accord avant chaque commande, sans toucher au reste (le modèle choisi, etc.)
   sous python3 -c '
@@ -175,8 +175,20 @@ except FileNotFoundError:
     c = {"toolPermission": "request-review"}
 c["agentMode"] = ""
 if c.get("toolPermission") not in (None, "request-review", "strict"): c["toolPermission"] = "request-review"
-ask = c.setdefault("permissions", {}).setdefault("ask", [])
-if "command(*)" not in ask: ask.append("command(*)")
+# sa demande du 1/12/2026 au soir (« beaucoup trop de allow ») : les lectures courantes passent seules ; sudo, su et doas demandent
+# toujours ; ses propres secrets (connexions, clé du dépôt, connecteurs) ne se lisent jamais. Refuser > demander > permettre.
+p = c.setdefault("permissions", {})
+p["ask"] = [r for r in p.get("ask", []) if r != "command(*)"]
+for r in ("command(sudo)", "command(su)", "command(doas)"):
+    if r not in p["ask"]: p["ask"].append(r)
+LECTURES = ["git status", "git log", "git diff", "git show", "git branch", "git fetch", "git rev-parse", "git blame", "ls", "cat", "head",
+            "tail", "wc", "grep", "rg", "stat", "du", "df", "free", "ps", "uptime", "pwd", "whoami", "id", "date", "which", "file", "cut", "diff"]   # ni find (-exec, -delete), ni sort -o, ni uniq (écrivent)
+allow = p.setdefault("allow", [])
+for x in LECTURES:
+    if "command(%s)" % x not in allow: allow.append("command(%s)" % x)
+SECRETS = "command(regex:.*(\\.credentials|id_ed25519|mcp_config|oauth_tokens|\\.claude\\.json|/etc/(memoire|hermes)|state\\.json|radar\\.json).*)"
+deny = p.setdefault("deny", [])
+if SECRETS not in deny: deny.append(SECRETS)
 t = f + ".tmp"
 with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
 os.chmod(t, 0o600); os.replace(t, f)
