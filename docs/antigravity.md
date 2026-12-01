@@ -4,7 +4,7 @@ Sa demande du 1/12/2026 : brancher les modèles de Google (Antigravity, Gemini 4
 
 **Sa décision (1/12/2026, deux temps)** : d'abord « fais comme si Antigravity allait te remplacer de A à Z, installe ce qu'il y a à installer » ; puis : **Claude reste, les deux coexistent, mêmes tâches, mêmes droits, mêmes objectifs ; il confie des choses à chacun et choisit plus tard qui reste.** Un seul agent Gemini avec tout (sudo, Gmail, Drive) : la variante à deux comptes est écartée par lui, ne pas la reproposer.
 
-**État** : kit écrit et passé au banc ; installation demandée à la session du serveur (`docs/demandes-serveur-en-attente.md`). Ce que dit Google vient de ses pages officielles lues le 1/12/2026 ; `agy` lui-même n'a jamais tourné devant Claude (son installation dans le bac à sable de la session a été refusée). À corriger ici après le premier passage réel. Ce que Gemini doit savoir pour travailler : `docs/passation-gemini.md`.
+**État (1/12/2026, 13 h 22)** : **installé sur le serveur, sans erreur** (agy 1.5.21 ; 16 Mo au repos ; compte rendu : `docs/demandes-serveur-en-attente.md`). Reste à lui : la clé de déploiement dans GitHub, `gemini-seance`, le client OAuth, `gemini-google`, les accords `/mcp`. La mémoire prise par `agy` en marche reste à mesurer (`etat`, séance ouverte). Ce que dit Google vient de ses pages officielles lues le 1/12/2026 ; `agy` lui-même n'a jamais tourné devant Claude (son installation dans le bac à sable de la session a été refusée). À corriger ici après le premier passage réel. Ce que Gemini doit savoir pour travailler : `docs/passation-gemini.md`.
 
 ## Ce qui a été retenu
 
