@@ -773,6 +773,7 @@
     souvenirs: {
       liste: () => req('/api/souvenirs').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       oublier: (id) => req('/api/souvenirs/oublier', {id}).then((r) => r.status === 200).catch(() => false),
+      reverser: () => req('/api/souvenirs/reverser', {}).then((r) => ({...(r.j || {}), ok: r.status === 202})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),   /* 0.127.0 : faire relire toutes les notes du coffre */
       auto: (oui) => req('/api/config', {memoireAuto: !!oui}).then((r) => (r.status === 200 && r.j && r.j.config ? r.j.config.memoireAuto === true : null)).catch(() => null)},
     memoire: {
       liste: () => req('/api/memoire').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

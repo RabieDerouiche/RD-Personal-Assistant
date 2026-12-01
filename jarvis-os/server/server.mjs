@@ -49,7 +49,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.126.0';
+const VERSION = '0.127.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -2645,7 +2645,11 @@ const server = http.createServer(async (req, res) => {
       if (p.startsWith('/api/radar')) { const r = await RADAR.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }
       if (p === '/api/souvenirs' && req.method === 'GET') {   /* 0.125.0 : le récapitulatif de la mémoire (mêmes gardes que le Radar) : ce qu'elle a retenu seule, pas les notes du coffre */
         const on = await memoireOn(), l = on ? (await HIND.liste({limite: 150})).filter((x) => !x.tags.includes('coffre')) : [], e = HIND.etat();
-        return json(res, 200, {installe: HIND.pret(), service: on, auto: !!(S.config && S.config.memoireAuto === true), souvenirs: l.map((x) => ({id: x.id, texte: x.texte, quand: x.quand, source: x.tags.includes('claude') ? 'claude' : x.tags.includes('discussion') ? 'discussion' : 'autre'})), etat: {rappels: e.rappels, rendus: e.rendus, retenus: e.retenus, refuses: e.refuses, oublies: e.oublies}}); }
+        return json(res, 200, {installe: HIND.pret(), service: on, auto: !!(S.config && S.config.memoireAuto === true), coffre: {notes: Object.keys(memSyncLire().notes).length, enCours: MEMS.enCours}, souvenirs: l.map((x) => ({id: x.id, texte: x.texte, quand: x.quand, source: x.tags.includes('claude') ? 'claude' : x.tags.includes('discussion') ? 'discussion' : 'autre'})), etat: {rappels: e.rappels, rendus: e.rendus, retenus: e.retenus, refuses: e.refuses, oublies: e.oublies}}); }
+      /* 0.127.0 : « Reverser mes notes » : les notes versées avant que l'IA soit branchée n'ont pas de faits extraits ; il les fait toutes relire
+         (un document reversé remplace l'ancien). Rien d'autre n'est effacé : ni ce qu'il a dit, ni ce que Claude a retenu. */
+      if (p === '/api/souvenirs/reverser' && req.method === 'POST') { if (!(await memoireOn())) return json(res, 503, {ok: false, error: 'La mémoire ne répond pas en ce moment.'}); if (MEMS.enCours) return json(res, 409, {ok: false, error: 'Un versement est déjà en cours.'});
+        const n = Object.keys(memSyncLire().notes).length; try { fs.rmSync(memSyncFichier, {force: true}); } catch { /* relu vide */ } memoireSync().catch(() => {}); return json(res, 202, {ok: true, notes: n}); }
       if (p === '/api/souvenirs/oublier' && req.method === 'POST') { const b = await readBody(req), r = await HIND.oublier(String(b.id || '')); return json(res, r.ok ? 200 : 404, r); }
       if (p.startsWith('/api/initiatives')) { const r = await INITIATIVES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.121.0 : mêmes gardes que le Radar */
       if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
