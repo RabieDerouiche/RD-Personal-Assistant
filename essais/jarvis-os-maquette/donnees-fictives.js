@@ -625,7 +625,7 @@
         hr('veille-du-matin', 'Veille du matin', 'du lundi au vendredi à 7 h 40', 'réel', [1, 2, 3, 4, 5], [[7, 40]]),
         hr('bilan-hebdo', 'Bilan de la semaine', 'le lundi à 8 h 50', 'réel', [1], [[8, 50]]),
         hr('reveil', 'Réveil', 'chaque jour à 9 h 15, 13 h 15 et 18 h 15', 'réel', null, [[9, 15], [13, 15], [18, 15]]),
-        hr('digest-ia', 'Digest IA et .NET', 'le lundi à 9 h 10', 'double', [1], [[9, 10]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(+now - 26 * 3600e3).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),
+        hr('digest-ia', 'Digest IA et .NET', 'le lundi à 9 h 10', 'double', [1], [[9, 10]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 20).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),   /* hier à 18 h 20, à toute heure (01/12/2026 : « maintenant moins 26 heures » tombait l'avant-veille entre minuit et 2 h, et le banc attend « hier ») */
         hr('prix-suivis', 'Prix suivis', 'chaque jour à 9 h', 'réel', null, [[9, 0]], {resultat: 'erreur', cause: 'limite du forfait'}),
         hr('sorties-du-week-end', 'Sorties du week-end', 'le jeudi à 19 h', 'réel', [4], [[19, 0]])]};
     /* 0.110.0 : SCEN.veilles : la veille du matin a passé aujourd'hui et les prix annoncent une baisse (ce qui remonte à l'accueil) */

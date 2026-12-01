@@ -296,6 +296,10 @@ try {
       ok('Réglages : rappels coupés → plus aucun rappel prévu', off.body.rappels === false && rc.body.recues.every((x) => x.rappel === null) && li.body.rappels === false && li.body.audioTache === true, JSON.stringify(off.body));
       await G('/api/invites/reglages', {rappels: true});
       const f3 = path.join(DATA, 'invites', r3.id + '.m4a'), avant = fs.existsSync(f3), del = await call('/api/invites/' + cr.body.id, {method: 'DELETE', headers: A}), au2 = await son(r1.id);
+      /* 01/12/2026 : contrôle instable sous charge. Le serveur lance l'effacement des fichiers sans l'attendre (`fs.rm` asynchrone dans
+         `effacerSon`) et répond aussitôt : les fichiers disparaissent quelques millisecondes après sa réponse. Le banc les lisait au vol,
+         juste après un aller-retour HTTP ; il attend maintenant l'état voulu (les deux fichiers partis, 5 s au plus), puis vérifie la même chose. */
+      for (const t0 = Date.now(); (fs.existsSync(fv) || fs.existsSync(f3)) && Date.now() - t0 < 5000;) await attends(10);
       ok('accès retiré : ses messages vocaux sont effacés du serveur (tous les formats)', avant && del.status === 200 && au2.status === 404 && !fs.existsSync(fv) && !fs.existsSync(f3));
       await G('/api/push/unsubscribe', {endpoint: ep}); PS.close();
       const pg = await fetch(BASE + '/invite/').then((x) => x.text());
