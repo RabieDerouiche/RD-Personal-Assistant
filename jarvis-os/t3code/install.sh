@@ -1,0 +1,201 @@
+#!/bin/bash
+# JARVIS OS — T3 Code sur le serveur (son choix du 1/12/2026 ; docs/antigravity.md, « T3 Code ») : une app iPhone pour
+# piloter Claude Code et Antigravity qui tournent ici, sous l'utilisateur « gemini » (posé par jarvis-os/antigravity/).
+#
+#   sudo bash /root/rd/jarvis-os/t3code/install.sh installer <adresse Meshnet du serveur> <interface Meshnet>
+#   sudo bash /root/rd/jarvis-os/t3code/install.sh etat           (lecture seule)
+#   sudo bash /root/rd/jarvis-os/t3code/install.sh retirer --oui  (retour arrière ; garde ses discussions)
+#
+# Ce que le kit verrouille (une politique posée par root, que T3 Code impose à l'app) :
+#   - chaque commande et chaque écriture attend un oui (le mode d'origine, « Full access », n'en demande aucun) ;
+#   - « T3 Connect » (les serveurs de l'éditeur, qui peuvent lire les échanges) est interdit ;
+#   - pas de mesures d'usage, pas de tunnel d'aperçu, pas de tâches par webhook, pas de mise à jour automatique ;
+#   - deux agents seulement : Claude Code et Antigravity, par les programmes déjà installés ici.
+# Le service n'écoute que sur l'adresse Meshnet (réseau privé chiffré de NordVPN) : jamais sur l'adresse publique.
+# Il ne touche ni à JARVIS, ni à Hermes, ni à la mémoire, ni à Caddy. Il ajoute UNE règle à ufw (le port, sur l'interface Meshnet).
+#
+# Banc : bash essais/t3code/kit.test.sh (T3_RACINE et T3_SIMULER : rien de réel n'est touché).
+# Rien de T3 Code n'a tourné devant Claude avant le premier passage réel : ce que « t3 » répond est à noter dans la documentation.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+T3_VERSION=0.1.13                # figée : les mises à jour passent par ce kit, relues, jamais seules
+T3_INSTALLEUR_URL=https://t3.codes/install.sh
+T3_INSTALLEUR_SHA256=75c20796ae20c569d5b33c9b28a06b7051db98092ca7d19d665384b04b7f8d33   # relu le 1/12/2026 (il vérifie l'archive par SHA-256)
+PORT=3773
+SEUIL_DISPO=500                  # Mo disponibles exigés avant d'installer
+
+KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ICI=${T3_ICI:-$KIT}
+R=${T3_RACINE:-}; SIMU=${T3_SIMULER:-}
+U=gemini; H=$R/home/$U
+POL=$R/etc/t3code/policy.json
+
+dire() { printf '\n== %s\n' "$*"; }
+lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$@"; fi; }
+sous() { if [ -n "$SIMU" ]; then HOME="$H" "$@"; else sudo -u "$U" -H "$@"; fi; }
+uidg() { if [ -n "$SIMU" ]; then echo 0; else id -u "$U"; fi; }
+# t3 sous gemini : son gestionnaire de services, aucune mesure d'usage, et son propre PATH (claude, agy)
+t3() { sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" PATH="$H/.local/bin:/usr/local/bin:/usr/bin:/bin" DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false "$H/.local/bin/t3" "$@"; }
+
+racine_exigee() {
+  [ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo bash $0 $*"; exit 1; }
+  case "$ICI" in /opt/rd|/opt/rd/*) echo "Refus : les kits se lancent depuis /root/rd, jamais depuis /opt/rd. Rien n'a été installé."; exit 1;; esac
+}
+
+# la politique : $1 = avec (1) ou sans (0) les chemins épinglés des deux programmes
+politique() {
+  local instances=""
+  [ "$1" = 1 ] && instances=',
+      "instances": {
+        "claudeAgent": { "locked": true, "binaryPath": "/usr/bin/claude" },
+        "antigravity": { "locked": true, "binaryPath": "/home/gemini/.local/bin/agy" }
+      }'
+  cat <<POLITIQUE
+{
+  "schemaVersion": 1,
+  "organization": "Serveur JARVIS",
+  "settings": {
+    "defaultRuntimeMode": { "value": "approval-required", "locked": true }
+  },
+  "limits": {
+    "maxRuntimeMode": "approval-required",
+    "clients": ["remote"],
+    "connect": false,
+    "webhookTasks": false,
+    "browserCookieImport": false,
+    "previewTunnel": false,
+    "telemetry": false,
+    "providers": {
+      "allowedDrivers": ["claudeAgent", "antigravity"]$instances
+    },
+    "updates": { "mode": "off" }
+  }
+}
+POLITIQUE
+}
+
+installer() {
+  racine_exigee installer
+  local adresse=${1:-} iface=${2:-}
+  # une adresse du réseau privé Meshnet (100.64.0.0/10) et rien d'autre : jamais l'adresse publique, jamais « toutes les interfaces »
+  if ! printf '%s' "$adresse" | grep -Eq '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$'; then
+    echo "Refus : il faut l'adresse Meshnet du serveur (100.64.x.x à 100.127.x.x), reçu « ${adresse:-rien} ». T3 Code ne s'installe pas sur une adresse publique. Rien n'a été installé."; exit 1
+  fi
+  if ! printf '%s' "$iface" | grep -Eq '^[a-z][a-z0-9]{1,14}$'; then
+    echo "Refus : il faut aussi le nom de l'interface Meshnet (lettres et chiffres), reçu « ${iface:-rien} ». Rien n'a été installé."; exit 1
+  fi
+  if [ -z "$SIMU" ] && ! ip -br addr show "$iface" 2> /dev/null | grep -qF "$adresse/"; then
+    echo "Refus : l'interface $iface ne porte pas l'adresse $adresse (Meshnet est-il allumé ?). Rien n'a été installé."; exit 1
+  fi
+  if [ -n "${T3_SANS_GEMINI:-}" ] || { [ -z "$SIMU" ] && ! id "$U" > /dev/null 2>&1; }; then
+    echo "Refus : l'utilisateur $U n'existe pas. Passe d'abord le kit jarvis-os/antigravity/. Rien n'a été installé."; exit 1
+  fi
+  local dispo; dispo=${T3_DISPO:-$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)}
+  if [ "$dispo" -lt "$SEUIL_DISPO" ]; then echo "Refus : $dispo Mo de mémoire disponibles, il en faut $SEUIL_DISPO. Rien n'a été installé."; exit 1; fi
+  [ -n "$SIMU" ] && mkdir -p "$R/usr/local/bin" "$H"
+
+  dire "T3 Code $T3_VERSION (sous $U, version figée)"
+  if [ -x "$H/.local/bin/t3" ]; then echo "déjà là : $(t3 --version 2>/dev/null | head -1)"
+  else
+    local inst="$H/.cache/t3code/installeur.sh" somme
+    sous mkdir -p "$H/.cache/t3code"
+    if [ -n "$SIMU" ]; then [ -n "${T3_INSTALLEUR:-}" ] && cp "$T3_INSTALLEUR" "$inst"
+    else sous curl -fsSL "$T3_INSTALLEUR_URL" -o "$inst"; fi
+    if [ -f "$inst" ]; then
+      somme=$(sha256sum "$inst" | cut -d' ' -f1)
+      if [ "$somme" != "$T3_INSTALLEUR_SHA256" ]; then
+        rm -f "$inst"
+        echo "Arrêt : l'installeur de T3 Code a changé depuis sa relecture du 1/12/2026 (empreinte $somme)."
+        echo "À relire avant de relancer, puis mettre T3_INSTALLEUR_SHA256 à jour dans ce script. Rien n'a été installé."; exit 1
+      fi
+    fi
+    if [ -n "$SIMU" ]; then echo "installeur de T3 Code sous $U, version $T3_VERSION" >> "$R/lance.log"; mkdir -p "$H/.local/bin"; cp "${T3_FAUX:?}" "$H/.local/bin/t3"; chmod 755 "$H/.local/bin/t3"
+    else sous env T3CODE_VERSION="$T3_VERSION" DO_NOT_TRACK=1 sh "$inst"; sous rm -f "$inst"; fi
+    echo "installé : $(t3 --version 2>/dev/null | head -1)"
+  fi
+
+  dire "Politique imposée (validée par « t3 policy check » avant d'être posée ; T3 Code refuse de démarrer sur une politique invalide)"
+  mkdir -p "$R/etc/t3code"; chmod 755 "$R/etc/t3code"
+  local essai="$R/etc/t3code/.policy.essai.json" pose=""
+  politique 1 > "$essai"; chmod 644 "$essai"
+  if t3 policy check "$essai" > "$R/etc/t3code/.check.log" 2>&1; then pose="avec les deux programmes épinglés"
+  else
+    politique 0 > "$essai"
+    if t3 policy check "$essai" > "$R/etc/t3code/.check.log" 2>&1; then
+      pose="SANS les chemins épinglés (refusés par cette version) : Antigravity y prendra l'installation gérée par T3 Code, avec sa propre connexion Google"
+    fi
+  fi
+  if [ -z "$pose" ]; then
+    echo "Arrêt : T3 Code refuse la politique. Sa réponse :"; cat "$R/etc/t3code/.check.log" 2> /dev/null || true
+    rm -f "$essai" "$R/etc/t3code/.check.log"
+    echo "Le service n'a pas été installé : sans politique, toute discussion partirait en « Full access »."; exit 1
+  fi
+  mv "$essai" "$POL"; rm -f "$R/etc/t3code/.check.log"
+  echo "posée, $pose"
+
+  dire "Réglages du service : l'adresse Meshnet seulement, aucune mesure d'usage"
+  sous env T3_ADR="$adresse" T3_PORT="$PORT" bash -c 'umask 077; mkdir -p ~/.t3; f=~/.t3/service.env; touch "$f"
+    grep -vE "^(T3CODE_HOST|T3CODE_PORT|T3CODE_LAN|T3CODE_TELEMETRY_ENABLED|DO_NOT_TRACK)=" "$f" > "$f.tmp" || true
+    printf "%s\n" "T3CODE_HOST=$T3_ADR" "T3CODE_PORT=$T3_PORT" "T3CODE_TELEMETRY_ENABLED=false" "DO_NOT_TRACK=1" >> "$f.tmp"
+    chmod 600 "$f.tmp"; mv "$f.tmp" "$f"'
+
+  dire "Pare-feu : le port $PORT, sur l'interface $iface seulement"
+  if [ -n "$SIMU" ] || ufw status 2> /dev/null | grep -q '^Status: active'; then
+    lancer ufw allow in on "$iface" to any port "$PORT" proto tcp comment "T3 Code par Meshnet"
+  else echo "ufw n'est pas actif : aucune règle ajoutée (à regarder : rien ne filtre alors le port)"; fi
+
+  dire "Service permanent (sous $U)"
+  t3 service install
+  [ -n "$SIMU" ] || sleep 3
+
+  dire "Commande : t3-relier (le code à scanner depuis l'app ; c'est un mot de passe : à lancer par lui, dans Termius)"
+  install -m 755 "$KIT/t3-relier" "$R/usr/local/bin/t3-relier"
+
+  etat
+  dire "Installé. Reste au propriétaire, dans Termius : la connexion de Claude sous $U (sudo -u $U -H claude auth login), puis t3-relier."
+}
+
+etat() {
+  dire "État de T3 Code (lecture seule)"
+  if [ ! -x "$H/.local/bin/t3" ]; then echo "t3 : absent (rien n'est installé)"; return 0; fi
+  echo "t3 : $(t3 --version 2>/dev/null | head -1)"
+  if [ -f "$POL" ]; then
+    echo "politique : posée (droits $(stat -c %a "$POL")) ; $(python3 -c '
+import json, sys
+l = json.load(open(sys.argv[1]))["limits"]
+print("accord exigé" if l.get("maxRuntimeMode") == "approval-required" else "ATTENTION : mode " + str(l.get("maxRuntimeMode")), "; T3 Connect", "interdit" if l.get("connect") is False else "PERMIS", "; mesures", "coupées" if l.get("telemetry") is False else "ACTIVES", "; mises à jour", l.get("updates", {}).get("mode", "?"), "; agents :", ", ".join(l.get("providers", {}).get("allowedDrivers", [])), "; chemins épinglés :", "oui" if "instances" in l.get("providers", {}) else "non")
+' "$POL" 2>/dev/null || echo illisible)"
+  else echo "politique : ABSENTE (toute discussion partirait en « Full access »)"; fi
+  local f="$H/.t3/service.env"
+  if [ -f "$f" ]; then echo "réglages : droits $(stat -c %a "$f"), $(grep -E '^(T3CODE_HOST|T3CODE_PORT|T3CODE_TELEMETRY_ENABLED)=' "$f" | tr '\n' ' ')"; else echo "réglages : absents"; fi
+  if [ -z "$SIMU" ]; then
+    echo "service : $(sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" systemctl --user is-active t3code.service 2>/dev/null || true)"
+    local ecoute; ecoute=$(ss -tlnH "sport = :$PORT" 2> /dev/null | awk '{print $4}' | tr '\n' ' ')
+    echo "écoute sur : ${ecoute:-rien}"
+    case " $ecoute" in *" 0.0.0.0:"*|*" *:"*|*" [::]:"*) echo "ATTENTION : T3 Code écoute sur toutes les interfaces. Arrête-le (t3 service uninstall) et dis-le.";; esac
+    echo "politique chargée : $(t3 policy show 2>&1 | head -6 | tr '\n' ' ' | cut -c1-300)"
+    echo "mémoire prise par t3 : $(ps -u "$U" -o rss=,args= 2>/dev/null | awk '/\.t3\// {s += $1} END {print int(s / 1024)}') Mo ; disponible : $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) Mo"
+  fi
+}
+
+retirer() {
+  racine_exigee retirer
+  if [ "${1:-}" != "--oui" ]; then
+    echo "Retirerait : le service T3 Code et son programme, sa politique, sa règle de pare-feu, la commande t3-relier. Ses discussions (~/.t3/userdata) sont gardées."
+    echo "Rien n'a été retiré. Pour le faire : retirer --oui"; return 0
+  fi
+  dire "Retrait"
+  if [ -x "$H/.local/bin/t3" ]; then t3 service uninstall || true; t3 uninstall || true; fi
+  local iface; iface=$( { [ -z "$SIMU" ] && ufw status 2> /dev/null | awk -v p="$PORT/tcp" '$1 == p && $2 == "on" {print $3; exit}'; } || true)
+  lancer ufw delete allow in on "${iface:-${T3_IFACE:-nordlynx}}" to any port "$PORT" proto tcp || true
+  rm -f "$POL" "$R/usr/local/bin/t3-relier"; rmdir "$R/etc/t3code" 2> /dev/null || true
+  echo "Retiré. Reste à lui : supprimer l'app T3 Code de l'iPhone s'il le veut. NordVPN et Meshnet ne sont pas touchés par ce kit."
+}
+
+case "${1:-}" in
+  installer) installer "${2:-}" "${3:-}";;
+  etat) etat;;
+  retirer) retirer "${2:-}";;
+  *) echo "Usage : sudo bash $0 installer <adresse Meshnet> <interface> | etat | retirer [--oui]"; exit 1;;
+esac

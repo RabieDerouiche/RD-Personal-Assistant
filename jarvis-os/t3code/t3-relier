@@ -1,0 +1,9 @@
+#!/bin/bash
+# Relie un appareil (l'app T3 Code de l'iPhone) à T3 Code sur le serveur : affiche un code à scanner, à usage unique.
+# Ce code est un mot de passe : à lancer par le propriétaire, dans Termius ; jamais dans une capture ni dans une conversation.
+# Posé par jarvis-os/t3code/install.sh. Sans « sudo -i » (il recolle bout à bout un bloc de plusieurs lignes).
+set -euo pipefail
+if [ -z "${T3_BANC:-}" ] && [ "$(id -un)" != gemini ]; then exec sudo -u gemini -H "$0" "$@"; fi
+if [ -z "${T3_BANC:-}" ] && ! [ -t 1 ]; then echo "Refus : le code de liaison s'affiche pour toi, dans Termius (ni tube, ni session)."; exit 1; fi
+export PATH="$HOME/.local/bin:$PATH" XDG_RUNTIME_DIR="/run/user/$(id -u)" DO_NOT_TRACK=1
+exec t3 pair
