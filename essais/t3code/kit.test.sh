@@ -55,9 +55,9 @@ neuf
 
 lancer installer 100.100.1.2 nordlynx 100.90.57.140
 verif "installation simulée : terminée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^== Installé' '$T/sortie'"
-verif "la politique : mode « auto » au plus et par défaut (sa demande du 1/12 : moins d'accords), jamais « full-access », T3 Connect interdit, ni mesures ni tunnel ni webhooks, mises à jour coupées, deux agents ; JSON valide, lisible, à root" bash -c "python3 -c \"
+verif "la politique : « full-access » permis et par défaut (sa demande du 1/12 à 22 h 30 : « laisser passer » ; sudo reste gardé par les réglages de chaque agent), T3 Connect interdit, ni mesures ni tunnel ni webhooks, mises à jour coupées, deux agents ; JSON valide, lisible, à root" bash -c "python3 -c \"
 import json; p = json.load(open('$POL')); l = p['limits']
-assert l['maxRuntimeMode'] == 'auto' and p['settings']['defaultRuntimeMode'] == {'value': 'auto', 'locked': False} and 'full-access' not in open('$POL').read()
+assert l['maxRuntimeMode'] == 'full-access' and p['settings']['defaultRuntimeMode'] == {'value': 'full-access', 'locked': False}
 assert l['connect'] is False and l['telemetry'] is False and l['previewTunnel'] is False and l['webhookTasks'] is False and l['browserCookieImport'] is False
 assert l['updates'] == {'mode': 'off'} and l['clients'] == ['remote'] and l['providers']['allowedDrivers'] == ['claudeAgent', 'antigravity']
 a, c = l['providers']['instances']['antigravity'], l['providers']['instances']['claudeAgent']; assert a['locked'] is True and a['binaryPath'] == '/home/agents/.local/bin/agy' and c['locked'] is True and c['binaryPath'] == '/usr/bin/claude'
@@ -68,7 +68,7 @@ verif "pare-feu : une seule règle, le port, sur l'interface Meshnet, depuis l'a
 verif "t3 tourne toujours depuis le dossier d'agents, d'où que le kit soit lancé (t3 écrit dans le dossier courant : « EACCES … /root/serveur », vu deux fois le 1/12)" bash -c "[ -s '$T/t3.log.pwd' ] && ! grep -vxF '$H' '$T/t3.log.pwd'"
 verif "le commentaire de la règle ne nomme plus Meshnet (la même règle sert pour Tailscale)" bash -c "grep -q 'comment T3 Code (réseau privé)' '$T/r/lance.log' && ! grep -q 'Meshnet' '$T/r/lance.log'"
 verif "la commande t3-relier est posée ; le code de liaison n'est jamais demandé par le kit" bash -c "[ -x '$T/r/usr/local/bin/t3-relier' ] && ! grep -q '^t3 pair' '$T/t3.log'"
-verif "« etat » : dit l'accord exigé, T3 Connect interdit, les agents, l'adresse" bash -c "grep -q 'mode : auto au plus (jamais « full-access ») ; T3 Connect interdit ; mesures coupées ; mises à jour off ; agents : claudeAgent, antigravity ; chemins épinglés : oui' '$T/sortie' && grep -q 'T3CODE_HOST=100.100.1.2' '$T/sortie'"
+verif "« etat » : dit l'accord exigé, T3 Connect interdit, les agents, l'adresse" bash -c "grep -q 'mode : full-access permis (sudo gardé par les réglages des agents) ; T3 Connect interdit ; mesures coupées ; mises à jour off ; agents : claudeAgent, antigravity ; chemins épinglés : oui' '$T/sortie' && grep -q 'T3CODE_HOST=100.100.1.2' '$T/sortie'"
 
 echo "MA_LIGNE=gardee" >> "$ENVF"
 lancer installer 100.101.7.7 nordlynx 100.90.57.140
@@ -87,11 +87,11 @@ assert g['GIT_AUTHOR_NAME'] == g['GIT_COMMITTER_NAME'] == 'Gemini (T3 Code)' and
 \""
 verif "« etat » dit qu'Antigravity est allumé et que les signatures sont séparées" bash -c "bash '$S' etat >/dev/null 2>&1; T3_RACINE='$T/r' T3_SIMULER=1 T3_FAUX='$T/faux-t3' T3_JOURNAL='$T/t3.log' bash '$S' etat 2>&1 | grep -q 'Antigravity allumé : oui ; signatures séparées : oui'"
 neuf; T3_BANC_REFUS=environnement lancer installer 100.100.1.2 nordlynx 100.90.57.140
-verif "t3 refuse les variables d'environnement : politique posée sans elles, Antigravity toujours allumé, jamais « full-access », et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'sans signature séparée' '$T/sortie' && ! grep -q '\"environment\"' '$POL' && grep -q 'providerInstances.antigravity' '$POL' && grep -q 'maxRuntimeMode.: .auto' '$POL'"
+verif "t3 refuse les variables d'environnement : politique posée sans elles, Antigravity toujours allumé, et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'sans signature séparée' '$T/sortie' && ! grep -q '\"environment\"' '$POL' && grep -q 'providerInstances.antigravity' '$POL' && grep -q 'maxRuntimeMode.: .full-access' '$POL'"
 neuf; T3_BANC_REFUS=anti lancer installer 100.100.1.2 nordlynx 100.90.57.140
-verif "t3 refuse d'allumer Antigravity par la politique : posée sans, jamais « full-access », et le kit dit qu'Antigravity reste éteint" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'Antigravity reste éteint' '$T/sortie' && ! grep -q 'providerInstances' '$POL' && grep -q 'maxRuntimeMode.: .auto' '$POL'"
+verif "t3 refuse d'allumer Antigravity par la politique : posée sans, et le kit dit qu'Antigravity reste éteint" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'Antigravity reste éteint' '$T/sortie' && ! grep -q 'providerInstances' '$POL' && grep -q 'maxRuntimeMode.: .full-access' '$POL'"
 neuf; T3_BANC_REFUS=chemins lancer installer 100.100.1.2 nordlynx 100.90.57.140
-verif "t3 refuse les chemins épinglés : la politique est posée sans eux, toujours sans « full-access », et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'SANS les chemins épinglés' '$T/sortie' && ! grep -q binaryPath '$POL' && python3 -c \"import json; l = json.load(open('$POL'))['limits']; assert l['maxRuntimeMode'] == 'auto' and l['connect'] is False\""
+verif "t3 refuse les chemins épinglés : la politique est posée sans eux, et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'SANS les chemins épinglés' '$T/sortie' && ! grep -q binaryPath '$POL' && python3 -c \"import json; l = json.load(open('$POL'))['limits']; assert l['maxRuntimeMode'] == 'full-access' and l['connect'] is False\""
 neuf; T3_BANC_REFUS=tout lancer installer 100.100.1.2 nordlynx 100.90.57.140
 verif "t3 refuse toute politique : arrêt, aucune politique posée, le service N'EST PAS installé, le pare-feu n'est pas touché" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'Full access' '$T/sortie' && [ ! -e '$POL' ] && ! grep -q '^t3 service install' '$T/t3.log' && ! grep -qs '^ufw ' '$T/r/lance.log'"
 

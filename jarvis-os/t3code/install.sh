@@ -7,7 +7,7 @@
 #   sudo bash /root/rd/jarvis-os/t3code/install.sh retirer --oui  (retour arrière ; garde ses discussions)
 #
 # Ce que le kit verrouille (une politique posée par root, que T3 Code impose à l'app) :
-#   - jamais « Full access » (le mode d'origine, sans aucun accord) : « auto » au plus depuis le 1/12/2026 au soir, l'agent demande pour ce qui est risqué ;
+#   - « Full access » permis depuis le 1/12/2026 à 22 h 30 (sa demande) : sudo reste gardé par les réglages de chaque agent ;
 #   - « T3 Connect » (les serveurs de l'éditeur, qui peuvent lire les échanges) est interdit ;
 #   - pas de mesures d'usage, pas de tunnel d'aperçu, pas de tâches par webhook, pas de mise à jour automatique ;
 #   - deux agents seulement : Claude Code et Antigravity, par les programmes déjà installés ici.
@@ -59,8 +59,12 @@ pin, env, anti = (a == "1" for a in sys.argv[1:4])
 def signe(nom, courriel):
     return [{"name": n, "value": v} for n, v in (("GIT_AUTHOR_NAME", nom), ("GIT_AUTHOR_EMAIL", courriel), ("GIT_COMMITTER_NAME", nom), ("GIT_COMMITTER_EMAIL", courriel))]
 # sa demande du 1/12/2026 au soir (« beaucoup trop de allow ») : mode « auto » au plus et par défaut ; l'agent décide seul de ce qui est
-# courant et demande pour ce qui est risqué ; « Supervised » reste choisissable par discussion ; « full-access » jamais
-settings = {"defaultRuntimeMode": {"value": "auto", "locked": False}}
+# courant et demande pour ce qui est risqué ; « Supervised » reste choisissable par discussion.
+# Puis, à 22 h 30 (« une demande toutes les 5 secondes, inutilisable : soit grouper, soit laisser passer ») : « full-access » permis et par
+# défaut. Ce qui reste gardé ne dépend plus de T3 Code mais des réglages de chaque agent, que T3 Code respecte en « full-access » (sa doc) :
+# Claude demande toujours pour sudo, su, doas (~/.claude/settings.json) ; Gemini aussi (ses réglages, …/antigravity-acp/settings.json) et
+# ne lit jamais ses secrets. T3 Connect, mesures d'usage et mises à jour restent interdits.
+settings = {"defaultRuntimeMode": {"value": "full-access", "locked": False}}
 if anti:
     settings["providerInstances.antigravity"] = {"value": {"driver": "antigravity", "enabled": True}, "locked": True}
 providers = {"allowedDrivers": ["claudeAgent", "antigravity"]}
@@ -74,7 +78,7 @@ if pin or env:
         inst["antigravity"]["environment"] = signe("Gemini (T3 Code)", "gemini-t3@users.noreply.github.com")
     providers["instances"] = inst
 print(json.dumps({"schemaVersion": 1, "organization": "Serveur JARVIS", "settings": settings, "limits": {
-    "maxRuntimeMode": "auto", "clients": ["remote"], "connect": False, "webhookTasks": False, "browserCookieImport": False,
+    "maxRuntimeMode": "full-access", "clients": ["remote"], "connect": False, "webhookTasks": False, "browserCookieImport": False,
     "previewTunnel": False, "telemetry": False, "providers": providers, "updates": {"mode": "off"}}}, indent=2, ensure_ascii=False))
 PY
 }
@@ -188,7 +192,7 @@ etat() {
 import json, sys
 l = json.load(open(sys.argv[1]))["limits"]
 p = json.load(open(sys.argv[1])); s = p.get("settings", {}); inst = l.get("providers", {}).get("instances", {})
-print("mode : " + str(l.get("maxRuntimeMode")) + " au plus (jamais « full-access »)" if l.get("maxRuntimeMode") in ("approval-required", "auto-accept-edits", "auto") else "ATTENTION : mode " + str(l.get("maxRuntimeMode")), "; T3 Connect", "interdit" if l.get("connect") is False else "PERMIS", "; mesures", "coupées" if l.get("telemetry") is False else "ACTIVES", "; mises à jour", l.get("updates", {}).get("mode", "?"), "; agents :", ", ".join(l.get("providers", {}).get("allowedDrivers", [])), "; chemins épinglés :", "oui" if any("binaryPath" in x for x in inst.values()) else "non", "; Antigravity allumé :", "oui" if s.get("providerInstances.antigravity", {}).get("value", {}).get("enabled") else "non", "; signatures séparées :", "oui" if any("environment" in x for x in inst.values()) else "non")
+print(("mode : full-access permis (sudo gardé par les réglages des agents)" if l.get("maxRuntimeMode") == "full-access" else "mode : " + str(l.get("maxRuntimeMode")) + " au plus"), "; T3 Connect", "interdit" if l.get("connect") is False else "PERMIS", "; mesures", "coupées" if l.get("telemetry") is False else "ACTIVES", "; mises à jour", l.get("updates", {}).get("mode", "?"), "; agents :", ", ".join(l.get("providers", {}).get("allowedDrivers", [])), "; chemins épinglés :", "oui" if any("binaryPath" in x for x in inst.values()) else "non", "; Antigravity allumé :", "oui" if s.get("providerInstances.antigravity", {}).get("value", {}).get("enabled") else "non", "; signatures séparées :", "oui" if any("environment" in x for x in inst.values()) else "non")
 ' "$POL" 2>/dev/null || echo illisible)"
   else echo "politique : ABSENTE (toute discussion partirait en « Full access »)"; fi
   local f="$H/.t3/service.env"
