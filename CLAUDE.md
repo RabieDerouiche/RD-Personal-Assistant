@@ -14,7 +14,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | Hermes, ses routines, les portails | `docs/hermes.md`, `docs/hermes-deroule.md`, `docs/hermes-portail.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
-| Antigravity et Gemini sur le serveur (second technicien depuis le 1/12/2026 : installation, accès, ce qu'il a changé) | `docs/antigravity.md` ; ses règles : `GEMINI.md` ; son journal : `docs/en-cours/gemini.md` (sur ses branches `gemini/…`) |
+| Antigravity et Gemini (depuis le 1/12/2026 : **il coexiste avec toi**, mêmes tâches, mêmes droits, mêmes objectifs ; le propriétaire confie des choses à chacun et choisira plus tard qui reste ; ne reprends pas un chantier que l'« État » lui donne, et lis l'« État » avant d'écrire sur le serveur) | `docs/antigravity.md` (kit, accès) ; `docs/passation-gemini.md` (ses outils) ; ses règles : `GEMINI.md` (ne le modifie pas sans demande) |
 | Qui il est, ses goûts, ses décisions, ses règles de travail | la mémoire : outils `memoire_rappeler` et `memoire_retenir` du connecteur JARVIS |
 | Ce qui est sorti de ce fichier le 28/11/2026 (mot pour mot) | `docs/instructions-detail.md` |
 
