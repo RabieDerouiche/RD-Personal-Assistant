@@ -45,10 +45,12 @@ verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé p
 verif "deux commandes posées ; plus de gemini-service (la page d'Antigravity est retirée)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ]"
 verif "« etat » : sudo de Claude sous accord, les deux copies et leur signature" bash -c "grep -q 'Claude : sudo soumis à un accord' '$T/sortie' && grep -q '~/rd-claude : Claude (T3 Code)' '$T/sortie' && grep -q '~/rd-gemini : Gemini (T3 Code)' '$T/sortie'"
 
-python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; json.dump(c, open(f, 'w'))"
+python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; del c['toolPermission']; c['agentMode'] = 'auto'; json.dump(c, open(f, 'w'))"
 python3 -c "import json; f = '$CS'; c = json.load(open(f)); c['model'] = 'opus'; c['permissions']['allow'] = ['Read']; json.dump(c, open(f, 'w'))"
 echo "vieille consigne" > "$H/.gemini/GEMINI.md"; cp "$H/.ssh/id_ed25519" "$T/cle-avant"
 lancer installer
+verif "relancé : les réglages de sécurité de Gemini sont remis (mode auto recoupé, accord avant chaque commande), ses autres réglages gardés" bash -c "python3 -c \"import json; c = json.load(open('$REG')); assert c['agentMode'] == '' and c['permissions']['ask'] == ['command(*)'] and c['model'] == 'choisi-par-lui'\""
+verif "« etat » : un toolPermission absent est dit « request-review (défaut) », pas vide (agy n'écrit que ce qui diffère du défaut)" bash -c "AGENTS_RACINE='$T/r' AGENTS_SIMULER=1 bash '$S' etat 2>&1 | grep -q 'toolPermission=request-review (défaut)'"
 verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
 
 # ---- renommer : gemini devient agents, ses connexions gardées
