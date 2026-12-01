@@ -7,8 +7,6 @@
       finances, relu toutes les 6 heures.
    Les deux vont dans la consigne de chaque Claude (discussion, missions, Siri, tour). Pilotage reste la source de vérité pour les faits,
    les seuils et les échéances (CLAUDE.md). */
-import fs from 'node:fs';
-import crypto from 'node:crypto';
 
 /* rien de bancaire, aucun secret : mots du domaine, IBAN, et toute suite de 12 chiffres ou plus (carte, compte ; un téléphone en a 10) */
 /* 0.73.0 : bornes de mot Unicode : \b ne connaît que les lettres sans accent (« mensualité », « restant dû », « à découvert » passaient) */
@@ -23,50 +21,8 @@ export function interdit(t) {
   return MOTS.test(s) || /\bFR\d{2}\s?\d{4}/i.test(s) || /\d{12,}/.test(s.replace(/[\s.\-]/g, '')) || CREDIT_CHIFFRE.test(s);
 }
 
-export function createMemoire({file, max = 200, maxLen = 300, now = Date.now}) {
-  let M = null;
-  const load = () => {
-    if (M) return M;
-    try { M = JSON.parse(fs.readFileSync(file, 'utf8')); if (!M || !Array.isArray(M.items)) M = {items: []}; } catch { M = {items: []}; }
-    return M;
-  };
-  const save = () => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(M), {mode: 0o600}); fs.renameSync(tmp, file); };
-  const net = (t) => String(t || '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
-  function ajouter(texte, source) {
-    const t = net(texte).slice(0, maxLen);
-    if (t.length < 3) return {ok: false, error: 'Rien à retenir.'};
-    if (interdit(t)) return {ok: false, error: 'Rien de bancaire, aucun mot de passe ni code : JARVIS ne retient pas cela.'};
-    const m = load(), k = t.toLowerCase(), deja = m.items.find((x) => x.texte.toLowerCase() === k);
-    if (deja) return {ok: true, item: deja, deja: true};
-    const item = {id: crypto.randomUUID().slice(0, 8), texte: t, at: now(), source: ['discussion', 'rangement'].includes(source) ? source : 'reglages'};
-    m.items.push(item); if (m.items.length > max) m.items.splice(0, m.items.length - max);
-    save();
-    return {ok: true, item};
-  }
-  function effacer(id) { const m = load(), i = m.items.findIndex((x) => x.id === String(id || '')); if (i < 0) return false; m.items.splice(i, 1); save(); return true; }
-  const liste = () => load().items.slice();
-  /* une ligne par souvenir, du plus ancien au plus récent */
-  const bloc = () => { const it = load().items; return it.length ? it.map((x) => '- ' + x.texte).join('\n') : ''; };
-  return {ajouter, effacer, liste, bloc};
-}
-
-/* 0.42.0 (choix du 21/11/2026, « Mémoire qui se range seule ») : le journal des discussions avec Claude, gardé sur le serveur
-   (DATA/discussions.json, 400 échanges et 30 jours au plus) ; chaque semaine, Claude le relit et propose des choses à retenir */
-export function createJournal({file, max = 400, jours = 30, now = Date.now}) {
-  let J = null;
-  const load = () => { if (J) return J; try { J = JSON.parse(fs.readFileSync(file, 'utf8')); if (!Array.isArray(J)) J = []; } catch { J = []; } return J; };
-  const save = () => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(J), {mode: 0o600}); fs.renameSync(tmp, file); };
-  function noter(q, r) {
-    const question = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 600), reponse = String(r || '').replace(/\s+/g, ' ').trim().slice(0, 800);
-    if (question.length < 2) return;
-    const j = load(), lim = now() - jours * 864e5;
-    j.push({at: now(), q: question, r: reponse});
-    J = j.filter((x) => x.at >= lim).slice(-max); save();
-  }
-  const depuis = (t) => load().filter((x) => x.at > (t || 0));
-  return {noter, depuis, taille: () => load().length};
-}
-
+/* 0.129.0 : la liste « Ce que JARVIS retient » (createMemoire, 0.37.0) et le journal des discussions (createJournal, 0.42.0) sont retirés :
+   tout vit dans la mémoire Hindsight (hindsight.mjs). Il reste ici le filtre du bancaire (`interdit`) et la lecture du Profil. */
 /* le Profil, en HTML exporté par Drive → texte, sans les parties dont le titre parle d'argent (finances, budget, banque, crédit, épargne) */
 const ARGENT = /financ|budget|banqu|bancaire|cr[ée]dit|[ée]pargne|argent|imp[oô]t|salaire|revenu|patrimoine/i;
 export function profilTexte(html, maxLen = 6000) {
