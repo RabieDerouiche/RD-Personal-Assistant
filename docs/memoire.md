@@ -32,14 +32,18 @@ Essai du 30/11 : la consigne d'extraction de Hindsight elle-même (`CONCISE_FACT
 
 `install.sh` (root, depuis `/root/rd`) : `installer` (sans IA), `etat`, `controle`, `ia`, `sans-ia`, `retirer [--tout]`. `memoire.service` : utilisateur `memoire`, `127.0.0.1:8791`, `MemoryHigh=1700M`, `MemoryMax=1900M`, `OOMScoreAdjust=700` (coupé avant Hermes), écriture limitée à `/var/lib/memoire`. `exigences.txt` : 186 paquets figés avec empreintes (`pip --require-hashes`). Clé tirée au sort à l'installation : `/etc/memoire/cle` (root:jarvis, 640), jamais affichée. Refus si moins de 2 200 Mo disponibles ; retrait seul s'il reste moins de 300 Mo une fois lancé. Banc : `bash essais/memoire/install.test.sh` (20, simulé) ; le contrôle réel (retenir, retrouver au-dessus du seuil, hors sujet en dessous, effacer) a tourné dans le bac à sable : 0,57 contre 0,00005.
 
+## L'IA est active sur son serveur (1/12/2026, 1 h 27)
+
+Après sa connexion (`claude auth login` sous `memoire`, faite par lui), `install.sh ia` : Sonnet, effort moyen, contrôle conforme, une extraction en 5 à 13 s, aucun processus Claude au repos (`docs/demandes-serveur-en-attente.md`). **À savoir** : (1) Hindsight l'écrit lui-même à chaque démarrage : ce fournisseur « lance des appels automatiques sur l'abonnement Claude, ce qui peut entrer en conflit avec les conditions d'Anthropic » ; il recommande le fournisseur `anthropic` avec une clé d'API pour un serveur. Dit au propriétaire le 1/12 ; c'est son abonnement, sa décision. (2) Les 47 notes du coffre ont été versées **avant** l'IA (JARVIS avait déjà pris la 0.125.0) : elles sont retrouvées par le sens, mais sans faits extraits. Pour les reverser avec l'IA : supprimer `memoire-sync.json` du dossier de données de jarvis (une demande au serveur), JARVIS les reverse alors au cycle suivant (47 appels Sonnet, un à la fois). (3) Mémoire du serveur : rien de gros à reprendre ailleurs (inventaire du 1/12, même fichier) ; la piste reste l'offre au-dessus.
+
 ## Les portes dans JARVIS (0.125.0, branche `claude/notes-achats-redesign-wg3kjh`)
 
 Détail : `docs/jarvis-os.md`, 0.125.0. En bref : `hindsight.mjs` (client local, seuil 0,1, filtre `interdit`, jamais d'exception) ; la discussion de JARVIS joint les souvenirs (repli sur le coffre si le service manque) ; le coffre est versé dans la mémoire (`coffre:<chemin>`, sens unique) ; « retenir seul ce qu'il dit » est un réglage **éteint d'origine** ; récapitulatif dans Réglages › Mémoire (« Effacer ») ; mes sessions : `memoire_rappeler`, `memoire_retenir`. Trois mémoires vivent côte à côte pendant l'essai (la liste « Ce que JARVIS retient » de la 0.37.0, le coffre, Hindsight) : à simplifier avec lui quand l'essai aura parlé.
 
 ## Ce qui reste
 
-1. Fait : installée (ci-dessus). À suivre quelques jours : l'échange et la pression mémoire quand l'écoute se recharge ; si ça gêne, la piste est l'offre au-dessus (VPS-2, étude du 30/11 dans `docs/en-cours/LISEZ-MOI.md`), pas un réglage.
-2. Fusionner la 0.125.0, puis sa mise à jour par « Mettre à jour » : la carte des Réglages apparaît, le coffre est versé dans la mémoire dans les deux minutes.
-3. Sa connexion Claude sous `memoire` (lui seul), puis `install.sh ia` (Sonnet, effort moyen : le kit de la branche ; celui de la fusion n° 292 disait encore Haiku).
-4. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
+1. Sa décision sur l'avertissement de Hindsight (garder l'abonnement, passer à une clé d'API, revenir à « sans IA »).
+2. Reverser les 47 notes du coffre avec l'IA (ci-dessus), s'il le veut.
+3. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` (le connecteur les offre depuis sa 0.125.0) ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
+4. Suivre quelques jours l'échange et la pression mémoire ; si ça gêne : l'offre au-dessus (VPS-2), pas un réglage.
 5. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
