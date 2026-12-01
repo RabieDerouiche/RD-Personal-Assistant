@@ -16,6 +16,8 @@ case "$1 ${2:-}" in
   "policy check") python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$3" || { echo "JSON invalide"; exit 1; }
     [ "${T3_BANC_REFUS:-}" = tout ] && { echo "unknown key"; exit 1; }
     [ "${T3_BANC_REFUS:-}" = chemins ] && grep -q binaryPath "$3" && { echo "unknown key binaryPath"; exit 1; }
+    [ "${T3_BANC_REFUS:-}" = environnement ] && grep -q '"environment"' "$3" && { echo "unknown key environment"; exit 1; }
+    [ "${T3_BANC_REFUS:-}" = anti ] && grep -q 'providerInstances' "$3" && { echo "unknown setting providerInstances.antigravity"; exit 1; }
     echo "policy ok";;
   "pair ") echo "code de liaison (faux)";;
 esac
@@ -58,7 +60,7 @@ import json; p = json.load(open('$POL')); l = p['limits']
 assert l['maxRuntimeMode'] == 'approval-required' and p['settings']['defaultRuntimeMode'] == {'value': 'approval-required', 'locked': True}
 assert l['connect'] is False and l['telemetry'] is False and l['previewTunnel'] is False and l['webhookTasks'] is False and l['browserCookieImport'] is False
 assert l['updates'] == {'mode': 'off'} and l['clients'] == ['remote'] and l['providers']['allowedDrivers'] == ['claudeAgent', 'antigravity']
-assert l['providers']['instances']['antigravity'] == {'locked': True, 'binaryPath': '/home/gemini/.local/bin/agy'} and l['providers']['instances']['claudeAgent']['binaryPath'] == '/usr/bin/claude'
+a, c = l['providers']['instances']['antigravity'], l['providers']['instances']['claudeAgent']; assert a['locked'] is True and a['binaryPath'] == '/home/gemini/.local/bin/agy' and c['locked'] is True and c['binaryPath'] == '/usr/bin/claude'
 \" && [ \$(stat -c %a '$POL') = 644 ]"
 verif "elle est validée par t3 AVANT d'être posée, et le service n'est installé qu'après" bash -c "a=\$(grep -n '^t3 policy check' '$T/t3.log' | head -1 | cut -d: -f1); b=\$(grep -n '^t3 service install' '$T/t3.log' | head -1 | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$b\" ] && [ \$a -lt \$b ] && [ ! -e '$T/r/etc/t3code/.policy.essai.json' ]"
 verif "réglages du service : l'adresse Meshnet et rien d'autre, mesures coupées ; fichier en 600" bash -c "grep -qx 'T3CODE_HOST=100.100.1.2' '$ENVF' && grep -qx 'T3CODE_PORT=3773' '$ENVF' && grep -qx 'T3CODE_TELEMETRY_ENABLED=false' '$ENVF' && grep -qx 'DO_NOT_TRACK=1' '$ENVF' && ! grep -q 'T3CODE_LAN' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
@@ -72,6 +74,22 @@ echo "MA_LIGNE=gardee" >> "$ENVF"
 lancer installer 100.101.7.7 nordlynx 100.90.57.140
 verif "relancé avec une autre adresse : elle est remplacée, sans doublon, et sa ligne à lui est gardée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'T3CODE_HOST=100.101.7.7' '$ENVF' && [ \$(grep -c '^T3CODE_HOST=' '$ENVF') = 1 ] && grep -qx 'MA_LIGNE=gardee' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
 
+verif "Antigravity allumé par la politique (caché dans l'app : « enabled » faux par défaut, vu le 1/12) et verrouillé" bash -c "python3 -c \"
+import json; s = json.load(open('$POL'))['settings']
+assert s['providerInstances.antigravity'] == {'value': {'driver': 'antigravity', 'enabled': True}, 'locked': True}
+\""
+verif "chacun signe de son nom dans le dépôt (et non plus « Gemini (Antigravity) » pour les deux)" bash -c "python3 -c \"
+import json; i = json.load(open('$POL'))['limits']['providers']['instances']
+env = lambda d: {e['name']: e['value'] for e in i[d]['environment']}
+c, g = env('claudeAgent'), env('antigravity')
+assert c['GIT_AUTHOR_NAME'] == c['GIT_COMMITTER_NAME'] == 'Claude (T3 Code)' and c['GIT_AUTHOR_EMAIL'].endswith('@users.noreply.github.com')
+assert g['GIT_AUTHOR_NAME'] == g['GIT_COMMITTER_NAME'] == 'Gemini (T3 Code)' and g['GIT_AUTHOR_EMAIL'] != c['GIT_AUTHOR_EMAIL']
+\""
+verif "« etat » dit qu'Antigravity est allumé et que les signatures sont séparées" bash -c "bash '$S' etat >/dev/null 2>&1; T3_RACINE='$T/r' T3_SIMULER=1 T3_FAUX='$T/faux-t3' T3_JOURNAL='$T/t3.log' bash '$S' etat 2>&1 | grep -q 'Antigravity allumé : oui ; signatures séparées : oui'"
+neuf; T3_BANC_REFUS=environnement lancer installer 100.100.1.2 nordlynx 100.90.57.140
+verif "t3 refuse les variables d'environnement : politique posée sans elles, Antigravity toujours allumé, accord toujours exigé, et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'sans signature séparée' '$T/sortie' && ! grep -q '\"environment\"' '$POL' && grep -q 'providerInstances.antigravity' '$POL' && grep -q 'approval-required' '$POL'"
+neuf; T3_BANC_REFUS=anti lancer installer 100.100.1.2 nordlynx 100.90.57.140
+verif "t3 refuse d'allumer Antigravity par la politique : posée sans, accord toujours exigé, et le kit dit qu'Antigravity reste éteint" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'Antigravity reste éteint' '$T/sortie' && ! grep -q 'providerInstances' '$POL' && grep -q 'approval-required' '$POL'"
 neuf; T3_BANC_REFUS=chemins lancer installer 100.100.1.2 nordlynx 100.90.57.140
 verif "t3 refuse les chemins épinglés : la politique est posée sans eux, toujours avec l'accord exigé, et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'SANS les chemins épinglés' '$T/sortie' && ! grep -q binaryPath '$POL' && python3 -c \"import json; l = json.load(open('$POL'))['limits']; assert l['maxRuntimeMode'] == 'approval-required' and l['connect'] is False\""
 neuf; T3_BANC_REFUS=tout lancer installer 100.100.1.2 nordlynx 100.90.57.140

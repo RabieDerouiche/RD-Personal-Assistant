@@ -47,36 +47,31 @@ racine_exigee() {
   case "$ICI" in /opt/rd|/opt/rd/*) echo "Refus : les kits se lancent depuis /root/rd, jamais depuis /opt/rd. Rien n'a été installé."; exit 1;; esac
 }
 
-# la politique : $1 = avec (1) ou sans (0) les chemins épinglés des deux programmes
+# la politique. $1 : les chemins des deux programmes épinglés ; $2 : chacun signe de son nom dans le dépôt (variables Git) ;
+# $3 : Antigravity allumé (caché dans l'app : « enabled » est faux par défaut dans T3 Code 0.1.13, vu le 1/12/2026). 1 = oui, 0 = non.
 politique() {
-  local instances=""
-  [ "$1" = 1 ] && instances=',
-      "instances": {
-        "claudeAgent": { "locked": true, "binaryPath": "/usr/bin/claude" },
-        "antigravity": { "locked": true, "binaryPath": "/home/gemini/.local/bin/agy" }
-      }'
-  cat <<POLITIQUE
-{
-  "schemaVersion": 1,
-  "organization": "Serveur JARVIS",
-  "settings": {
-    "defaultRuntimeMode": { "value": "approval-required", "locked": true }
-  },
-  "limits": {
-    "maxRuntimeMode": "approval-required",
-    "clients": ["remote"],
-    "connect": false,
-    "webhookTasks": false,
-    "browserCookieImport": false,
-    "previewTunnel": false,
-    "telemetry": false,
-    "providers": {
-      "allowedDrivers": ["claudeAgent", "antigravity"]$instances
-    },
-    "updates": { "mode": "off" }
-  }
-}
-POLITIQUE
+  python3 - "$1" "$2" "$3" <<'PY'
+import json, sys
+pin, env, anti = (a == "1" for a in sys.argv[1:4])
+def signe(nom, courriel):
+    return [{"name": n, "value": v} for n, v in (("GIT_AUTHOR_NAME", nom), ("GIT_AUTHOR_EMAIL", courriel), ("GIT_COMMITTER_NAME", nom), ("GIT_COMMITTER_EMAIL", courriel))]
+settings = {"defaultRuntimeMode": {"value": "approval-required", "locked": True}}
+if anti:
+    settings["providerInstances.antigravity"] = {"value": {"driver": "antigravity", "enabled": True}, "locked": True}
+providers = {"allowedDrivers": ["claudeAgent", "antigravity"]}
+if pin or env:
+    inst = {"claudeAgent": {"locked": True}, "antigravity": {"locked": True}}
+    if pin:
+        inst["claudeAgent"]["binaryPath"] = "/usr/bin/claude"
+        inst["antigravity"]["binaryPath"] = "/home/gemini/.local/bin/agy"
+    if env:
+        inst["claudeAgent"]["environment"] = signe("Claude (T3 Code)", "claude-t3@users.noreply.github.com")
+        inst["antigravity"]["environment"] = signe("Gemini (T3 Code)", "gemini-t3@users.noreply.github.com")
+    providers["instances"] = inst
+print(json.dumps({"schemaVersion": 1, "organization": "Serveur JARVIS", "settings": settings, "limits": {
+    "maxRuntimeMode": "approval-required", "clients": ["remote"], "connect": False, "webhookTasks": False, "browserCookieImport": False,
+    "previewTunnel": False, "telemetry": False, "providers": providers, "updates": {"mode": "off"}}}, indent=2, ensure_ascii=False))
+PY
 }
 
 installer() {
@@ -125,14 +120,19 @@ installer() {
   dire "Politique imposée (validée par « t3 policy check » avant d'être posée ; T3 Code refuse de démarrer sur une politique invalide)"
   mkdir -p "$R/etc/t3code"; chmod 755 "$R/etc/t3code"
   local essai="$R/etc/t3code/.policy.essai.json" pose=""
-  politique 1 > "$essai"; chmod 644 "$essai"
-  if t3 policy check "$essai" > "$R/etc/t3code/.check.log" 2>&1; then pose="avec les deux programmes épinglés"
-  else
-    politique 0 > "$essai"
+  # de la plus complète à la plus simple ; l'accord exigé et les interdits sont dans toutes
+  local v
+  for v in "1 1 1" "1 0 1" "1 1 0" "1 0 0" "0 0 1" "0 0 0"; do
+    set -- $v
+    politique "$1" "$2" "$3" > "$essai"; chmod 644 "$essai"
     if t3 policy check "$essai" > "$R/etc/t3code/.check.log" 2>&1; then
-      pose="SANS les chemins épinglés (refusés par cette version) : Antigravity y prendra l'installation gérée par T3 Code, avec sa propre connexion Google"
+      pose="avec les deux programmes épinglés"
+      [ "$1" = 1 ] || pose="SANS les chemins épinglés (refusés par cette version) : Antigravity y prendra l'installation gérée par T3 Code, avec sa propre connexion Google"
+      [ "$2" = 1 ] || pose="$pose ; sans signature séparée (variables refusées) : Claude et Gemini signent encore « Gemini (Antigravity) » dans le dépôt"
+      [ "$3" = 1 ] || pose="$pose ; Antigravity reste éteint (la politique ne peut pas l'allumer dans cette version)"
+      break
     fi
-  fi
+  done
   if [ -z "$pose" ]; then
     echo "Arrêt : T3 Code refuse la politique. Sa réponse :"; cat "$R/etc/t3code/.check.log" 2> /dev/null || true
     rm -f "$essai" "$R/etc/t3code/.check.log"
@@ -174,7 +174,8 @@ etat() {
     echo "politique : posée (droits $(stat -c %a "$POL")) ; $(python3 -c '
 import json, sys
 l = json.load(open(sys.argv[1]))["limits"]
-print("accord exigé" if l.get("maxRuntimeMode") == "approval-required" else "ATTENTION : mode " + str(l.get("maxRuntimeMode")), "; T3 Connect", "interdit" if l.get("connect") is False else "PERMIS", "; mesures", "coupées" if l.get("telemetry") is False else "ACTIVES", "; mises à jour", l.get("updates", {}).get("mode", "?"), "; agents :", ", ".join(l.get("providers", {}).get("allowedDrivers", [])), "; chemins épinglés :", "oui" if "instances" in l.get("providers", {}) else "non")
+p = json.load(open(sys.argv[1])); s = p.get("settings", {}); inst = l.get("providers", {}).get("instances", {})
+print("accord exigé" if l.get("maxRuntimeMode") == "approval-required" else "ATTENTION : mode " + str(l.get("maxRuntimeMode")), "; T3 Connect", "interdit" if l.get("connect") is False else "PERMIS", "; mesures", "coupées" if l.get("telemetry") is False else "ACTIVES", "; mises à jour", l.get("updates", {}).get("mode", "?"), "; agents :", ", ".join(l.get("providers", {}).get("allowedDrivers", [])), "; chemins épinglés :", "oui" if any("binaryPath" in x for x in inst.values()) else "non", "; Antigravity allumé :", "oui" if s.get("providerInstances.antigravity", {}).get("value", {}).get("enabled") else "non", "; signatures séparées :", "oui" if any("environment" in x for x in inst.values()) else "non")
 ' "$POL" 2>/dev/null || echo illisible)"
   else echo "politique : ABSENTE (toute discussion partirait en « Full access »)"; fi
   local f="$H/.t3/service.env"
