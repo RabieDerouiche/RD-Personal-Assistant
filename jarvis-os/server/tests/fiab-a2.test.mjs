@@ -105,11 +105,11 @@ try {
   /* ---------- corps des requêtes ---------- */
   { const n = await call('/api/mission', {method: 'POST', headers: A, body: 'null'});
     ok('corps « null » : traité comme vide (« Mission vide. », 400), plus une erreur du serveur', n.status === 400 && /Mission vide/.test(n.body && n.body.error), JSON.stringify([n.status, n.body]));
-    const g = await call('/api/memoire', {method: 'POST', headers: A, body: JSON.stringify({texte: 'x'.repeat(70000)})}), vivant = await sante();
+    const g = await call('/api/souvenirs', {method: 'POST', headers: A, body: JSON.stringify({texte: 'x'.repeat(70000)})}), vivant = await sante();   /* 0.128.0 : /api/memoire n'existe plus */
     ok('corps trop gros (70 000 caractères) : 413 « Requête trop grosse. » (la connexion était coupée sans réponse)', g.status === 413 && g.body && g.body.error === 'Requête trop grosse.' && vivant, JSON.stringify([g.status, g.body, g.erreur]));
-    const phrase = 'Il préfère le thé à la menthe', corps = Buffer.from(JSON.stringify({texte: phrase})), i = corps.indexOf(Buffer.from('é')) + 1;
-    const u = await brut('POST', '/api/memoire', {headers: {...A, 'content-type': 'application/json', 'content-length': corps.length}, morceaux: [corps.subarray(0, i), corps.subarray(i)], pause: 150});
-    const items = ((JSON.parse(u.texte || '{}') || {}).items || []).map((x) => x.texte);
+    const phrase = 'Il préfère le thé à la menthe', corps = Buffer.from(JSON.stringify({quand: new Date(Date.now() + 86400000).toISOString(), quoi: phrase})), i = corps.indexOf(Buffer.from('é')) + 1;   /* 0.128.0 : par une relance (l'ancienne liste de la mémoire n'existe plus) */
+    const u = await brut('POST', '/api/relance', {headers: {...A, 'content-type': 'application/json', 'content-length': corps.length}, morceaux: [corps.subarray(0, i), corps.subarray(i)], pause: 150});
+    const items = [((JSON.parse(u.texte || '{}') || {}).relance || {}).quoi || ''];
     ok('UTF-8 : un « é » coupé entre deux morceaux du corps reste un « é » (il devenait « �� »)', u.status === 200 && items.includes(phrase) && !items.some((x) => x.includes('\uFFFD')), JSON.stringify([u.status, items])); }
 
   /* ---------- import : filtre ; une mission approuvée qui échoue ne fait plus tomber le serveur ---------- */
