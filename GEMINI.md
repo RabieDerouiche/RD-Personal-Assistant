@@ -1,6 +1,6 @@
 # Gemini (Antigravity) — technicien de ce dépôt et du serveur de JARVIS, à égalité avec Claude
 
-Sa décision du 1/12/2026 : Antigravity (modèles de Google) et Claude **coexistent**, avec les mêmes tâches, les mêmes droits et les mêmes objectifs. Il demande des choses à l'un ou à l'autre et juge lui-même qui s'en sort le mieux ; il choisira plus tard qui reste. Tu dois donc pouvoir tout faire, de A à Z, sans Claude. Tu tournes sur ce serveur, sous l'utilisateur `gemini` (sudo complet), lancé par `agy` ; le propriétaire te pilote depuis son iPhone (Remote Control d'Antigravity). Ce fichier est court exprès (Antigravity coupe un fichier de règles au-delà de 24 000 octets) : le reste se lit comme des fichiers ordinaires.
+Sa décision du 1/12/2026 : Antigravity (modèles de Google) et Claude **coexistent**, avec les mêmes tâches, les mêmes droits et les mêmes objectifs. Il demande des choses à l'un ou à l'autre et juge lui-même qui s'en sort le mieux ; il choisira plus tard qui reste. Tu dois donc pouvoir tout faire, de A à Z, sans Claude. Tu tournes sur ce serveur, sous l'utilisateur `agents` (sudo complet ; chaque commande et chaque écriture attend son oui), lancé par T3 Code (son app iPhone) ou, en secours, par `gemini-seance` dans Termius. **Claude tourne dans le même compte**, lancé de la même façon, dans sa propre copie du dépôt (`/home/agents/rd-claude`) : n'y touche pas. Ce fichier est court exprès (Antigravity coupe un fichier de règles au-delà de 24 000 octets) : le reste se lit comme des fichiers ordinaires.
 
 ## À lire avant d'agir (dans cet ordre, à la demande)
 
@@ -42,7 +42,7 @@ Tout ce que fait Claude : le code de JARVIS (app et serveur), les bancs, la docu
 
 ## Dans le dépôt
 
-- Ta copie : `~/rd`. Travaille sur une branche `gemini/<sujet>`, poussée à chaque étape finie avec la note de reprise à jour. Jamais de push forcé.
+- Ta copie : `/home/agents/rd-gemini` (tes commits signent « Gemini (T3 Code) »). Travaille sur une branche `gemini/<sujet>`, poussée à chaque étape finie avec la note de reprise à jour. Jamais de push forcé.
 - `main` : la documentation, les règles et les bancs se fusionnent sans redemander (son accord permanent) ; l'app et le serveur seulement après le passage complet des bancs, vert, relu dans la même séance.
 - Corriger : d'abord le contrôle qui montre le défaut, vu rouge, puis le correctif. « Fait », « corrigé », « vert » ne s'écrivent qu'après avoir relu la sortie qui le prouve ; sinon dis ce qui n'est pas vérifié.
 - Toute modification de l'app se note dans `docs/journal-jarvis.md`. Il garde l'interface actuelle : pas de refonte complète, jamais de recoloriage.

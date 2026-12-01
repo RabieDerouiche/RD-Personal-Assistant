@@ -4,13 +4,13 @@
 # donc par une session. Le secret n'est jamais affiché ; le fichier est en 600. Les autres connecteurs sont gardés.
 #   gemini-google            pose ou remplace les cinq connecteurs Google
 #   gemini-google --retirer  les retire
-# Posé par jarvis-os/antigravity/install.sh. Banc : essais/antigravity/kit.test.sh (GEMINI_BANC_ENTREE=1 : entrée lue sans clavier).
+# Posé par jarvis-os/agents/install.sh. Banc : essais/agents/kit.test.sh (GEMINI_BANC_ENTREE=1 : entrée lue sans clavier).
 set -euo pipefail
 # le refus d'un tube passe AVANT tout le reste : une session ne doit même pas arriver jusqu'à la question
 if [ -z "${GEMINI_BANC_ENTREE:-}" ] && [ "${1:-}" != "--retirer" ] && ! [ -t 0 ]; then
   echo "Refus : l'identifiant et le secret se tapent au clavier, par toi, dans Termius (ni tube, ni session). Rien n'a été écrit."; exit 1
 fi
-if [ -z "${GEMINI_BANC_ENTREE:-}" ] && [ "$(id -un)" != gemini ]; then exec sudo -iu gemini "$0" "$@"; fi
+if [ -z "${GEMINI_BANC_ENTREE:-}" ] && [ "$(id -un)" != agents ]; then exec sudo -u agents -H "$0" "$@"; fi
 F=${GEMINI_MCP:-$HOME/.gemini/config/mcp_config.json}
 
 fusion() {   # G_ID et G_SEC par l'environnement (jamais en argument : un argument se lit dans la liste des processus)
