@@ -287,7 +287,25 @@ function garderSon(tc, raw, type) {
   const vs = (S.invTaches || []).filter((x) => x.vocal); for (const old of vs.slice(0, Math.max(0, vs.length - 50))) effacerSon(old);
   save();
 }
-const envoyerSon = (res, tc) => { res.writeHead(200, {'content-type': mimeDe(tc), 'content-length': fs.statSync(fichierDe(tc)).size, 'content-disposition': 'inline; filename="message-vocal.' + (tc.fichier || 'x.wav').split('.').pop() + '"', 'cache-control': 'no-store'}); fs.createReadStream(fichierDe(tc)).pipe(res); };
+function streamFichier(res, fichier, entetes, avecTaille = false) {
+  const flux = fs.createReadStream(fichier);
+  let ouvert = false;
+  flux.on('open', (fd) => {
+    let st; try { st = fs.fstatSync(fd); } catch { st = null; }
+    if (!st || !st.isFile()) { flux.destroy(); if (!res.headersSent) { res.writeHead(404, {'content-type': 'application/json', 'cache-control': 'no-store'}); res.end(JSON.stringify({error: 'Fichier introuvable.'})); } return; }
+    ouvert = true;
+    const h = {...entetes};
+    if (avecTaille) h['content-length'] = st.size;
+    if (!res.headersSent) res.writeHead(200, h);
+    flux.pipe(res);
+  });
+  flux.on('error', () => {
+    if (!ouvert && !res.headersSent) { res.writeHead(404, {'content-type': 'application/json', 'cache-control': 'no-store'}); res.end(JSON.stringify({error: 'Fichier introuvable.'})); }
+    else if (!res.writableEnded) res.destroy();
+  });
+  res.on('close', () => { if (!flux.destroyed) flux.destroy(); });
+}
+const envoyerSon = (res, tc) => streamFichier(res, fichierDe(tc), {'content-type': mimeDe(tc), 'content-disposition': 'inline; filename="message-vocal.' + (tc.fichier || 'x.wav').split('.').pop() + '"', 'cache-control': 'no-store'}, true);
 setInterval(() => {
   for (const tc of (S.invTaches || []).filter((x) => x.row === null && now() - x.at < 7 * 864e5)) ecrireTacheInvitee(tc).catch(() => {});
   let chg = false; for (const tc of (S.invTaches || []).filter((x) => x.vocal && now() - x.at > 7 * 864e5)) { effacerSon(tc); chg = true; }
@@ -2047,9 +2065,14 @@ function installEcoute() {
 }
 /* 0.73.0 : au-delà de max, la suite est lue sans être gardée, puis null : la route peut encore répondre (« Message trop long. » arrivait
    sur une connexion déjà coupée) ; coupée seulement très au-delà (8 Mo de plus) */
-const readRaw = (req, max) => new Promise((resolve) => { const ch = []; let n = 0, trop = false;
-  req.on('data', (d) => { n += d.length; if (trop) { if (n > max + 8e6) { req.destroy(); resolve(null); } return; } if (n > max) { trop = true; ch.length = 0; return; } ch.push(d); });
-  req.on('end', () => resolve(trop ? null : Buffer.concat(ch))); req.on('error', () => resolve(null)); });
+const readRaw = (req, max) => new Promise((resolve) => {
+  const ch = []; let n = 0, trop = false, fini = false;
+  const fin = (v) => { if (!fini) { fini = true; resolve(v); } };
+  req.on('data', (d) => { if (fini) return; n += d.length; if (trop) { if (n > max + 8e6) { req.destroy(); fin(null); } return; } if (n > max) { trop = true; ch.length = 0; return; } ch.push(d); });
+  req.on('end', () => fin(trop ? null : Buffer.concat(ch)));
+  req.on('error', () => { ch.length = 0; fin(null); });
+  req.on('close', () => { if (!fini && !req.complete) { ch.length = 0; fin(null); } });
+});
 /* météo : Open-Meteo (gratuit, sans clé), à la position de l'iPhone (arrondie au kilomètre, gardée sur le serveur seulement) */
 const METEO_URL = process.env.JARVIS_METEO_URL || 'https://api.open-meteo.com/v1/forecast';
 let METEO = {key: '', at: 0, j: null};
@@ -2387,9 +2410,17 @@ const json = (res, status, body) => { res.writeHead(status, {'content-type': 'ap
 /* 0.73.0 : décodé en UTF-8 d'un bout à l'autre (un « é » coupé entre deux morceaux devenait « �� ») ; trop gros : erreur « trop_gros »,
    répondue en 413 (la requête restait sans réponse), la suite est lue sans être gardée ; un corps qui n'est pas un objet JSON vaut {} */
 const tropGros = () => Object.assign(new Error('Requête trop grosse.'), {code: 'trop_gros'});
-const readBody = (req, max = 64000) => new Promise((resolve, reject) => { let b = '', n = 0, trop = false; req.setEncoding('utf8');
-  req.on('data', (d) => { n += d.length; if (trop) { if (n > max + 8e6) { req.destroy(); reject(tropGros()); } return; } b += d; if (b.length > max) { trop = true; b = ''; } });
-  req.on('end', () => { if (trop) return reject(tropGros()); try { const v = b ? JSON.parse(b) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch { resolve({}); } }); });
+const corpsCoupe = () => Object.assign(new Error('Connexion interrompue.'), {code: 'coupe'});
+const readBody = (req, max = 64000) => new Promise((resolve, reject) => {
+  let b = '', n = 0, trop = false, fini = false;
+  const ok = (v) => { if (!fini) { fini = true; resolve(v); } };
+  const ko = (e) => { if (!fini) { fini = true; b = ''; reject(e); } };
+  req.setEncoding('utf8');
+  req.on('data', (d) => { if (fini) return; n += d.length; if (trop) { if (n > max + 8e6) { req.destroy(); ko(tropGros()); } return; } b += d; if (b.length > max) { trop = true; b = ''; } });
+  req.on('end', () => { if (trop) return ko(tropGros()); try { const v = b ? JSON.parse(b) : {}; ok(v && typeof v === 'object' ? v : {}); } catch { ok({}); } });
+  req.on('error', () => ko(corpsCoupe()));
+  req.on('close', () => { if (!fini && !req.complete) ko(corpsCoupe()); });
+});
 /* 0.73.0 : un rejet oublié est écrit dans le journal au lieu d'arrêter tout le serveur (missions et discussions en cours coupées) */
 process.on('unhandledRejection', (e) => console.error('[jarvis] rejet non géré : ' + ((e && e.stack) || e)));
 /* les missions approuvées et les ordres aux bots lancés sans attendre : une erreur (disque plein…) la passe « en échec » */
@@ -2744,7 +2775,7 @@ const server = http.createServer(async (req, res) => {
       }
       { const ma = p.match(/^\/api\/invites\/audio\/([a-f0-9]{12})$/); if (ma && req.method === 'GET') {
         const tc = (S.invTaches || []).find((x) => x.id === ma[1]); if (!tc || !tc.vocal || !fs.existsSync(fichierDe(tc))) return json(res, 404, {error: 'Message vocal effacé (gardé 7 jours).'});
-        res.writeHead(200, {'content-type': mimeDe(tc), 'content-length': fs.statSync(fichierDe(tc)).size, 'cache-control': 'private, max-age=604800'}); fs.createReadStream(fichierDe(tc)).pipe(res); return; } }
+        streamFichier(res, fichierDe(tc), {'content-type': mimeDe(tc), 'cache-control': 'private, max-age=604800'}, true); return; } }
       { const mr = p.match(/^\/api\/invites\/recues\/([a-f0-9]{12})$/); if (mr && req.method === 'POST') {
         const tc = (S.invTaches || []).find((x) => x.id === mr[1]); if (!tc) return json(res, 404, {error: 'Tâche introuvable.'});
         const b = await readBody(req).catch(() => ({})), inv = (S.invites || []).find((x) => x.id === tc.inv);
@@ -2799,7 +2830,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/idees' && req.method === 'GET') return json(res, 200, {recherches: COMP.idees()});
       if (p === '/api/idees' && req.method === 'POST') { const r = COMP.chercher(await readBody(req)); return json(res, r.ok ? 200 : 400, r); }
       if (p === '/api/idees/efface' && req.method === 'POST') { const b = await readBody(req); return json(res, COMP.effaceIdee(String(b.id || '')) ? 200 : 404, {ok: true}); }
-      { const mi = /^\/api\/image\/([\w.]+)$/.exec(p); if (mi) { const f = COMP.image(mi[1]); if (!f) return json(res, 404, {error: 'Image inconnue.'}); res.writeHead(200, {'content-type': /png$/.test(f) ? 'image/png' : /webp$/.test(f) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); fs.createReadStream(f).pipe(res); return; } }
+      { const mi = /^\/api\/image\/([\w.]+)$/.exec(p); if (mi) { const f = COMP.image(mi[1]); if (!f) return json(res, 404, {error: 'Image inconnue.'}); streamFichier(res, f, {'content-type': /png$/.test(f) ? 'image/png' : /webp$/.test(f) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; } }
       if (p === '/api/voix/prechauffe' && req.method === 'POST') return json(res, 200, await prechauffe());
       if (p === '/api/stt' && req.method === 'POST') {
         if (!ECOUTE.ready()) return json(res, 503, {error: 'ecoute_absente', message: "L'écoute n'est pas installée sur le serveur (Réglages, « Installer l'écoute »)."});
@@ -2847,13 +2878,13 @@ const server = http.createServer(async (req, res) => {
         const phrase = 'Bonjour, je suis la voix de Jarvis. Voici comment je sonne.', out = path.join(dir, sha('google' + nom + phrase).slice(0, 24) + '.wav');
         const info = {}, f = sonBon(out) ? sonRelu(out) : await sonEcrit(out, (part) => VG.dire(phrase, nom, part, {force: true, info}));
         if (!f) return json(res, 502, {error: VG.pret() ? 'Pas de son de Google : ' + (info.raison || 'il n’a pas répondu') + '.' : 'Aucun accès Google posé sur le serveur.'});
-        res.writeHead(200, {'content-type': 'audio/wav', 'cache-control': 'private, max-age=86400'}); fs.createReadStream(f).pipe(res); return;
+        streamFichier(res, f, {'content-type': 'audio/wav', 'cache-control': 'private, max-age=86400'}); return;
       }
       if (p === '/api/tts' && req.method === 'POST') {
         if (!voixPrete()) return json(res, 503, {error: 'Voix du serveur pas installée.'});
         const b = await readBody(req); const f = await tts(b.text);
         if (!f) return json(res, 500, {error: 'Synthèse impossible.'});
-        res.writeHead(200, {'content-type': 'audio/wav', 'cache-control': 'private, max-age=86400', 'x-jarvis-voix': VOIXD && VOIXD.moteur === 'google' ? 'google' : 'pierre'}); fs.createReadStream(f).pipe(res); return;
+        streamFichier(res, f, {'content-type': 'audio/wav', 'cache-control': 'private, max-age=86400', 'x-jarvis-voix': VOIXD && VOIXD.moteur === 'google' ? 'google' : 'pierre'}); return;
       }
       if (p === '/api/diag') { await probe(); return json(res, 200, await diag()); }
       if (p === '/api/test-data' && req.method === 'POST') {
@@ -2936,6 +2967,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     /* 0.73.0 : un corps trop gros (413) ou une adresse mal encodée (400) ne sont pas des pannes ; une vraie erreur est écrite dans le journal
        (méthode et chemin seulement : jamais la requête ni ses en-têtes, où sont les clés) */
+    if (e && e.code === 'coupe') { if (!res.writableEnded) res.destroy(); return; }
     if (e && e.code === 'trop_gros') { if (!res.headersSent) json(res, 413, {error: 'Requête trop grosse.'}); else res.end(); return; }
     if (e instanceof URIError) { if (!res.headersSent) json(res, 400, {error: 'Adresse invalide.'}); else res.end(); return; }
     console.error('[jarvis] ' + req.method + ' ' + String(p).slice(0, 200) + ' : ' + ((e && e.stack) || e));
