@@ -221,6 +221,59 @@ try {
   JM.jetonFixe('Essai'); const rp = JM.retirer('__proto__');
   ok('MCP 0.70 : retirer « __proto__ » ne retire rien (ni le jeton fixe)', rp === false && !!JM.etat().fixe, JSON.stringify([rp, JM.etat().fixe]));
 
+  /* MCP : validation OAuth (/oauth/token), conservation du code sur échec client, anti-saturation, plafond de lot JSON-RPC */
+  { const obtenirCode = async (cid, ru, extra = {}) => {
+      await demander(cid, ru, extra);
+      const d = JM.etat().demandes.find((x) => x.retour === new URL(ru).host);
+      JM.decider(d.id, true);
+      const a = await appel('GET', '/oauth/attente/' + d.id);
+      return new URL(a.json.redirect).searchParams.get('code');
+    };
+    const tokPost = (params, headers = {}) => appel('POST', '/oauth/token', new URLSearchParams(params).toString(), {'content-type': 'application/x-www-form-urlencoded', ...headers});
+    const ruR = 'https://rfc.example/cb', cliR = await inscrire('ClientRFC', ruR);
+    const badRes = await demander(cliR.client_id, ruR, {resource: 'https://autre.example/mcp'});
+    const c1 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const sansRu = await tokPost({grant_type: 'authorization_code', code: c1, code_verifier: ver, client_id: cliR.client_id});
+    const c2 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const sansCid = await tokPost({grant_type: 'authorization_code', code: c2, code_verifier: ver, redirect_uri: ruR});
+    const c3 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const mauvaisRes = await tokPost({grant_type: 'authorization_code', code: c3, code_verifier: ver, client_id: cliR.client_id, redirect_uri: ruR, resource: 'https://autre.example/mcp'});
+    ok('MCP : /oauth/token exige redirect_uri et client_id, et vérifie resource sur authorize et token',
+      badRes.status === 400 && sansRu.status === 400 && sansRu.json?.error === 'invalid_grant' && sansCid.status === 400 && sansCid.json?.error === 'invalid_grant' && mauvaisRes.status === 400 && mauvaisRes.json?.error === 'invalid_grant',
+      JSON.stringify([badRes.status, sansRu.status, sansRu.json, sansCid.status, sansCid.json, mauvaisRes.status, mauvaisRes.json]));
+
+    const ruB = 'https://basic.example/cb';
+    const cliB = (await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: [ruB], client_name: 'ClientBasic', token_endpoint_auth_method: 'client_secret_basic'}), {'content-type': 'application/json'})).json;
+    const cB = await obtenirCode(cliB.client_id, ruB);
+    let errBasic = null, rBadPct = null;
+    try { rBadPct = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':mauvais%ZZ').toString('base64')}); } catch (e) { errBasic = e; }
+    const rWrongSec = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':faux').toString('base64')});
+    const rOkSec = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':' + cliB.client_secret).toString('base64')});
+    ok('MCP : Basic mal encodé rend 401 sans exception ; un échec d’auth client ne brûle pas le code au premier essai, la reprise réussit',
+      !errBasic && rBadPct?.status === 401 && rBadPct.json?.error === 'invalid_client' && rWrongSec.status === 401 && rWrongSec.json?.error === 'invalid_client' && rOkSec.status === 200 && !!rOkSec.json?.access_token,
+      JSON.stringify([errBasic && errBasic.message, rBadPct?.status, rBadPct?.json, rWrongSec.status, rOkSec.status, rOkSec.json]));
+
+    const jfLot = JM.jetonFixe('LotTest'), hLot = {authorization: 'Bearer ' + jfLot.jeton, 'content-type': 'application/json'};
+    const lotVide = await appel('POST', '/mcp', '[]', hLot);
+    const lotTrop = await appel('POST', '/mcp', JSON.stringify(Array.from({length: 25}, (_, k) => ({jsonrpc: '2.0', id: k + 1, method: 'ping'}))), hLot);
+    const lotOk = await appel('POST', '/mcp', JSON.stringify([{jsonrpc: '2.0', id: 1, method: 'ping'}, {jsonrpc: '2.0', id: 2, method: 'ping'}]), hLot);
+    ok('MCP : lot JSON-RPC plafonné (vide ou > 20 refusé en 400/-32600 ; petit lot permis)',
+      lotVide.status === 400 && lotVide.json?.error?.code === -32600 && lotTrop.status === 400 && lotTrop.json?.error?.code === -32600 && lotOk.status === 200 && Array.isArray(lotOk.json) && lotOk.json.length === 2,
+      JSON.stringify([lotVide.status, lotVide.json, lotTrop.status, lotTrop.json, lotOk.status, Array.isArray(lotOk.json) && lotOk.json.length]));
+
+    /* anti-saturation : 55 inscriptions non autorisées ne bloquent ni les nouvelles inscriptions ni les clients déjà autorisés */
+    const floodIds = [];
+    for (let i = 0; i < 55; i++) {
+      const r = await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: ['https://spam-' + i + '.example/cb'], client_name: 'Spam' + i}), {'content-type': 'application/json'});
+      if (r.status === 201 && r.json?.client_id) floodIds.push({id: r.json.client_id, ru: 'https://spam-' + i + '.example/cb'});
+    }
+    for (const x of floodIds.slice(-22)) await demander(x.id, x.ru);
+    const neuf = await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: ['https://legit.example/cb'], client_name: 'Legit'}), {'content-type': 'application/json'});
+    const demNeuf = neuf.status === 201 ? await demander(neuf.json.client_id, 'https://legit.example/cb') : {status: 0};
+    ok('MCP : 55 inscriptions et 22 demandes d’inconnus ne saturent ni /oauth/register ni /oauth/authorize, et gardent les clients déjà autorisés',
+      floodIds.length === 55 && Object.keys(SM.mcp.clients).length <= 50 && !!SM.mcp.clients[vrai.client_id] && neuf.status === 201 && demNeuf.status === 200,
+      JSON.stringify([floodIds.length, Object.keys(SM.mcp.clients).length, !!SM.mcp.clients[vrai.client_id], neuf.status, demNeuf.status])); }
+
   /* ---------- discussion en flux : délai d'inactivité, plafond ---------- */
   const FAKE = path.join(TMP, 'faux-claude.mjs');
   fs.writeFileSync(FAKE, '#!' + process.execPath + `

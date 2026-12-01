@@ -23,8 +23,9 @@ import crypto from 'node:crypto';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const egal = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
 const alea = (n = 32) => crypto.randomBytes(n).toString('base64url');
-const HEURE = 3600e3, JOUR = 24 * HEURE;
+const HEURE = 3600e3, JOUR = 24 * HEURE, LOT_MAX = 20;
 const bas = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const PROFILS = ['lecture', 'executant', 'veilleur'];
 const PROFILS_SANS_LISTE = ['lecture', 'executant'];   /* un outil sans `profils` : ces deux-là, comme avant la 0.72.0 ; jamais le veilleur */
@@ -63,7 +64,14 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     for (const [id, c] of Object.entries(M.clients)) if (!c.autorise && t - c.at > JOUR) delete M.clients[id];   /* inscrit mais jamais autorisé : oublié le lendemain */
   };
   const json = (res, st, body, extra = {}) => { res.writeHead(st, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra}); res.end(st === 202 || st === 204 ? '' : JSON.stringify(body)); };
-  const lire = (req, max = 100000) => new Promise((resolve) => { const ch = []; let n = 0; req.on('data', (d) => { n += d.length; if (n > max) { req.destroy(); resolve(null); return; } ch.push(d); }); req.on('end', () => resolve(Buffer.concat(ch).toString('utf8'))); req.on('error', () => resolve(null)); });
+  const lire = (req, max = 100000) => new Promise((resolve) => {
+    const ch = []; let n = 0, fini = false;
+    const fin = (v) => { if (!fini) { fini = true; resolve(v); } };
+    req.on('data', (d) => { if (fini) return; n += d.length; if (n > max) { ch.length = 0; req.destroy(); fin(null); return; } ch.push(d); });
+    req.on('end', () => fin(Buffer.concat(ch).toString('utf8')));
+    req.on('error', () => { ch.length = 0; fin(null); });
+    req.on('close', () => { if (!fini && !req.complete) { ch.length = 0; fin(null); } });
+  });
   const corps = async (req) => {
     const t = await lire(req); if (t == null) return null;
     if (/application\/x-www-form-urlencoded/.test(req.headers['content-type'] || '')) return Object.fromEntries(new URLSearchParams(t));
@@ -89,7 +97,7 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
   /* le client derrière un jeton d'accès (ou un jeton fixe de Réglages) : {client}, {suspendu: son nom} pour un jeton fixe suspendu, ou null */
   function trouver(req) {
     const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || ''); if (!m) return null;
-    const h = sha(m[1]), t = now(), j = M.jetons.find((x) => x.h === h && (x.type === 'acces' || x.type === 'fixe') && (!x.exp || x.exp > t));
+    const h = sha(m[1]), t = now(), j = M.jetons.find((x) => egal(x.h, h) && (x.type === 'acces' || x.type === 'fixe') && (!x.exp || x.exp > t));
     if (!j) return null;
     if (j.type === 'fixe') {
       if (j.suspendu) return {suspendu: j.nom || 'Jeton fixe'};
@@ -101,13 +109,21 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     c.vu = t; return {client: {id: j.client, name: c.name, profil: 'lecture', fixe: false, signe: c.name}};   /* un client OAuth (app Claude, Grok Bot) : toujours en lecture */
   }
   const qui = (req) => { const x = trouver(req); return (x && x.client) || null; };
-  const verifClient = (c, b, req) => {
+  const basicAuth = (req) => {
+    const basic = /^Basic\s+(\S+)$/i.exec(req.headers.authorization || ''); if (!basic) return null;
+    try {
+      const raw = Buffer.from(basic[1], 'base64').toString('utf8'), i = raw.indexOf(':');
+      if (i < 0) return {invalide: true};
+      return {id: decodeURIComponent(raw.slice(0, i)), secret: decodeURIComponent(raw.slice(i + 1))};
+    } catch { return {invalide: true}; }
+  };
+  const verifClient = (c, b, req, ba = basicAuth(req)) => {
     if (!c) return false;
     if (c.auth === 'none') return true;
+    if (ba && ba.invalide) return false;
     let sec = b.client_secret || '';
-    const basic = /^Basic\s+(\S+)$/i.exec(req.headers.authorization || '');
-    if (basic) { const [id, s] = Buffer.from(basic[1], 'base64').toString('utf8').split(':'); if (decodeURIComponent(id || '') === c.id) sec = decodeURIComponent(s || ''); }
-    return !!sec && c.secret === sha(sec);
+    if (ba && ba.id === c.id) sec = ba.secret;
+    return !!sec && egal(c.secret, sha(sec));
   };
 
   /* ---------- la page d'accord, ouverte par le client (Claude, Grok…) ---------- */
@@ -123,18 +139,24 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     if (!c || !Array.isArray(c.redirect_uris) || !c.redirect_uris.includes(ru)) return pageHtml(res, 400, page('Demande refusée', '<h1>Demande refusée</h1><p>Cet assistant n’est pas inscrit auprès de JARVIS, ou son adresse de retour ne correspond pas.</p>'));
     /* 0.73.0 : on ne renvoie vers l'adresse d'un client que s'il a déjà été autorisé ; sinon une page de JARVIS (l'inscription est
        ouverte à tous : sans cela, n'importe qui faisait de JARVIS une porte vers son propre site) */
-    const POURQUOI = {unsupported_response_type: 'cet assistant demande un type d’accès que JARVIS ne connaît pas', invalid_request: 'la demande est incomplète (PKCE S256 obligatoire)', temporarily_unavailable: 'trop de demandes attendent déjà ; réessaie dans quelques minutes'};
+    const POURQUOI = {unsupported_response_type: 'cet assistant demande un type d’accès que JARVIS ne connaît pas', invalid_request: 'la demande est incomplète (PKCE S256 obligatoire)', invalid_target: 'la ressource demandée ne correspond pas à ce serveur', temporarily_unavailable: 'trop de demandes attendent déjà ; réessaie dans quelques minutes'};
     const renvoi = (err) => {
       if (!c.autorise) return pageHtml(res, 400, page('Demande refusée', '<h1>Demande refusée</h1><p>JARVIS ne peut pas traiter cette demande : ' + esc(POURQUOI[err] || err) + '.</p>'));
       const u = new URL(ru); u.searchParams.set('error', err); if (q.get('state')) u.searchParams.set('state', q.get('state')); res.writeHead(302, {location: u.toString(), 'cache-control': 'no-store'}); res.end();
     };
     if (q.get('response_type') !== 'code') return renvoi('unsupported_response_type');
     if (!q.get('code_challenge') || (q.get('code_challenge_method') || 'plain') !== 'S256') return renvoi('invalid_request');
+    const resDem = (q.get('resource') || '').trim();
+    if (resDem && resDem.replace(/\/+$/, '') !== ressource(req).replace(/\/+$/, '')) return renvoi('invalid_target');
     /* 0.73.0 : une seule demande en attente par assistant : la nouvelle remplace l'ancienne (même code, aucune nouvelle notification) ;
        avant, un même client pouvait envoyer 21 notifications et bloquer les vraies demandes */
     const avant = [...demandes.values()].find((x) => x.client === c.id && x.statut === 'attente');
     if (avant) demandes.delete(avant.id);
-    if (demandes.size > 20) return renvoi('temporarily_unavailable');
+    if (demandes.size >= 20) {
+      const vieille = [...demandes.values()].filter((x) => { const cl = M.clients[x.client]; return !cl || !cl.autorise; }).sort((a, b) => a.at - b.at)[0];
+      if (vieille) demandes.delete(vieille.id);
+      else return renvoi('temporarily_unavailable');
+    }
     const id = alea(24), chiffres = avant ? avant.chiffres : String(crypto.randomInt(0, 10000)).padStart(4, '0'), hote = hoteDe(ru);
     demandes.set(id, {id, client: c.id, nom: c.name, redirect_uri: ru, state: q.get('state') || '', challenge: q.get('code_challenge'), resource: q.get('resource') || '', at: now(), statut: 'attente', chiffres});
     if (!avant) {
@@ -172,20 +194,32 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     const b = await corps(req); if (!b) return json(res, 400, {error: 'invalid_request'});
     const err = (e, st = 400) => json(res, st, {error: e});
     if (b.grant_type === 'authorization_code') {
-      const k = sha(b.code || ''), c0 = codes.get(k); codes.delete(k);
-      if (!c0 || c0.exp < now()) return err('invalid_grant');
-      const c = M.clients[c0.client];
-      if (!c || (b.client_id && b.client_id !== c.id) || (b.redirect_uri && b.redirect_uri !== c0.redirect_uri)) return err('invalid_grant');
-      if (!verifClient(c, b, req)) return err('invalid_client', 401);
+      const k = sha(b.code || ''), c0 = codes.get(k);
+      if (!c0 || c0.exp < now()) { codes.delete(k); return err('invalid_grant'); }
+      const c = Object.hasOwn(M.clients, c0.client) ? M.clients[c0.client] : null;
+      if (!c) { codes.delete(k); return err('invalid_grant'); }
+      const ba = basicAuth(req);
+      if (!verifClient(c, b, req, ba)) {
+        c0.essais = (c0.essais || 0) + 1; if (c0.essais >= 3) codes.delete(k);
+        return err('invalid_client', 401);
+      }
+      codes.delete(k);
+      const cid = b.client_id || (ba && !ba.invalide ? ba.id : '');
+      if (!cid || cid !== c.id || (ba && !ba.invalide && b.client_id && b.client_id !== ba.id)) return err('invalid_grant');
+      if (!b.redirect_uri || b.redirect_uri !== c0.redirect_uri) return err('invalid_grant');
+      const resAtt = (c0.resource || ressource(req)).replace(/\/+$/, '');
+      if (b.resource && String(b.resource).trim().replace(/\/+$/, '') !== resAtt) return err('invalid_grant');
       const v = String(b.code_verifier || '');
-      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(v) || crypto.createHash('sha256').update(v).digest('base64url') !== c0.challenge) return err('invalid_grant');
+      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(v) || !egal(crypto.createHash('sha256').update(v).digest('base64url'), c0.challenge)) return err('invalid_grant');
       journal('relie', c.name);
       return json(res, 200, emettre(c.id));
     }
     if (b.grant_type === 'refresh_token') {
-      const h = sha(b.refresh_token || ''), j = M.jetons.find((x) => x.h === h && x.type === 'renouv' && x.exp > now()), c = j && M.clients[j.client];
-      if (!j || !c || !c.autorise || (b.client_id && b.client_id !== c.id)) return err('invalid_grant');
-      if (!verifClient(c, b, req)) return err('invalid_client', 401);
+      const h = sha(b.refresh_token || ''), j = M.jetons.find((x) => egal(x.h, h) && x.type === 'renouv' && x.exp > now()), c = j && Object.hasOwn(M.clients, j.client) ? M.clients[j.client] : null;
+      const ba = basicAuth(req), cid = b.client_id || (ba && !ba.invalide ? ba.id : '');
+      if (!j || !c || !c.autorise || (cid && cid !== c.id) || (ba && !ba.invalide && b.client_id && b.client_id !== ba.id)) return err('invalid_grant');
+      if (!verifClient(c, b, req, ba)) return err('invalid_client', 401);
+      if (b.resource && String(b.resource).trim().replace(/\/+$/, '') !== ressource(req).replace(/\/+$/, '')) return err('invalid_grant');
       M.jetons = M.jetons.filter((x) => x !== j);   /* rotation : l'ancien ne sert plus */
       return json(res, 200, emettre(c.id));
     }
@@ -198,7 +232,12 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     const b = await corps(req);
     const ru = b && Array.isArray(b.redirect_uris) ? b.redirect_uris.map(String) : [];
     if (!ru.length || ru.length > 5 || !ru.every(retourOk)) return json(res, 400, {error: 'invalid_redirect_uri', error_description: 'Adresses de retour : https, la machine elle-même, ou une application.'});
-    if (Object.keys(M.clients).length >= 50) return json(res, 400, {error: 'invalid_client_metadata', error_description: 'Trop d’assistants inscrits.'});
+    if (Object.keys(M.clients).length >= 50) {
+      const vieux = Object.values(M.clients).filter((c) => !c.autorise).sort((a, b) => a.at - b.at)[0];
+      if (!vieux) return json(res, 400, {error: 'invalid_client_metadata', error_description: 'Trop d’assistants inscrits.'});
+      delete M.clients[vieux.id];
+      for (const [dk, d] of demandes) if (d.client === vieux.id) demandes.delete(dk);
+    }
     const auth = ['client_secret_post', 'client_secret_basic'].includes(b.token_endpoint_auth_method) ? b.token_endpoint_auth_method : 'none';
     const id = 'jvc_' + alea(16), secret = auth === 'none' ? '' : alea(), nom = String(b.client_name || 'Assistant').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60) || 'Assistant';
     M.clients[id] = {id, name: nom, redirect_uris: ru, auth, secret: secret ? sha(secret) : '', at: now(), autorise: false};
@@ -248,7 +287,11 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     if (req.method !== 'POST') { res.writeHead(405, {allow: 'POST', 'cache-control': 'no-store'}); res.end(); return; }
     const t = await lire(req, 200000); let m;
     try { m = JSON.parse(t || ''); } catch { return json(res, 400, erreur(null, -32700, 'JSON illisible')); }
-    if (Array.isArray(m)) { const r = (await Promise.all(m.map((x) => message(x, client)))).filter(Boolean); return r.length ? json(res, 200, r) : json(res, 202); }
+    if (Array.isArray(m)) {
+      if (!m.length || m.length > LOT_MAX) return json(res, 400, erreur(null, -32600, m.length ? 'Trop de requêtes dans un même lot (' + LOT_MAX + ' au plus).' : 'Lot vide.'));
+      const r = []; for (const y of m) { const z = await message(y, client); if (z) r.push(z); }
+      return r.length ? json(res, 200, r) : json(res, 202);
+    }
     const r = await message(m, client);
     return r ? json(res, 200, r) : json(res, 202);
   }
