@@ -136,13 +136,19 @@ installer() {
   # Restent des lectures du système, sans joker ni pager ; le reste en root passe par la session « Serveur JARVIS 2 », avec son oui.
   dire "sudo pour $U : lectures du système seulement (vérifié par visudo avant d'être posé)"
   local s="$R/etc/sudoers.d/$U" t="$R/etc/sudoers.d/.$U.tmp"   # un nom à point est ignoré par sudo
-  cat > "$t" <<SUDOERS
-# Posé par jarvis-os/agents/install.sh : des lectures, rien qui écrive ni qui ouvre un shell. Pas de root pour les agents.
-Defaults:$U env_reset, !requiretty
-$U ALL=(root) NOPASSWD: /usr/bin/systemctl status --no-pager *, /usr/bin/systemctl is-active *, /usr/bin/systemctl is-enabled *, \\
-  /usr/sbin/ufw status, /usr/sbin/ufw status verbose, /usr/sbin/ufw status numbered, /usr/bin/apt list --upgradable, \\
-  /usr/bin/ss -tlnp, /usr/bin/ss -ulnp, /usr/sbin/nft list ruleset, /usr/bin/tailscale status
-SUDOERS
+  # une commande complète par ligne : ni joker, ni ligne coupée, ni « Defaults » (Ubuntu 26.04 lit aussi ce fichier avec sudo-rs, qui
+  # refusait « !requiretty » le 1/12/2026 ; ce sont de toute façon les réglages par défaut)
+  {
+    echo "# Posé par jarvis-os/agents/install.sh : des lectures, rien qui écrive ni qui ouvre un shell. Pas de root pour les agents."
+    local c svc
+    for svc in jarvis caddy hermes-gateway hermes-sortie hermes-portail-sortie memoire panier jarvis-rc ssh tailscaled; do
+      echo "$U ALL=(root) NOPASSWD: /usr/bin/systemctl status --no-pager $svc"
+    done
+    for c in "/usr/sbin/ufw status" "/usr/sbin/ufw status verbose" "/usr/sbin/ufw status numbered" "/usr/bin/apt list --upgradable" \
+             "/usr/bin/ss -tlnp" "/usr/bin/ss -ulnp" "/usr/sbin/nft list ruleset" "/usr/bin/tailscale status"; do
+      echo "$U ALL=(root) NOPASSWD: $c"
+    done
+  } > "$t"
   chmod 440 "$t"
   if lancer visudo -cf "$t"; then mv "$t" "$s"; else rm -f "$t"; echo "Refus : visudo rejette la ligne. Rien d'autre n'a été posé."; exit 1; fi
 
