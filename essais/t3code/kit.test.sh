@@ -1,0 +1,88 @@
+#!/bin/bash
+# Banc du kit de T3 Code (jarvis-os/t3code/) : tout est simulé dans un dossier temporaire (T3_RACINE, T3_SIMULER) ;
+# « t3 » est remplacé par un faux qui note ses arguments et juge la politique. Ni utilisateur, ni service, ni réseau, ni pare-feu.
+# Lancer : bash essais/t3code/kit.test.sh. Ce que le vrai « t3 » répond se vérifie sur le serveur (« etat »).
+set -uo pipefail
+ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); KIT=$ICI/../../jarvis-os/t3code; S=$KIT/install.sh
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+ok=0; ko=0
+verif() { local nom=$1; shift; if "$@"; then ok=$((ok + 1)); echo "  ✓ $nom"; else ko=$((ko + 1)); echo "  ✗ $nom"; fi; }
+# le faux t3 : note ce qu'on lui demande ; « policy check » exige un JSON valide, et refuse selon T3_BANC_REFUS (chemins | tout)
+cat > "$T/faux-t3" <<'FAUX'
+#!/bin/bash
+echo "t3 $*" >> "$T3_JOURNAL"
+case "$1 ${2:-}" in
+  "--version ") echo "t3 0.1.13 (faux)";;
+  "policy check") python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$3" || { echo "JSON invalide"; exit 1; }
+    [ "${T3_BANC_REFUS:-}" = tout ] && { echo "unknown key"; exit 1; }
+    [ "${T3_BANC_REFUS:-}" = chemins ] && grep -q binaryPath "$3" && { echo "unknown key binaryPath"; exit 1; }
+    echo "policy ok";;
+  "pair ") echo "code de liaison (faux)";;
+esac
+exit 0
+FAUX
+chmod 755 "$T/faux-t3"
+lancer() { T3_RACINE="$T/r" T3_SIMULER=1 T3_DISPO="${DISPO:-1400}" T3_FAUX="$T/faux-t3" T3_JOURNAL="$T/t3.log" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+H=$T/r/home/gemini; POL=$T/r/etc/t3code/policy.json; ENVF=$H/.t3/service.env
+neuf() { rm -rf "$T/r" "$T/t3.log"; mkdir -p "$T/r"; : > "$T/t3.log"; }
+neuf
+
+verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$KIT/t3-relier'"
+verif "version figée, installeur figé par une empreinte de 64 caractères, jamais « t3 up » (il allume T3 Connect) ni « --lan »" bash -c "grep -Eq '^T3_VERSION=[0-9]+\.[0-9]+\.[0-9]+ ' '$S' && grep -Eq '^T3_INSTALLEUR_SHA256=[0-9a-f]{64}( |$)' '$S' && ! grep -v '^ *#' '$S' | grep -Eq 't3 up|--lan|T3CODE_LAN=true'"
+
+T3_ICI=/opt/rd/jarvis-os/t3code lancer installer 100.100.1.2 nordlynx
+verif "lancé depuis /opt/rd : refus, rien n'est écrit" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '/root/rd' '$T/sortie' && [ ! -e '$T/r/etc' ]"
+for mauvaise in "" 0.0.0.0 51.38.240.1 127.0.0.1 192.168.1.5 100.63.9.9 100.128.0.1 "100.100.1.2;id"; do
+  lancer installer "$mauvaise" nordlynx
+  verif "adresse « $mauvaise » : refus (Meshnet seulement, jamais une adresse publique), rien n'est écrit" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'adresse Meshnet' '$T/sortie' && [ ! -e '$T/r/etc' ] && [ ! -s '$T/t3.log' ]"
+done
+lancer installer 100.100.1.2 'eth0;rm'
+verif "un nom d'interface douteux : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'interface Meshnet' '$T/sortie' && [ ! -e '$T/r/etc' ]"
+T3_SANS_GEMINI=1 lancer installer 100.100.1.2 nordlynx
+verif "sans l'utilisateur gemini : refus, qui renvoie au kit d'Antigravity" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'jarvis-os/antigravity' '$T/sortie' && [ ! -e '$T/r/etc' ]"
+DISPO=300 lancer installer 100.100.1.2 nordlynx
+verif "pas assez de mémoire (300 Mo) : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"Rien n'a été installé\" '$T/sortie' && [ ! -e '$T/r/etc' ]"
+echo "autre chose" > "$T/faux.sh"
+T3_INSTALLEUR="$T/faux.sh" lancer installer 100.100.1.2 nordlynx
+verif "l'installeur a changé : arrêt, rien d'installé, le fichier téléchargé est effacé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'a changé depuis sa relecture' '$T/sortie' && [ ! -e '$H/.local/bin/t3' ] && [ ! -e '$H/.cache/t3code/installeur.sh' ] && [ ! -e '$POL' ]"
+neuf
+
+lancer installer 100.100.1.2 nordlynx
+verif "installation simulée : terminée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^== Installé' '$T/sortie'"
+verif "la politique : accord exigé et verrouillé, T3 Connect interdit, ni mesures ni tunnel ni webhooks, mises à jour coupées, deux agents ; JSON valide, lisible, à root" bash -c "python3 -c \"
+import json; p = json.load(open('$POL')); l = p['limits']
+assert l['maxRuntimeMode'] == 'approval-required' and p['settings']['defaultRuntimeMode'] == {'value': 'approval-required', 'locked': True}
+assert l['connect'] is False and l['telemetry'] is False and l['previewTunnel'] is False and l['webhookTasks'] is False and l['browserCookieImport'] is False
+assert l['updates'] == {'mode': 'off'} and l['clients'] == ['remote'] and l['providers']['allowedDrivers'] == ['claudeAgent', 'antigravity']
+assert l['providers']['instances']['antigravity'] == {'locked': True, 'binaryPath': '/home/gemini/.local/bin/agy'} and l['providers']['instances']['claudeAgent']['binaryPath'] == '/usr/bin/claude'
+\" && [ \$(stat -c %a '$POL') = 644 ]"
+verif "elle est validée par t3 AVANT d'être posée, et le service n'est installé qu'après" bash -c "a=\$(grep -n '^t3 policy check' '$T/t3.log' | head -1 | cut -d: -f1); b=\$(grep -n '^t3 service install' '$T/t3.log' | head -1 | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$b\" ] && [ \$a -lt \$b ] && [ ! -e '$T/r/etc/t3code/.policy.essai.json' ]"
+verif "réglages du service : l'adresse Meshnet et rien d'autre, mesures coupées ; fichier en 600" bash -c "grep -qx 'T3CODE_HOST=100.100.1.2' '$ENVF' && grep -qx 'T3CODE_PORT=3773' '$ENVF' && grep -qx 'T3CODE_TELEMETRY_ENABLED=false' '$ENVF' && grep -qx 'DO_NOT_TRACK=1' '$ENVF' && ! grep -q 'T3CODE_LAN' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
+verif "pare-feu : une seule règle, le port sur l'interface Meshnet" bash -c "[ \$(grep -c '^ufw ' '$T/r/lance.log') = 1 ] && grep -q '^ufw allow in on nordlynx to any port 3773 proto tcp ' '$T/r/lance.log'"
+verif "la commande t3-relier est posée ; le code de liaison n'est jamais demandé par le kit" bash -c "[ -x '$T/r/usr/local/bin/t3-relier' ] && ! grep -q '^t3 pair' '$T/t3.log'"
+verif "« etat » : dit l'accord exigé, T3 Connect interdit, les agents, l'adresse" bash -c "grep -q 'accord exigé ; T3 Connect interdit ; mesures coupées ; mises à jour off ; agents : claudeAgent, antigravity ; chemins épinglés : oui' '$T/sortie' && grep -q 'T3CODE_HOST=100.100.1.2' '$T/sortie'"
+
+echo "MA_LIGNE=gardee" >> "$ENVF"
+lancer installer 100.101.7.7 nordlynx
+verif "relancé avec une autre adresse : elle est remplacée, sans doublon, et sa ligne à lui est gardée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'T3CODE_HOST=100.101.7.7' '$ENVF' && [ \$(grep -c '^T3CODE_HOST=' '$ENVF') = 1 ] && grep -qx 'MA_LIGNE=gardee' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
+
+neuf; T3_BANC_REFUS=chemins lancer installer 100.100.1.2 nordlynx
+verif "t3 refuse les chemins épinglés : la politique est posée sans eux, toujours avec l'accord exigé, et le kit le dit" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'SANS les chemins épinglés' '$T/sortie' && ! grep -q binaryPath '$POL' && python3 -c \"import json; l = json.load(open('$POL'))['limits']; assert l['maxRuntimeMode'] == 'approval-required' and l['connect'] is False\""
+neuf; T3_BANC_REFUS=tout lancer installer 100.100.1.2 nordlynx
+verif "t3 refuse toute politique : arrêt, aucune politique posée, le service N'EST PAS installé, le pare-feu n'est pas touché" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'Full access' '$T/sortie' && [ ! -e '$POL' ] && ! grep -q '^t3 service install' '$T/t3.log' && ! grep -qs '^ufw ' '$T/r/lance.log'"
+
+# ---- t3-relier
+relier() { T3_JOURNAL="$T/t3.log" HOME="$H" PATH="$H/.local/bin:$PATH" "$@" bash "$KIT/t3-relier" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+neuf; lancer installer 100.100.1.2 nordlynx
+relier env T3_BANC=1
+verif "t3-relier : demande le code à t3, sous gemini, sans « sudo -i »" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^t3 pair' '$T/t3.log' && grep -q 'exec sudo -u gemini -H' '$KIT/t3-relier' && ! grep -v '^#' '$KIT/t3-relier' | grep -q 'sudo -i'"
+verif "t3-relier par un tube (une session) : refus, le code n'est pas demandé" bash -c ": > '$T/t3.log'; HOME='$H' PATH='$H/.local/bin:$PATH' T3_JOURNAL='$T/t3.log' bash -c 'id() { echo gemini; }; export -f id; bash \"$KIT/t3-relier\"' > '$T/sortie' 2>&1; grep -q 'ni tube, ni session' '$T/sortie' && ! grep -q '^t3 pair' '$T/t3.log'"
+
+# ---- retrait
+lancer retirer
+verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$POL' ] && [ -x '$T/r/usr/local/bin/t3-relier' ]"
+lancer retirer --oui
+verif "« retirer --oui » : service et programme retirés par t3, politique, règle du pare-feu et commande retirées" bash -c "grep -q '^t3 service uninstall' '$T/t3.log' && grep -q '^t3 uninstall' '$T/t3.log' && [ ! -e '$POL' ] && [ ! -e '$T/r/usr/local/bin/t3-relier' ] && grep -q '^ufw delete allow in on nordlynx to any port 3773 proto tcp' '$T/r/lance.log'"
+
+echo; echo "$ok vérifications réussies, $ko en échec"
+[ "$ko" = 0 ]
