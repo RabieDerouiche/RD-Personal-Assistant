@@ -39,7 +39,8 @@ lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$
 sous() { if [ -n "$SIMU" ]; then HOME="$H" "$@"; else sudo -u "$U" -H "$@"; fi; }
 uidg() { if [ -n "$SIMU" ]; then echo 0; else id -u "$U"; fi; }
 # t3 sous gemini : son gestionnaire de services, aucune mesure d'usage, et son propre PATH (claude, agy)
-t3() { sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" PATH="$H/.local/bin:/usr/local/bin:/usr/bin:/bin" DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false "$H/.local/bin/t3" "$@"; }
+# depuis le dossier de gemini : t3 écrit dans le dossier courant, et un dossier de root le fait échouer (« EACCES », vu deux fois le 1/12/2026)
+t3() { ( cd "$H" && sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" PATH="$H/.local/bin:/usr/local/bin:/usr/bin:/bin" DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false "$H/.local/bin/t3" "$@" ); }
 
 racine_exigee() {
   [ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo bash $0 $*"; exit 1; }
@@ -150,7 +151,7 @@ installer() {
   if [ -n "$SIMU" ] || ufw status 2> /dev/null | grep -q '^Status: active'; then
     local regle="in on $iface from $appareil to $adresse port $PORT proto tcp"
     if [ -f "$REGLE" ] && [ "$(cat "$REGLE")" != "$regle" ]; then lancer ufw delete allow $(cat "$REGLE") || true; fi   # une ancienne adresse
-    lancer ufw allow $regle comment "T3 Code par Meshnet"
+    lancer ufw allow $regle comment "T3 Code (réseau privé)"
     printf '%s\n' "$regle" > "$REGLE"; chmod 644 "$REGLE"
   else echo "ufw n'est pas actif : aucune règle ajoutée (à regarder : rien ne filtre alors le port)"; fi
 

@@ -10,7 +10,7 @@ verif() { local nom=$1; shift; if "$@"; then ok=$((ok + 1)); echo "  ✓ $nom"; 
 # le faux t3 : note ce qu'on lui demande ; « policy check » exige un JSON valide, et refuse selon T3_BANC_REFUS (chemins | tout)
 cat > "$T/faux-t3" <<'FAUX'
 #!/bin/bash
-echo "t3 $*" >> "$T3_JOURNAL"
+echo "t3 $*" >> "$T3_JOURNAL"; echo "$PWD" >> "$T3_JOURNAL.pwd"
 case "$1 ${2:-}" in
   "--version ") echo "t3 0.1.13 (faux)";;
   "policy check") python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$3" || { echo "JSON invalide"; exit 1; }
@@ -24,7 +24,7 @@ FAUX
 chmod 755 "$T/faux-t3"
 lancer() { T3_RACINE="$T/r" T3_SIMULER=1 T3_DISPO="${DISPO:-1400}" T3_FAUX="$T/faux-t3" T3_JOURNAL="$T/t3.log" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
 H=$T/r/home/gemini; POL=$T/r/etc/t3code/policy.json; ENVF=$H/.t3/service.env
-neuf() { rm -rf "$T/r" "$T/t3.log"; mkdir -p "$T/r"; : > "$T/t3.log"; }
+neuf() { rm -rf "$T/r" "$T/t3.log" "$T/t3.log.pwd"; mkdir -p "$T/r"; : > "$T/t3.log"; }
 neuf
 
 verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$KIT/t3-relier'"
@@ -63,6 +63,8 @@ assert l['providers']['instances']['antigravity'] == {'locked': True, 'binaryPat
 verif "elle est validée par t3 AVANT d'être posée, et le service n'est installé qu'après" bash -c "a=\$(grep -n '^t3 policy check' '$T/t3.log' | head -1 | cut -d: -f1); b=\$(grep -n '^t3 service install' '$T/t3.log' | head -1 | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$b\" ] && [ \$a -lt \$b ] && [ ! -e '$T/r/etc/t3code/.policy.essai.json' ]"
 verif "réglages du service : l'adresse Meshnet et rien d'autre, mesures coupées ; fichier en 600" bash -c "grep -qx 'T3CODE_HOST=100.100.1.2' '$ENVF' && grep -qx 'T3CODE_PORT=3773' '$ENVF' && grep -qx 'T3CODE_TELEMETRY_ENABLED=false' '$ENVF' && grep -qx 'DO_NOT_TRACK=1' '$ENVF' && ! grep -q 'T3CODE_LAN' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
 verif "pare-feu : une seule règle, le port, sur l'interface Meshnet, depuis l'appareil seulement, vers l'adresse Meshnet du serveur" bash -c "[ \$(grep -c '^ufw ' '$T/r/lance.log') = 1 ] && grep -q '^ufw allow in on nordlynx from 100.90.57.140 to 100.100.1.2 port 3773 proto tcp ' '$T/r/lance.log'"
+verif "t3 tourne toujours depuis le dossier de gemini, d'où que le kit soit lancé (t3 écrit dans le dossier courant : « EACCES … /root/serveur », vu deux fois le 1/12)" bash -c "[ -s '$T/t3.log.pwd' ] && ! grep -vxF '$H' '$T/t3.log.pwd'"
+verif "le commentaire de la règle ne nomme plus Meshnet (la même règle sert pour Tailscale)" bash -c "grep -q 'comment T3 Code (réseau privé)' '$T/r/lance.log' && ! grep -q 'Meshnet' '$T/r/lance.log'"
 verif "la commande t3-relier est posée ; le code de liaison n'est jamais demandé par le kit" bash -c "[ -x '$T/r/usr/local/bin/t3-relier' ] && ! grep -q '^t3 pair' '$T/t3.log'"
 verif "« etat » : dit l'accord exigé, T3 Connect interdit, les agents, l'adresse" bash -c "grep -q 'accord exigé ; T3 Connect interdit ; mesures coupées ; mises à jour off ; agents : claudeAgent, antigravity ; chemins épinglés : oui' '$T/sortie' && grep -q 'T3CODE_HOST=100.100.1.2' '$T/sortie'"
 
