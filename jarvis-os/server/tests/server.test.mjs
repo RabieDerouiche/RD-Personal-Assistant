@@ -1082,6 +1082,12 @@ try {
           const docs = FM.mem.map((x) => x.document_id), nv = FM.mem.find((x) => x.document_id === 'coffre:Toi/Vols directs.md') || {tags: []};
           ok('0.125 mémoire : les notes du coffre sont versées dans la mémoire (un document « coffre:<chemin> » par note, étiquette « coffre », le titre et le texte) ; ni le plan (« Accueil.md ») ni la Corbeille ; une seule fois par note',
             verse && nv.tags.join() === 'coffre' && /Voyager en vols directs/.test(nv.text) && /jamais d’escale de nuit/.test(nv.text) && !docs.includes('coffre:Accueil.md') && !docs.some((d) => /^coffre:Corbeille\//.test(d)) && docs.filter((d) => d === 'coffre:Toi/Vols directs.md').length === 1, JSON.stringify(docs));
+          /* 0.127.0 : « Reverser mes notes » (les notes versées avant que l'IA soit branchée n'ont pas de faits extraits : il les fait relire) */
+          { const versements = () => FM.appels.filter((x) => x.m === 'POST' && x.p.endsWith('/memories') && /coffre:Toi\/Vols directs\.md/.test(x.corps)).length, v0 = versements();
+            const rv0 = await call('/api/souvenirs/reverser', {method: 'POST', headers: {authorization: 'Bearer cle-inconnue'}, body: '{}'}), sv0 = await call('/api/souvenirs', {headers: A});
+            const rv = await call('/api/souvenirs/reverser', {method: 'POST', headers: A, body: '{}'}); const refait = await attendreQue(() => versements() === v0 + 1, 8000); await new Promise((z) => setTimeout(z, 600));
+            ok('0.127 mémoire : le récapitulatif dit combien de notes du coffre sont versées ; « reverser » les fait toutes relire une fois (la note est remplacée, pas doublée) ; refusé sans appareil relié',
+              rv0.status === 401 && sv0.body.coffre && sv0.body.coffre.notes === 1 && rv.status === 202 && rv.body.ok === true && rv.body.notes === 1 && refait && versements() === v0 + 1 && FM.mem.filter((x) => x.document_id === 'coffre:Toi/Vols directs.md').length === 1, JSON.stringify([rv0.status, sv0.body.coffre, rv.status, rv.body, versements() - v0])); }
           /* la discussion : les souvenirs qui passent le seuil sont joints comme des données ; hors sujet : rien */
           const m1 = await call('/api/sample', {method: 'POST', headers: A, body: JSON.stringify({input: [{role: 'user', content: 'On prend des vols directs ou une escale pour partir à trois ?'}], tier: 'quick'})});
           const m2 = await call('/api/sample', {method: 'POST', headers: A, body: JSON.stringify({input: [{role: 'user', content: 'Quelle heure est-il ?'}], tier: 'quick'})});

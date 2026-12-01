@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 essais/.bancs-verts.json
+
+# copies de travail des agents (jamais dans le dépôt)
+.claude/worktrees/
