@@ -14,6 +14,8 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 
 ## État au 30/11/2026, 17 h
 
+**1/12/2026, Antigravity (branche `claude/exciting-edison-t2cb2l`)** : sa demande de brancher les modèles de Google (CLI `agy`, Gemini 4 Neon, Remote Control depuis l'iPhone) pour administrer le serveur et relire l'app, mêmes accès que Claude. **Préparé, rien d'installé** : `docs/antigravity.md` (commandes, aucune lancée), `GEMINI.md` (ses règles). Il installe lui-même dans Termius. **Attend** : sa réponse au QCM (un agent ou deux comptes séparés ; iPhone seul ou aussi un ordinateur), puis son premier passage réel (corriger `docs/antigravity.md` d'après ce qu'il constate, y noter la mémoire prise par `agy`). Avant de reprendre un chantier sur le serveur : lire `docs/en-cours/gemini.md` s'il existe sur une branche `gemini/…`.
+
 **Chantier du 30/11 après-midi (ses six captures ; branche `claude/notes-achats-redesign-wg3kjh`)** : **0.119.0** (détail : `docs/jarvis-os.md`, 0.119.0 ; `docs/journal-jarvis.md`, 30/11).
 - *Fait, dans la 0.119.0* : la note de télétravail expliquée (carte et feuille), la carte du CRA de la semaine aux couleurs du thème, la page d'un achat suivi refaite (plus de Kairos, plus de « Trouver une idée »), le Radar (nom de marchand à points, deux achats identiques, remboursement, réparation une fois), la non-régression par classe de défaut (segments 90 et 91, `docs/jarvis-os-reprise.md`, « Les bancs »).
 - *Attend* : qu'il prenne la 0.119.0 par « Mettre à jour » (le Radar se répare seul dans la minute) ; **la demande au serveur pour le kit du portail** (`docs/demandes-serveur-en-attente.md`) : sans elle, la feuille de la note montre les pièces et la chronologie mais pas les lignes chiffrées du calcul.
