@@ -1,6 +1,6 @@
 #!/bin/bash
 # JARVIS OS — T3 Code sur le serveur (son choix du 1/12/2026 ; docs/antigravity.md, « T3 Code ») : une app iPhone pour
-# piloter Claude Code et Antigravity qui tournent ici, sous l'utilisateur « gemini » (posé par jarvis-os/antigravity/).
+# piloter Claude Code et Antigravity qui tournent ici, sous l'utilisateur « agents » (posé par jarvis-os/agents/).
 #
 #   sudo bash /root/rd/jarvis-os/t3code/install.sh installer <adresse Meshnet du serveur> <interface Meshnet> <adresse Meshnet de l'iPhone>
 #   sudo bash /root/rd/jarvis-os/t3code/install.sh etat           (lecture seule)
@@ -29,7 +29,7 @@ SEUIL_DISPO=500                  # Mo disponibles exigés avant d'installer
 KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ICI=${T3_ICI:-$KIT}
 R=${T3_RACINE:-}; SIMU=${T3_SIMULER:-}
-U=gemini; H=$R/home/$U
+U=agents; H=$R/home/$U
 POL=$R/etc/t3code/policy.json
 REGLE=$R/etc/t3code/regle-ufw
 MESH='^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$'   # le réseau privé Meshnet, 100.64.0.0/10
@@ -38,8 +38,8 @@ dire() { printf '\n== %s\n' "$*"; }
 lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$@"; fi; }
 sous() { if [ -n "$SIMU" ]; then HOME="$H" "$@"; else sudo -u "$U" -H "$@"; fi; }
 uidg() { if [ -n "$SIMU" ]; then echo 0; else id -u "$U"; fi; }
-# t3 sous gemini : son gestionnaire de services, aucune mesure d'usage, et son propre PATH (claude, agy)
-# depuis le dossier de gemini : t3 écrit dans le dossier courant, et un dossier de root le fait échouer (« EACCES », vu deux fois le 1/12/2026)
+# t3 sous agents : son gestionnaire de services, aucune mesure d'usage, et son propre PATH (claude, agy)
+# depuis le dossier d'agents : t3 écrit dans le dossier courant, et un dossier de root le fait échouer (« EACCES », vu deux fois le 1/12/2026)
 t3() { ( cd "$H" && sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" PATH="$H/.local/bin:/usr/local/bin:/usr/bin:/bin" DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false "$H/.local/bin/t3" "$@" ); }
 
 racine_exigee() {
@@ -63,7 +63,7 @@ if pin or env:
     inst = {"claudeAgent": {"locked": True}, "antigravity": {"locked": True}}
     if pin:
         inst["claudeAgent"]["binaryPath"] = "/usr/bin/claude"
-        inst["antigravity"]["binaryPath"] = "/home/gemini/.local/bin/agy"
+        inst["antigravity"]["binaryPath"] = "/home/agents/.local/bin/agy"
     if env:
         inst["claudeAgent"]["environment"] = signe("Claude (T3 Code)", "claude-t3@users.noreply.github.com")
         inst["antigravity"]["environment"] = signe("Gemini (T3 Code)", "gemini-t3@users.noreply.github.com")
@@ -91,7 +91,7 @@ installer() {
     echo "Refus : l'interface $iface ne porte pas l'adresse $adresse (Meshnet est-il allumé ?). Rien n'a été installé."; exit 1
   fi
   if [ -n "${T3_SANS_GEMINI:-}" ] || { [ -z "$SIMU" ] && ! id "$U" > /dev/null 2>&1; }; then
-    echo "Refus : l'utilisateur $U n'existe pas. Passe d'abord le kit jarvis-os/antigravity/. Rien n'a été installé."; exit 1
+    echo "Refus : l'utilisateur $U n'existe pas. Passe d'abord le kit jarvis-os/agents/. Rien n'a été installé."; exit 1
   fi
   local dispo; dispo=${T3_DISPO:-$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)}
   if [ "$dispo" -lt "$SEUIL_DISPO" ]; then echo "Refus : $dispo Mo de mémoire disponibles, il en faut $SEUIL_DISPO. Rien n'a été installé."; exit 1; fi

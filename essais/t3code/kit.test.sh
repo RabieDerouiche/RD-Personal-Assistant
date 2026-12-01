@@ -25,7 +25,7 @@ exit 0
 FAUX
 chmod 755 "$T/faux-t3"
 lancer() { T3_RACINE="$T/r" T3_SIMULER=1 T3_DISPO="${DISPO:-1400}" T3_FAUX="$T/faux-t3" T3_JOURNAL="$T/t3.log" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
-H=$T/r/home/gemini; POL=$T/r/etc/t3code/policy.json; ENVF=$H/.t3/service.env
+H=$T/r/home/agents; POL=$T/r/etc/t3code/policy.json; ENVF=$H/.t3/service.env
 neuf() { rm -rf "$T/r" "$T/t3.log" "$T/t3.log.pwd"; mkdir -p "$T/r"; : > "$T/t3.log"; }
 neuf
 
@@ -45,7 +45,7 @@ done
 lancer installer 100.100.1.2 'eth0;rm' 100.90.57.140
 verif "un nom d'interface douteux : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'interface Meshnet' '$T/sortie' && [ ! -e '$T/r/etc' ]"
 T3_SANS_GEMINI=1 lancer installer 100.100.1.2 nordlynx 100.90.57.140
-verif "sans l'utilisateur gemini : refus, qui renvoie au kit d'Antigravity" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'jarvis-os/antigravity' '$T/sortie' && [ ! -e '$T/r/etc' ]"
+verif "sans l'utilisateur agents : refus, qui renvoie au kit du compte agents" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'jarvis-os/agents' '$T/sortie' && [ ! -e '$T/r/etc' ]"
 DISPO=300 lancer installer 100.100.1.2 nordlynx 100.90.57.140
 verif "pas assez de mémoire (300 Mo) : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"Rien n'a été installé\" '$T/sortie' && [ ! -e '$T/r/etc' ]"
 echo "autre chose" > "$T/faux.sh"
@@ -60,12 +60,12 @@ import json; p = json.load(open('$POL')); l = p['limits']
 assert l['maxRuntimeMode'] == 'approval-required' and p['settings']['defaultRuntimeMode'] == {'value': 'approval-required', 'locked': True}
 assert l['connect'] is False and l['telemetry'] is False and l['previewTunnel'] is False and l['webhookTasks'] is False and l['browserCookieImport'] is False
 assert l['updates'] == {'mode': 'off'} and l['clients'] == ['remote'] and l['providers']['allowedDrivers'] == ['claudeAgent', 'antigravity']
-a, c = l['providers']['instances']['antigravity'], l['providers']['instances']['claudeAgent']; assert a['locked'] is True and a['binaryPath'] == '/home/gemini/.local/bin/agy' and c['locked'] is True and c['binaryPath'] == '/usr/bin/claude'
+a, c = l['providers']['instances']['antigravity'], l['providers']['instances']['claudeAgent']; assert a['locked'] is True and a['binaryPath'] == '/home/agents/.local/bin/agy' and c['locked'] is True and c['binaryPath'] == '/usr/bin/claude'
 \" && [ \$(stat -c %a '$POL') = 644 ]"
 verif "elle est validée par t3 AVANT d'être posée, et le service n'est installé qu'après" bash -c "a=\$(grep -n '^t3 policy check' '$T/t3.log' | head -1 | cut -d: -f1); b=\$(grep -n '^t3 service install' '$T/t3.log' | head -1 | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$b\" ] && [ \$a -lt \$b ] && [ ! -e '$T/r/etc/t3code/.policy.essai.json' ]"
 verif "réglages du service : l'adresse Meshnet et rien d'autre, mesures coupées ; fichier en 600" bash -c "grep -qx 'T3CODE_HOST=100.100.1.2' '$ENVF' && grep -qx 'T3CODE_PORT=3773' '$ENVF' && grep -qx 'T3CODE_TELEMETRY_ENABLED=false' '$ENVF' && grep -qx 'DO_NOT_TRACK=1' '$ENVF' && ! grep -q 'T3CODE_LAN' '$ENVF' && [ \$(stat -c %a '$ENVF') = 600 ]"
 verif "pare-feu : une seule règle, le port, sur l'interface Meshnet, depuis l'appareil seulement, vers l'adresse Meshnet du serveur" bash -c "[ \$(grep -c '^ufw ' '$T/r/lance.log') = 1 ] && grep -q '^ufw allow in on nordlynx from 100.90.57.140 to 100.100.1.2 port 3773 proto tcp ' '$T/r/lance.log'"
-verif "t3 tourne toujours depuis le dossier de gemini, d'où que le kit soit lancé (t3 écrit dans le dossier courant : « EACCES … /root/serveur », vu deux fois le 1/12)" bash -c "[ -s '$T/t3.log.pwd' ] && ! grep -vxF '$H' '$T/t3.log.pwd'"
+verif "t3 tourne toujours depuis le dossier d'agents, d'où que le kit soit lancé (t3 écrit dans le dossier courant : « EACCES … /root/serveur », vu deux fois le 1/12)" bash -c "[ -s '$T/t3.log.pwd' ] && ! grep -vxF '$H' '$T/t3.log.pwd'"
 verif "le commentaire de la règle ne nomme plus Meshnet (la même règle sert pour Tailscale)" bash -c "grep -q 'comment T3 Code (réseau privé)' '$T/r/lance.log' && ! grep -q 'Meshnet' '$T/r/lance.log'"
 verif "la commande t3-relier est posée ; le code de liaison n'est jamais demandé par le kit" bash -c "[ -x '$T/r/usr/local/bin/t3-relier' ] && ! grep -q '^t3 pair' '$T/t3.log'"
 verif "« etat » : dit l'accord exigé, T3 Connect interdit, les agents, l'adresse" bash -c "grep -q 'accord exigé ; T3 Connect interdit ; mesures coupées ; mises à jour off ; agents : claudeAgent, antigravity ; chemins épinglés : oui' '$T/sortie' && grep -q 'T3CODE_HOST=100.100.1.2' '$T/sortie'"
@@ -99,9 +99,9 @@ verif "t3 refuse toute politique : arrêt, aucune politique posée, le service N
 relier() { T3_JOURNAL="$T/t3.log" HOME="$H" PATH="$H/.local/bin:$PATH" "$@" bash "$KIT/t3-relier" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
 neuf; lancer installer 100.100.1.2 nordlynx 100.90.57.140
 relier env T3_BANC=1
-verif "t3-relier : se place d'abord dans le dossier de gemini (t3 veut écrire dans le dossier courant : « EACCES … /root/serveur », vu le 1/12)" bash -c "grep -n 'cd \"\$HOME\"' '$KIT/t3-relier' | head -1 | cut -d: -f1 | { read a; b=\$(grep -n '^exec t3 pair' '$KIT/t3-relier' | cut -d: -f1); [ -n \"\$a\" ] && [ \"\$a\" -lt \"\$b\" ]; }"
-verif "t3-relier : demande le code à t3, sous gemini, sans « sudo -i »" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^t3 pair' '$T/t3.log' && grep -q 'exec sudo -u gemini -H' '$KIT/t3-relier' && ! grep -v '^#' '$KIT/t3-relier' | grep -q 'sudo -i'"
-verif "t3-relier par un tube (une session) : refus, le code n'est pas demandé" bash -c ": > '$T/t3.log'; HOME='$H' PATH='$H/.local/bin:$PATH' T3_JOURNAL='$T/t3.log' bash -c 'id() { echo gemini; }; export -f id; bash \"$KIT/t3-relier\"' > '$T/sortie' 2>&1; grep -q 'ni tube, ni session' '$T/sortie' && ! grep -q '^t3 pair' '$T/t3.log'"
+verif "t3-relier : se place d'abord dans le dossier d'agents (t3 veut écrire dans le dossier courant : « EACCES … /root/serveur », vu le 1/12)" bash -c "grep -n 'cd \"\$HOME\"' '$KIT/t3-relier' | head -1 | cut -d: -f1 | { read a; b=\$(grep -n '^exec t3 pair' '$KIT/t3-relier' | cut -d: -f1); [ -n \"\$a\" ] && [ \"\$a\" -lt \"\$b\" ]; }"
+verif "t3-relier : demande le code à t3, sous agents, sans « sudo -i »" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^t3 pair' '$T/t3.log' && grep -q 'exec sudo -u agents -H' '$KIT/t3-relier' && ! grep -v '^#' '$KIT/t3-relier' | grep -q 'sudo -i'"
+verif "t3-relier par un tube (une session) : refus, le code n'est pas demandé" bash -c ": > '$T/t3.log'; HOME='$H' PATH='$H/.local/bin:$PATH' T3_JOURNAL='$T/t3.log' bash -c 'id() { echo agents; }; export -f id; bash \"$KIT/t3-relier\"' > '$T/sortie' 2>&1; grep -q 'ni tube, ni session' '$T/sortie' && ! grep -q '^t3 pair' '$T/t3.log'"
 
 # ---- retrait
 lancer retirer

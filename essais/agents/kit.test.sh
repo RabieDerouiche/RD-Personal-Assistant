@@ -1,0 +1,92 @@
+#!/bin/bash
+# Banc du kit du compte « agents » (jarvis-os/agents/) : tout est simulé dans un dossier temporaire (AGENTS_RACINE, AGENTS_SIMULER) :
+# ni utilisateur, ni sudo, ni paquet, ni réseau, ni agy. Lancer : bash essais/agents/kit.test.sh
+# Le contrôle réel (renommage, connexions gardées, deux copies) se fait sur le serveur : « etat », puis lui dans T3 Code.
+set -uo pipefail
+ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); KIT=$ICI/../../jarvis-os/agents; S=$KIT/install.sh; G=$KIT/gemini-google
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+ok=0; ko=0
+verif() { local nom=$1; shift; if "$@"; then ok=$((ok + 1)); echo "  ✓ $nom"; else ko=$((ko + 1)); echo "  ✗ $nom"; fi; }
+lancer() { AGENTS_RACINE="$T/r" AGENTS_SIMULER=1 AGENTS_DISPO="${DISPO:-1400}" AGENTS_JARVIS_URL="${URL-https://exemple.test}" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+H=$T/r/home/agents; HA=$T/r/home/gemini
+REG=$H/.gemini/antigravity-cli/settings.json; MCP=$H/.gemini/config/mcp_config.json; CS=$H/.claude/settings.json
+neuf() { rm -rf "$T/r"; mkdir -p "$T/r"; }
+neuf
+
+verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance'"
+verif "l'installeur de Google est figé par une empreinte de 64 caractères, et le paquet système ne relance pas les services des autres" bash -c "grep -Eq '^AGY_SHA256=[0-9a-f]{64}( |$)' '$S' && grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install' '$S'"
+verif "gemini-seance : sous agents, sans « sudo -i », dans tmux, dans la copie de Gemini, sans la page d'Antigravity" bash -c "grep -q 'exec sudo -u agents -H' '$KIT/gemini-seance' && ! grep -v '^#' '$KIT/gemini-seance' | grep -q 'sudo -i' && grep -q 'rd-gemini' '$KIT/gemini-seance' && grep -q 'tmux new-session -A -s gemini agy$' '$KIT/gemini-seance' && ! grep -q 'remote-control' '$KIT/gemini-seance'"
+verif "gemini-google : sous agents, sans « sudo -i »" bash -c "grep -q 'exec sudo -u agents -H' '$G' && ! grep -v '^#' '$G' | grep -q 'sudo -i'"
+verif "les règles de Claude sur le serveur : son compte, sa copie, pas « Serveur JARVIS 2 », pas de banc de l'app, sudo et écritures sous accord" bash -c "f='$KIT/claude-serveur.md'; grep -q 'agents' \$f && grep -q '/home/agents/rd-claude' \$f && grep -q 'rd-gemini' \$f && grep -q 'Serveur JARVIS 2' \$f && grep -q 'Pas de banc de l.app ici' \$f && grep -q 'jamais .t3 up.' \$f"
+
+AGENTS_ICI=/opt/rd/jarvis-os/agents lancer installer
+verif "lancé depuis /opt/rd : refus, rien n'est écrit" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '/root/rd' '$T/sortie' && [ ! -e '$T/r/etc' ] && [ ! -e '$H' ]"
+DISPO=200 lancer installer
+verif "pas assez de mémoire disponible (200 Mo) : refus, rien n'est écrit" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"Rien n'a été installé\" '$T/sortie' && [ ! -e '$T/r/etc' ]"
+echo "un autre script" > "$T/faux.sh"
+AGENTS_INSTALLEUR="$T/faux.sh" lancer installer
+verif "l'installeur de Google a changé : arrêt, agy n'est pas installé, le fichier téléchargé est effacé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'a changé depuis sa relecture' '$T/sortie' && [ ! -e '$H/.local/bin/agy' ] && [ ! -e '$H/.cache/antigravity/installeur.sh' ]"
+neuf; mkdir -p "$HA"
+lancer installer
+verif "l'ancien compte gemini existe encore : installer refuse et renvoie à « renommer »" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'renommer' '$T/sortie' && [ ! -e '$H' ]"
+
+# ---- installation neuve
+neuf; lancer installer
+verif "installation neuve : terminée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^== Installé' '$T/sortie'"
+verif "ce qui serait lancé en root : paquets, utilisateur agents sans mot de passe, visudo avant de poser, linger" bash -c "l='$T/r/lance.log'; grep -q '^env NEEDRESTART_SUSPEND=1 .*apt-get install -y --no-install-recommends tmux git curl' \$l && grep -q '^adduser --disabled-password --gecos  agents$' \$l && grep -q '^visudo -cf .*/etc/sudoers.d/.agents.tmp$' \$l && grep -q '^loginctl enable-linger agents$' \$l"
+verif "sudo : une seule ligne pour agents, fichier en 440, rien pour gemini, aucun fichier temporaire" bash -c "f='$T/r/etc/sudoers.d/agents'; [ \"\$(cat \$f)\" = 'agents ALL=(ALL) NOPASSWD:ALL' ] && [ \$(stat -c %a \$f) = 440 ] && [ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/etc/sudoers.d/.agents.tmp' ]"
+verif "réglages de Gemini : mode auto coupé, chaque commande demande un oui ; fichier en 600" bash -c "python3 -c \"import json; c = json.load(open('$REG')); assert c['agentMode'] == '' and c['toolPermission'] == 'request-review' and c['permissions']['ask'] == ['command(*)']\" && [ \$(stat -c %a '$REG') = 600 ]"
+verif "connecteur JARVIS de Gemini : l'adresse donnée suivie de /mcp ; fichier en 600" bash -c "python3 -c \"import json; s = json.load(open('$MCP'))['mcpServers']; assert s == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\" && [ \$(stat -c %a '$MCP') = 600 ]"
+verif "règles de Gemini lues partout : sa copie rd-gemini, pas celle de Claude" bash -c "grep -q '/home/agents/rd-gemini/GEMINI.md' '$H/.gemini/GEMINI.md' && grep -q \"rd-claude : n'y touche pas\" '$H/.gemini/GEMINI.md'"
+verif "règles de Claude sur le serveur posées dans ~/.claude/CLAUDE.md, identiques à celles du kit" bash -c "cmp -s '$KIT/claude-serveur.md' '$H/.claude/CLAUDE.md'"
+verif "Claude : sudo, su et doas toujours soumis à un accord (même pour une lecture) ; fichier en 600" bash -c "python3 -c \"import json; a = json.load(open('$CS'))['permissions']['ask']; assert all(r in a for r in ('Bash(sudo:*)', 'Bash(sudo *)', 'Bash(su:*)', 'Bash(doas:*)'))\" && [ \$(stat -c %a '$CS') = 600 ]"
+verif "deux copies du dépôt, une par agent, chacune signée de son nom" bash -c "[ \"\$(cat '$H/rd-claude/.git/identite-simulee')\" = 'Claude (T3 Code) <claude-t3@users.noreply.github.com>' ] && [ \"\$(cat '$H/rd-gemini/.git/identite-simulee')\" = 'Gemini (T3 Code) <gemini-t3@users.noreply.github.com>' ] && [ ! -e '$H/rd' ]"
+verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé privée" bash -c "[ \$(stat -c %a '$H/.ssh/id_ed25519') = 600 ] && grep -q '^ssh-ed25519 AAAASIMULEE agents-serveur$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
+verif "deux commandes posées ; plus de gemini-service (la page d'Antigravity est retirée)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ]"
+verif "« etat » : sudo de Claude sous accord, les deux copies et leur signature" bash -c "grep -q 'Claude : sudo soumis à un accord' '$T/sortie' && grep -q '~/rd-claude : Claude (T3 Code)' '$T/sortie' && grep -q '~/rd-gemini : Gemini (T3 Code)' '$T/sortie'"
+
+python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; json.dump(c, open(f, 'w'))"
+python3 -c "import json; f = '$CS'; c = json.load(open(f)); c['model'] = 'opus'; c['permissions']['allow'] = ['Read']; json.dump(c, open(f, 'w'))"
+echo "vieille consigne" > "$H/.gemini/GEMINI.md"; cp "$H/.ssh/id_ed25519" "$T/cle-avant"
+lancer installer
+verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
+
+# ---- renommer : gemini devient agents, ses connexions gardées
+neuf; mkdir -p "$HA/rd/.git" "$HA/.gemini/config" "$HA/.claude" "$HA/.t3/userdata" "$HA/.ssh" "$HA/.local/bin" "$T/r/etc/sudoers.d" "$T/r/usr/local/bin"
+echo connexion-google > "$HA/.gemini/oauth"; echo connexion-claude > "$HA/.claude/.credentials.json"; echo liaison-iphone > "$HA/.t3/userdata/statev2.sqlite"
+printf '#!/bin/bash\necho "agy simulé"\n' > "$HA/.local/bin/agy"; chmod 755 "$HA/.local/bin/agy"
+echo cle-gardee > "$HA/.ssh/id_ed25519"; echo "ssh-ed25519 AAAAGARDEE gemini-serveur" > "$HA/.ssh/id_ed25519.pub"; chmod 600 "$HA/.ssh/id_ed25519"
+echo 'gemini ALL=(ALL) NOPASSWD:ALL' > "$T/r/etc/sudoers.d/gemini"; touch "$T/r/usr/local/bin/gemini-service"
+lancer renommer
+verif "renommer : terminé, puis installé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'est devenu « agents »' '$T/sortie' && grep -q '^== Installé' '$T/sortie'"
+verif "renommer : tout ce qui tourne sous gemini est arrêté AVANT le renommage, la page d'Antigravity désinscrite" bash -c "l='$T/r/lance.log'; a=\$(grep -n 'agy remote-control stop' \$l | cut -d: -f1); b=\$(grep -n 'systemctl --user stop t3code.service' \$l | cut -d: -f1); c=\$(grep -n '^loginctl disable-linger gemini' \$l | cut -d: -f1); d=\$(grep -n '^pkill -u gemini' \$l | cut -d: -f1); e=\$(grep -n '^usermod -l agents -d /home/agents -m gemini$' \$l | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$e\" ] && [ \$a -lt \$e ] && [ \$b -lt \$e ] && [ \$c -lt \$e ] && [ \$d -lt \$e ] && grep -q '^groupmod -n agents gemini$' \$l"
+verif "renommer : connexions gardées (Google, Claude, liaison de l'iPhone, clé du dépôt), dossier déplacé" bash -c "[ ! -e '$HA' ] && grep -q connexion-google '$H/.gemini/oauth' && grep -q connexion-claude '$H/.claude/.credentials.json' && grep -q liaison-iphone '$H/.t3/userdata/statev2.sqlite' && grep -q cle-gardee '$H/.ssh/id_ed25519' && grep -q 'AAAAGARDEE' '$T/sortie'"
+verif "renommer : l'ancienne copie ~/rd devient celle de Gemini, Claude a la sienne" bash -c "[ ! -e '$H/rd' ] && [ -d '$H/rd-gemini/.git' ] && [ -d '$H/rd-claude/.git' ] && grep -q 'devient ~/rd-gemini' '$T/sortie'"
+verif "renommer : le sudo de gemini et gemini-service retirés, celui d'agents posé" bash -c "[ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && [ -f '$T/r/etc/sudoers.d/agents' ]"
+lancer renommer
+verif "renommer une seconde fois : refus (agents existe déjà), rien ne change" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'existe déjà' '$T/sortie' && [ -d '$H/rd-gemini' ]"
+neuf; lancer renommer
+verif "renommer sans compte gemini : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'pas de compte « gemini »' '$T/sortie'"
+
+# ---- gemini-google : le client OAuth tapé par lui
+neuf; lancer installer
+SECRET=GOCSPX-secretDuBanc_0123456789; IDENT=123456789012-abcdefghijklmnop.apps.googleusercontent.com
+goog() { HOME="$H" GEMINI_MCP="$MCP" "$@" bash "$G" ${ARGS:-} > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+cp "$MCP" "$T/mcp-avant"
+printf '%s\n%s\n' "$IDENT" "$SECRET" | goog env GEMINI_BANC_NON=1
+verif "gemini-google par un tube (une session) : refus, fichier intact" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'au clavier' '$T/sortie' && cmp -s '$T/mcp-avant' '$MCP'"
+printf '%s\n%s\n' 'ident"; rm -rf /' "$SECRET" | goog env GEMINI_BANC_ENTREE=1
+verif "un identifiant qui n'en a pas la forme : refus, fichier intact" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"n'a pas la forme\" '$T/sortie' && cmp -s '$T/mcp-avant' '$MCP'"
+printf '%s\n%s\n' "$IDENT" "$SECRET" | goog env GEMINI_BANC_ENTREE=1
+verif "client posé : les cinq connecteurs Google, JARVIS gardé, fichier en 600, secret jamais affiché" bash -c "[ \$(cat '$T/code') = 0 ] && python3 -c \"import json; s = json.load(open('$MCP'))['mcpServers']; assert sorted(s) == ['calendar', 'docs', 'drive', 'gmail', 'jarvis', 'sheets']\" && [ \$(stat -c %a '$MCP') = 600 ] && ! grep -q '$SECRET' '$T/sortie'"
+ARGS=--retirer goog env GEMINI_BANC_ENTREE=1
+verif "« --retirer » : les cinq partent, JARVIS reste" bash -c "python3 -c \"import json; assert json.load(open('$MCP'))['mcpServers'] == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\""
+
+# ---- retrait
+lancer retirer
+verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$T/r/etc/sudoers.d/agents' ] && [ -d '$H' ]"
+lancer retirer --oui
+verif "« retirer --oui » : sudo, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
+
+echo; echo "$ok vérifications réussies, $ko en échec"
+[ "$ko" = 0 ]

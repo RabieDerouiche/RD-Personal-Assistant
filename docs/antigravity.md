@@ -10,6 +10,24 @@ Sa demande du 1/12/2026 : brancher les modèles de Google (Antigravity, Gemini 4
 
 **Connecteur JARVIS, capture du 1/12/2026 à 14 h 18** : l'inscription automatique marche (un client `jvc_…` est créé, la demande d'accord est bien formée : PKCE S256, retour `https://antigravity.google/oauth-callback`, `resource` = l'adresse `/mcp`). L'échange du code a échoué une fois : `oauth2: "invalid_grant"`. Dans `mcp.mjs`, cette réponse veut dire : code inconnu, déjà servi ou vieux de plus de 5 minutes, ou vérificateur PKCE qui ne correspond pas (un code d'une tentative précédente, par exemple : `agy` refait une demande neuve après chaque échec). Cause pas établie. À savoir si cela se répète avec un code frais : le client d'`agy` est écrit en Go, dont la bibliothèque OAuth retente seule un échange refusé sous une autre forme ; JARVIS brûle le code dès le premier essai (`codes.delete`), le second reçoit alors `invalid_grant` et masque la vraie première erreur : lire le journal de Caddy (deux `POST /oauth/token` dans la même seconde) avant de toucher au code. Repli : un jeton fixe « lecture » (Réglages de JARVIS), posé en en-tête `Authorization: Bearer …` dans `mcp_config.json`, tapé par lui. Ce que dit Google vient de ses pages officielles lues le 1/12/2026 ; `agy` lui-même n'a jamais tourné devant Claude (son installation dans le bac à sable de la session a été refusée). À corriger ici après le premier passage réel. Ce que Gemini doit savoir pour travailler : `docs/passation-gemini.md`.
 
+## Organisation depuis le 1/12/2026 au soir (à lire d'abord)
+
+Sa demande du 1/12 : « refaire un clean-up, que ce soit bien organisé ». Ses choix (QCM) : **renommer le compte `gemini` en `agents`** et **arrêter la page d'Antigravity**.
+
+| Compte | Ce qu'il fait | Accès |
+|---|---|---|
+| `jarvis` | L'app JARVIS et son moteur Claude | l'app JARVIS |
+| `hermes`, `hermes-portail`, `memoire` | Hermes, le portail, la mémoire | par JARVIS |
+| `root` | « Serveur JARVIS 2 » (`jarvis-rc`) : l'administration demandée par les sessions de développement | l'app Claude |
+| `agents` | **T3 Code**, qui lance **Claude** (dans `~/rd-claude`, signé « Claude (T3 Code) ») et **Gemini** (dans `~/rd-gemini`, signé « Gemini (T3 Code) ») ; `gemini-seance` en secours | l'app T3 Code, par Tailscale ; Termius |
+
+- Kits : `jarvis-os/agents/` (le compte, `renommer` une fois depuis `gemini`, banc `agents`) et `jarvis-os/t3code/` (T3 Code, banc `t3code`).
+- **Règles** : Gemini lit `GEMINI.md` (par `~/.gemini/GEMINI.md`) ; Claude lit `~/.claude/CLAUDE.md` (posé par le kit depuis `jarvis-os/agents/claude-serveur.md` : il est déjà sur le serveur, pas de « Serveur JARVIS 2 », pas de banc de l'app) puis le `CLAUDE.md` de sa copie.
+- **Accord** : T3 Code impose « approval-required » ; les lectures passent d'office chez Claude Code, **sauf `sudo`, `su`, `doas`**, soumis à un accord par `~/.claude/settings.json` (une lecture avec `sudo` aurait sinon pu lire un secret sans son oui) ; chez Gemini, chaque commande demande un oui (`agy`, `ask: command(*)`).
+- **Retiré** : la page d'Antigravity (service permanent, `gemini-service`) ; NordVPN et Meshnet ; les relevés d'essai de `/root/essai-meshnet/`.
+- **Le passage** (une demande au serveur, son oui là-bas) : `renommer` arrête tout sous `gemini`, désinscrit la page d'Antigravity, renomme le compte (même numéro, dossier déplacé : connexions de Google et de Claude, liaison de l'iPhone et clé du dépôt gardées), puis réinstalle ; le kit de T3 Code est repassé (nouveaux chemins). Ce qu'il reste à faire dans l'app : ajouter les deux projets (`/home/agents/rd-claude`, `/home/agents/rd-gemini`) ; la liaison de l'iPhone devrait survivre (non prouvé).
+- **Ce qui suit dans ce fichier est l'historique de la journée du 1/12** (noms d'alors : compte `gemini`, kit `jarvis-os/antigravity/`).
+
 ## Ce qui a été retenu
 
 | Pièce | Choix | Pourquoi |
@@ -59,7 +77,7 @@ Un seul agent qui lit Gmail **et** tient `sudo` : un mail piégé n'a plus qu'un
 
 ## Installation : le kit (depuis le 1/12/2026, après son « installe ce qu'il y a à installer »)
 
-`jarvis-os/antigravity/install.sh` (root, depuis `/root/rd`), banc `essais/antigravity/kit.test.sh` (32 vérifications, tout simulé ; déclaré dans `essais/bancs.mjs`, nom `antigravity`).
+`jarvis-os/agents/install.sh` (root, depuis `/root/rd`), banc `essais/agents/kit.test.sh` (32 vérifications, tout simulé ; déclaré dans `essais/bancs.mjs`, nom `antigravity`).
 
 | Commande | Effet |
 |---|---|
@@ -81,7 +99,7 @@ Un seul agent qui lit Gmail **et** tient `sudo` : un mail piégé n'a plus qu'un
 sudo -u gemini -H env XDG_RUNTIME_DIR=/run/user/$(id -u gemini) /home/gemini/.local/bin/agy remote-control start --name serveur-jarvis
 sudo -u gemini -H env XDG_RUNTIME_DIR=/run/user/$(id -u gemini) /home/gemini/.local/bin/agy remote-control status
 ```
-Vu : « Remote-control daemon started », « Daemon status: active » ; l'avertissement « Failed to load stored token from keyring, falling back to file » est attendu (pas de trousseau sur un serveur). Depuis `https://antigravity.google.com`, machine `serveur-jarvis` choisie en haut de la page : **une nouvelle discussion s'ouvre bien sur le serveur** (utilisateur `gemini`), **avec les six connecteurs** (`jarvis` compris, dix outils dont `memoire_rappeler` et `memoire_retenir` : l'accord OAuth de JARVIS a donc fini par passer) ; `~/.gemini/GEMINI.md` (une ligne qui renvoie à `~/rd/GEMINI.md`, posée à la main le même jour) est lu d'abord. **Sa réponse (QCM du 1/12) : oui, la page lui a demandé son accord avant de lancer la commande** : le garde-fou tient aussi dans ce mode. **Intégré au kit le même jour** : la commande `gemini-service demarrer | etat | arreter | journal`, le fichier `~/.gemini/GEMINI.md` posé par `installer`, `retirer` qui arrête et désinscrit le service, `etat` qui dit s'il tourne (banc `antigravity` : 32 vérifications). **Sur son serveur, c'est encore le kit d'avant** (`12414d6`) : le service y a été lancé à la main et le fichier posé à la main ; `gemini-service` y arrivera au prochain passage du kit (`/root/rd` au commit courant, puis `installer`, relançable), à joindre à une prochaine demande au serveur plutôt que d'en ouvrir une pour cela. **Pas encore mesuré** : la mémoire prise par le service. Journal : `journalctl --user -u antigravity-cli-daemon -n 50`.
+Vu : « Remote-control daemon started », « Daemon status: active » ; l'avertissement « Failed to load stored token from keyring, falling back to file » est attendu (pas de trousseau sur un serveur). Depuis `https://antigravity.google.com`, machine `serveur-jarvis` choisie en haut de la page : **une nouvelle discussion s'ouvre bien sur le serveur** (utilisateur `gemini`), **avec les six connecteurs** (`jarvis` compris, dix outils dont `memoire_rappeler` et `memoire_retenir` : l'accord OAuth de JARVIS a donc fini par passer) ; `~/.gemini/GEMINI.md` (une ligne qui renvoie à `~/rd/GEMINI.md`, posée à la main le même jour) est lu d'abord. **Sa réponse (QCM du 1/12) : oui, la page lui a demandé son accord avant de lancer la commande** : le garde-fou tient aussi dans ce mode. **Intégré au kit le même jour** : la commande `gemini-service demarrer | etat | arreter | journal`, le fichier `~/.gemini/GEMINI.md` posé par `installer`, `retirer` qui arrête et désinscrit le service, `etat` qui dit s'il tourne (banc `agents` (ex-`antigravity`) : 32 vérifications). **Sur son serveur, c'est encore le kit d'avant** (`12414d6`) : le service y a été lancé à la main et le fichier posé à la main ; `gemini-service` y arrivera au prochain passage du kit (`/root/rd` au commit courant, puis `installer`, relançable), à joindre à une prochaine demande au serveur plutôt que d'en ouvrir une pour cela. **Pas encore mesuré** : la mémoire prise par le service. Journal : `journalctl --user -u antigravity-cli-daemon -n 50`.
 
 **Agents distants** (`agy --remote-agent`, ou un projet sur `antigravity.google.com` avec le dépôt GitHub relié ; offre Pro ou Ultra, déploiement progressif) : une machine chez Google, pour le code et peut-être les bancs. Les connecteurs posés sur le serveur n'y sont pas ; Gmail n'est pas dans la liste de ses extensions ; son préréglage d'origine est « always-proceed » (tout passe sans accord) : à mettre sur « request review ». Ni sa taille, ni Node, ni Chromium ne sont documentés.
 
@@ -89,7 +107,7 @@ Vu : « Remote-control daemon started », « Daemon status: active » ; l'averti
 
 ## Retour arrière
 
-`sudo bash /root/rd/jarvis-os/antigravity/install.sh retirer --oui`, puis lui : retirer la clé de déploiement (GitHub), supprimer le client OAuth (Google Cloud), retirer « Antigravity » des assistants reliés (JARVIS, Réglages), et dans son compte Google, « Applications tierces », retirer l'accès.
+`sudo bash /root/rd/jarvis-os/agents/install.sh retirer --oui`, puis lui : retirer la clé de déploiement (GitHub), supprimer le client OAuth (Google Cloud), retirer « Antigravity » des assistants reliés (JARVIS, Réglages), et dans son compte Google, « Applications tierces », retirer l'accès.
 
 ## Sources (lues le 1/12/2026)
 

@@ -1,6 +1,6 @@
 # Passation : ce que fait Claude, et ce qui y correspond chez Gemini (Antigravity)
 
-Écrit par Claude le 1/12/2026, à la demande du propriétaire : Claude et Gemini **coexistent**, mêmes tâches, mêmes droits, mêmes objectifs ; il confie des choses à l'un ou à l'autre et juge lui-même. Gemini doit pouvoir tout faire sans Claude. Les règles sont dans `CLAUDE.md` (communes) et `GEMINI.md` ; ce fichier dit **avec quoi**.
+Écrit par Claude le 1/12/2026 (organisation à jour : `docs/antigravity.md`, « Organisation depuis le 1/12/2026 au soir » ; compte `agents`, copie de Gemini `~/rd-gemini`), à la demande du propriétaire : Claude et Gemini **coexistent**, mêmes tâches, mêmes droits, mêmes objectifs ; il confie des choses à l'un ou à l'autre et juge lui-même. Gemini doit pouvoir tout faire sans Claude. Les règles sont dans `CLAUDE.md` (communes) et `GEMINI.md` ; ce fichier dit **avec quoi**.
 
 ## Outil pour outil
 
@@ -30,11 +30,11 @@
 
 ## Ton installation
 
-`docs/antigravity.md` : le kit (`jarvis-os/antigravity/install.sh`, banc `essais/antigravity/kit.test.sh`), ce que le propriétaire a fait à la main, ce qui reste à vérifier, le retour arrière.
+`docs/antigravity.md` : le kit (`jarvis-os/agents/install.sh`, banc `essais/agents/kit.test.sh`), ce que le propriétaire a fait à la main, ce qui reste à vérifier, le retour arrière.
 
 ## À faire à ta première séance (lecture seule), et à noter dans `docs/antigravity.md`
 
 1. `/skills` : les huit skills sont-elles là ? `/mcp` : six connecteurs, tous reliés ?
-2. `sudo bash /root/rd/jarvis-os/antigravity/install.sh etat` : le mode (`agentMode=«»`), la mémoire prise par `agy`.
+2. `sudo bash /root/rd/jarvis-os/agents/install.sh etat` : le mode (`agentMode=«»`), la mémoire prise par `agy`.
 3. Un appel par connecteur, sans rien afficher de privé (le sujet d'un mail, le titre d'un fichier, `jarvis_maintenant`, `memoire_rappeler`).
 4. Où passer les bancs (tableau ci-dessus) : ce que tu constates, ce que tu proposes.
