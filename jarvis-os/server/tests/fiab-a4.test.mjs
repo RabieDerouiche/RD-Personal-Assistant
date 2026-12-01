@@ -86,6 +86,16 @@ try {
       if (pg === 'p2') return send(200, {summary: 'Agenda principal', items: [], nextPageToken: 'p3'});   /* une page vide, mais il en reste */
       return send(200, {summary: 'Agenda principal', items: [{id: 'e3'}]}); }
     if (p === '/gmail/users/me/threads/th1') return send(200, FIL);
+    if (p === '/gmail/users/me/messages/send') { FG.sent = (FG.sent || []).concat([JSON.parse(raw || '{}')]); return send(200, {id: 'ms1'}); }
+    if (p === '/gmail/users/me/drafts') { FG.drafts = (FG.drafts || []).concat([JSON.parse(raw || '{}')]); return send(200, {id: 'dr1', message: {id: 'm1', threadId: 'th1'}}); }
+    if (p === '/drive/files/tropgros012345') {
+      if (u.searchParams.get('alt') === 'media') {
+        r.writeHead(200, {'content-type': 'application/pdf', 'content-length': String(50 * 1024 * 1024)});
+        r.write(Buffer.alloc(65536, 65));
+        return;   /* reste ouvert : le client doit couper sans attendre 50 Mo */
+      }
+      return send(200, {id: 'tropgros012345', name: 'gros.pdf', mimeType: 'application/pdf', size: '500', trashed: false});
+    }
     if (p === '/drive/files') { const qq = u.searchParams.get('q') || ''; return send(200, {files: /mimeType = 'application\/vnd\.google-apps\.folder'/.test(qq) ? [] : [{id: 'doc1', name: 'Quittance.pdf', parents: ['pap']}]}); }
     send(404, {error: {message: 'inconnu'}}); }); });
   await new Promise((z) => srv.listen(0, '127.0.0.1', z));
@@ -133,6 +143,23 @@ try {
     const v3 = await p3;
     ok('Google : un refus de l’ancien accès n’efface pas l’accès relié entre-temps', n3.S.google.refresh === 'RT2' && /^B/.test((v3 && v3.values && v3.values[0][1]) || ''), JSON.stringify([n3.S.google.refresh, v3 && (v3.values || v3.message)]));
     FG.tokenMs = 0; }
+  /* Gmail rawMail : destinataires et objet sur une seule ligne ; Drive apiOctets : plafond avant mise en mémoire */
+  { const {GG} = nouveau(); FG.sent = []; FG.drafts = [];
+    let eTo = null, eCc = null;
+    try { await GG.tool('Gmail', 'send_message', {to: ['a@exemple.org\r\nBcc: copie@exemple.org'], subject: 'Test', body: 'Bonjour'}); } catch (e) { eTo = e; }
+    try { await GG.tool('Gmail', 'create_draft', {to: ['a@exemple.org'], cc: ['c@exemple.org\nX-Extra: 1'], subject: 'Test', body: 'Bonjour'}); } catch (e) { eCc = e; }
+    await GG.tool('Gmail', 'send_message', {to: ['a@exemple.org'], subject: 'Objet\r\nBcc: copie@exemple.org', body: 'Bonjour'});
+    const brut = FG.sent.length ? Buffer.from(FG.sent[0].raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8') : '';
+    const entetes = brut.split('\r\n\r\n')[0].split('\r\n');
+    ok('Gmail : destinataires to/cc contenant un saut de ligne refusés avant envoi ; objet ramené sur une ligne sans en-tête ajouté',
+      !!eTo && eTo.status === 400 && !!eCc && eCc.status === 400 && FG.drafts.length === 0 && FG.sent.length === 1 && !entetes.some((l) => /^Bcc:/i.test(l)),
+      JSON.stringify([eTo && eTo.status, eCc && eCc.status, FG.drafts.length, FG.sent.length, entetes]));
+    let eGros = null; const t0 = Date.now();
+    try { await GG.tool('Google Drive', 'file_pdf', {fileId: 'tropgros012345'}); } catch (e) { eGros = e; }
+    const msGros = Date.now() - t0;
+    ok('Drive : un fichier annoncé au-delà du plafond (50 Mo) est refusé immédiatement en 413 sans attendre le corps',
+      !!eGros && eGros.status === 413 && /trop gros/i.test(eGros.message) && msGros < 300,
+      JSON.stringify([eGros && eGros.status, eGros && eGros.message, msGros])); }
   srv.closeAllConnections(); srv.close();
 
   /* ====================== comparatifs et idées ====================== */
