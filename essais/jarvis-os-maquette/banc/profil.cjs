@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
   const b = await chromium.launch(), ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript((sc) => { let v = Object.assign({sansPile: true}, sc); Object.defineProperty(window, '__SCEN', {configurable: true, get: () => v, set: (x) => { v = Object.assign({}, x || {}, sc); }}); }, {grokOff: true});
   const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + srv.address().port + '/#accueil'); await p.waitForTimeout(3500);
   const cdp = await ctx.newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 200});
-  for (const [de, vers] of [['espaces', 'cerveau'], ['cerveau', 'espaces'], ['espaces', 'achats'], ['accueil', 'espaces']]) {
+  for (const [de, vers] of [['espaces', 'travail'], ['travail', 'espaces'], ['espaces', 'achats'], ['accueil', 'espaces']]) {
     await p.evaluate((v) => { location.hash = '#' + v; }, de); await p.waitForTimeout(1500);
     await cdp.send('Profiler.start'); await p.evaluate((v) => { location.hash = '#' + v; }, vers); await p.waitForTimeout(700); const {profile} = await cdp.send('Profiler.stop');
     const dt = profile.timeDeltas, self = new Map(); profile.samples.forEach((id, i) => self.set(id, (self.get(id) || 0) + (dt[i] || 0)));
