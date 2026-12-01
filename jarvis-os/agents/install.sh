@@ -167,31 +167,36 @@ installer() {
   # le kit remet le mode auto coupé et l'accord avant chaque commande, sans toucher au reste (le modèle choisi, etc.)
   sous python3 -c '
 import json, os
-f = os.path.expanduser("~/.gemini/antigravity-cli/settings.json")
-os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
-try:
+def regler(f):
+  os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+  try:
     with open(f) as h: c = json.load(h)
-except FileNotFoundError:
+  except FileNotFoundError:
     c = {"toolPermission": "request-review"}
-c["agentMode"] = ""
-if c.get("toolPermission") not in (None, "request-review", "strict"): c["toolPermission"] = "request-review"
-# sa demande du 1/12/2026 au soir (« beaucoup trop de allow ») : les lectures courantes passent seules ; sudo, su et doas demandent
-# toujours ; ses propres secrets (connexions, clé du dépôt, connecteurs) ne se lisent jamais. Refuser > demander > permettre.
-p = c.setdefault("permissions", {})
-p["ask"] = [r for r in p.get("ask", []) if r != "command(*)"]
-for r in ("command(sudo)", "command(su)", "command(doas)"):
-    if r not in p["ask"]: p["ask"].append(r)
-LECTURES = ["git status", "git log", "git diff", "git show", "git branch", "git fetch", "git rev-parse", "git blame", "ls", "cat", "head",
-            "tail", "wc", "grep", "rg", "stat", "du", "df", "free", "ps", "uptime", "pwd", "whoami", "id", "date", "which", "file", "cut", "diff"]   # ni find (-exec, -delete), ni sort -o, ni uniq (écrivent)
-allow = p.setdefault("allow", [])
-for x in LECTURES:
-    if "command(%s)" % x not in allow: allow.append("command(%s)" % x)
-SECRETS = "command(regex:.*(\\.credentials|id_ed25519|mcp_config|oauth_tokens|\\.claude\\.json|/etc/(memoire|hermes)|state\\.json|radar\\.json).*)"
-deny = p.setdefault("deny", [])
-if SECRETS not in deny: deny.append(SECRETS)
-t = f + ".tmp"
-with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
-os.chmod(t, 0o600); os.replace(t, f)
+  c["agentMode"] = ""
+  if c.get("toolPermission") not in (None, "request-review", "strict"): c["toolPermission"] = "request-review"
+  # sa demande du 1/12/2026 au soir (« beaucoup trop de allow ») : les lectures courantes passent seules ; sudo, su et doas demandent
+  # toujours ; ses propres secrets (connexions, clé du dépôt, connecteurs) ne se lisent jamais. Refuser > demander > permettre.
+  p = c.setdefault("permissions", {})
+  p["ask"] = [r for r in p.get("ask", []) if r != "command(*)"]
+  for r in ("command(sudo)", "command(su)", "command(doas)"):
+      if r not in p["ask"]: p["ask"].append(r)
+  LECTURES = ["git status", "git log", "git diff", "git show", "git branch", "git fetch", "git rev-parse", "git blame", "ls", "cat", "head",
+              "tail", "wc", "grep", "rg", "stat", "du", "df", "free", "ps", "uptime", "pwd", "whoami", "id", "date", "which", "file", "cut", "diff"]   # ni find (-exec, -delete), ni sort -o, ni uniq (écrivent)
+  allow = p.setdefault("allow", [])
+  for x in LECTURES:
+      if "command(%s)" % x not in allow: allow.append("command(%s)" % x)
+  SECRETS = "command(regex:.*(\\.credentials|id_ed25519|mcp_config|oauth_tokens|\\.claude\\.json|/etc/(memoire|hermes)|state\\.json|radar\\.json).*)"
+  deny = p.setdefault("deny", [])
+  if SECRETS not in deny: deny.append(SECRETS)
+  t = f + ".tmp"
+  with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
+  os.chmod(t, 0o600); os.replace(t, f)
+import glob
+# le Gemini de Termius (~/.gemini) et celui que lance T3 Code (son propre dossier : …/antigravity-acp/settings.json, vu le 1/12/2026 au
+# soir) : les mêmes règles dans les deux ; le second est seulement complété quand il existe, jamais créé
+for f in [os.path.expanduser("~/.gemini/antigravity-cli/settings.json")] + sorted(glob.glob(os.path.expanduser("~/.t3/userdata/providers/antigravity/*/antigravity-acp/settings.json"))):
+  regler(f)
 '
   echo "posés"
   dire "Règles de Gemini, lues quel que soit le dossier où une discussion démarre (réécrites à chaque passage)"

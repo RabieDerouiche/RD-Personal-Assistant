@@ -60,6 +60,16 @@ verif "relancé : les réglages de Gemini sont remis (mode auto recoupé, sudo s
 verif "« etat » : un toolPermission absent est dit « request-review (défaut) », pas vide (agy n'écrit que ce qui diffère du défaut)" bash -c "AGENTS_RACINE='$T/r' AGENTS_SIMULER=1 bash '$S' etat 2>&1 | grep -q 'toolPermission=request-review (défaut)'"
 verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
 
+# ---- le Gemini lancé par T3 Code lit ses réglages ailleurs (vu le 1/12 au soir : …/providers/antigravity/<id>/antigravity-acp/settings.json)
+ACP=$H/.t3/userdata/providers/antigravity/ac0a3dfd/antigravity-acp; mkdir -p "$ACP"
+printf '{"theme": "sombre", "permissions": {"ask": ["command(*)"]}}' > "$ACP/settings.json"
+lancer installer
+verif "le fichier de réglages du Gemini de T3 Code reçoit les mêmes règles, ses autres réglages gardés, en 600" bash -c "python3 -c \"
+import json; c = json.load(open('$ACP/settings.json')); p = c['permissions']
+assert c['theme'] == 'sombre' and c['agentMode'] == '' and 'command(*)' not in p['ask'] and 'command(sudo)' in p['ask'] and 'command(ls)' in p['allow'] and len(p['deny']) == 1
+\" && [ \$(stat -c %a '$ACP/settings.json') = 600 ]"
+verif "aucun fichier n'est créé là où T3 Code n'en a pas" bash -c "[ ! -e '$H/.t3/userdata/providers/antigravity/ac0a3dfd/antigravity-cli' ]"
+
 # ---- renommer : gemini devient agents, ses connexions gardées
 neuf; mkdir -p "$HA/rd/.git" "$HA/.gemini/config" "$HA/.claude" "$HA/.t3/userdata" "$HA/.ssh" "$HA/.local/bin" "$T/r/etc/sudoers.d" "$T/r/usr/local/bin"
 echo connexion-google > "$HA/.gemini/oauth"; echo connexion-claude > "$HA/.claude/.credentials.json"; echo liaison-iphone > "$HA/.t3/userdata/statev2.sqlite"
