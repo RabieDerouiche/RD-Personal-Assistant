@@ -79,6 +79,7 @@ verif "t3 refuse toute politique : arrêt, aucune politique posée, le service N
 relier() { T3_JOURNAL="$T/t3.log" HOME="$H" PATH="$H/.local/bin:$PATH" "$@" bash "$KIT/t3-relier" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
 neuf; lancer installer 100.100.1.2 nordlynx 100.90.57.140
 relier env T3_BANC=1
+verif "t3-relier : se place d'abord dans le dossier de gemini (t3 veut écrire dans le dossier courant : « EACCES … /root/serveur », vu le 1/12)" bash -c "grep -n 'cd \"\$HOME\"' '$KIT/t3-relier' | head -1 | cut -d: -f1 | { read a; b=\$(grep -n '^exec t3 pair' '$KIT/t3-relier' | cut -d: -f1); [ -n \"\$a\" ] && [ \"\$a\" -lt \"\$b\" ]; }"
 verif "t3-relier : demande le code à t3, sous gemini, sans « sudo -i »" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^t3 pair' '$T/t3.log' && grep -q 'exec sudo -u gemini -H' '$KIT/t3-relier' && ! grep -v '^#' '$KIT/t3-relier' | grep -q 'sudo -i'"
 verif "t3-relier par un tube (une session) : refus, le code n'est pas demandé" bash -c ": > '$T/t3.log'; HOME='$H' PATH='$H/.local/bin:$PATH' T3_JOURNAL='$T/t3.log' bash -c 'id() { echo gemini; }; export -f id; bash \"$KIT/t3-relier\"' > '$T/sortie' 2>&1; grep -q 'ni tube, ni session' '$T/sortie' && ! grep -q '^t3 pair' '$T/t3.log'"
 
