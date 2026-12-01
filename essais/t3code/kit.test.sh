@@ -95,6 +95,15 @@ verif "t3 refuse les chemins épinglés : la politique est posée sans eux, touj
 neuf; T3_BANC_REFUS=tout lancer installer 100.100.1.2 nordlynx 100.90.57.140
 verif "t3 refuse toute politique : arrêt, aucune politique posée, le service N'EST PAS installé, le pare-feu n'est pas touché" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'Full access' '$T/sortie' && [ ! -e '$POL' ] && ! grep -q '^t3 service install' '$T/t3.log' && ! grep -qs '^ufw ' '$T/r/lance.log'"
 
+# ---- après le renommage de gemini en agents (1/12/2026 au soir) : lanceur et service qui pointent encore vers l'ancien dossier
+neuf; lancer installer 100.100.1.2 nordlynx 100.90.57.140
+printf '#!/bin/sh\nexec /home/gemini/.t3/runtime/versions/0.1.13/t3 "$@"\n' > "$H/.local/bin/t3"; chmod 755 "$H/.local/bin/t3"
+mkdir -p "$H/.config/systemd/user"; printf '[Service]\nExecStart=/home/gemini/.t3/runtime/versions/0.1.13/t3 serve\n' > "$H/.config/systemd/user/t3code.service"
+: > "$T/t3.log"; rm -f "$T/r/lance.log"
+lancer installer 100.100.1.2 nordlynx 100.90.57.140
+verif "lanceur t3 qui pointe vers un autre dossier (vu après le renommage : « exec … /home/gemini/… not found ») : réinstallé, pas jugé « déjà là »" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'installeur de T3 Code sous agents' '$T/r/lance.log' && ! grep -q '/home/gemini' '$H/.local/bin/t3'"
+verif "ancien fichier de service qui pointe vers un autre dossier : mis de côté AVANT « t3 service install » (t3 refusait : « serves /home/gemini/.t3 »)" bash -c "[ ! -e '$H/.config/systemd/user/t3code.service' -o -z \"\$(grep -l '/home/gemini' '$H/.config/systemd/user/t3code.service' 2>/dev/null)\" ] && ls '$H/.config/systemd/user/' | grep -q 't3code.service.ancien' && grep -q 'daemon-reload' '$T/r/lance.log'"
+
 # ---- t3-relier
 relier() { T3_JOURNAL="$T/t3.log" HOME="$H" PATH="$H/.local/bin:$PATH" "$@" bash "$KIT/t3-relier" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
 neuf; lancer installer 100.100.1.2 nordlynx 100.90.57.140

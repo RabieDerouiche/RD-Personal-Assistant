@@ -42,6 +42,9 @@ uidg() { if [ -n "$SIMU" ]; then echo 0; else id -u "$U"; fi; }
 # depuis le dossier d'agents : t3 écrit dans le dossier courant, et un dossier de root le fait échouer (« EACCES », vu deux fois le 1/12/2026)
 t3() { ( cd "$H" && sous env XDG_RUNTIME_DIR="/run/user/$(uidg)" PATH="$H/.local/bin:/usr/local/bin:/usr/bin:/bin" DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false "$H/.local/bin/t3" "$@" ); }
 
+# vrai si le fichier cite un dossier personnel autre que celui de $U (un reste d'avant le renommage de gemini en agents)
+ailleurs() { grep -aoE '/home/[a-z_][a-z0-9_-]*' "$1" 2> /dev/null | grep -qvx "/home/$U"; }
+
 racine_exigee() {
   [ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo bash $0 $*"; exit 1; }
   case "$ICI" in /opt/rd|/opt/rd/*) echo "Refus : les kits se lancent depuis /root/rd, jamais depuis /opt/rd. Rien n'a été installé."; exit 1;; esac
@@ -98,7 +101,8 @@ installer() {
   [ -n "$SIMU" ] && mkdir -p "$R/usr/local/bin" "$H"
 
   dire "T3 Code $T3_VERSION (sous $U, version figée)"
-  if [ -x "$H/.local/bin/t3" ]; then echo "déjà là : $(t3 --version 2>/dev/null | head -1)"
+  # un lanceur qui pointe vers un autre dossier (après le renommage de gemini en agents : « exec /home/gemini/… not found ») est réinstallé
+  if [ -x "$H/.local/bin/t3" ] && ! ailleurs "$H/.local/bin/t3"; then echo "déjà là : $(t3 --version 2>/dev/null | head -1)"
   else
     local inst="$H/.cache/t3code/installeur.sh" somme
     sous mkdir -p "$H/.cache/t3code"
@@ -156,6 +160,13 @@ installer() {
   else echo "ufw n'est pas actif : aucune règle ajoutée (à regarder : rien ne filtre alors le port)"; fi
 
   dire "Service permanent (sous $U)"
+  # un ancien fichier de service qui pointe vers un autre dossier est mis de côté : t3 refuse sinon (« serves /home/gemini/.t3 »)
+  local unite="$H/.config/systemd/user/t3code.service"
+  if [ -f "$unite" ] && ailleurs "$unite"; then
+    sous mv "$unite" "$unite.ancien-$(date +%Y%m%d%H%M%S)"
+    lancer sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uidg)" systemctl --user daemon-reload
+    echo "ancien fichier de service (autre dossier) mis de côté"
+  fi
   t3 service install
   [ -n "$SIMU" ] || sleep 3
 

@@ -133,6 +133,9 @@ installer() {
 
   dire "Ses services restent en marche hors connexion (linger)"
   lancer loginctl enable-linger "$U"
+  if [ -z "$SIMU" ]; then   # juste après un renommage, logind peut ne pas l'avoir pris (vu le 1/12/2026 : « no ») : un second essai
+    sleep 1; [ "$(loginctl show-user "$U" -p Linger --value 2> /dev/null)" = yes ] || { sleep 2; loginctl enable-linger "$U"; }
+  fi
 
   dire "agy (Gemini)"
   if [ -x "$H/.local/bin/agy" ]; then echo "déjà là : $(sous "$H/.local/bin/agy" --version 2>/dev/null | head -1)"
@@ -159,16 +162,26 @@ installer() {
   dire "Son environnement (PATH, services de l'utilisateur)"
   sous bash -c 'touch ~/.bashrc; grep -q "ajout du kit des agents" ~/.bashrc || printf "%s\n" "# ajout du kit des agents" "export PATH=\"\$HOME/.local/bin:\$PATH\"" "export XDG_RUNTIME_DIR=/run/user/\$(id -u)" >> ~/.bashrc'
 
-  dire "Réglages de Gemini (agy) : chaque commande attend un oui"
-  if [ -f "$H/.gemini/antigravity-cli/settings.json" ]; then echo "déjà là : gardés tels quels"
-  else ecrire_sous "$H/.gemini/antigravity-cli/settings.json" 600 <<'REGLAGES'
-{
-  "agentMode": "",
-  "toolPermission": "request-review",
-  "permissions": { "ask": ["command(*)"] }
-}
-REGLAGES
-  fi
+  dire "Réglages de Gemini (agy) : chaque commande attend un oui (remis à chaque passage, ses autres réglages gardés)"
+  # agy réécrit ce fichier et n'y garde que ce qui diffère du défaut (toolPermission « request-review » disparaît : c'est le défaut) ;
+  # le kit remet le mode auto coupé et l'accord avant chaque commande, sans toucher au reste (le modèle choisi, etc.)
+  sous python3 -c '
+import json, os
+f = os.path.expanduser("~/.gemini/antigravity-cli/settings.json")
+os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+try:
+    with open(f) as h: c = json.load(h)
+except FileNotFoundError:
+    c = {"toolPermission": "request-review"}
+c["agentMode"] = ""
+if c.get("toolPermission") not in (None, "request-review", "strict"): c["toolPermission"] = "request-review"
+ask = c.setdefault("permissions", {}).setdefault("ask", [])
+if "command(*)" not in ask: ask.append("command(*)")
+t = f + ".tmp"
+with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
+os.chmod(t, 0o600); os.replace(t, f)
+'
+  echo "posés"
   dire "Règles de Gemini, lues quel que soit le dossier où une discussion démarre (réécrites à chaque passage)"
   ecrire_sous "$H/.gemini/GEMINI.md" 644 <<'REGLES'
 Tu es Gemini, sur le serveur de JARVIS, sous l'utilisateur agents. Ta copie du dépôt est /home/agents/rd-gemini. Avant toute tâche, lis /home/agents/rd-gemini/GEMINI.md et suis-le. Claude travaille à côté dans /home/agents/rd-claude : n'y touche pas.
@@ -241,7 +254,7 @@ etat() {
   if [ -x "$H/.local/bin/agy" ]; then echo "agy : $(sous "$H/.local/bin/agy" --version 2>/dev/null | head -1)"; else echo "agy : absent"; fi
   local f="$H/.gemini/antigravity-cli/settings.json"
   if [ -f "$f" ]; then
-    echo "réglages de Gemini : droits $(stat -c %a "$f"), agentMode=$(sed -n 's/.*"agentMode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/«\1»/p' "$f" | head -1), toolPermission=$(sed -n 's/.*"toolPermission"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -1)"
+    echo "réglages de Gemini : droits $(stat -c %a "$f"), agentMode=$(sed -n 's/.*"agentMode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/«\1»/p' "$f" | head -1), toolPermission=$(sed -n 's/.*"toolPermission"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -1 | grep . || echo "request-review (défaut)")"
   else echo "réglages de Gemini : absents (agy prendrait ses réglages d'origine, dont le mode auto)"; fi
   f="$H/.gemini/config/mcp_config.json"
   if [ -f "$f" ]; then
