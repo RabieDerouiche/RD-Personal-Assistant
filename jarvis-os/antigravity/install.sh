@@ -8,7 +8,7 @@
 #
 # Ce qu'il pose : l'utilisateur « gemini » (sudo complet, comme la session « Serveur JARVIS » de Claude, qui est root),
 # agy, ses réglages (chaque commande attend un oui : le mode « auto » d'origine est coupé), le connecteur JARVIS,
-# une clé SSH pour le dépôt, la copie ~/rd, et deux commandes : gemini-seance, gemini-google.
+# une clé SSH pour le dépôt, la copie ~/rd, et trois commandes : gemini-seance, gemini-google, gemini-service.
 # Ce qu'il ne fait pas : la connexion Google d'agy, le client OAuth de Gmail et Drive, les accords des connecteurs
 # (le propriétaire, dans Termius et sur son iPhone). Il ne touche ni à JARVIS, ni à Hermes, ni à la mémoire, ni à
 # Caddy, ni au pare-feu, ni à jarvis-rc, et n'ouvre aucun port.
@@ -133,6 +133,13 @@ installer() {
 REGLAGES
   fi
 
+  dire "Ses règles, lues quel que soit le dossier où une discussion démarre"
+  if [ -f "$H/.gemini/GEMINI.md" ]; then echo "déjà là : gardées telles quelles"
+  else ecrire_sous "$H/.gemini/GEMINI.md" 644 <<'REGLES'
+Ton dépôt de travail est /home/gemini/rd. Avant toute tâche, lis /home/gemini/rd/GEMINI.md et suis-le.
+REGLES
+  fi
+
   dire "Connecteur JARVIS (Pilotage, agenda, missions, mémoire)"
   local url; url=$(adresse_jarvis)
   poser_connecteur "$url"
@@ -157,14 +164,15 @@ REGLAGES
     sous git -C "$H/rd" config user.email "gemini-serveur@users.noreply.github.com"
   fi
 
-  dire "Commandes : gemini-seance, gemini-google"
+  dire "Commandes : gemini-seance, gemini-google, gemini-service"
   install -m 755 "$KIT/gemini-seance" "$R/usr/local/bin/gemini-seance"
   install -m 755 "$KIT/gemini-google" "$R/usr/local/bin/gemini-google"
+  install -m 755 "$KIT/gemini-service" "$R/usr/local/bin/gemini-service"
 
   etat
   dire "Clé publique à ajouter au dépôt (GitHub, Settings, Deploy keys, « Allow write access » coché)"
   cat "$H/.ssh/id_ed25519.pub"
-  dire "Installé. Reste au propriétaire, dans Termius : gemini-seance (connexion Google), puis gemini-google (Gmail et Drive)."
+  dire "Installé. Reste au propriétaire, dans Termius : gemini-seance (connexion Google), gemini-google (Gmail et Drive), puis gemini-service demarrer (la machine dans la page d'Antigravity)."
 }
 
 etat() {
@@ -189,6 +197,7 @@ print(", ".join(n + (" (client posé)" if "oauth" in v else "") for n, v in sort
   if [ -d "$H/rd/.git" ]; then echo "dépôt ~/rd : $(sous git -C "$H/rd" log -1 --format=%h 2>/dev/null || echo présent)"; else echo "dépôt ~/rd : absent"; fi
   if [ -z "$SIMU" ]; then
     if sous tmux has-session -t gemini 2> /dev/null; then echo "séance : ouverte"; else echo "séance : fermée"; fi
+    echo "service permanent : $(sous env XDG_RUNTIME_DIR="/run/user/$(id -u "$U")" systemctl --user is-active antigravity-cli-daemon 2>/dev/null || true)"
     echo "mémoire prise par $U : $(ps -u "$U" -o rss= 2>/dev/null | awk '{s += $1} END {print int(s / 1024)}') Mo ; disponible : $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) Mo"
   fi
 }
@@ -196,15 +205,16 @@ print(", ".join(n + (" (client posé)" if "oauth" in v else "") for n, v in sort
 retirer() {
   racine_exigee retirer
   if [ "${1:-}" != "--oui" ]; then
-    echo "Retirerait : la séance et les processus de $U, son dossier (connexion Google, connecteurs, clé du dépôt, copie ~/rd), son sudo, gemini-seance et gemini-google."
+    echo "Retirerait : le service permanent, la séance et les processus de $U, son dossier (connexion Google, connecteurs, clé du dépôt, copie ~/rd), son sudo, gemini-seance, gemini-google et gemini-service."
     echo "Rien n'a été retiré. Pour le faire : retirer --oui"; return 0
   fi
   dire "Retrait"
+  lancer sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(id -u "$U" 2>/dev/null || echo 0)" "$H/.local/bin/agy" remote-control stop || true   # désinscrit la machine chez Google
   lancer pkill -u "$U" || true
   lancer loginctl disable-linger "$U" || true
   lancer deluser --remove-home "$U" || true
   [ -n "$SIMU" ] && rm -rf "$H"
-  rm -f "$R/etc/sudoers.d/gemini" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google"
+  rm -f "$R/etc/sudoers.d/gemini" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/gemini-service"
   echo "Retiré. Reste au propriétaire : la clé de déploiement (GitHub), le client OAuth (Google Cloud), « Antigravity » dans les assistants reliés de JARVIS, et l'accès dans son compte Google (applications tierces)."
 }
 

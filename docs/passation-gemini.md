@@ -6,7 +6,7 @@
 
 | Chez Claude | Chez Gemini | Vérifié ? |
 |---|---|---|
-| Sessions de développement dans le cloud (le dépôt, les bancs sur 4 cœurs) | `~/rd` sur le serveur, séance `gemini-seance` (tmux + `agy --remote-control`), pilotée depuis `https://antigravity.google.com` | Non : premier passage à faire |
+| « Nouvelle session » dans l'app Claude (connecteurs et serveur d'un coup) | La page `https://antigravity.google.com`, **machine `serveur-jarvis` choisie en haut**, nouvelle discussion (service permanent, `gemini-service`). Sans choisir la machine, la discussion part sur une machine de Google (« agent distant ») : le dépôt seulement, ni connecteurs ni serveur, et sans accord demandé. Dans Termius : `gemini-seance`. | Oui, le 1/12/2026 : sur le serveur, six connecteurs, accord demandé avant une commande |
 | Session « Serveur JARVIS 2 » (root, chaque commande validée), jointe par `send_message` puis `list_events` | Toi, directement : `sudo`, chaque commande validée par lui sur son iPhone. Plus de messager. | Non |
 | Connecteurs Gmail, Drive, Agenda, Docs, Sheets de claude.ai | Serveurs MCP officiels de Google (`gmail`, `drive`, `calendar`, `docs`, `sheets`), posés par `gemini-google`, accord donné par lui dans `/mcp` | Non |
 | Connecteur JARVIS : `jarvis_maintenant`, `jarvis_agenda`, `jarvis_meteo`, `jarvis_missions`, `jarvis_memoire`, `jarvis_pilotage_lire`, `jarvis_proposer_mission`, `jarvis_proposer_ordre`, `memoire_rappeler`, `memoire_retenir` | Le même serveur MCP (`jarvis` dans `~/.gemini/config/mcp_config.json`), profil « lecture », accord donné dans l'app JARVIS | Non : jamais essayé avec Antigravity. Repli : un jeton fixe « lecture » créé dans Réglages, en en-tête `Authorization: Bearer …` |
