@@ -2,7 +2,7 @@
 # JARVIS OS — T3 Code sur le serveur (son choix du 1/12/2026 ; docs/antigravity.md, « T3 Code ») : une app iPhone pour
 # piloter Claude Code et Antigravity qui tournent ici, sous l'utilisateur « gemini » (posé par jarvis-os/antigravity/).
 #
-#   sudo bash /root/rd/jarvis-os/t3code/install.sh installer <adresse Meshnet du serveur> <interface Meshnet>
+#   sudo bash /root/rd/jarvis-os/t3code/install.sh installer <adresse Meshnet du serveur> <interface Meshnet> <adresse Meshnet de l'iPhone>
 #   sudo bash /root/rd/jarvis-os/t3code/install.sh etat           (lecture seule)
 #   sudo bash /root/rd/jarvis-os/t3code/install.sh retirer --oui  (retour arrière ; garde ses discussions)
 #
@@ -12,7 +12,8 @@
 #   - pas de mesures d'usage, pas de tunnel d'aperçu, pas de tâches par webhook, pas de mise à jour automatique ;
 #   - deux agents seulement : Claude Code et Antigravity, par les programmes déjà installés ici.
 # Le service n'écoute que sur l'adresse Meshnet (réseau privé chiffré de NordVPN) : jamais sur l'adresse publique.
-# Il ne touche ni à JARVIS, ni à Hermes, ni à la mémoire, ni à Caddy. Il ajoute UNE règle à ufw (le port, sur l'interface Meshnet).
+# Il ne touche ni à JARVIS, ni à Hermes, ni à la mémoire, ni à Caddy. Il ajoute UNE règle à ufw : le port, sur l'interface Meshnet,
+# depuis l'adresse Meshnet de l'iPhone seulement (relevée par « nordvpn meshnet peer list »), gardée dans /etc/t3code/regle-ufw.
 #
 # Banc : bash essais/t3code/kit.test.sh (T3_RACINE et T3_SIMULER : rien de réel n'est touché).
 # Rien de T3 Code n'a tourné devant Claude avant le premier passage réel : ce que « t3 » répond est à noter dans la documentation.
@@ -30,6 +31,8 @@ ICI=${T3_ICI:-$KIT}
 R=${T3_RACINE:-}; SIMU=${T3_SIMULER:-}
 U=gemini; H=$R/home/$U
 POL=$R/etc/t3code/policy.json
+REGLE=$R/etc/t3code/regle-ufw
+MESH='^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$'   # le réseau privé Meshnet, 100.64.0.0/10
 
 dire() { printf '\n== %s\n' "$*"; }
 lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$@"; fi; }
@@ -77,13 +80,16 @@ POLITIQUE
 
 installer() {
   racine_exigee installer
-  local adresse=${1:-} iface=${2:-}
+  local adresse=${1:-} iface=${2:-} appareil=${3:-}
   # une adresse du réseau privé Meshnet (100.64.0.0/10) et rien d'autre : jamais l'adresse publique, jamais « toutes les interfaces »
-  if ! printf '%s' "$adresse" | grep -Eq '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$'; then
+  if ! printf '%s' "$adresse" | grep -Eq "$MESH"; then
     echo "Refus : il faut l'adresse Meshnet du serveur (100.64.x.x à 100.127.x.x), reçu « ${adresse:-rien} ». T3 Code ne s'installe pas sur une adresse publique. Rien n'a été installé."; exit 1
   fi
   if ! printf '%s' "$iface" | grep -Eq '^[a-z][a-z0-9]{1,14}$'; then
     echo "Refus : il faut aussi le nom de l'interface Meshnet (lettres et chiffres), reçu « ${iface:-rien} ». Rien n'a été installé."; exit 1
+  fi
+  if ! printf '%s' "$appareil" | grep -Eq "$MESH"; then
+    echo "Refus : il faut aussi l'adresse Meshnet de l'iPhone (100.64.x.x à 100.127.x.x), reçu « ${appareil:-rien} » : la règle du pare-feu n'ouvre le port qu'à lui. Rien n'a été installé."; exit 1
   fi
   if [ -z "$SIMU" ] && ! ip -br addr show "$iface" 2> /dev/null | grep -qF "$adresse/"; then
     echo "Refus : l'interface $iface ne porte pas l'adresse $adresse (Meshnet est-il allumé ?). Rien n'a été installé."; exit 1
@@ -140,9 +146,12 @@ installer() {
     printf "%s\n" "T3CODE_HOST=$T3_ADR" "T3CODE_PORT=$T3_PORT" "T3CODE_TELEMETRY_ENABLED=false" "DO_NOT_TRACK=1" >> "$f.tmp"
     chmod 600 "$f.tmp"; mv "$f.tmp" "$f"'
 
-  dire "Pare-feu : le port $PORT, sur l'interface $iface seulement"
+  dire "Pare-feu : le port $PORT, sur l'interface $iface, depuis l'iPhone ($appareil) seulement"
   if [ -n "$SIMU" ] || ufw status 2> /dev/null | grep -q '^Status: active'; then
-    lancer ufw allow in on "$iface" to any port "$PORT" proto tcp comment "T3 Code par Meshnet"
+    local regle="in on $iface from $appareil to $adresse port $PORT proto tcp"
+    if [ -f "$REGLE" ] && [ "$(cat "$REGLE")" != "$regle" ]; then lancer ufw delete allow $(cat "$REGLE") || true; fi   # une ancienne adresse
+    lancer ufw allow $regle comment "T3 Code par Meshnet"
+    printf '%s\n' "$regle" > "$REGLE"; chmod 644 "$REGLE"
   else echo "ufw n'est pas actif : aucune règle ajoutée (à regarder : rien ne filtre alors le port)"; fi
 
   dire "Service permanent (sous $U)"
@@ -187,15 +196,14 @@ retirer() {
   fi
   dire "Retrait"
   if [ -x "$H/.local/bin/t3" ]; then t3 service uninstall || true; t3 uninstall || true; fi
-  local iface; iface=$( { [ -z "$SIMU" ] && ufw status 2> /dev/null | awk -v p="$PORT/tcp" '$1 == p && $2 == "on" {print $3; exit}'; } || true)
-  lancer ufw delete allow in on "${iface:-${T3_IFACE:-nordlynx}}" to any port "$PORT" proto tcp || true
-  rm -f "$POL" "$R/usr/local/bin/t3-relier"; rmdir "$R/etc/t3code" 2> /dev/null || true
+  if [ -f "$REGLE" ]; then lancer ufw delete allow $(cat "$REGLE") || true; else echo "aucune règle de pare-feu notée par le kit : rien à retirer de ufw"; fi
+  rm -f "$POL" "$REGLE" "$R/usr/local/bin/t3-relier"; rmdir "$R/etc/t3code" 2> /dev/null || true
   echo "Retiré. Reste à lui : supprimer l'app T3 Code de l'iPhone s'il le veut. NordVPN et Meshnet ne sont pas touchés par ce kit."
 }
 
 case "${1:-}" in
-  installer) installer "${2:-}" "${3:-}";;
+  installer) installer "${2:-}" "${3:-}" "${4:-}";;
   etat) etat;;
   retirer) retirer "${2:-}";;
-  *) echo "Usage : sudo bash $0 installer <adresse Meshnet> <interface> | etat | retirer [--oui]"; exit 1;;
+  *) echo "Usage : sudo bash $0 installer <adresse Meshnet du serveur> <interface> <adresse Meshnet de l'iPhone> | etat | retirer [--oui]"; exit 1;;
 esac
