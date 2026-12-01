@@ -90,6 +90,11 @@ except FileNotFoundError:
 ask = c.setdefault("permissions", {}).setdefault("ask", [])
 for r in ("Bash(sudo:*)", "Bash(sudo *)", "Bash(su:*)", "Bash(doas:*)"):
     if r not in ask: ask.append(r)
+# en « full-access » (sa demande du 1/12/2026 à 22 h 30), plus personne ne demande : ses propres secrets ne se lisent jamais
+deny = c["permissions"].setdefault("deny", [])
+for s in ("~/.claude/.credentials.json", "~/.ssh/**", "~/.gemini/**", "~/.t3/**"):
+    for r in ("Read(%s)" % s, "Edit(%s)" % s):
+        if r not in deny: deny.append(r)
 t = f + ".tmp"
 with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
 os.chmod(t, 0o600); os.replace(t, f)
