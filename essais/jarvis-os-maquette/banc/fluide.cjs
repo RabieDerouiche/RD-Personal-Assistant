@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..'), FREIN = +(process.env.FREIN || 6);
   const b = await chromium.launch(), ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript((sc) => { let v = Object.assign({sansPile: true}, sc); Object.defineProperty(window, '__SCEN', {configurable: true, get: () => v, set: (x) => { v = Object.assign({}, x || {}, sc); }}); }, {grokOff: true});
   const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + srv.address().port + '/#accueil'); await p.waitForTimeout(3500);
   const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: FREIN});
-  const trajet = ['espaces', 'cerveau', 'espaces', 'cerveau', 'espaces', 'travail', 'espaces', 'achats', 'espaces'];
+  const trajet = ['espaces', 'travail', 'espaces', 'argent', 'espaces', 'travail', 'espaces', 'achats', 'espaces'];
   const res = await p.evaluate(async (trajet) => { const z = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
     for (const v of trajet) { await z(900); const ts = []; let go = true; const f = (t) => { ts.push(t); if (go) requestAnimationFrame(f); }; requestAnimationFrame(f);
       const t0 = performance.now(); location.hash = '#' + v; await z(1200); go = false; const gaps = ts.slice(1).map((t, i) => t - ts[i]);

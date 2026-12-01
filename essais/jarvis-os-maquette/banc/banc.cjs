@@ -63,7 +63,7 @@ srv.listen(0, async () => {
      et la ferme ; il ne dépend d'aucun autre segment. */
   const SEGS = process.env.BANC_SEGS ? new Set(process.env.BANC_SEGS.split(',').map(Number)) : null, FILTRE = process.env.BANC_FILTRE ? new RegExp(process.env.BANC_FILTRE, 'i') : null, LISTE = process.env.BANC_LISTE === '1' || process.env.BANC_LISTE === '2', vus = {}, sig = {}, corps = [];
   const seg = async (id, fn) => { const src = fn.toString();
-    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length + 600 * (src.match(/await calme\(/g) || []).length * (/for \(const v of VUES\)/.test(src) ? 14 : 1);
+    if (LISTE) { vus[id] = (src.match(/waitForTimeout\((\d+)\)/g) || []).reduce((t, x) => t + +x.replace(/\D/g, ''), 0) + 1500 * (src.match(/await page(With)?\(/g) || []).length + 600 * (src.match(/await calme\(/g) || []).length * (/for \(const v of VUES\)/.test(src) ? 13 : 1);
       sig[id] = require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 16); corps.push(src); return; }
     if ((SEGS && !SEGS.has(id)) || (FILTRE && !FILTRE.test(src))) return;
     SEGC = id; try { await fn(); } catch (e) { ok('exception (segment ' + id + ')', false, String((e && e.stack) || e).slice(0, 700)); } SEGC = 0; };
@@ -2510,7 +2510,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu', 'cerveau' /* 0.115.0 */]) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2522,7 +2522,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu, Second cerveau), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -2598,121 +2598,19 @@ srv.listen(0, async () => {
         ok('0.111 humour à l’écrit : un écran vide reçoit une pique après son texte (qui ne change pas) ; un message d’indisponibilité ou un sujet sérieux n’en reçoit jamais', h1 && h1.v1.length > 8 && h1.base1 === 'Aucune sortie prévue.' && h1.v2 === '' && h1.v3 === '', JSON.stringify(h1 && [h1.v1, h1.v2, h1.v3, h1.base1]));
         const p2 = await pageWith({grokOff: true}, '#accueil'); await p2.waitForTimeout(6500); const h2 = await essai(p2); await p2.context().close();
         ok('0.111 humour à l’écrit : dans la maquette, sans le scénario « humour », rien ne change (les autres contrôles lisent les textes d’origine)', h2 && h2.on === false && h2.v1 === '' && /Hermes et JARVIS font tes routines\.$/.test(h2.mot), JSON.stringify(h2 && [h2.on, h2.v1, h2.mot.slice(-60)])); }
-      /* 0.115.0 (ses mots du 29/11/2026 : « ne puis-je pas les lire dans JARVIS ? », « rajoute un espace second cerveau ») : un espace de plus,
-         en lecture seule : la liste des notes du coffre rangée par dossier, une note touchée s'ouvre mise en forme (jamais le Markdown brut,
-         jamais rien d'exécutable), les liens entre notes mènent à la note, et rien ne s'écrit d'ici (la règle d'or reste dans la conversation) */
-      { const q = await page('#espaces'); await q.waitForTimeout(1500);
-        const t = await q.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="cerveau"]'); return b ? {n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent} : null; });
-        ok('0.115 Espaces : une tuile « Second cerveau » dit combien de notes le coffre contient (la Corbeille ne compte pas)', !!t && t.n === 'Second cerveau' && t.v === '4 notes', JSON.stringify(t));
-        if (t) { await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="cerveau"]').click()); await q.waitForTimeout(1300); }
-        const L = await q.evaluate(() => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), C = [...v.querySelectorAll('.crv-carte')], d = v.querySelector('details.crv-corb');
-          return {titre: document.getElementById('view-title').textContent, hash: location.hash, n: C.length, groupes: [...v.querySelectorAll('.crv-groupe > .crv-gt')].map((x) => x.textContent.trim()), corb: d ? {ouvert: d.open, n: d.querySelectorAll('.crv-carte').length} : null,
-            marges: C.filter((c) => c.offsetParent).every((c) => { const r = c.getBoundingClientRect(); return r.left >= 8 && r.right <= W - 8; }), saisie: v.querySelectorAll('input, textarea, select, [contenteditable]').length, seule: /Lecture seule/.test(v.textContent),
-            hist: [...v.querySelectorAll('.crv-hist li')].map((x) => x.textContent), brut: /\.md\b/.test(C.map((c) => c.textContent).join(' '))}; });
-        ok('0.115 Second cerveau : la liste des notes rangée par dossier (l’entrée du coffre d’abord, la Corbeille repliée à la fin), les derniers changements avec leur « pourquoi », « Lecture seule » dit, aucun champ de saisie, aucun nom de fichier brut',
-          L.titre === 'Second cerveau' && L.hash === '#cerveau' && L.n === 5 && L.groupes.join('|') === 'Entrée du coffre|Toi|Décisions' && L.corb && L.corb.ouvert === false && L.corb.n === 1 && L.marges && L.saisie === 0 && L.seule && L.hist.length === 3 && /plan du coffre/.test(L.hist[2]) && !L.brut, JSON.stringify(L));
-        const lire = () => q.evaluate(() => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), a = v.querySelector('.crv-note'); if (!a) return null;
-          const dep = [...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); if (!k.width || k.right <= W + 1) return false; for (let x = e.parentElement; x && x !== v; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll') return false; } return true; }).map((e) => e.tagName.toLowerCase() + ' ' + Math.round(e.getBoundingClientRect().right) + '/' + W);
-          return {titre: (v.querySelector('.crv-titre') || {}).textContent, h3: [...a.querySelectorAll('h3')].map((x) => x.textContent), h4: a.querySelectorAll('h4').length, dl: a.querySelectorAll('.crv-dl > div').length, tw: a.querySelectorAll('.crv-tw table tr').length, li: a.querySelectorAll('li').length, gras: !!a.querySelector('b'), code: a.querySelectorAll('code').length, pre: !!a.querySelector('pre'),
-            liens: [...a.querySelectorAll('button.crv-lien')].map((x) => x.dataset.vers), brut: /\*\*|\[\[|\]\]|\|---|```/.test(a.textContent) || /^#/m.test(a.textContent), dep, exec: a.querySelectorAll('script, img, iframe, a[href], [onerror]').length, texteHtml: /<script>alert\(1\)<\/script>/.test(a.textContent),
-            retour: !!v.querySelector('.crv-retour'), saisie: v.querySelectorAll('input, textarea, select, [contenteditable]').length, cartes: v.querySelectorAll('.crv-carte').length}; });
-        if (L.n) { await q.evaluate(() => document.querySelector('#view .crv-carte[data-chemin="Accueil.md"]').click()); await q.waitForTimeout(900); }
-        const N = await lire();
-        ok('0.115 Second cerveau : une note touchée s’ouvre mise en forme (titres, listes, gras, code, un tableau à deux colonnes rendu en lignes lisibles), sans signe de Markdown brut ; un lien vers une note qui existe est un bouton, vers une note absente un simple texte',
-          N && N.titre === 'Accueil' && N.h3.join('|') === 'Les dossiers|Les conventions' && N.h4 === 1 && N.dl === 3 && N.li === 4 && N.gras && N.code === 3 && N.liens.join() === 'Toi/Goûts.md' && !N.brut && N.retour && N.cartes === 0, JSON.stringify(N));
-        ok('0.115 Second cerveau : ce qu’une note contient reste du texte (une balise script ou une image écrites dans la note s’affichent telles quelles, rien n’est exécuté ni chargé), aucun champ de saisie, et rien ne dépasse de l’écran, même un mot très long',
-          N && N.exec === 0 && N.texteHtml && N.saisie === 0 && N.dep.length === 0, JSON.stringify(N && [N.exec, N.texteHtml, N.saisie, N.dep]));
-        if (N && N.liens.length) { await q.evaluate(() => document.querySelector('#view button.crv-lien').click()); await q.waitForTimeout(900); }
-        const N2 = await lire();
-        ok('0.115 Second cerveau : un lien entre notes mène à la note ; un bloc de code défile dans son cadre sans pousser la page', N2 && N2.titre === 'Goûts' && N2.pre && N2.dep.length === 0, JSON.stringify(N2));
-        await q.evaluate(() => { location.hash = '#espaces'; }); await q.waitForTimeout(900); await q.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="cerveau"]'); if (b) b.click(); }); await q.waitForTimeout(900);
-        if (await q.evaluate(() => !!document.querySelector('#view .crv-carte[data-chemin="Toi/Façon de travailler.md"]'))) { await q.evaluate(() => document.querySelector('#view .crv-carte[data-chemin="Toi/Façon de travailler.md"]').click()); await q.waitForTimeout(900); }
-        const N3 = await lire();
-        ok('0.115 Second cerveau : revenir par la tuile rend la liste ; un tableau de trois colonnes reste un tableau, dans un cadre qui défile, et la page ne dépasse pas', N3 && N3.titre === 'Façon de travailler' && N3.tw === 3 && N3.dl === 0 && N3.dep.length === 0, JSON.stringify(N3));
-        if (N3) { await q.evaluate(() => document.querySelector('#view .crv-retour').click()); await q.waitForTimeout(700); }
-        ok('0.115 Second cerveau : « Toutes les notes » rend la liste', await q.evaluate(() => document.querySelectorAll('#view .crv-carte').length === 5 && !document.querySelector('#view .crv-note')));
-        await q.context().close(); }
-      /* 0.115.0, suite (ses mots du 29/11/2026 : « les notes sont-elles liées entre elles ? […] c'est pas l'Obsidian que j'ai vu sur les prez ») :
-         la toile des notes reliées, vivante, en tête de l'espace ; un point touché se choisit (ses voisins s'allument, son titre et « Ouvrir »
-         paraissent) ; sous chaque note, où elle mène et qui y mène */
-      { const q = await page('#cerveau'); await q.waitForTimeout(1900);
-        const lireG = () => q.evaluate(() => { const W = document.documentElement.clientWidth, g = document.querySelector('#view .crv-graphe'), sv = g && g.querySelector('svg'); if (!sv) return null; const k = g.getBoundingClientRect(), b = sv.getBoundingClientRect();
-          const P = [...sv.querySelectorAll('.crv-n')].map((n) => { const r = n.querySelector('circle.crv-c').getBoundingClientRect(); return {c: n.dataset.chemin, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), dedans: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, voisin: n.classList.contains('voisin'), choisi: n.classList.contains('choisi'), nom: (n.querySelector('text') || {}).textContent || ''}; });
-          return {n: P.length, traits: sv.querySelectorAll('.crv-l').length, dedans: P.every((x) => x.dedans), boite: k.left >= 0 && k.right <= W + 1 && k.height >= 220, pos: P.map((x) => x.x + ',' + x.y).join(' '), P, corbeille: P.some((x) => /^Corbeille\//.test(x.c)), sel: (() => { const s = document.querySelector('#view .crv-sel'); return s && !s.hidden ? s.textContent : ''; })(), avantListe: !!(g.compareDocumentPosition(document.querySelector('#view .crv-groupe')) & Node.DOCUMENT_POSITION_FOLLOWING)}; });
-        const g1 = await lireG(); await q.waitForTimeout(1400); const g2 = await lireG();
-        ok('0.115 graphe : en tête de l’espace, la toile des notes reliées (un point par note hors Corbeille, un trait par lien entre deux notes qui existent), chaque point dans le cadre, le cadre dans l’écran, et la toile bouge',
-          g1 && g2 && g1.n === 4 && g1.traits === 4 && g1.dedans && g2.dedans && g1.boite && !g1.corbeille && g1.avantListe && g1.pos !== g2.pos, JSON.stringify(g1 && [g1.n, g1.traits, g1.dedans, g1.boite, g1.corbeille, g1.avantListe, g1.pos === (g2 && g2.pos)]));
-        if (g1) { await q.evaluate(() => document.querySelector('#view .crv-n[data-chemin="Toi/Goûts.md"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))); await q.waitForTimeout(500); }
-        const g3 = await lireG();
-        ok('0.115 graphe : un point touché se choisit sans quitter la toile : ses deux notes voisines s’allument, son titre et le nombre de ses liens paraissent avec « Ouvrir »',
-          g3 && g3.P.filter((x) => x.choisi).map((x) => x.c).join() === 'Toi/Goûts.md' && g3.P.filter((x) => x.voisin).map((x) => x.c).sort().join() === 'Accueil.md,Décisions/Grandes décisions.md' && /Goûts/.test(g3.sel) && /2 liens/.test(g3.sel) && /Ouvrir/.test(g3.sel), JSON.stringify(g3 && [g3.P.map((x) => [x.c, x.choisi, x.voisin]), g3.sel]));
-        if (g3 && g3.sel) { await q.evaluate(() => document.querySelector('#view .crv-sel button').click()); await q.waitForTimeout(900); }
-        const lireL = () => q.evaluate(() => { const v = document.getElementById('view'), W = document.documentElement.clientWidth, l = v.querySelector('.crv-liees'); return {titre: (v.querySelector('.crv-titre') || {}).textContent, vers: l ? [...l.querySelectorAll('.crv-vers button')].map((x) => x.textContent) : null, depuis: l ? [...l.querySelectorAll('.crv-depuis button')].map((x) => x.textContent).sort() : null, dep: l ? [...l.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 1).length : -1}; });
-        const l1 = await lireL();
-        ok('0.115 liens : « Ouvrir » mène à la note ; sous la note, « Liée à » dit qui y mène (ici deux notes) et, quand elle ne mène nulle part, ne l’invente pas', l1.titre === 'Goûts' && l1.depuis && l1.depuis.join('|') === 'Accueil|Grandes décisions' && l1.vers.length === 0 && l1.dep === 0, JSON.stringify(l1));
-        if (l1.depuis && l1.depuis.length) { await q.evaluate(() => [...document.querySelectorAll('#view .crv-depuis button')].find((x) => x.textContent === 'Accueil').click()); await q.waitForTimeout(900); }
-        const l2 = await lireL();
-        ok('0.115 liens : une note liée s’ouvre d’un appui ; elle dit où elle mène et qui y mène, une note absente du coffre n’y figure pas', l2.titre === 'Accueil' && l2.vers && l2.vers.join('|') === 'Goûts' && l2.depuis.join('|') === 'Façon de travailler', JSON.stringify(l2));
-        /* un coffre sans aucun lien : pas de toile vide, une phrase qui le dit */
-        await q.evaluate(() => { window.__CERVEAU.notes.forEach((n) => { n.texte = n.texte.replace(/\[\[/g, '').replace(/\]\]/g, ''); n.maj += 1; }); document.querySelector('#view .crv-retour').click(); return window.__CRV115.load(true); }); await q.waitForTimeout(900);
-        ok('0.115 graphe : un coffre dont aucune note ne mène à une autre n’affiche pas de toile vide, il le dit', await q.evaluate(() => !document.querySelector('#view .crv-graphe svg') && /reliée/.test((document.querySelector('#view .crv-sansliens') || {}).textContent || '') && document.querySelectorAll('#view .crv-carte').length === 5));
-        /* un coffre de 40 notes très reliées (mesuré le 29/11/2026 sur son vrai lot : des points qui se chevauchent, 43 noms les uns sur les autres) :
-           la toile reste lisible : aucun point sur un autre, tous dans le cadre, seuls les noms des notes les plus reliées ; un point choisi montre le nom de ses voisines */
-        await q.evaluate(() => { const now = Date.now(), n = 40, D = ['Toi', 'Décisions', 'Système', 'Foyer'], ch = (i) => D[i % 4] + '/Note ' + i + ' au titre assez long';
-          window.__CERVEAU = {notes: [...Array(n)].map((_, i) => { const l = [...new Set([(i * 7 + 3) % n, (i * 3 + 11) % n, i % 4 === 0 ? 0 : (i + 1) % n, i % 6 === 0 ? 1 : i])].filter((x) => x !== i); const texte = '# Note ' + i + ' au titre assez long\n\n' + l.map((x) => '[[' + ch(x) + ']]').join(' ') + '\n';
-            return {chemin: ch(i) + '.md', titre: 'Note ' + i + ' au titre assez long', maj: now - i * 60000, taille: texte.length, texte}; }), historique: []}; return window.__CRV115.load(true); }); await q.waitForTimeout(1100);
-        const lireD = () => q.evaluate(() => { const W = document.documentElement.clientWidth, g = document.querySelector('#view .crv-graphe'), sv = g && g.querySelector('svg'); if (!sv) return null; const b = sv.getBoundingClientRect(), k = g.getBoundingClientRect(), P = [...sv.querySelectorAll('.crv-n')].map((n) => ({r: n.querySelector('circle.crv-c').getBoundingClientRect(), nom: +getComputedStyle(n.querySelector('.crv-nom')).opacity > 0.3, voisin: n.classList.contains('voisin'), choisi: n.classList.contains('choisi')}));
-          let chev = 0; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const A = P[i].r, B = P[j].r; if (Math.hypot((A.left + A.width / 2) - (B.left + B.width / 2), (A.top + A.height / 2) - (B.top + B.height / 2)) < (A.width + B.width) / 2 + 1) chev++; }
-          return {n: P.length, traits: sv.querySelectorAll('.crv-l').length, chev, dedans: P.every((x) => x.r.left >= b.left - 1 && x.r.right <= b.right + 1 && x.r.top >= b.top - 1 && x.r.bottom <= b.bottom + 1), noms: P.filter((x) => x.nom).length, boite: k.left >= 0 && k.right <= W + 1, voisins: P.filter((x) => x.voisin).length, voisinsNommes: P.filter((x) => x.voisin && x.nom).length, choisiNomme: P.some((x) => x.choisi && x.nom)}; });
-        const d1 = await lireD();
-        ok('0.115 graphe : un coffre de 40 notes très reliées reste lisible : aucun point n’en recouvre un autre, tous dans le cadre, le cadre dans l’écran, et seules les notes les plus reliées portent leur nom (8 au plus)',
-          d1 && d1.n === 40 && d1.traits > 60 && d1.chev === 0 && d1.dedans && d1.boite && d1.noms >= 3 && d1.noms <= 8, JSON.stringify(d1));
-        if (d1) { await q.evaluate(() => document.querySelector('#view .crv-n[data-chemin="Système/Note 2 au titre assez long.md"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))); await q.waitForTimeout(600); await q.waitForFunction(() => { const g = window.__CRV115.toile && window.__CRV115.toile(); return !g || g.etat().posee; }, null, {timeout: 12000}).catch(() => {}); await q.waitForTimeout(450); }
-        let d2 = await lireD(); for (let k = 0; k < 12 && d2 && !(d2.choisiNomme && d2.voisinsNommes === d2.voisins); k++) { await q.waitForTimeout(300); d2 = await lireD(); }   /* 30/11 : les noms sont redistribués juste après la pose (machine chargée) */
-        ok('0.115 graphe : dans un grand coffre, le point choisi et chacune de ses voisines montrent alors leur nom', d2 && d2.choisiNomme && d2.voisins >= 3 && d2.voisinsNommes === d2.voisins, JSON.stringify(d2));
-        /* 0.117.0 (son avis du 30/11/2026 sur l'iPhone : « Noms qui se chevauchent », « Zoom et déplacement », « Améliore les animations et le
-           feeling, fais un truc premium ») : les noms ne se recouvrent plus, même autour de la note la plus reliée ; la toile se pince, se glisse,
-           se recentre, passe en plein écran ; trois allures à l'essai, choisies sous la toile ; la relecture du coffre ne la remet plus à zéro */
-        const posee = async () => { await q.waitForTimeout(150); await q.waitForFunction(() => { const g = window.__CRV115.toile && window.__CRV115.toile(); return !g || g.etat().posee; }, null, {timeout: 12000}).catch(() => {}); await q.waitForTimeout(300);
-          await q.waitForFunction(() => [...document.querySelectorAll('.crv-graphe .crv-nom')].every((t) => { const o = +getComputedStyle(t).opacity; return t.classList.contains('discret') ? o < 0.05 : o > 0.3; }), null, {timeout: 8000}).catch(() => {}); await q.waitForTimeout(150); };   /* la caméra s'est posée et chaque nom a fini son fondu (caché ou montré) : pas d'attente fixe (machine chargée) */
-        const lireN = () => q.evaluate(() => { const sv = document.querySelector('.crv-graphe svg'), N = [...sv.querySelectorAll('.crv-n')], vis = N.filter((n) => +getComputedStyle(n.querySelector('.crv-nom')).opacity > 0.3), B = vis.map((n) => n.querySelector('.crv-nom').getBoundingClientRect()), f = sv.getBoundingClientRect();
-          let chev = 0; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].left < B[j].right - 0.5 && B[i].right > B[j].left + 0.5 && B[i].top < B[j].bottom - 0.5 && B[i].bottom > B[j].top + 0.5) chev++;
-          return {noms: vis.length, chev, hors: B.filter((b) => b.left < f.left - 1 || b.right > f.right + 1 || b.top < f.top - 1 || b.bottom > f.bottom + 1).length, voisins: N.filter((n) => n.classList.contains('voisin')).length, sel: (document.querySelector('.crv-sel b') || {}).textContent || ''}; });
-        await q.evaluate(() => document.querySelector('.crv-graphe .crv-n[data-chemin="Toi/Note 0 au titre assez long.md"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))); await posee();
-        const n1 = await lireN();
-        ok('0.117 toile : autour de la note la plus reliée d’un grand coffre (ici plus de dix voisines), aucun nom n’en recouvre un autre et aucun ne sort du cadre', n1 && /Note 0/.test(n1.sel) && n1.voisins >= 10 && n1.noms >= 6 && n1.chev === 0 && n1.hors === 0, JSON.stringify(n1));
-        const outils = await q.evaluate(() => !!window.__CRV115.toile && !!document.querySelector('.crv-outil[data-outil="plein"]'));
-        if (outils) {
-          const etat = () => q.evaluate(() => { const g = window.__CRV115.toile(), e = g.etat(), b = g.el, r = b.getBoundingClientRect(), c = document.querySelector('.crv-outil[data-outil="centre"]'); return {k: +e.k.toFixed(2), x: Math.round(e.x), y: Math.round(e.y), chezSoi: e.chezSoi, plein: e.plein, libre: b.querySelector('svg').classList.contains('libre'), centre: !c.hidden, dansVue: !!b.closest('#view'), place: !!document.querySelector('#view .crv-graphe-place'), ecran: r.left <= 0 && r.top <= 0 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1, puces: document.querySelectorAll('.crv-selv .crv-puce').length, al: (b.className.match(/al-([abc])/) || [])[1]}; });
-          const doigts = (suite) => q.evaluate((S) => { const sv = document.querySelector('.crv-graphe svg'), r = sv.getBoundingClientRect(); for (const [type, id, fx, fy] of S) sv.dispatchEvent(new PointerEvent(type, {bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, button: 0, buttons: 1})); }, suite);
-          const e0 = await etat();
-          await q.evaluate(() => { const p = document.querySelector('.crv-selv .crv-puce'); window.__puce = p.textContent; p.click(); }); await posee();
-          const e1 = await q.evaluate(() => ({sel: (document.querySelector('.crv-sel b') || {}).textContent, attendu: window.__puce}));
-          ok('0.117 toile : la note choisie est cadrée (la toile zoome sur elle et ses voisines, « Recentrer » paraît) ; ses voisines sont en pastilles sous la toile, et une pastille touchée choisit cette note-là', e0.k > 1.05 && e0.centre && e0.libre && e0.puces >= 10 && e1.sel === e1.attendu, JSON.stringify([e0, e1]));
-          await q.evaluate(() => document.querySelector('.crv-outil[data-outil="centre"]').click()); await posee(); const e2 = await etat(), n2 = await lireN();
-          ok('0.117 toile : « Recentrer » rend la vue d’ensemble (plus de note choisie, le doigt fait de nouveau défiler la page, le bouton s’efface), sans nom sur un autre', e2.chezSoi && !e2.centre && !e2.libre && e2.puces === 0 && !n2.sel && n2.chev === 0 && n2.noms >= 3 && n2.noms <= 8, JSON.stringify([e2, n2]));
-          await doigts([['pointerdown', 1, 0.42, 0.5], ['pointerdown', 2, 0.58, 0.5], ['pointermove', 1, 0.39, 0.5], ['pointermove', 2, 0.61, 0.5], ['pointermove', 1, 0.36, 0.5], ['pointermove', 2, 0.64, 0.5], ['pointerup', 1, 0.36, 0.5], ['pointerup', 2, 0.64, 0.5]]); await posee();
-          /* 30/11 : les noms sont redistribués juste après la pose ; on attend qu'ils le soient (3 s au plus) avant de compter les chevauchements */
-          const lireNpose = async () => { let n = await lireN(); for (let k = 0; k < 10 && (n.chev || n.hors); k++) { await q.waitForTimeout(300); n = await lireN(); } return n; };
-          const e3 = await etat(), n3 = await lireNpose();
-          await doigts([['pointerdown', 1, 0.6, 0.5], ['pointermove', 1, 0.5, 0.45], ['pointermove', 1, 0.4, 0.4], ['pointermove', 1, 0.3, 0.35]]); await q.waitForTimeout(400); await doigts([['pointerup', 1, 0.3, 0.35]]); await posee();
-          const e4 = await etat(), n4 = await lireNpose();
-          ok('0.117 toile : deux doigts qui s’écartent zooment (ici 1,75 fois), plus de noms paraissent, toujours sans se recouvrir ; un doigt déplace alors la toile ; elle ne sort pas de son cadre', e3.k > 1.6 && e3.k < 1.9 && e3.libre && e3.centre && n3.chev === 0 && n3.hors === 0 && n3.noms > n2.noms && e4.x < e3.x - 20 && e4.y < e3.y - 10 && Math.abs(e4.k - e3.k) < 0.01 && n4.chev === 0 && n4.hors === 0, JSON.stringify([e3, n3, e4, n4]));
-          await q.evaluate(() => { document.querySelector('.crv-graphe svg').__meme = true; document.querySelector('.crv-outil[data-outil="plein"]').click(); }); await posee(); const e5 = await etat();
-          await q.evaluate(() => window.__CRV115.load(true)); await posee(); const e6 = await etat(), meme6 = await q.evaluate(() => !!window.__CRV115.toile().el.querySelector('svg').__meme);
-          await q.evaluate(() => document.querySelector('.crv-outil[data-outil="plein"]').click()); await posee(); const e7 = await etat(), meme7 = await q.evaluate(() => { const s = document.querySelector('#view .crv-graphe svg'); return !!s && !!s.__meme && document.querySelectorAll('.crv-graphe').length === 1; });
-          ok('0.117 toile : « Agrandir » la met en plein écran (tout l’écran, au-dessus de la barre) ; le coffre relu pendant ce temps ne la remet pas à zéro (même toile, même zoom) ; « Fermer » la rend à sa place dans la page, une seule toile',
-            e5.plein && e5.ecran && !e5.dansVue && e5.place && e5.vueH !== 0 && e6.plein && e6.ecran && meme6 && Math.abs(e6.k - e5.k) < 0.3 && !e7.plein && e7.dansVue && !e7.place && meme7, JSON.stringify([e5, e6, meme6, e7, meme7]));
-          /* 0.118.0 (son choix au QCM du 30/11/2026 : « Constellation ») : les deux autres allures sont retirées ; plus de pastilles de choix ;
-             un choix resté sur l'appareil du temps de l'essai n'a plus d'effet */
-          await q.evaluate(() => { try { localStorage.setItem('jarvis.cerveau.allure', 'b'); } catch (e) { /* rien */ } window.__CERVEAU.notes[0].maj += 1; return window.__CRV115.load(true); }); await posee();
-          const seule = await q.evaluate(() => { const g = document.querySelector('#view .crv-graphe'); return {pastilles: document.querySelectorAll('.crv-al, .crv-allures').length, classe: g ? g.className : '', etoiles: document.querySelectorAll('.crv-etoile').length, autres: document.querySelectorAll('.crv-graphe pattern, .crv-zonenom, .crv-zone, .crv-reflet, .crv-noyau, .crv-onde').length, courbes: [...document.querySelectorAll('.crv-l')].filter((l) => /Q/.test(l.getAttribute('d') || '')).length, style: /al-b|al-c|crv-grain|crv-zonenom|crv-allures/.test((document.getElementById('ux-0117') || {}).textContent || '')}; });
-          const ns = await lireN(), ds = await lireD();
-          ok('0.118 toile : une seule allure, « Constellation » (son choix) : plus de pastilles de choix sous la toile, plus rien de « Matière » ni de « Synapses » (ni dans la toile, ni dans les styles), même avec un ancien choix resté sur l’appareil ; les 40 notes et leurs traits, sans point ni nom sur un autre',
-            seule.pastilles === 0 && !/al-[bc]/.test(seule.classe) && seule.etoiles > 30 && seule.autres === 0 && seule.courbes === 0 && !seule.style && ds.n === 40 && ds.traits > 60 && ds.chev === 0 && ds.dedans && ns.chev === 0 && ns.hors === 0, JSON.stringify([seule, ns, ds && [ds.n, ds.traits, ds.chev, ds.dedans]]));
-          await q.evaluate(() => { try { localStorage.removeItem('jarvis.cerveau.allure'); } catch (e) { /* rien */ } });
-        } else ok('0.117 toile : la toile se pince, se glisse, se recentre et passe en plein écran ; trois allures à l’essai', false, 'pas d’outils sur la toile');
-        await q.context().close(); }
+      /* 0.128.0 (son choix du 1/12/2026 : « Aussi le second cerveau » ; tout passe dans la mémoire de son serveur) : l'espace « Second cerveau »
+         (0.115.0 à 0.118.0 : la liste des notes, la note mise en forme, la toile) est retiré. Plus de tuile dans Espaces ; un ancien lien
+         « #cerveau » (un favori, une notification) mène à Espaces, sans erreur ; ce que l'espace gardait dans ce téléphone est effacé, et rien
+         d'autre ; plus aucune de ses données ni de ses styles dans la page */
+      { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT);
+        await ctx.addInitScript(() => { try { localStorage.setItem('jv-vu-cerveau', '5'); localStorage.setItem('jarvis.cerveau.allure', 'b'); localStorage.setItem('jv-vu-travail', '5'); } catch (e) { /* rien */ } });
+        const q = await ctx.newPage(), e128 = []; q.on('pageerror', (e) => { e128.push(e.message); errs.push('#cerveau : ' + e.message); }); await q.goto(base + '#cerveau'); await prete(q);
+        const lire = () => q.evaluate(() => ({hash: location.hash, titre: document.getElementById('view-title').textContent, tuiles: [...document.querySelectorAll('#view .esp-tile[data-go], #view .esp-row[data-go]')].map((t) => t.dataset.go)}));
+        const r1 = await lire(), r = await q.evaluate(() => ({texte: /second cerveau/i.test(document.getElementById('view').textContent), cles: Object.keys(localStorage).filter((k) => /cerveau/.test(k)), garde: localStorage.getItem('jv-vu-travail'), styles: [...document.querySelectorAll('style')].filter((s) => /\.crv-/.test(s.textContent)).length, restes: ['__CERVEAU', '__CRV115'].filter((k) => k in window)}));
+        await q.evaluate(() => { location.hash = '#accueil'; }); await calme(q); await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q); const r2 = await lire();
+        ok('0.128 : l’espace « Second cerveau » est retiré : un ancien lien « #cerveau » ouvre Espaces (à l’ouverture de l’app comme en cours de route), sans erreur ; Espaces n’a plus sa tuile ni son nom ; ses repères gardés dans ce téléphone sont effacés (pas ceux des autres espaces) ; plus aucune de ses données ni de ses styles dans la page',
+          r1.hash === '#espaces' && r1.titre === 'Espaces' && r1.tuiles.length >= 6 && !r1.tuiles.includes('cerveau') && !r.texte && r.cles.length === 0 && r.garde === '5' && r.styles === 0 && r.restes.length === 0 && r2.hash === '#espaces' && r2.titre === 'Espaces' && e128.length === 0, JSON.stringify([r1, r, r2, e128]));
+        await ctx.close(); }
       /* 0.112.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Demandes comme la page des routines ; sur la planche : « des cartes de texte
          toutes pareilles ») : chaque demande a un titre (son sujet), ce qui est demandé en deux lignes, d'où elle vient, son état en couleur,
          son avancement visible sans l'ouvrir ; un résumé chiffré en tête */
@@ -3041,12 +2939,14 @@ srv.listen(0, async () => {
       await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
       const dehors = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .esp-sig')].filter((e) => { const k = e.getBoundingClientRect(), t = e.parentElement.getBoundingClientRect(); return k.right > t.right || k.top < t.top || k.right > W; }).length; });
       ok('0.120 indicateurs : chaque pastille tient dans sa tuile', dehors === 0, String(dehors));
-      /* un changement récent sans rien à faire : point bleu, effacé par la visite */
-      await q.evaluate(() => { try { localStorage.removeItem('jv-vu-cerveau'); } catch (e) {} location.hash = '#accueil'; }); await calme(q);
-      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b1 = (await q.evaluate(tuiles)).cerveau;
-      await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q); await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q); const b2 = (await q.evaluate(tuiles)).cerveau;
-      ok('0.120 indicateurs : une note du Second cerveau changée depuis sa dernière visite : point bleu sur l’espace ; il y entre, le point s’en va', b1 === 'bleu' && b2 === '', JSON.stringify([b1, b2]));
       await q.context().close();
+      /* un changement récent sans rien à faire : point bleu, effacé par la visite. 0.128.0 : sur Travail (l'espace « Second cerveau », qui portait
+         ce contrôle, est retiré) ; sans la note à valider, rien n'y attend son geste : seule compte la date de son dernier changement */
+      const q2 = await pageWith({grokOff: true, commandes: true}, '#accueil'); await calme(q2); await q2.waitForTimeout(2200);
+      await q2.evaluate(() => { location.hash = '#espaces'; }); await calme(q2); const b1 = (await q2.evaluate(tuiles)).travail;
+      await q2.evaluate(() => { location.hash = '#travail'; }); await calme(q2); await q2.evaluate(() => { location.hash = '#espaces'; }); await calme(q2); const b2 = (await q2.evaluate(tuiles)).travail;
+      ok('0.120 indicateurs : un espace changé depuis sa dernière visite, sans rien qui l’attende (ici Travail) : point bleu sur l’espace ; il y entre, le point s’en va', b1 === 'bleu' && b2 === '', JSON.stringify([b1, b2]));
+      await q2.context().close();
     });
     await seg(100, async () => {
       /* 0.121.0 (sa demande du 30/11/2026 : « ça manque encore de prise d'initiative » ; son QCM : les quatre cas) : ce que JARVIS a remarqué
@@ -3106,10 +3006,10 @@ srv.listen(0, async () => {
       /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
          boucle ne doit animer que `transform` et `opacity` (le processeur graphique s'en charge) ; une ombre, un tracé, une couleur animés en
          boucle font redessiner l'écran à chaque image, en permanence. Trouvés ce jour-là : l'anneau du bouton central (toutes les vues), les
-         points « prochain passage » (Suivi, Équipe : 18), les pastilles du Second cerveau. CLIQUET : ce qui reste est nommé, rien ne s'ajoute. */
+         points « prochain passage » (Suivi, Équipe : 18), les pastilles du Second cerveau (retiré avec son espace en 0.128.0). CLIQUET : ce qui reste est nommé, rien ne s'ajoute. */
       const CONNUS = {accueil: ['orbfil']};   /* le fil pointillé de l'orbite d'avant (un tracé SVG) : gardé tel quel */
       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true, commandes: 'delai', initiatives: true}, '#accueil'), vu = {};
-      for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'cerveau', 'agenda']) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q); await q.waitForTimeout(400);
+      for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'agenda']) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q); await q.waitForTimeout(400);
         vu[v] = await q.evaluate(() => { const OK = new Set(['transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset']), l = new Set();
           document.getAnimations().forEach((a) => { const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; if (!tm || tm.iterations !== Infinity || (a.playState !== 'running' && a.playState !== 'paused')) return; let p = [];   /* en pause aussi : hors de l'écran, une animation sans fin attend */ try { a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((x) => { if (!OK.has(x) && !p.includes(x)) p.push(x); })); } catch (e) { /* rien */ }
             if (p.length) l.add((a.animationName || 'script') + ' [' + p.join(',') + ']'); });
@@ -3135,15 +3035,6 @@ srv.listen(0, async () => {
       let h2 = await lirePts(); for (let k = 0; k < 15 && !(h2.dansQuiTournent === h2.dans && h2.loinEnPause === h2.loin); k++) { await q.waitForTimeout(200); h2 = await lirePts(); }   /* le verdict de l'observateur arrive une image ou deux après le défilement */
       ok('fluidité : sur une longue page (Suivi), les points qui battent hors de l’écran sont en pause, ceux de l’écran tournent ; après un défilement, ceux qui arrivent reprennent (calés sur l’horloge de la page) et ceux qui sortent s’arrêtent',
         h1.n >= 8 && h1.dans >= 1 && h1.loin >= 3 && h1.dansQuiTournent === h1.dans && h1.loinEnPause === h1.loin && h2.dans >= 1 && h2.dansQuiTournent === h2.dans && h2.loinEnPause === h2.loin && h2.loin >= 3 && h2.cales, JSON.stringify([h1, h2]));
-      /* garde-fou : la toile du Second cerveau, allégée au repos (positions inchangées plus réécrites, 30 images par seconde), flotte toujours.
-         Le gain lui-même n'est pas contrôlé ici : dans le banc le navigateur ne sert qu'une dizaine d'images par seconde, l'ancien code y passait
-         aussi ; il est mesuré à part (`docs/journal-jarvis.md`, 0.122.0 : 1 339 → 641 retouches en 2 secondes). */
-      await q.evaluate(() => { location.hash = '#cerveau'; }); await calme(q);
-      await jusqua(q, () => { const g = window.__CRV115 && window.__CRV115.toile && window.__CRV115.toile(); return !!g && g.etat().posee; }, null, 12000); await q.waitForTimeout(600);
-      const t = await q.evaluate(() => new Promise((fin) => { const sv = document.querySelector('.crv-graphe svg'), SA = Element.prototype.setAttribute; let ecr = 0, redite = 0, img = 0, min = 1e9, dern = 0, cette = false;
-        Element.prototype.setAttribute = function (k, v) { if (sv.contains(this) && (k === 'transform' || k === 'd')) { ecr++; cette = true; if (this.getAttribute(k) === String(v)) redite++; } return SA.apply(this, arguments); };
-        const t0 = performance.now(), f = (now) => { if (cette) { img++; if (dern) min = Math.min(min, now - dern); dern = now; cette = false; } if (now - t0 < 1500) requestAnimationFrame(f); else { Element.prototype.setAttribute = SA; fin({ecr, redite, img, min: Math.round(min)}); } }; requestAnimationFrame(f); }));
-      ok('fluidité : la toile du Second cerveau flotte toujours au repos (des positions sont écrites, sur plusieurs images)', t.ecr > 10 && t.img >= 5, JSON.stringify(t));
       await q.context().close();
     });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
@@ -3151,7 +3042,7 @@ srv.listen(0, async () => {
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'cerveau'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {accueil: 2, demandes: 7, suivi: 55, equipe: 55, espaces: 1, travail: 13, voyages: 1, sorties: 2};   /* Achats et le reste : zéro */
@@ -3162,7 +3053,7 @@ srv.listen(0, async () => {
           vue.querySelectorAll('[placeholder],[aria-label]').forEach((x) => { const t = (x.getAttribute('placeholder') || '') + ' ' + (x.getAttribute('aria-label') || ''); if (x.offsetParent && BOTS.test(t)) l.push('@' + t.trim().slice(0, 60)); });
           return l; }); }
       const trop = VUES.filter((v) => vu[v].length > (PLAFOND[v] || 0)).map((v) => v + ' : ' + vu[v].length + ' (plafond ' + (PLAFOND[v] || 0) + ') ' + JSON.stringify([...new Set(vu[v])].slice(0, 4)));
-      ok('non-régression, Grok Bot arrêté : aucune vue ne nomme plus de bots qu’au 30/11/2026 (cliquet ; Achats, Argent, Papiers, Routines, Réglages, Second cerveau : zéro)', !trop.length, trop.join(' | '));
+      ok('non-régression, Grok Bot arrêté : aucune vue ne nomme plus de bots qu’au 30/11/2026 (cliquet ; Achats, Argent, Papiers, Routines, Réglages : zéro)', !trop.length, trop.join(' | '));
       const baisse = VUES.filter((v) => vu[v].length < (PLAFOND[v] || 0)).map((v) => v + ' ' + vu[v].length + '/' + PLAFOND[v]);
       if (baisse.length) console.log('  (cliquet des bots à resserrer dans le segment 90 : ' + baisse.join(', ') + ')');
       await q.context().close();
