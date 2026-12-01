@@ -44,7 +44,8 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
       C.abandons = 0; C.dernierMs = now() - t0;
       const l = r.body.results.map((x) => ({id: String(x.id || ''), texte: TXT(x.text, 4000), score: x.scores && typeof x.scores.reranker === 'number' ? x.scores.reranker : null, document: String(x.document_id || ''), tags: Array.isArray(x.tags) ? x.tags.map(String) : [], quand: String(x.mentioned_at || x.occurred_start || '')}))
         .filter((x) => x.id && x.texte && x.score !== null && x.score >= s)   /* pas de score de reclassement : pas de seuil possible, donc rien */
-        .sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(10, +n || 3)))
+        .sort((a, b) => b.score - a.score).filter((x, i, t) => x.score >= t[0].score * 0.5)   /* 0.129.0 : ce qui est deux fois moins pertinent que le meilleur est du bruit */
+        .slice(0, Math.max(1, Math.min(10, +n || 3)))
         .map((x) => ({...x, texte: x.texte.length > 700 ? x.texte.slice(0, 700).trimEnd() + '…' : x.texte}));
       C.rendus += l.length; return l;
     } catch (e) { if ((e && e.name === 'AbortError') || /aborted|timeout/i.test(String(e && e.message))) C.abandons++; noter('rappel', e); return []; }
