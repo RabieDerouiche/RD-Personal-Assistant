@@ -764,21 +764,15 @@
       corriger: (id, dossier, nom) => req('/api/depot/corriger', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       valider: (id, dossier, nom) => req('/api/depot/valider', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       retirer: (id) => req('/api/depot/retirer', {id}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))},
-    /* 0.125.0 : la mémoire automatique (Hindsight sur son serveur) : ce qu'elle a retenu sans lui, effacer, et le réglage « retenir seul » */
+    /* 0.125.0, refait en 0.128.0 (tout passe dans la mémoire de son serveur, Hindsight) : le récapitulatif de ce qu'elle contient et le Profil
+       (`liste`), faire retenir une phrase, effacer un souvenir, relire le Profil, et le réglage « retenir seul ce qu'il dit à JARVIS ».
+       Retirés avec leurs routes : l'ancienne liste (`memoire`, /api/memoire…), le second cerveau (`cerveau`), `souvenirs.reverser`. */
     souvenirs: {
       liste: () => req('/api/souvenirs').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      retenir: (texte) => req('/api/souvenirs', {texte}).then((r) => ({...(r.j || {}), ok: r.status === 200 && !!(r.j && r.j.ok)})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       oublier: (id) => req('/api/souvenirs/oublier', {id}).then((r) => r.status === 200).catch(() => false),
-      reverser: () => req('/api/souvenirs/reverser', {}).then((r) => ({...(r.j || {}), ok: r.status === 202})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),   /* 0.127.0 : faire relire toutes les notes du coffre */
+      profil: () => req('/api/souvenirs/profil', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       auto: (oui) => req('/api/config', {memoireAuto: !!oui}).then((r) => (r.status === 200 && r.j && r.j.config ? r.j.config.memoireAuto === true : null)).catch(() => null)},
-    memoire: {
-      liste: () => req('/api/memoire').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
-      ajouter: (texte, source) => req('/api/memoire', {texte, source}).then((r) => r.j).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
-      effacer: (id) => req('/api/memoire/efface', {id}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
-      profil: () => req('/api/memoire/profil', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
-      /* 0.42.0 : la mémoire qui se range seule */
-      ranger: () => req('/api/memoire/ranger', {}).then((r) => r.j).catch(() => null),
-      proposition: (id, oui) => req('/api/memoire/proposition', {id, oui}).then((r) => r.j).catch(() => null)
-    },
     /* 0.36.0 : réponse instantanée du serveur, sans IA (heure, date, météo, agenda, ce qui t'attend, un bot), ou null : Claude répond */
     rapide: (text, pos) => req('/api/rapide', Object.assign({text}, pos && isFinite(pos.lat) && isFinite(pos.lon) ? {lat: pos.lat, lon: pos.lon} : {})).then((r) => (r.status === 200 && r.j && r.j.reply ? r.j : null)).catch(() => null),
     /* tour de Claude (0.15.0) : réglage, dernier tour, tour immédiat */

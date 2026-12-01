@@ -1465,7 +1465,7 @@
   .verdict-go { display: block; margin-top: 6px; padding: 0; font-weight: 600; }
   .pap-go { width: 100%; text-align: left; }
   .pap-dates.panel { border-top: 0; padding-top: 0; }
-  /* 0.37.0 : la mémoire durable */
+  /* 0.37.0 : la mémoire durable (0.128.0 : sa carte est retirée ; ces listes servent à la carte « Mémoire » et aux autres cartes des Réglages) */
   .mem-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; } .mem-it { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 10px; background: rgba(56, 189, 248, .08); } .mem-it span { min-width: 0; overflow-wrap: anywhere; }
   .siri-auto { margin: 10px 0; } .siri-auto summary { cursor: pointer; font-weight: 600; } .auto-it { flex-wrap: wrap; }
   .rout-brief { margin: 8px 0 12px; padding: 10px; border-radius: 12px; background: rgba(56, 189, 248, .08); } .rout-heure { width: auto; } .rout-jours { flex: 1; min-width: 0; }
@@ -7748,14 +7748,15 @@ void main(){
           fin: () => { JS.routines.ajouter({phrase: ph, source: 'claude'}).then((r) => toast(r && r.ok ? 'Routine programmée' : 'Routine refusée', r && r.ok ? lu.quand + ' : ' + lu.lu.texte : (r && r.error) || '')); return null; }});
         renderChat(); return 'Proposée à Rabie ; en attente de son bouton.'; }}];
   }
-  /* 0.37.0 (choix du 21/11/2026, « Mémoire durable ») : Claude propose de retenir un fait sur lui ; rien n'est retenu sans son appui */
+  /* 0.37.0 (choix du 21/11/2026, « Mémoire durable ») : Claude propose de retenir un fait sur lui ; rien n'est retenu sans son appui.
+     0.128.0 : la phrase part dans la mémoire de son serveur (« ce qu'il a demandé de retenir »), plus dans l'ancienne liste */
   function memoireChatTool(T, out) {
-    const JS = window.JarvisServeur; if (!SRV_OS || !JS || !JS.memoire) return [];
+    const JS = window.JarvisServeur; if (!SRV_OS || !JS || !JS.souvenirs || !JS.souvenirs.retenir) return [];
     return [{name: 'retenir', description: "Propose à Rabie de retenir durablement un fait sur lui (préférence, habitude, personne, lieu, contrainte) quand il le dit ou le demande (« retiens que… », « je préfère… ») : JARVIS s'en souviendra dans toutes ses discussions, missions et réponses à Siri. Une phrase courte et autonome. Jamais de donnée bancaire, de montant, de mot de passe ni de code. Rien n'est retenu tant qu'il n'a pas touché « Retenir ».",
       inputSchema: {type: 'object', properties: {fait: {type: 'string', description: 'Le fait à retenir, une phrase courte et autonome (ex. « Préfère les vols directs, même plus chers »)'}}, required: ['fait']},
       execute: (input) => { const f = String(input.fait || '').trim(); if (f.length < 3) throw new Error('Rien à retenir');
         T.msgs.splice(T.msgs.indexOf(out), 0, {kind: 'act', label: 'À retenir', text: f, ok: 'Retenir', state: 'open',
-          fin: () => { JS.memoire.ajouter(f, 'discussion').then((r) => toast(r && r.ok ? (r.deja ? 'Déjà retenu' : 'Retenu') : 'Pas retenu', r && r.ok ? f : (r && r.error) || '')); return null; }});
+          fin: () => { JS.souvenirs.retenir(f).then((r) => toast(r && r.ok ? 'Retenu' : 'Pas retenu', r && r.ok ? f : (r && r.error) || '')); return null; }});
         renderChat(); return 'Proposé à Rabie ; en attente de son bouton.'; }}];
   }
   function relanceChatTool(T, out) {
@@ -10114,7 +10115,7 @@ void main(){
   }
   const SETV = {box: null, at: 0, html: '', force: false};   /* dernier rendu de Réglages (voir VIEWS.reglages) */
   const REG_ONGLETS = [['general', 'Général'], ['securite', 'Sécurité'], ['liens', 'Connexions'], ['voix', 'Voix'], ['alertes', 'Alertes'], ['memoire', 'Mémoire']];
-  const REG_RANGE = [[/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Ce que JARVIS retient|Mémoire automatique|Skills)/, 'memoire']];
+  const REG_RANGE = [[/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Mémoire$|Skills)/, 'memoire']];
   /* 0.79.0 (son choix du 24/11/2026) : plus d'onglet « Tout ». Le banc de bout en bout lit encore la page entière : « jarvis.banc.reglages » */
   const REG_ENTIER = (() => { try { return localStorage.getItem('jarvis.banc.reglages') === 'entier'; } catch (e) { return false; } })();
   const regVoit = (o) => REG_ENTIER || !o || o === regOnglet();
@@ -10133,71 +10134,64 @@ void main(){
     + '.set-tabs button[aria-selected="true"]{color:#031022;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c1)))}'
     + '.set-tab-pt{position:absolute;top:6px;right:5px;width:8px;height:8px;border-radius:50%;background:#fbbf24}'}));
   const VIEWS_RELOAD_SIRI = () => { SETV.force = true; if (TAB === 'reglages') renderView(true); };
-  /* 0.125.0 (ses choix du 30/11/2026 : « Essai de Hindsight », règle « Deux étages ») : la mémoire automatique, installée à part sur son
-     serveur. Ses goûts et ses décisions restent dans le second cerveau, avec son oui ; ici, seulement ce qui a été retenu SANS lui (ce qu'il
-     dit à JARVIS, si ce réglage est allumé : éteint d'origine ; ce que Claude retient par le connecteur), qu'il efface d'un geste. Les notes
-     du coffre versées dans la mémoire n'y paraissent pas. Un serveur d'avant la 0.125.0 : pas de carte. */
+  /* 0.125.0, refaite en 0.128.0 (son choix du 1/12/2026, au QCM : « Aussi le second cerveau » ; ses mots : « supprimer les traces du second cerveau
+     et des trucs mémoire dont on ne se sert plus ») : LA carte « Mémoire ». Une vraie mémoire tourne sur son serveur et tout y passe. La carte dit
+     son état, règle « Ce que tu dis à JARVIS » (éteint d'origine), fait retenir une phrase, dit si son Profil est lu, puis montre TOUT ce que la
+     mémoire contient, par origine : ce qu'il a demandé de retenir ; ce qui a été retenu sans lui (ses mots à JARVIS, ce que Claude a retenu) ; ses
+     anciennes notes, repliées, chacune avec son ancien nom. « Effacer » sur chaque ligne. La carte « Ce que JARVIS retient » (0.37.0), les
+     propositions du dimanche (0.42.0) et « Reverser mes notes » (0.127.0) sont retirés. Le texte d'un souvenir est une donnée : jamais du HTML.
+     Un serveur d'avant la 0.125.0 : pas de carte ; d'avant la 0.128.0 : la carte sans la ligne du Profil (il ne la donne pas). */
   async function souvenirsCard(JS) {
     let st = await JS.souvenirs.liste(); if (!st) return null;
-    const card = h('section', {class: 'card set-card souv-card', id: 'souv-card'}, h('b', {text: 'Mémoire automatique (essai)'}));
-    const etat = h('p', {class: 'muted souv-etat'}), list = h('ul', {class: 'mem-list'}), out = h('p', {class: 'set-msg'}), corps = h('div', {style: 'display:grid;gap:6px;min-width:0'});
-    /* 0.127.0 : combien de notes du second cerveau sont versées, et « Reverser mes notes » (utile après avoir branché l'IA : les notes versées avant
-       n'ont pas de faits extraits). Un appel à Claude par note, sur son abonnement : le bouton le dit et demande une confirmation. */
-    const coffre = h('p', {class: 'muted souv-coffre', style: 'margin:0'}), rev = h('button', {type: 'button', class: 'btn sm', id: 'souv-reverser', style: 'min-height:42px;justify-self:start', text: 'Reverser mes notes'}); let aConfirmer = 0;
-    const nNotes = () => +((st.coffre || {}).notes) || 0;
-    rev.onclick = async () => { const n = nNotes(); if (!n) return;
-      if (!aConfirmer) { aConfirmer = setTimeout(() => { aConfirmer = 0; rev.textContent = 'Reverser mes notes'; }, 8000); rev.textContent = 'Confirmer : ' + n + (n > 1 ? ' appels' : ' appel') + ' à Claude'; return; }
-      clearTimeout(aConfirmer); aConfirmer = 0; rev.disabled = true; const r = await JS.souvenirs.reverser(); rev.disabled = false; rev.textContent = 'Reverser mes notes';
-      out.textContent = r && r.ok ? 'Versement relancé : ' + n + (n > 1 ? ' notes relues une à une' : ' note relue') + ', en tâche de fond.' : (r && r.error) || 'Versement pas relancé.'; };
+    const card = h('section', {class: 'card set-card souv-card', id: 'souv-card'}, h('b', {text: 'Mémoire'}));
+    const etat = h('p', {class: 'muted souv-etat'}), out = h('p', {class: 'set-msg'}), corps = h('div', {class: 'souv-corps', style: 'display:grid;gap:6px;min-width:0'}), listes = h('div', {class: 'souv-listes', style: 'display:grid;gap:6px;min-width:0'});
+    const indispo = h('p', {class: 'muted', style: 'margin:0', text: 'Liste indisponible tant qu’elle ne répond pas.'}), prof = h('p', {class: 'muted souv-prof', style: 'margin:0'}), profBox = h('div', {style: 'display:grid;gap:6px;min-width:0;justify-items:start'});
     const jour = (q) => { const d = new Date(q); return q && !isNaN(d) ? ' le ' + d.toLocaleDateString('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric'}) : ''; };
+    /* les trois groupes : la clé, le titre, ce qui se dit quand il est vide */
+    const GR = [['retenu', 'Ce que tu as demandé de retenir', 'Rien pour l’instant. Écris-le ci-dessus, ou dis à JARVIS « retiens que… ».'], ['seul', 'Retenu sans te demander', 'Rien pour l’instant.'], ['note', 'Tes anciennes notes', '']];
+    const groupeDe = (x) => (x.source === 'retenu' ? 'retenu' : x.source === 'note' ? 'note' : 'seul');
+    const dOu = (x) => (x.source === 'note' ? 'Note « ' + (x.titre || 'sans nom') + ' »' : (x.source === 'claude' ? 'Retenu par Claude' : x.source === 'discussion' ? 'Tu l’as dit' : 'Retenu') + jour(x.quand));
+    const titre = {}, liste = {};
+    for (const [g] of GR) { titre[g] = h(g === 'note' ? 'summary' : 'small', {class: 'pick-label souv-gt', 'data-groupe': g, style: g === 'note' ? 'padding:13px 0;cursor:pointer' : ''}); liste[g] = h('ul', {class: 'mem-list souv-liste', 'data-groupe': g, style: 'margin:0'}); }
+    const notes = h('details', {class: 'souv-notes', style: 'min-width:0'}, titre.note, liste.note);
+    const relu = async () => { const r = await JS.souvenirs.liste(); if (r) st = r; return !!r; };
     const sel = h('select', {class: 'inp', id: 'souv-auto', 'aria-label': 'Ce que tu dis à JARVIS'}, [['0', 'Éteinte : rien n’est retenu sans toi'], ['1', 'Allumée : retenu seul, tu effaces ici']].map(([v, t]) => h('option', {value: v, text: t})));
+    const ligne = (x) => h('li', {class: 'mem-it souv-it'}, h('span', {}, x.texte, h('small', {class: 'muted', style: 'display:block', text: dOu(x)})),
+      h('button', {type: 'button', class: 'btn ghost sm', style: 'min-height:40px;flex:0 0 auto', 'aria-label': 'Effacer : ' + x.texte, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; const ok = await JS.souvenirs.oublier(x.id); if (!ok) { b.disabled = false; out.textContent = 'Pas effacé : la mémoire ne répond pas.'; toast('Pas effacé', 'La mémoire ne répond pas.'); return; }
+        if (!(await relu())) st = {...st, souvenirs: (st.souvenirs || []).filter((y) => y.id !== x.id)}; paint(); out.textContent = 'Effacé.'; }}, 'Effacer'));
     const paint = () => {
-      etat.textContent = !st.installe ? 'Pas encore installée sur ton serveur.' : !st.service ? 'Installée, mais elle ne répond pas en ce moment : JARVIS se replie sur tes notes du second cerveau.'
-        : 'En service sur ton serveur. À chaque question, JARVIS retrouve par le sens ce qui s’y rapporte : tes notes du second cerveau, et ce qui est listé ici.';
+      etat.textContent = !st.installe ? 'Pas encore installée sur ton serveur.' : !st.service ? 'Installée, mais elle ne répond pas en ce moment : JARVIS répond sans elle.'
+        : 'En service sur ton serveur. À chaque question, JARVIS retrouve par le sens ce qui s’y rapporte, parmi ce qui est listé ici.';
       corps.hidden = !st.installe; sel.value = st.auto ? '1' : '0';
-      { const n = nNotes(); coffre.textContent = st.coffre ? (n ? n + (n > 1 ? ' notes du second cerveau versées' : ' note du second cerveau versée') + ' dans la mémoire. Les reverser les fait relire une à une (un appel à Claude par note) : utile après avoir branché l’IA.' : 'Aucune note du second cerveau versée pour l’instant.') : ''; coffre.hidden = !st.coffre; rev.hidden = !st.coffre || !n || !st.service; }
-      const l = st.souvenirs || [];
-      list.replaceChildren(...(l.length ? l.map((x) => h('li', {class: 'mem-it souv-it'}, h('span', {}, x.texte, h('small', {class: 'muted', style: 'display:block', text: (x.source === 'claude' ? 'Retenu par Claude' : x.source === 'discussion' ? 'Tu l’as dit' : 'Retenu') + jour(x.quand)})),
-        h('button', {type: 'button', class: 'btn ghost sm', style: 'min-height:40px;flex:0 0 auto', 'aria-label': 'Effacer : ' + x.texte, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; const ok = await JS.souvenirs.oublier(x.id); if (!ok) { b.disabled = false; out.textContent = 'Pas effacé : la mémoire ne répond pas.'; return; } const r = await JS.souvenirs.liste(); st = r || {...st, souvenirs: l.filter((y) => y.id !== x.id)}; paint(); out.textContent = 'Effacé.'; }}, 'Effacer')))
-        : [h('li', {class: 'muted', text: st.service ? 'Rien pour l’instant.' : 'Liste indisponible tant qu’elle ne répond pas.'})]));
+      const p = st.profil; profBox.hidden = !p;
+      if (p) prof.textContent = p.lu ? 'Ton Profil (Drive) est lu' + (p.modifie ? ', modifié le ' + new Date(p.modifie).toLocaleDateString('fr-FR') : '') + (p.retire ? ', sans ' + (p.retire > 1 ? 'ses ' + p.retire + ' parties' : 'sa partie') + ' finances' : '') + (p.doublons ? ' ; ' + p.doublons + ' autre' + (p.doublons > 1 ? 's' : '') + ' « Profil » dans Drive : le plus récent est lu' : '') + '.'
+        : p.err === 'introuvable' ? 'Aucun Google Doc « Profil » dans RD Assistant.' : p.err ? 'Profil illisible pour l’instant : ' + p.err : 'Profil pas encore lu (Google relié ?).';
+      const par = {retenu: [], seul: [], note: []}, quand = (x) => Date.parse(x.quand) || 0;
+      (st.souvenirs || []).forEach((x) => par[groupeDe(x)].push(x));
+      par.retenu.sort((a, b) => quand(b) - quand(a)); par.seul.sort((a, b) => quand(b) - quand(a)); par.note.sort((a, b) => String(a.titre || '').localeCompare(String(b.titre || ''), 'fr'));
+      indispo.hidden = !st.installe || !!st.service; listes.hidden = !st.installe || !st.service; notes.hidden = !par.note.length;
+      for (const [g, t, vide] of GR) { titre[g].textContent = t + ' · ' + par[g].length; liste[g].replaceChildren(...(par[g].length ? par[g].map(ligne) : vide ? [h('li', {class: 'muted', text: vide})] : [])); }
     };
     sel.onchange = async () => { sel.disabled = true; const r = await JS.souvenirs.auto(sel.value === '1'); sel.disabled = false; if (r === null) { sel.value = st.auto ? '1' : '0'; toast('Réglage pas enregistré', 'Le serveur de JARVIS ne répond pas.'); return; } st.auto = r; toast(r ? 'Mémoire automatique allumée' : 'Mémoire automatique éteinte', r ? 'Ce que tu dis à JARVIS est retenu ; tu l’effaces dans Réglages.' : 'Plus rien n’est retenu sans toi.'); };
-    corps.append(h('label', {for: 'souv-auto', style: 'font:600 13px var(--sans);color:var(--muted)', text: 'Ce que tu dis à JARVIS'}), sel, h('small', {class: 'pick-label', text: 'Tes notes'}), coffre, rev, h('small', {class: 'pick-label', text: 'Retenu sans te demander'}), list,
-      h('p', {class: 'muted', text: 'Pour corriger un souvenir : efface-le, puis redis-le. Gardé sur ton serveur seulement ; rien de bancaire, aucun mot de passe ni code. Tes goûts et tes décisions restent dans le second cerveau, avec ton oui.'}), out);
-    card.append(etat, corps); paint();
-    return card;
-  }
-  /* JARVIS OS 0.14.0 : carte « Sauvegarde de Pilotage » : la copie de la nuit, et ce qui a changé d'une copie à l'autre (valeurs avant et après) */
-  /* 0.37.0 (choix du 21/11/2026, « Mémoire durable ») : ce que JARVIS retient de toi, et ton Profil (lu dans Drive, sans les finances) */
-  async function memoireCard(JS) {
-    const card = h('section', {class: 'card set-card mem-card', id: 'mem-card'}, h('b', {text: 'Ce que JARVIS retient'}));
-    const out = h('p', {class: 'set-msg'});
-    let st = await JS.memoire.liste();
-    if (!st) { card.append(h('p', {class: 'muted', text: 'Ton serveur ne la connaît pas encore : touche « Mettre à jour le serveur » plus bas.'})); return card; }
-    const list = h('ul', {class: 'mem-list'}), prof = h('p', {class: 'muted mem-prof'}), props = h('div', {class: 'mem-props'}), rang = h('p', {class: 'muted mem-rang'});
-    const paint = () => {
-      /* 0.42.0 : ce que Claude propose de retenir après avoir relu la semaine (chaque dimanche à 18 h), validé une à une */
-      const ps = st.propositions || [];
-      props.replaceChildren(...(ps.length ? [h('small', {class: 'pick-label', text: 'Claude propose de retenir'})].concat(ps.map((x) => h('div', {class: 'mcp-d mem-prop'}, h('p', {text: x.texte + (x.remplace ? ' (à la place de « ' + x.remplace + ' »)' : '')}),
-        h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main sm', onclick: async () => { const r = await JS.memoire.proposition(x.id, true); if (r && r.items) { st = r; paint(); out.textContent = r.ok === false ? (r.error || 'Pas retenu.') : 'Retenu.'; } }}, 'Retenir'),
-          h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { const r = await JS.memoire.proposition(x.id, false); if (r && r.items) { st = r; paint(); out.textContent = 'Écarté.'; } }}, 'Non'))))) : []));
-      const rg = st.rangement || {};
-      rang.textContent = 'Chaque dimanche à 18 h, Claude relit vos échanges de la semaine et propose des choses à retenir' + (rg.dernier ? ' (dernier rangement : ' + fmt(new Date(rg.dernier), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + ')' : '') + '.';
-      list.replaceChildren(...(st.items.length ? st.items.slice().reverse().map((x) => h('li', {class: 'mem-it'}, h('span', {text: x.texte}),
-        h('button', {type: 'button', class: 'btn ghost sm', 'aria-label': 'Oublier : ' + x.texte, onclick: async () => { const r = await JS.memoire.effacer(x.id); if (r) { st = r; paint(); out.textContent = 'Oublié.'; } }}, 'Oublier')))
-        : [h('li', {class: 'muted', text: 'Rien pour l’instant. Dis à Claude « retiens que… », ou écris-le ci-dessous.'})]));
-      const p = st.profil || {};
-      prof.textContent = p.lu ? 'Ton Profil (Drive) est lu' + (p.modifie ? ', modifié le ' + new Date(p.modifie).toLocaleDateString('fr-FR') : '') + (p.retire ? ', sans ' + (p.retire > 1 ? 'ses ' + p.retire + ' parties' : 'sa partie') + ' finances' : '') + (p.doublons ? ' ; ' + p.doublons + ' autre' + (p.doublons > 1 ? 's' : '') + ' « Profil » dans Drive : le plus récent est lu' : '') + '.'
-        : p.err === 'introuvable' ? 'Aucun Google Doc « Profil » dans RD Assistant.' : p.err ? 'Profil illisible pour l’instant : ' + p.err : 'Profil pas encore lu (Google relié ?).';
-    };
-    const inp = h('input', {type: 'text', class: 'mem-in', maxlength: '300', placeholder: 'Ex. : je préfère les vols directs', 'aria-label': 'Quelque chose à retenir'});
-    card.append(h('p', {class: 'muted', text: 'Claude s’en souvient dans toutes ses discussions, ses missions, ses réponses à Siri et son tour. Gardé sur ton serveur seulement ; rien de bancaire, aucun mot de passe ni code.'}),
-      list, h('div', {class: 'row-actions mem-add'}, inp, h('button', {type: 'button', class: 'btn', onclick: async () => { const t = inp.value.trim(); if (!t) return; const r = await JS.memoire.ajouter(t, 'reglages'); if (r && r.ok) { st = r; inp.value = ''; paint(); out.textContent = r.deja ? 'Déjà retenu.' : 'Retenu.'; } else out.textContent = (r && r.error) || 'Pas retenu.'; }}, 'Retenir')),
-      prof, h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { out.textContent = 'Lecture du Profil…'; const r = await JS.memoire.profil(); if (r) { st = r; paint(); out.textContent = ''; } }}, 'Relire le Profil'),
-      props, rang, JS.memoire.ranger ? h('button', {type: 'button', class: 'btn ghost sm', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; out.textContent = 'Claude relit vos échanges…'; const r = await JS.memoire.ranger(); b.disabled = false; if (r && r.items) { st = r; paint(); } out.textContent = r && r.ok ? (r.rien ? 'Aucun échange nouveau à relire.' : r.nouvelles ? r.nouvelles + (r.nouvelles > 1 ? ' propositions' : ' proposition') + ' ci-dessus.' : 'Rien de nouveau à retenir.') : (r && r.error) || 'Rangement impossible.'; }}, 'Ranger maintenant') : null, out);
+    /* « Quelque chose à retenir » : la phrase part dans la mémoire (étiquette « ce qu'il a demandé de retenir ») ; refusée ou en panne, le serveur dit pourquoi et ce qu'il a écrit reste */
+    const inp = h('input', {type: 'text', class: 'mem-in', id: 'souv-in', maxlength: '300', placeholder: 'Ex. : je préfère les vols directs', 'aria-label': 'Quelque chose à retenir', style: 'min-height:42px;box-sizing:border-box;font-size:16px'});
+    const ret = h('button', {type: 'button', class: 'btn', id: 'souv-retenir', style: 'flex:0 0 auto', text: 'Retenir'});
+    ret.onclick = async () => { const t = inp.value.trim(); if (!t || ret.disabled) return; ret.disabled = true; out.textContent = ''; const r = await JS.souvenirs.retenir(t); ret.disabled = false;
+      if (!r || !r.ok) { out.textContent = (r && r.error) || 'Pas retenu.'; return; }
+      inp.value = ''; await relu(); paint(); out.textContent = 'Retenu.'; };
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ret.onclick(); } });
+    const relire = h('button', {type: 'button', class: 'btn ghost sm', id: 'souv-profil', style: 'min-height:40px', text: 'Relire le Profil'});
+    relire.onclick = async () => { relire.disabled = true; out.textContent = 'Lecture du Profil…'; const r = await JS.souvenirs.profil(); relire.disabled = false; if (r) { st = r; paint(); out.textContent = ''; } else out.textContent = 'Profil pas relu : le serveur de JARVIS ne répond pas.'; };
+    profBox.append(prof, relire);
+    listes.append(titre.retenu, liste.retenu, titre.seul, liste.seul, notes);
+    corps.append(h('label', {for: 'souv-auto', style: 'font:600 13px var(--sans);color:var(--muted)', text: 'Ce que tu dis à JARVIS'}), sel,
+      h('label', {for: 'souv-in', style: 'font:600 13px var(--sans);color:var(--muted);margin-top:4px', text: 'Quelque chose à retenir'}), h('div', {class: 'mem-add souv-add', style: 'min-width:0'}, inp, ret));
+    card.append(etat, corps, out, profBox, indispo, listes,
+      h('p', {class: 'muted', style: 'margin:0', text: 'Pour corriger un souvenir : efface-le, puis redis-le. Gardé sur ton serveur seulement ; rien de bancaire, aucun mot de passe ni code.'}));
     paint();
     return card;
   }
+  /* JARVIS OS 0.14.0 : carte « Sauvegarde de Pilotage » : la copie de la nuit, et ce qui a changé d'une copie à l'autre (valeurs avant et après) */
   /* 0.40.0 (choix du 21/11/2026 : l'essayer « tant que je suis notifié avant de passer sur du payant ») : la voix Google Chirp 3 HD,
      plus naturelle que Pierre ; gratuite jusqu'à 1 million de caractères par mois ; JARVIS s'arrête de lui-même à 990 000 et reprend Pierre.
      0.47.0 (sa demande du 21/11/2026 : « vérifie qu'on utilise bien Google », « pas le droit à l'erreur ») : la carte dit qui a dit
@@ -10340,7 +10334,7 @@ void main(){
     if (s === '#voir-taches') { vers('#demandes'); go('demandes'); cibler(() => panneauNomme(/^Mes tâches/)); return true; }   /* 0.79.0 : le rappel d'une tâche (du jour ou en retard) ouvre « Mes tâches », dans Pour moi */
     if (s === '#voir-echeances') { vers('#agenda'); go('agenda'); cibler(() => panneauNomme(/^Dates clés/)); return true; }   /* les rappels du jour : échéances et papiers, dans « Dates clés » */
     if ((m = s.match(/^#voir-reglages-(\w+)$/))) {   /* Réglages : la carte concernée (mémoire, voix, assistants reliés, notifications) */
-      const id = {memoire: 'mem-card', voix: 'voixg-card', mcp: 'mcp-card', notifs: 'notif-card'}[m[1]]; vers('#reglages'); go('reglages');
+      const id = {memoire: 'souv-card' /* 0.128.0 : la carte « Mémoire » */, voix: 'voixg-card', mcp: 'mcp-card', notifs: 'notif-card'}[m[1]]; vers('#reglages'); go('reglages');
       if (id) cibler(() => document.getElementById(id), (e) => { if (e.dataset.onglet && !regVoit(e.dataset.onglet)) regOnglet(e.dataset.onglet); });   /* 0.78.0 : son onglet d'abord, sauf si elle se voit déjà */
       return true;
     }
@@ -10777,8 +10771,7 @@ void main(){
       if (JS.verrou) { const vc = await verrouCard(JS); if (vc) parts.push(vc); } /* JARVIS OS 0.75.0 : le verrou de l'app par passkey */
       if (JS.coffre) { const cc = await coffreCard(JS); if (cc) { if (cc.dataset.etat === 'verrouille' || cc.dataset.etat === 'bloque') parts.unshift(cc); else parts.push(cc); } } /* JARVIS OS 0.74.0 : le coffre (en tête s'il attend son ouverture) */
       if (JS.voixGoogle) parts.push(await voixCard(JS)); /* JARVIS OS 0.40.0 : la voix Google, plafonnée */
-      if (JS.memoire) parts.push(await memoireCard(JS)); /* JARVIS OS 0.37.0 : la mémoire durable */
-      if (JS.souvenirs) { const sc = await souvenirsCard(JS); if (sc) parts.push(sc); } /* JARVIS OS 0.125.0 : la mémoire automatique (essai de Hindsight) */
+      if (JS.souvenirs) { const sc = await souvenirsCard(JS); if (sc) parts.push(sc); } /* JARVIS OS 0.125.0, refaite en 0.128.0 : la carte « Mémoire » (tout ce que la mémoire de son serveur contient) ; la carte « Ce que JARVIS retient » (0.37.0) est retirée */
       if (JS.skills) parts.push(await skillsCard(JS)); /* JARVIS OS 0.38.0 : les skills des missions */
       /* 3. JARVIS : version, mise à jour du serveur, voix et modèle (repris de l'ancienne app) */
       const st = await JS.status(), upd = h('p', {class: 'set-msg'});
