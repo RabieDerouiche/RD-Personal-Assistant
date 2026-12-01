@@ -89,6 +89,27 @@ verif "renommer une seconde fois : refus (agents existe déjà), rien ne change"
 neuf; lancer renommer
 verif "renommer sans compte gemini : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'pas de compte « gemini »' '$T/sortie'"
 
+# ---- la fenêtre d'admin (agents-root) : root pour les agents, ouvert par lui seul, refermé tout seul
+AR=$KIT/agents-root
+racine() { rm -rf "$T/ar"; mkdir -p "$T/ar"; }
+ar() { AGENTS_ROOT_RACINE="$T/ar" AGENTS_ROOT_SIMULER=1 "$@" bash "$AR" ${ARGS} > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+verif "agents-root est lisible, et posé par le kit en root, exécutable, dans /usr/local/sbin" bash -c "bash -n '$AR' && grep -q 'agents-root' '$S' && grep -q '/usr/local/sbin/agents-root' '$S'"
+racine; ARGS=30 ar env
+verif "ouvrir 30 min : root complet pour agents, fichier en 440 validé par visudo AVANT d'être posé, fermeture programmée à 30 min, noté au journal" bash -c "f='$T/ar/etc/sudoers.d/agents-root'; [ \$(cat '$T/code') = 0 ] && grep -qx 'agents ALL=(ALL) NOPASSWD:ALL' \$f && [ \$(stat -c %a \$f) = 440 ] && l='$T/ar/lance.log'; a=\$(grep -n '^visudo -cf ' \$l | cut -d: -f1); b=\$(grep -n '^systemd-run ' \$l | cut -d: -f1); [ -n \"\$a\" ] && [ \$a -lt \$b ] && grep -q -- '--on-active=30m --unit=agents-root-fermer /usr/local/sbin/agents-root fermer' \$l && grep -q 'journal : fenêtre ouverte pour 30 minutes' \$l && [ ! -e '$T/ar/etc/sudoers.d/.agents-root.tmp' ]"
+ARGS=etat ar env
+verif "« etat » : dit qu'elle est ouverte" bash -c "grep -q 'OUVERTE' '$T/sortie'"
+ARGS=fermer ar env
+verif "« fermer » : le fichier part, la fermeture programmée est annulée, noté au journal" bash -c "[ ! -e '$T/ar/etc/sudoers.d/agents-root' ] && grep -q 'systemctl stop agents-root-fermer.timer' '$T/ar/lance.log' && grep -q 'journal : fenêtre fermée' '$T/ar/lance.log'"
+for m in 0 121 abc "30;id" "" -5; do
+  racine; ARGS="$m" ar env
+  verif "durée « $m » : refus, rien n'est ouvert" bash -c "[ \$(cat '$T/code') = 1 ] && [ ! -e '$T/ar/etc/sudoers.d/agents-root' ]"
+done
+racine; ARGS=30 ar env AGENTS_ROOT_VISUDO_KO=1
+verif "visudo refuse le fichier : rien n'est ouvert, aucune fermeture programmée" bash -c "[ \$(cat '$T/code') = 1 ] && [ ! -e '$T/ar/etc/sudoers.d/agents-root' ] && [ ! -e '$T/ar/etc/sudoers.d/.agents-root.tmp' ] && ! grep -q '^systemd-run' '$T/ar/lance.log'"
+racine; ARGS=30 ar env SUDO_USER=agents
+verif "demandé par le compte agents lui-même : refus, rien n'est ouvert, noté au journal" bash -c "[ \$(cat '$T/code') = 1 ] && [ ! -e '$T/ar/etc/sudoers.d/agents-root' ] && grep -q 'journal : refus' '$T/ar/lance.log'"
+verif "le sudo ordinaire d'agents ne contient pas agents-root (il ne peut pas s'ouvrir la fenêtre)" bash -c "! grep -q 'agents-root' '$T/r/etc/sudoers.d/agents' 2>/dev/null || false"
+
 # ---- gemini-google : le client OAuth tapé par lui
 neuf; lancer installer
 SECRET=GOCSPX-secretDuBanc_0123456789; IDENT=123456789012-abcdefghijklmnop.apps.googleusercontent.com
@@ -107,7 +128,7 @@ verif "« --retirer » : les cinq partent, JARVIS reste" bash -c "python3 -c \"i
 lancer retirer
 verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$T/r/etc/sudoers.d/agents' ] && [ -d '$H' ]"
 lancer retirer --oui
-verif "« retirer --oui » : sudo, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
+verif "« retirer --oui » : sudo, fenêtre d'admin, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/sbin/agents-root' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
 
 echo; echo "$ok vérifications réussies, $ko en échec"
 [ "$ko" = 0 ]

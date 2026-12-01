@@ -250,6 +250,9 @@ REGLES
   install -m 755 "$KIT/gemini-google" "$R/usr/local/bin/gemini-google"
   rm -f "$R/usr/local/bin/gemini-service"   # le service de la page d'Antigravity : retiré le 1/12/2026 (T3 Code le remplace)
 
+  dire "La fenêtre d'admin : « sudo agents-root 30 » (par lui seul, avec son mot de passe) donne root aux agents pour 30 minutes"
+  mkdir -p "$R/usr/local/sbin"; install -m 755 "$KIT/agents-root" "$R/usr/local/sbin/agents-root"
+
   etat
   dire "Clé publique du dépôt (GitHub, Settings, Deploy keys, « Allow write access » coché ; déjà fait si elle y est)"
   cat "$H/.ssh/id_ed25519.pub"
@@ -284,7 +287,8 @@ renommer() {
 etat() {
   dire "État du compte $U (lecture seule)"
   if existe "$U"; then echo "utilisateur $U : oui"; else echo "utilisateur $U : non"; existe "$ANCIEN" && echo "(l'ancien compte « $ANCIEN » existe : « renommer »)"; return 0; fi
-  if [ -f "$R/etc/sudoers.d/$U" ]; then echo "sudo : posé (droits $(stat -c %a "$R/etc/sudoers.d/$U"))"; else echo "sudo : non"; fi
+  if [ -f "$R/etc/sudoers.d/$U" ]; then echo "sudo : lectures du système seulement (droits $(stat -c %a "$R/etc/sudoers.d/$U"))"; else echo "sudo : non"; fi
+  if [ -f "$R/etc/sudoers.d/agents-root" ]; then echo "fenêtre d'admin : OUVERTE (root complet ; « sudo agents-root fermer » la ferme)"; else echo "fenêtre d'admin : fermée"; fi
   [ -n "$SIMU" ] || echo "linger : $(loginctl show-user "$U" -p Linger --value 2>/dev/null || echo inconnu)"
   if [ -x "$H/.local/bin/agy" ]; then echo "agy : $(sous "$H/.local/bin/agy" --version 2>/dev/null | head -1)"; else echo "agy : absent"; fi
   local f="$H/.gemini/antigravity-cli/settings.json"
@@ -325,7 +329,7 @@ retirer() {
   lancer loginctl disable-linger "$U" || true
   lancer deluser --remove-home "$U" || true
   [ -n "$SIMU" ] && rm -rf "$H"
-  rm -f "$R/etc/sudoers.d/$U" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google"
+  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google"
   echo "Retiré. Reste au propriétaire : la clé de déploiement (GitHub), le client OAuth (Google Cloud), « Antigravity » dans les assistants reliés de JARVIS, et l'accès dans son compte Google (applications tierces)."
 }
 
