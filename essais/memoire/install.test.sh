@@ -11,6 +11,7 @@ lancer() { MEMOIRE_RACINE="$T/r" MEMOIRE_SIMULER=1 MEMOIRE_DISPO="${DISPO:-2600}
 
 verif "le script et l'unité sont lisibles (syntaxe)" bash -c "bash -n '$S' && grep -q '^ExecStart=/opt/memoire/venv/bin/hindsight-api --host 127.0.0.1 --port 8791$' '$KIT/memoire.service'"
 verif "l'unité : utilisateur à part, plafonds de mémoire, coupée avant Hermes, écriture limitée à son dossier" bash -c "grep -q '^User=memoire$' '$KIT/memoire.service' && grep -q '^MemoryMax=1900M$' '$KIT/memoire.service' && grep -q '^OOMScoreAdjust=700$' '$KIT/memoire.service' && grep -q '^ProtectSystem=strict$' '$KIT/memoire.service' && grep -q '^ReadWritePaths=/var/lib/memoire$' '$KIT/memoire.service'"
+verif "le paquet système s'installe sans relancer les services des autres (needrestart suspendu : le 1/12/2026 il avait relancé le relais du portail)" bash -c "grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y python3-venv' '$S'"
 verif "la liste des paquets est figée avec empreintes (aucune ligne sans version exacte)" bash -c "grep -q '^hindsight-api-slim==1.3.0' '$KIT/exigences.txt' && grep -c -- '--hash=sha256:' '$KIT/exigences.txt' | awk '{exit !(\$1 > 180)}' && ! grep -E '^[a-zA-Z0-9_.-]+(>=|~=|<)' '$KIT/exigences.txt'"
 
 DISPO=1500 lancer installer
@@ -29,9 +30,12 @@ verif "relancé : la clé ne change pas" bash -c "[ \"\$(cat '$T/r/etc/memoire/c
 lancer etat
 verif "« etat » : dit le service et l'IA, jamais la clé" bash -c "grep -q 'IA : none' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
 lancer ia
-verif "« ia » : l'extraction passe à Claude par l'abonnement, modèle Haiku, toujours un appel à la fois et sans tâche de fond ; la clé est gardée" bash -c "f='$T/r/etc/memoire/env'; [ \$(cat '$T/code') = 0 ] && grep -q '^HINDSIGHT_API_LLM_PROVIDER=claude-code$' \$f && grep -q '^HINDSIGHT_API_LLM_MODEL=claude-haiku-5-5$' \$f && grep -q '^HINDSIGHT_API_LLM_MAX_CONCURRENT=1$' \$f && grep -q '^HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false$' \$f && grep -q '^HINDSIGHT_API_TENANT_API_KEY=$CLE$' \$f && grep -q 'SIMULÉ : systemctl restart memoire.service' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
+verif "« ia » : l'extraction passe à Claude par l'abonnement, modèle Sonnet (son choix), effort moyen, toujours un appel à la fois et sans tâche de fond ; la clé est gardée" bash -c "f='$T/r/etc/memoire/env'; [ \$(cat '$T/code') = 0 ] && grep -q '^HINDSIGHT_API_LLM_PROVIDER=claude-code$' \$f && grep -q '^HINDSIGHT_API_LLM_MODEL=claude-sonnet-5-5$' \$f && grep -q '^HINDSIGHT_API_LLM_REASONING_EFFORT=medium$' \$f && grep -q '^HINDSIGHT_API_LLM_MAX_CONCURRENT=1$' \$f && grep -q '^HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false$' \$f && grep -q '^HINDSIGHT_API_TENANT_API_KEY=$CLE$' \$f && grep -q 'SIMULÉ : systemctl restart memoire.service' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
 lancer sans-ia
-verif "« sans-ia » : retour à la recherche seule" bash -c "grep -q '^HINDSIGHT_API_LLM_PROVIDER=none$' '$T/r/etc/memoire/env' && ! grep -q 'LLM_MODEL' '$T/r/etc/memoire/env'"
+verif "« sans-ia » : retour à la recherche seule" bash -c "grep -q '^HINDSIGHT_API_LLM_PROVIDER=none$' '$T/r/etc/memoire/env' && ! grep -q 'LLM_MODEL' '$T/r/etc/memoire/env' && ! grep -q 'REASONING_EFFORT' '$T/r/etc/memoire/env'"
+MEMOIRE_MODELE=claude-haiku-5-5 MEMOIRE_EFFORT=low lancer ia
+verif "le modèle et l'effort se changent sans toucher au script (MEMOIRE_MODELE, MEMOIRE_EFFORT)" bash -c "grep -q '^HINDSIGHT_API_LLM_MODEL=claude-haiku-5-5$' '$T/r/etc/memoire/env' && grep -q '^HINDSIGHT_API_LLM_REASONING_EFFORT=low$' '$T/r/etc/memoire/env'"
+lancer sans-ia
 verif "aucun fichier temporaire de réglages ne traîne" bash -c "! ls -A '$T/r/etc/memoire' | grep -q '^\.env\.'"
 
 mkdir -p "$T/r/var/lib/memoire" && echo souvenir > "$T/r/var/lib/memoire/temoin"

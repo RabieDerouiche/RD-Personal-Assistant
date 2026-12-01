@@ -131,6 +131,13 @@ setInterval(() => {}, 1000);`);
       const p0 = lances(), fixe = createEcoute({dir: DIR, py: '', helper: '', model: 'x', fakeHelper: fake, delaiMs: 1500}); fixe.warm(); await attendre(250); await fixe.transcribe(wav, tmp); await attendre(700);
       const ef = typeof fixe.etat === 'function' ? fixe.etat() : {}; const rf = await fixe.transcribe(wav, tmp);
       ok('écoute sans délai de repos (réglage d’origine) : jamais arrêtée, un seul programme', ef.charge === true && ef.decharges === 0 && rf.ok && lances() === p0 + 1, JSON.stringify([ef, rf, lances() - p0])); fixe.stop();
+      /* 0.125.0 (défaut vu sur son serveur le 30/11 à minuit : réglage passé « à la demande » alors que l'écoute était déjà chargée et
+         inutilisée : elle ne se déchargeait jamais, le minuteur ne s'armant qu'à l'usage) : un changement de réglage arme le minuteur */
+      { let delai = 0; const c0 = lances(), ch = createEcoute({dir: DIR, py: '', helper: '', model: 'x', fakeHelper: fake, delaiMs: 1500, repos: () => delai}); ch.warm(); await attendre(250);
+        const avant = ch.etat(); delai = 300; if (typeof ch.reposChange === 'function') ch.reposChange(); await attendre(700); const apres = ch.etat();
+        delai = 0; if (typeof ch.reposChange === 'function') ch.reposChange(); const rr = await ch.transcribe(wav, tmp); await attendre(600); const fixe2 = ch.etat();
+        ok('écoute à la demande : régler le délai pendant qu’elle est chargée et inutilisée la décharge après ce délai (sans attendre une phrase) ; revenir à 0 la garde chargée',
+          avant.charge === true && apres.charge === false && apres.decharges === 1 && rr.ok && fixe2.charge === true && lances() === c0 + 2, JSON.stringify([avant, apres, rr, fixe2, lances() - c0])); ch.stop(); }
       const t0 = lances(), tr = createTour({dir: DIR, py: '', helper: '', fakeHelper: fake, delaiMs: 800, repos: () => 300}); tr.warm(); await attendre(200); const v1 = await tr.verdict(wav, tmp); await attendre(600);
       const et = typeof tr.etat === 'function' ? tr.etat() : {}; const v2 = await tr.verdict(wav, tmp);
       ok('fin de phrase à la demande : arrêtée après le délai de repos, relancée au verdict suivant', v1.ok === true && et.charge === false && et.decharges === 1 && v2.ok === true && lances() === t0 + 2, JSON.stringify([v1, et, v2, lances() - t0])); tr.stop(); } }

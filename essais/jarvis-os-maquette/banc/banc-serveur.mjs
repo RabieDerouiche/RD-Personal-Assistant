@@ -13,7 +13,13 @@ const GV = {calls: []}; const GVS = (await import('node:http')).createServer(asy
   if (q.url.startsWith('/v1/voices')) return res.end(JSON.stringify({voices: [{name: 'fr-FR-Chirp3-HD-Charon'}, {name: 'fr-FR-Chirp3-HD-Aoede'}]}));
   const j = JSON.parse(b || '{}'), h = Buffer.alloc(44); h.write('RIFF', 0); h.write('WAVE', 8); res.end(JSON.stringify({audioContent: Buffer.concat([h, Buffer.from('GOOGLE:' + ((j.voice || {}).name || '') + ':' + ((j.input || {}).text || ''))]).toString('base64')})); });
 await new Promise((z) => GVS.listen(0, '127.0.0.1', z)); GVS.unref();   /* le banc se termine sans attendre ce faux serveur */
-const env = {...process.env, JARVIS_VOIX_GOOGLE_URL: 'http://127.0.0.1:' + GVS.address().port, JARVIS_PUSH_ALLOW_HTTP: '1', JARVIS_NOTIFY_TICK_MS: '3600000', JARVIS_SANTE_TICK_MS: '3600000', JARVIS_GOOGLE_FAKE: FG.url, PORT: String(PORT), JARVIS_DATA: DATA, CLAUDE_BIN: SRV + '/tests/fake-claude.mjs', JARVIS_TTS_HELPER: SRV + '/tests/fake-tts.mjs', JARVIS_STT_HELPER: SRV + '/tests/fake-stt.mjs', JARVIS_TOUR_HELPER: SRV + '/tests/fake-tour.mjs', JARVIS_RD_RACINE: 'rda', JARVIS_VOICE_MODEL: path.join(DATA, 'fausse-voix.onnx'), JARVIS_MAJ: '0',
+/* 0.125.0 : faux service de mémoire (Hindsight), semé de trois souvenirs inventés : une note du coffre (jamais listée dans le récapitulatif),
+   une phrase dite à JARVIS, une chose retenue par Claude */
+const {fauxHindsight} = await import(SRV + '/tests/fake-hindsight.mjs'); const MEM_CLE = 'c'.repeat(64), FHS = await fauxHindsight(MEM_CLE), MEM_CLE_FILE = path.join(os.tmpdir(), 'jarvis-e2e-cle-' + process.pid); fs.writeFileSync(MEM_CLE_FILE, MEM_CLE + '\n', {mode: 0o600});
+for (const it of [{content: '# Voyager en vols directs\n\nÀ trois : des vols directs.', document_id: 'coffre:Toi/Vols directs.md', tags: ['coffre']}, {content: 'Retiens que pour les vacances on veut un logement avec deux chambres et une cuisine.', document_id: 'auto:2026-11-29T18:00:00.000Z', tags: ['discussion'], timestamp: '2026-11-29T18:00:00+00:00'}, {content: 'Il préfère recevoir un seul récapitulatif à la fin plutôt qu’un point à chaque étape.', document_id: 'auto:2026-11-30T09:00:00.000Z', tags: ['claude'], timestamp: '2026-11-30T09:00:00+00:00'}])
+  await fetch(FHS.url + '/v1/default/banks/proprio/memories', {method: 'POST', headers: {authorization: 'Bearer ' + MEM_CLE, 'content-type': 'application/json'}, body: JSON.stringify({async: false, items: [it]})});
+const ARRET = {};   /* BANC_COURT=1 : s'arrêter après les premiers contrôles des Réglages (pendant qu'on écrit ; le passage complet reste la règle avant la fusion) */
+const env = {...process.env, JARVIS_MEMOIRE_URL: FHS.url, JARVIS_MEMOIRE_CLE: MEM_CLE_FILE, JARVIS_MEMOIRE_SANTE_MS: '300', JARVIS_VOIX_GOOGLE_URL: 'http://127.0.0.1:' + GVS.address().port, JARVIS_PUSH_ALLOW_HTTP: '1', JARVIS_NOTIFY_TICK_MS: '3600000', JARVIS_SANTE_TICK_MS: '3600000', JARVIS_GOOGLE_FAKE: FG.url, PORT: String(PORT), JARVIS_DATA: DATA, CLAUDE_BIN: SRV + '/tests/fake-claude.mjs', JARVIS_TTS_HELPER: SRV + '/tests/fake-tts.mjs', JARVIS_STT_HELPER: SRV + '/tests/fake-stt.mjs', JARVIS_TOUR_HELPER: SRV + '/tests/fake-tour.mjs', JARVIS_RD_RACINE: 'rda', JARVIS_VOICE_MODEL: path.join(DATA, 'fausse-voix.onnx'), JARVIS_MAJ: '0',
   JARVIS_AUDIO_PY: process.execPath, JARVIS_AUDIO_HELPER: SRV + '/tests/fake-audio.mjs', JARVIS_FFMPEG: ''};   /* 0.64.0 : le faux convertisseur à la place de PyAV ; pas de ffmpeg */   /* 0.27.0 : pas de question de mise à jour pendant le banc (elle a son essai à part, sur un dépôt de test) */
 fs.mkdirSync(DATA, {recursive: true}); fs.writeFileSync(path.join(DATA, 'fausse-voix.onnx'), 'faux');   /* 0.25.0 : la voix Pierre « installée » (fausse), pour la lecture des réponses */
 const code = execFileSync(process.execPath, [SRV + '/server.mjs', 'pair'], {env}).toString().match(/: ([A-Z0-9]{4}-[A-Z0-9]{4})/)[1];
@@ -53,6 +59,25 @@ try {
     const srv2 = await (await fetch(BASE + '/api/ecoute/install', {headers: {authorization: 'Bearer ' + (await p.evaluate(() => JSON.parse(localStorage.getItem('jarvis.settings') || '{}').serverToken || ''))}})).json().catch(() => ({}));
     ok('0.124 Réglages : « Mémoire de l’écoute » : toujours chargée par défaut ; choisir « à la demande, 10 min » l’enregistre sur le serveur, dit l’état de l’écoute et prévient que la première phrase attendra ; remettre « toujours chargée » revient à l’origine ; rien ne dépasse',
       !!r0 && r0.val === '0' && r0.opts === '0,5,10,30' && !r0.dehors && /chargée/i.test(r0.etat) && srv1.repos === 10 && /la première phrase après une pause/.test(r1.etat) && /à la demande/i.test(r1.toast) && srv2.repos === 0, JSON.stringify([r0, srv1.repos, r1, srv2.repos])); }
+  /* 0.125.0 (son choix du 30/11/2026, « deux étages ») : Réglages › Mémoire : la mémoire automatique dit son état, se règle (éteinte d'origine :
+     rien de ce qu'il dit n'est retenu seul), et liste ce qu'elle a retenu SANS lui (pas les notes du coffre) avec « Effacer » */
+  { const jeton = await p.evaluate(() => JSON.parse(localStorage.getItem('jarvis.settings') || '{}').serverToken || '');
+    const sv = async () => (await fetch(BASE + '/api/souvenirs', {headers: {authorization: 'Bearer ' + jeton}})).json().catch(() => ({}));
+    await p.waitForFunction(() => document.querySelectorAll('#souv-card .souv-it').length >= 2, null, {timeout: 6000}).catch(() => {});
+    const lire = () => p.evaluate(() => { const c = document.getElementById('souv-card'); if (!c) return null; const W = document.documentElement.clientWidth, its = [...c.querySelectorAll('.souv-it')];
+      return {titre: (c.querySelector('b') || {}).textContent || '', onglet: c.dataset.onglet || '', etat: (c.querySelector('.souv-etat') || {}).textContent || '', auto: (c.querySelector('#souv-auto') || {}).value, lignes: its.map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
+        boutons: its.map((x) => { const b = x.querySelector('button'); return b ? Math.round(b.getBoundingClientRect().height) : 0; }), dehors: [c, ...c.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1); }).length, texte: c.innerText}; });
+    const m0 = await lire(); if (m0) await p.locator('#souv-card').screenshot({path: SH + 'souvenirs.png'}).catch(() => {});
+    if (m0) { await p.selectOption('#souv-auto', '1'); await p.waitForFunction(() => /retenu/i.test((document.getElementById('toasts') || {}).textContent || ''), null, {timeout: 6000}).catch(() => {}); }
+    const s1 = await sv();
+    if (m0) { await p.evaluate(() => { const l = [...document.querySelectorAll('#souv-card .souv-it')].find((x) => /deux chambres/.test(x.textContent)); if (l) l.querySelector('button').click(); }); await p.waitForFunction(() => document.querySelectorAll('#souv-card .souv-it').length === 1, null, {timeout: 6000}).catch(() => {}); }
+    const m1 = await lire(), s2 = await sv(), reste = FHS.F.mem.filter((x) => x.state === 'valid').map((x) => x.document_id);
+    if (m0) { await p.selectOption('#souv-auto', '0'); await p.waitForTimeout(600); }
+    const s3 = await sv();
+    ok('0.125 Réglages › Mémoire : « Mémoire automatique (essai) » : en service, éteinte d’origine ; elle liste ce qu’elle a retenu sans lui (ce qu’il a dit, ce que Claude a retenu, avec la date), jamais les notes du coffre ; l’allumer l’enregistre sur le serveur ; « Effacer » retire le souvenir de la liste et de la mémoire ; l’éteindre revient à l’origine ; rien ne dépasse, boutons de 40 px au moins',
+      !!m0 && m0.titre === 'Mémoire automatique (essai)' && m0.onglet === 'memoire' && /en service/i.test(m0.etat) && m0.auto === '0' && m0.lignes.length === 2 && m0.lignes.some((l) => /deux chambres/.test(l) && /Tu l’as dit le 29\/11\/2026/.test(l)) && m0.lignes.some((l) => /un seul récapitulatif/.test(l) && /Retenu par Claude le 30\/11\/2026/.test(l)) && !/vols directs/i.test(m0.texte) && m0.dehors === 0 && m0.boutons.every((h) => h >= 40)
+      && s1.auto === true && !!m1 && m1.lignes.length === 1 && /un seul récapitulatif/.test(m1.lignes[0]) && (s2.souvenirs || []).length === 1 && reste.join() === 'coffre:Toi/Vols directs.md,auto:2026-11-30T09:00:00.000Z' && s3.auto === false, JSON.stringify([m0, s1.auto, m1 && m1.lignes, reste, s3.auto])); }
+  if (process.env.BANC_COURT) throw ARRET;
   await p.tap('button:has-text("Tester mes données")'); await p.waitForTimeout(1500);
   const t = await p.evaluate(() => document.querySelector('.set-card .set-msg').textContent); ok('test des données : Pilotage lu par le serveur', /Pilotage lu : 1 ligne dans/.test(t), t);
   await p.screenshot({path: SH + 'set-2.png'});
@@ -806,7 +831,7 @@ try {
     ok('mise à jour : Réglages, « Mettre à jour le serveur » force la vérification et dit que JARVIS est à jour', await q.evaluate(() => /JARVIS est à jour \(version /.test((document.querySelector('#set-maj + .set-msg') || {}).textContent || '')), await q.evaluate(() => [...document.querySelectorAll('.set-msg')].map((x) => x.textContent).join(' | ')));
     await q.context().close(); await autre.context().close();
     } finally { fini = true; try { s2.kill(); } catch (e) { /* rien */ } fs.rmSync(R, {recursive: true, force: true}); } }
-} catch (e) { ok('exception', false, e.stack); }
+} catch (e) { if (e !== ARRET) ok('exception', false, e.stack); }
 ok('aucune erreur de page', !errs.length, errs.join(' | '));
 console.log(out.join('\n')); const bad = out.filter((l) => l.startsWith('ÉCHEC')).length; console.log(bad ? bad + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).');
-await b.close(); srv.kill(); FG.close();
+await b.close(); srv.kill(); FG.close(); FHS.close(); fs.rmSync(MEM_CLE_FILE, {force: true});
