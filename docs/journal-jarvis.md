@@ -405,3 +405,10 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Fait** : dans Achats › Commandes (`SEL.cmdBox` et `cmdGeste`), séparation stricte entre commandes en cours et « Commandes passées » (`livree`, `annulee`, `retournee`, `remboursee`) ; dès le clic « C’est livré », la commande bascule immédiatement dans « Commandes passées » ; tri des commandes en cours par date de livraison prévue en premier puis statut le plus proche (`a_retirer` / `non_remise` → `en_livraison` → `expediee` → `preparee` → `commandee`) ; tri des commandes passées par date de livraison / fin la plus récente puis statut ; aucune pastille ambre pour une commande livrée (`SG.achats`).
 - **Vérifié au banc** : `commandes.test.mjs` (3 nouveaux contrôles vus rouges puis 52/52 verts) et 4/4 tâches CI vertes (run `46850113768` : `App` 570/570 en 7 min 52 s, `Serveur et kits`, `Serveur navigateur`, `Bout en bout`).
 - **Pas vérifié** : sur son iPhone ; `portail.test.sh` (hors CI).
+
+### 2/12/2026 : 0.133.0, plus aucun nom de bot de Grok Bot à l'écran
+
+- **Demande** : sa capture d'Espaces (« Kairos surveille les prix », « rangés par Iris dans ton Drive ») : « on s'est déjà débarrassé de toutes les traces de Grok Bot ».
+- **Fait** : bloc 0.133.0 (le dernier du script) : un observateur du document réécrit ce qui s'affiche une fois Grok Bot arrêté (règles : `docs/jarvis-os.md`, 0.133.0). La règle du 30/11 (« l'historique garde son nom ») est abandonnée.
+- **Mesuré** : segment 90 à zéro dans toutes les vues (vu rouge avant : 136 noms dans 8 vues) ; contrôles 0.87 et 0.112 à la nouvelle règle ; 26 segments du mode « Grok arrêté » verts.
+- **Reste** : les feuilles et les notifications du serveur ne sont pas balayées par le segment 90 (seulement les vues) ; les médaillons des anciens bots restent (sans nom).

@@ -27,6 +27,13 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - **0.131.0** (branche `gemini/memoire-hindsight`) : chaque souvenir porte l'assistant qui l'a retenu (`claude`, `gemini`, `assistant:<nom>`), avec `context` et date ; Réglages › Mémoire dit « Retenu par … » ; `memoire_rappeler` peut joindre le modèle mental « Profil » (`avec_profil`) ; le hook de rappel pour Claude dans T3 Code (inutile tant que T3 Code est éteint).
 - **0.132.0** (branche `gemini/tailscale-app-url`, renumérotée : les deux branches portaient 0.131.0).
 
+**2/12, après-midi (Claude) : ses nouvelles demandes, dans son ordre (QCM de 13 h)** :
+1. **0.133.0 : plus aucun nom de bot de Grok Bot à l'écran** (fait, bancs verts, en CI) ; consigne de la discussion de JARVIS sans l'équipe de Grok.
+2. **Radar** : un achat en plusieurs fois annulé, remboursé puis refait : l'achat refait n'apparaît pas dans les dépenses du mois. Piste : le rapprochement remboursement → plan (`rembourser()`, `radar.mjs`) ou la fusion de deux plans du même marchand et du même total (`noterPlan`, `deja`, hors PayPal). Lecture de `radar.json` demandée à « Serveur JARVIS 3 » (sans montant).
+3. **Lecture des mails, une seule, toutes les 5 minutes** : chaque nouveau mail regardé sous tous les angles (abonnement nouveau ou résilié, achat, commande, échéance) et reflété dans JARVIS ; flou → carte « Est-ce bien X ? » dans « Pour moi » **et notification** (son choix). Aujourd'hui : commandes et initiatives toutes les 15 min, courrier 5 min, Radar à part.
+4. **Page Commandes refaite** : nom = l'article principal ou sa catégorie (jamais « Commande chez … »), doublons fusionnés (ex. Petite Amélie vue chez La Redoute et « via Operator Marketplace »), marchand propre (pas « Customer Service (…) »), la carte s'ouvre au toucher (plus de bouton « Détail »), mise à jour à chaque lecture des mails.
+5. **Jeux vidéo** : une tuile « Jeux » à part dans Espaces (son choix) ; plateforme PS5 ou PC (ou les deux) ; jaquette officielle sans fond blanc ; deux prix au moins : PSN et ailleurs (enseignes, jeu physique) pour la PS5, Steam et ailleurs pour le PC, **sites de clés compris** (Instant Gaming, Eneba, Kinguin : son choix).
+
 **Attend de lui** : « Mettre à jour » dans JARVIS (0.129.0 à 0.132.0) ; rouvrir le coffre après le redémarrage (carte « Coffre ») ; retirer « Antigravity » des assistants reliés de JARVIS et supprimer le client OAuth « Gemini-Jarvis » dans Google Cloud.
 
 **Reste, non commencé** :

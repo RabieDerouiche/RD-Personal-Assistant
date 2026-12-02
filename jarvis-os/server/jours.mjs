@@ -531,8 +531,8 @@ export function createJours({file, agenda, claude = null, push = async () => [],
       const res = ['blanc', 'prete', 'arret', 'echec'].includes(r.resultat) ? r.resultat : 'echec', j = typeof r.jours === 'number' ? r.jours : null;
       D.teletravail[ym] = {resultat: res, jours: j, texte: TXT(r.texte, 500), at: +r.at || now()}; noter();
       const L = MOIS[+ym.slice(5, 7) - 1], jd = j == null ? '' : String(j).replace('.', ',') + ' jour' + (j > 1 ? 's' : '') + ' de télétravail. ';
-      if (res === 'blanc' || res === 'prete') await push({title: 'Note de télétravail de ' + L + ' : prête à blanc', body: TXT(jd + 'Hermes l’a préparée et remplie sans la créer. Chronos la crée le 1er : on comparera.', 230), url: '/#travail', tag: 'tt-' + ym}).catch(() => {});
-      else await push({title: 'Note de télétravail de ' + L + ' : arrêtée', body: TXT(D.teletravail[ym].texte + ' Chronos la fera le 1er comme d’habitude.', 230), url: '/#travail', tag: 'tt-' + ym}).catch(() => {});
+      if (res === 'blanc' || res === 'prete') await push({title: 'Note de télétravail de ' + L + ' : prête à blanc', body: TXT(jd + 'Hermes l’a préparée et remplie sans la créer.', 230), url: '/#travail', tag: 'tt-' + ym}).catch(() => {});
+      else await push({title: 'Note de télétravail de ' + L + ' : arrêtée', body: TXT(D.teletravail[ym].texte + ' À faire à la main.', 230), url: '/#travail', tag: 'tt-' + ym}).catch(() => {});
     }
   }
 

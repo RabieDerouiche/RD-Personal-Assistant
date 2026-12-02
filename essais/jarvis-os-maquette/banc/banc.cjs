@@ -2227,7 +2227,7 @@ srv.listen(0, async () => {
         await q.evaluate(() => { location.hash = '#suivi'; }); await q.waitForTimeout(1500);
         const dm = await q.evaluate(() => [...document.querySelectorAll('#view .canal-row')].map((r) => r.innerText.replace(/\s+/g, ' ')).filter((t) => /reprends la demande/.test(t)));
         const QUI = /\b(Iris|Chronos|Kairos|Ulysse|Athéna|Argus|Plutus)( s’en occupe| suit\b| · (à faire|en retard))|Préparer avec (Iris|Chronos|Kairos|Ulysse|Athéna|Argus|Plutus)/;
-        ok('0.87 : Grok arrêté : qui fait quoi aujourd’hui dit Hermes (accueil, Agenda) ; l’historique garde son nom (« proposée par Ulysse ») ; une ligne pour Hermes s’affiche « Hermes » (plus « Iris ») dans Équipe › Demandes', !QUI.test(acc) && /Hermes (s’en occupe|suit)/.test(acc) && /proposée par Ulysse/.test(acc) && !QUI.test(ag.t) && ag.seuls === 0 && /Préparer avec Hermes/.test(ag.t) && dm.length > 3 && dm.every((t) => /Hermes · À faire/.test(t) && !/Iris · À faire/.test(t)), JSON.stringify({acc: (acc.match(QUI) || [])[0], ag: (ag.t.match(QUI) || [])[0], seuls: ag.seuls, dm: dm.slice(0, 2)}));
+        ok('0.87 : Grok arrêté : qui fait quoi aujourd’hui dit Hermes (accueil, Agenda) ; 0.133 : l’historique ne nomme plus le bot (« Sortie proposée », plus « par Ulysse ») ; une ligne pour Hermes s’affiche « Hermes » (plus « Iris ») dans Équipe › Demandes', !QUI.test(acc) && /Hermes (s’en occupe|suit)/.test(acc) && /Sortie proposée/.test(acc) && !/proposée par/.test(acc) && !QUI.test(ag.t) && ag.seuls === 0 && /Préparer avec Hermes/.test(ag.t) && dm.length > 3 && dm.every((t) => /Hermes · À faire/.test(t) && !/Iris · À faire/.test(t)), JSON.stringify({acc: (acc.match(QUI) || [])[0], ag: (ag.t.match(QUI) || [])[0], seuls: ag.seuls, dm: dm.slice(0, 2)}));
         await q.evaluate(() => { location.hash = '#demandes'; }); await q.waitForTimeout(1500);
         await q.evaluate(() => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); const c = [...document.querySelectorAll('article.pm-card')].find((x) => /Dates du voyage/.test(x.textContent)); [...c.querySelectorAll('button')].find((x) => /^(Plus…|Ouvrir ›)$/.test(x.textContent.trim())).click(); }); await q.waitForTimeout(900);
         ok('0.87 : Grok arrêté : la feuille d’une carte d’Ulysse dit Hermes (« Répondre à Hermes »)', await q.evaluate(() => { const t = document.getElementById('sheet').innerText; return /HERMES|Hermes/.test(t) && /Répondre à Hermes/.test(t) && !/Ulysse/.test([...document.querySelectorAll('#sheet .sheet-actions .btn')].map((x) => x.textContent).join()); }));
@@ -2654,7 +2654,7 @@ srv.listen(0, async () => {
         const rep = D.cartes.find((x) => /crèche/.test(x.t)) || {};
         ok('0.112 Hermes › Demandes : le panneau dit « En cours chez Hermes », un résumé chiffré le coiffe ; chaque demande a un titre court (le sujet entre guillemets devient le titre), ce qui est demandé en dessous (sans répéter le titre), son état dans une pastille de couleur et quatre pas d’avancement visibles sans l’ouvrir ; mêmes marges des deux côtés',
           D.titre === 'En cours chez Hermes' && D.stats.length >= 2 && /^\d+ demandes?$/.test(D.stats[0]) && D.n >= 5 && D.cartes.every((x) => x.t.length > 3 && x.t.length <= 80 && x.ch.length > 2 && /pd-ch (afaire|cours|oui)/.test(x.cls) && x.pas === 4 && /%$/.test(x.bar) && x.dr >= 8 && Math.abs(x.g - x.dr) <= 2 && !x.quoi.includes('« ' + x.t + ' »'))
-          && /^Garde pendant la fermeture de la crèche/.test(rep.t) && /Iris/.test(rep.d) && !/reprends la demande/.test(rep.quoi), JSON.stringify(D).slice(0, 1500));
+          && /^Garde pendant la fermeture de la crèche/.test(rep.t) && rep.d === 'reprise' && !/reprends la demande/.test(rep.quoi) && D.cartes.every((x) => !/\b(Iris|Chronos|Kairos|Ulysse|Grok)\b|ancien assistant|Pourquoi :/.test(x.quoi + ' ' + x.d)), JSON.stringify(D).slice(0, 1500));
         await q.evaluate(() => document.querySelector('#view .pend-x > li summary').click()); await q.waitForTimeout(500);
         ok('0.112 Hermes › Demandes : une demande touchée s’ouvre toujours sur son suivi par étapes et son texte entier', await q.evaluate(() => { const li = document.querySelector('#view .pend-x > li'); return li.querySelector('details').open && li.querySelectorAll('.track .trk').length === 4 && !!li.querySelector('.pend-body'); }));
         await q.context().close(); }
@@ -3078,14 +3078,14 @@ srv.listen(0, async () => {
     const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
-      const PLAFOND = {accueil: 2, demandes: 7, suivi: 55, equipe: 55, espaces: 1, travail: 13, voyages: 1, sorties: 2};   /* Achats et le reste : zéro */
+      const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */
       const q = await pageWith({grokOff: true, sujets: true, reponses: true, notesTT: true}, '#accueil'), vu = {};
       for (const v of VUES) { await q.evaluate((v) => { location.hash = '#' + v; }, v); await calme(q);
-        vu[v] = await q.evaluate(() => { const BOTS = /\b(Kairos|Iris|Argus|Chronos|Ath[ée]na|Ulysse|Plutus)\b/, vue = document.getElementById('view'), l = [];
+        vu[v] = await q.evaluate(() => { const BOTS = /\b(Kairos|Iris|Argus|Chronos|Ath[ée]na|Ulysse|Plutus|Hydra|Medusa|Grok)\b/, vue = document.getElementById('view'), l = [];
           const w = document.createTreeWalker(vue, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e && e.offsetParent && BOTS.test(n.nodeValue)) l.push(n.nodeValue.trim().slice(0, 60)); }
           vue.querySelectorAll('[placeholder],[aria-label]').forEach((x) => { const t = (x.getAttribute('placeholder') || '') + ' ' + (x.getAttribute('aria-label') || ''); if (x.offsetParent && BOTS.test(t)) l.push('@' + t.trim().slice(0, 60)); });
           return l; }); }
-      const trop = VUES.filter((v) => vu[v].length > (PLAFOND[v] || 0)).map((v) => v + ' : ' + vu[v].length + ' (plafond ' + (PLAFOND[v] || 0) + ') ' + JSON.stringify([...new Set(vu[v])].slice(0, 4)));
+      const trop = VUES.filter((v) => vu[v].length > (PLAFOND[v] || 0)).map((v) => v + ' : ' + vu[v].length + ' (plafond ' + (PLAFOND[v] || 0) + ') ' + JSON.stringify([...new Set(vu[v])].slice(0, 80)));
       ok('non-régression, Grok Bot arrêté : aucune vue ne nomme plus de bots qu’au 30/11/2026 (cliquet ; Achats, Argent, Papiers, Routines, Réglages : zéro)', !trop.length, trop.join(' | '));
       const baisse = VUES.filter((v) => vu[v].length < (PLAFOND[v] || 0)).map((v) => v + ' ' + vu[v].length + '/' + PLAFOND[v]);
       if (baisse.length) console.log('  (cliquet des bots à resserrer dans le segment 90 : ' + baisse.join(', ') + ')');

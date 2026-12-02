@@ -14050,6 +14050,46 @@ void main(){
     window.__SIG120 = {lire, porte};
   }
 
+  /* ---------- 0.133.0 (sa capture d'Espaces du 2/12/2026 : « Kairos surveille les prix », « rangés par Iris dans ton Drive » ; ses mots : « on
+     s'est déjà débarrassé de toutes les traces de Grok Bot ») : Grok Bot arrêté, plus aucun nom de ses bots à l'écran, ni « Grok Bot ».
+     Avant, l'historique gardait le nom du bot (« proposée par Ulysse », « Fait par Chronos ») et seul « qui fait quoi » passait à Hermes.
+     Désormais, une fois l'arrêt lu (GOFF.on) : le nom d'un bot dans l'historique s'efface (« proposée par Ulysse » → « proposée ») ; ce
+     qu'un bot faisait et que fait Hermes prend son nom (les ordres et les lignes du Canal partent déjà chez Hermes : bloc 0.87.0) ; « reprise
+     d'Iris » devient « reprise » ; le « Pourquoi : Grok Bot est arrêté… » des demandes reprises disparaît ; la ligne « Grok Bot » de Réglages
+     aussi. Un seul passage, sur tout ce qui s'affiche (vue, feuilles, bulles, textes arrivés ensuite), par un observateur du document : aucun
+     bloc d'avant n'est réécrit. Un nom suivi d'un mot à majuscule (« Iris Ohyama », une marque) n'est pas touché. ---------- */
+  {
+    const BN = 'Kairos|Iris|Argus|Chronos|Athéna|Athena|Ulysse|Plutus|Hydra|Medusa', NOM = '(?:' + BN + ')(?![\\wà-ÿ])(?!\\s+[A-ZÀ-Ý][a-zà-ÿ])';
+    const TEST = new RegExp('(?:^|[^\\wà-ÿ])(?:' + BN + '|Grok)(?![\\wà-ÿ])');
+    const REGLES = [
+      [/\s*\|\s*Pourquoi\s*:\s*Grok Bot est arrêté[^|…]*?(?=\s*\||…|$)/g, ''],   /* le texte d'une carte est parfois déjà coupé (« ses de… ») */
+      [/Pourquoi\s*:\s*Grok Bot est arrêté[^|…]*(?:\|\s*|…)?/g, ''],
+      [/Grok Bot est arrêté\s*;\s*ses demandes encore ouvertes te sont confiées\.?/g, 'Reprise par Hermes.'],
+      [new RegExp('reprends la demande (?:d[’\']\\s?|de )' + NOM + '(?: à [A-ZÀ-Ý][\\wà-ÿ-]*)?', 'g'), 'reprends la demande'],
+      [new RegExp('\\b([Rr])eprise (?:d[’\']\\s?|de )' + NOM, 'g'), '$1eprise'],
+      [new RegExp('(\\S) par ' + NOM, 'g'), '$1'],
+      [new RegExp('^(\\s*)[Pp]ar ' + NOM + '\\s*', 'g'), '$1'],
+      [/\s*(?:jusqu[’']à l[’']arrêt de Grok(?: Bot)?|à la reprise de Grok)/g, ''],
+      [new RegExp('(^|[^\\wà-ÿ])' + NOM, 'g'), '$1Hermes'],
+      [/\b(d|qu)e Hermes\b/g, '$1’Hermes'], [/\bHermes(\s*·\s*Hermes)+\b/g, 'Hermes'], [/\bGrok Bot\b/g, 'l’ancien assistant'], [/\bGrok\b(?!\s+[A-ZÀ-Ý])/g, 'l’ancien assistant']];
+    const propre = (t) => { let v = t; for (const [re, by] of REGLES) v = v.replace(re, by); return v; };
+    const horsJeu = (el) => !!(el && el.closest('script,style,textarea,input,[contenteditable],.mic-trans'));
+    const fix = (n) => { const v = n.nodeValue; if (!v || !TEST.test(v) || horsJeu(n.parentElement)) return; const nv = propre(v); if (nv !== v) n.nodeValue = nv; };
+    const ATTR = ['placeholder', 'aria-label', 'title'];
+    const nettoyer = (root) => {
+      if (!GOFF.on || !root) return;
+      if (root.nodeType === 3) { fix(root); return; }
+      if (root.nodeType !== 1 || horsJeu(root)) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) fix(n);
+      [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach((el) => ATTR.forEach((a) => { const v = el.getAttribute(a); if (v && TEST.test(v)) { const nv = propre(v); if (nv !== v) el.setAttribute(a, nv); } }));
+    };
+    new MutationObserver((ms) => { if (!GOFF.on) return; for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(nettoyer); } })
+      .observe(document.body, {subtree: true, childList: true, characterData: true});
+    const RV133 = renderView; renderView = function () { const r = RV133.apply(this, arguments); nettoyer(document.body); return r; };
+    const SR133 = sysRows; sysRows = function () { const r = SR133.apply(this, arguments); return GOFF.on && Array.isArray(r) ? r.filter((x) => !(x && /^Grok Bot$/.test(x[0]))) : r; };
+    window.__SANS_BOTS = propre;
+  }
+
   boot();
 })();
 </script>
