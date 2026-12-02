@@ -14277,6 +14277,8 @@ void main(){
     }
     /* une case de prix : l'officiel, puis le meilleur d'ailleurs ; une case vide le dit */
     /* 0.137.0 : une partie par plateforme (sa pastille en tête), le libellé entier ; sans prix, la colonne du prix dit pourquoi */
+    /* 0.138.0 : l'état d'« ailleurs » donné par le serveur pour CETTE plateforme (avant : « aucune offre » dès qu'une autre plateforme avait été relue) */
+    const etatAil = (c, ailLu) => (c.ailleursEtat === 'rien trouvé' ? 'rien trouvé' : c.ailleursEtat === 'pas encore cherché' ? 'recherche…' : c.ailleursEtat && c.ailleursEtat !== 'ok' ? 'à relire' : ailLu ? 'aucune offre' : 'recherche…');
     const etatOff = (o) => (o.etat === 'introuvable' || o.etat === 'sans prix' ? o.etat : o.etat === 'pas encore relu' || !o.etat ? 'recherche…' : 'à relire');
     const lignesPrix = (j) => h('div', {class: 'jx-grps'}, (j.cases || []).map((c) => {
       const o = c.officiel || {}, a = c.ailleurs, ailLu = !!(j.maj && j.maj.ailleurs);
@@ -14284,7 +14286,7 @@ void main(){
         h('span', {text: lab}), estMeilleur(j, x) ? h('em', {class: 'jx-best', text: 'Meilleur'}) : null, h('b', {text: x && typeof x.prix === 'number' ? prix(x.prix) : vide}));
       return h('div', {class: 'jx-grp', 'data-pf': c.plateforme}, pastille(c.plateforme), h('ul', {class: 'jx-prix'},
         li(o, o.boutique + (o.remise ? ' −' + o.remise + ' %' : ''), etatOff(o), 'off'),
-        li(a, 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ''), ailLu ? 'aucune offre' : 'recherche…', 'ail')));
+        li(a, 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ''), etatAil(c, ailLu), 'ail')));
     }));
     const vueMaj = (j) => { const t = (j.maj && (j.maj.officiel || j.maj.ailleurs)) || 0, e = j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs);
       return h('p', {class: 'jx-maj' + (e ? ' ko' : ''), text: t ? 'Relu ' + quand(t) + (e ? ' · ailleurs : pas relu cette fois' : '') : 'Prix en cours de recherche…'}); };

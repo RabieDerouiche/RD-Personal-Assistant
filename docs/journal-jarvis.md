@@ -425,6 +425,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 2/12/2026 : 0.138.0, Jeux : l'état d'« ailleurs » par plateforme
+
+- **Fait** : bloc 0.136.0, `etatAil` : la ligne « Ailleurs » d'une plateforme lit `ailleursEtat` du serveur (« rien trouvé », « recherche… », « à relire ») ; sans ce champ (serveur d'avant), l'ancien comportement. Serveur : `docs/jarvis-os.md`, 0.138.0.
+- **Reste** : à voir sur son iPhone après « Mettre à jour ».
+
 ### 2/12/2026 : 0.137.0, Jeux d'après ses captures ; « C'est retiré »
 - **Demande** : ses captures de Jeux (texte qui dépasse, pastilles PS5 et PC décalées, carte « à ranger » collée au bord, « 18 h 00 », pas de jaquette ni de prix PS5 tout de suite, « Je l'ai acheté » et « Acheté » en double) ; un historique séparé par source (PSN, Steam, ailleurs PS5, ailleurs PC) ; « C'est retiré » pour un colis en point relais.
 - **Fait** : bloc 0.136.0 retouché (pastilles par `data-pf`, prix sur toute la largeur groupés par plateforme, libellés entiers, en-tête pleine largeur, carte « à ranger » avec marge, relecture toutes les 5 s pendant la recherche, fiche sans « Acheté », courbes par source) ; bloc 0.120.0 des commandes (`enRelais`, `motLivre`). Serveur : `docs/jarvis-os.md`, 0.137.0.
