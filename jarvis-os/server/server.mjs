@@ -16,7 +16,7 @@ import {createNotifier, paris, daysTo, parisMs, pauseDepuisFaits} from './notify
 import {createSauvegarde} from './sauvegarde.mjs';
 import {createSante} from './sante.mjs';
 import {createComparatifs} from './comparatif.mjs';
-import {createJeux, sourcesJeux} from './jeux.mjs';   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
+import {createJeux, sourcesJeux, AILLEURS_SYSTEM} from './jeux.mjs';   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
 import {BOT_IDS, BOT_NOMS, BOT_LISTE} from './bots.mjs';
 import {createEcoute, createTour, wavOk, intention, quand, meteoPhrase, meteoUrl, heurePhrase, datePhrase, nrm, diction} from './voix.mjs';
 import {profilTexte, interdit} from './memoire.mjs';   /* 0.129.0 : il n'en reste que le Profil (sans finances) et le filtre du bancaire */
@@ -49,7 +49,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.138.0';
+const VERSION = '0.139.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1836,8 +1836,26 @@ MCP_OUTILS.push(...[
       if (!u || typeof u !== 'object') return 'Usage du forfait pas encore lu par le garde d’Hermes.';
       const pct = Math.max(0, Math.min(100, Math.round(+u.pct || 0)));
       return 'Forfait Claude à ' + pct + ' %' + (u.fenetre ? ' (' + clip(u.fenetre, 40) + ')' : '') + (u.remise ? ', remise à zéro ' + clip(u.remise, 40) : '') + ', lu le ' + exeQuand((+u.at || 0) * 1000) + (u.arret ? ' ; Hermes est arrêté par le garde' : '') + '.';
-    }}
-].map((o) => exeOutil(o, {google: !['courrier_a_traiter', 'courrier_traite', 'hermes_usage'].includes(o.name)})));
+    }},
+  /* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : la recherche « ailleurs » des jeux. Le veilleur (Nod Web) lit la liste
+     des jeux suivis et rend ses offres ; JARVIS les relit avec la même méfiance que la réponse de son Claude (lireAilleurs) ; rien d'autre
+     des jeux n'est ouvert (ni achats, ni prix payé). Seulement si JARVIS est réglé ainsi (JARVIS_JEUX_AILLEURS=nod). */
+  {name: 'jeux_a_relever', title: 'Jeux à relever ailleurs', description: 'Les jeux vidéo qu’il suit (identifiant, nom, plateformes ps5 et/ou pc), pour relever leurs prix AILLEURS que sur les magasins officiels (PlayStation Store et Steam, relevés par JARVIS). Lecture seule. Puis rends les offres par jeux_ailleurs.',
+    inputSchema: {type: 'object', properties: {}}, annotations: MCP_LECTURE, profils: ['veilleur'],
+    run: async () => {
+      if (!JEUX.parNod) throw new Error('Les prix « ailleurs » des jeux sont relevés par JARVIS lui-même sur ce serveur : rien à faire ici.');
+      const l = JEUX.aRelever();
+      return l.length ? JSON.stringify({jeux: l, consigne: AILLEURS_SYSTEM}) : 'Aucun jeu suivi : rien à relever.';
+    }},
+  {name: 'jeux_ailleurs', title: 'Rendre les prix ailleurs des jeux', description: 'Rends les offres trouvées pour les jeux de jeux_a_relever : {"jeux": [{"id", "offres": [{"plateforme": "ps5|pc", "boutique", "prix" (euros TTC), "lien" (la fiche du produit), "physique" (boîte), "vu": "page|recherche", "edition", "note"}]}]}. Les magasins officiels, un prix hors de 0 à 300 €, un lien illisible ou un jeu inconnu sont écartés par JARVIS. Un jeu sans offre : "offres": [].',
+    inputSchema: {type: 'object', properties: {jeux: {type: 'array', items: {type: 'object'}}}, required: ['jeux']}, profils: ['veilleur'],
+    run: async (a, client) => {
+      if (!JEUX.parNod) throw new Error('Les prix « ailleurs » des jeux sont relevés par JARVIS lui-même sur ce serveur : rien à rendre ici.');
+      const r = await exeEcrire(client, 'jeux_ailleurs', 'Jeux : prix ailleurs rendus (' + (Array.isArray(a.jeux) ? a.jeux.length : 0) + ' jeux)', () => JEUX.recevoirAilleurs({jeux: a.jeux}));
+      if (!r || !r.ok) throw new Error((r && r.error) || 'JARVIS n’a pas pu relire ces offres.');
+      return 'Reçu : ' + r.jeux + ' jeu' + (r.jeux > 1 ? 'x' : '') + ', ' + r.offres + ' offre' + (r.offres > 1 ? 's' : '') + ' gardée' + (r.offres > 1 ? 's' : '') + (r.baisses ? ' ; ' + r.baisses + ' baisse(s), notifiée(s) au propriétaire.' : '.');
+    }},
+].map((o) => exeOutil(o, {google: !['courrier_a_traiter', 'courrier_traite', 'hermes_usage', 'jeux_a_relever', 'jeux_ailleurs'].includes(o.name)})));
 /* ---------- 0.45.0 : JARVIS se connaît (capture du 21/11/2026 : à « la voix Google est-elle activée ? », son Claude répondait
    « je ne peux pas vérifier » et proposait la tâche du serveur). Un guide fixe de ses fonctions et de leurs réglages va dans la consigne
    (stable : la discussion garde son Claude), et l'état du moment part avec chaque question dans une ligne [JARVIS …]. ---------- */
@@ -2095,7 +2113,7 @@ const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, mod
    faux magasins des bancs), « ailleurs » par Claude en lecture seule (WebSearch et WebFetch, effort bas, un passage par veille). Une veille par
    jour vers 18 h. Aucun outil MCP, rien pour Hermes ni dans la mémoire ; seule écriture hors du module : « Plus suivi » sur la ligne de ses prix
    suivis d'un jeu qu'il déplace dans Jeux (son oui), la ligne relue et vérifiée par son nom avant d'écrire. */
-const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t),
+const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
     return runClaude({kind: 'jeux', titre: 'Jeux : les prix ailleurs', ...o, model: MODELS.equilibre, cwd: box, settings: guardSettings('chat')}); },

@@ -120,13 +120,13 @@ printf '{"title":"JARVIS : Prix suivis (en double)","prompt":"ancienne","kind":"
 curl -s -o /dev/null -H "authorization: Bearer $TOK" -H 'content-type: application/json' --data-binary "@$OUT/ancienne.json" http://localhost:4310/api/schedules
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" > "$OUT/routines1.txt" 2>&1; c1=$?
 sed 's/^/  /' "$OUT/routines1.txt"
-vu "trois routines posées" '[ $c1 = 0 ] && [ "$(grep -c "^Posée" "$OUT/routines1.txt")" = 3 ]'
+vu "les routines de routines.conf posées (quatre : Prix, Sorties, Veille IA, Jeux)" '[ $c1 = 0 ] && [ "$(grep -c "^Posée" "$OUT/routines1.txt")" = 4 ]'
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" > /dev/null 2>&1
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste > "$OUT/liste.txt" 2>&1
 sed 's/^/  /' "$OUT/liste.txt"
-vu "relancé : toujours trois, pas de doublon" '[ "$(grep -c $'"'"'\tJARVIS : '"'"' "$OUT/liste.txt")" = 3 ]'
+vu "relancé : toujours quatre, pas de doublon" '[ "$(grep -c $'"'"'\tJARVIS : '"'"' "$OUT/liste.txt")" = 4 ]'
 vu "l'ancienne routine « (en double) » est partie" '! grep -q "(en double)" "$OUT/liste.txt"'
-vu "horaires de routines.conf, prochain passage calculé" 'grep -q "0 9 \* \* 0" "$OUT/liste.txt" && grep -q "0 19 \* \* 4" "$OUT/liste.txt" && grep -q "10 9 \* \* 1" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
+vu "horaires de routines.conf, prochain passage calculé" 'grep -q "0 9 \* \* 0" "$OUT/liste.txt" && grep -q "0 19 \* \* 4" "$OUT/liste.txt" && grep -q "10 9 \*/3 \* \*" "$OUT/liste.txt" && grep -q "20 18 \* \* \*" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --retirer > /dev/null 2>&1
 n=$(NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste | grep -c $'\tJARVIS : ')
 vu "--retirer les enlève toutes" '[ "$n" = 0 ]'
