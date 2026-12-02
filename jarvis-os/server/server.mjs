@@ -16,6 +16,7 @@ import {createNotifier, paris, daysTo, parisMs, pauseDepuisFaits} from './notify
 import {createSauvegarde} from './sauvegarde.mjs';
 import {createSante} from './sante.mjs';
 import {createComparatifs} from './comparatif.mjs';
+import {createJeux, sourcesJeux} from './jeux.mjs';   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
 import {BOT_IDS, BOT_NOMS, BOT_LISTE} from './bots.mjs';
 import {createEcoute, createTour, wavOk, intention, quand, meteoPhrase, meteoUrl, heurePhrase, datePhrase, nrm, diction} from './voix.mjs';
 import {profilTexte, interdit} from './memoire.mjs';   /* 0.129.0 : il n'en reste que le Profil (sans finances) et le filtre du bancaire */
@@ -48,7 +49,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.134.0';
+const VERSION = '0.136.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -2080,6 +2081,26 @@ const DEPOT = createDepot({dir: path.join(DATA, 'depot'), fichier: path.join(DAT
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([]))});
 const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, model: MODELS.equilibre, ideesModel: process.env.JARVIS_IDEES_MODELE || MODELS.profond, visionModel: MODELS.rapide,   /* 0.29.0 : Opus pour les idées (bien meilleur à chercher), JARVIS_IDEES_MODELE pour changer */
   steamBase: process.env.JARVIS_STEAM_URL || undefined, settings: guardSettings('chat'), now, log: (t) => { S.compErr = {at: now(), t: String(t).slice(0, 300)}; }});
+/* 0.136.0 : l'espace « Jeux » (jeux.mjs ; conception en tête du module). Ses jeux vidéo suivis (PS5, PC ou les deux), à part : jeux.json (600) et
+   jeux-images/ sous le dossier de données. Prix : l'API publique de Steam et celle du PlayStation Store (JARVIS_STEAM_URL, JARVIS_PSN_URL : les
+   faux magasins des bancs), « ailleurs » par Claude en lecture seule (WebSearch et WebFetch, effort bas, un passage par veille). Une veille par
+   jour vers 18 h. Aucun outil MCP, rien pour Hermes ni dans la mémoire ; seule écriture hors du module : « Plus suivi » sur la ligne de ses prix
+   suivis d'un jeu qu'il déplace dans Jeux (son oui), la ligne relue et vérifiée par son nom avant d'écrire. */
+const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t),
+  sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
+  claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
+    return runClaude({kind: 'jeux', titre: 'Jeux : les prix ailleurs', ...o, model: MODELS.equilibre, cwd: box, settings: guardSettings('chat')}); },
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  prix: {
+    suivis: async () => { if (!pilLie()) return []; const g = await sheetRead(exePlage('Prix', 'A3:Z400')), hd = (g[0] || []).map(exeCle), col = (nom) => hd.indexOf(exeCle(nom)), iP = col('Produit'), iS = col('Statut');
+      if (iP < 0) return []; const val = (r, i) => (i < 0 ? '' : String(r[i] ?? '').trim());
+      return g.slice(1).map((r, k) => ({produit: val(r, iP), ligne: k + 4, statut: val(r, iS), vendeurs: val(r, col('Vendeurs autorisés')), ou: val(r, col('Où (vendeur et lien)')), remarque: val(r, col('Remarque')), condition: val(r, col("Autre condition d'achat"))}))
+        .filter((x) => x.produit && (!x.statut || exeCle(x.statut) === 'suivi')); },
+    retirer: async ({produit, ligne}) => { if (!pilLie()) return {ok: false, error: 'Pilotage n’est pas relié.'}; const l = Math.round(+ligne); if (!(l >= 4 && l <= 1000)) return {ok: false, error: 'Ligne de Prix inattendue.'};
+      const hd = ((await sheetRead(exePlage('Prix', 'A3:Z3')))[0] || []).map(exeCle), row = (await sheetRead(exePlage('Prix', 'A' + l + ':Z' + l)))[0] || [], iP = hd.indexOf('produit'), iS = hd.indexOf('statut');
+      if (iP < 0 || iS < 0) return {ok: false, error: 'Onglet Prix : en-têtes inattendus.'};
+      if (exeCle(row[iP]) !== exeCle(produit)) return {ok: false, error: 'La ligne de Prix a changé depuis la lecture.'};
+      await exeEcrireCell('Prix', colL(iS) + l, 'Plus suivi'); return {ok: true}; }}});
 function installEcoute() {
   if (ECOUTE_INSTALL.state === 'running') return ECOUTE_INSTALL;
   const log = path.join(DATA, 'ecoute-install.log');
@@ -2635,6 +2656,9 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/souvenirs/profil' && req.method === 'POST') { await profilLire(true); return json(res, 200, await souvenirsEtat()); }
       if (p === '/api/souvenirs/oublier' && req.method === 'POST') { const b = await readBody(req), r = await HIND.oublier(String(b.id || '')); return json(res, r.ok ? 200 : 404, r); }
       if (p.startsWith('/api/initiatives')) { const r = await INITIATIVES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.121.0 : mêmes gardes que le Radar */
+      if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
+        if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
+        if (r) return json(res, r.status, r.body); }
       if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
       /* 0.91.0 : rangement des papiers par JARVIS. Derrière `authed` : un appareil relié, verrou passé (ni invité, ni jeton MCP, ni Raccourci) */
       if (p === '/api/depot' || p.startsWith('/api/depot/')) { const r = await DEPOT.traiter(req, p, url, {readBody, readRaw}); return json(res, r.status, r.body); }
@@ -3028,6 +3052,7 @@ server.listen(PORT, HOST, () => {
      le guetteur cherche les fils récents toutes les 5 minutes et réveille les trois lecteurs de mails dès que l'un bouge (guetteur.mjs) */
   setInterval(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 120000).unref();
   setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
+  setInterval(() => { try { JEUX.tic(); } catch { /* rien */ } }, +process.env.JARVIS_JEUX_TICK_MS || 60000).unref();   /* 0.136.0 : la veille des jeux, vers 18 h (heure de Paris) */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
   setTimeout(() => { profilLire().catch(() => {}); }, 5000);   /* 0.37.0 : le Profil, lu une première fois */
