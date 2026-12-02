@@ -23,25 +23,39 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-const HOME = path.resolve(process.env.HOME || os.homedir()), DATA = path.resolve(process.env.JARVIS_DATA || path.join(HOME, '.jarvis'));
-const FILE_TOOLS = /^(Read|Glob|Grep|LS|Edit|MultiEdit|Write|NotebookEdit|NotebookRead)$/;
-const OUVERT = ['work', 'tour', 'tache', 'raccourci', 'sample'].map((d) => path.join(DATA, d));
-const PRIVE = [HOME, DATA, '/proc', '/etc', '/root', '/var', '/sys', '/boot'];
-const inside = (p, d) => p === d || p.startsWith(d.endsWith(path.sep) ? d : d + path.sep);
 const real = (p) => { try { return fs.realpathSync(p); } catch { const d = path.dirname(p); return d === p ? p : path.join(real(d), path.basename(p)); } };
+const HOME = real(path.resolve(process.env.HOME || os.homedir())), DATA = real(path.resolve(process.env.JARVIS_DATA || path.join(HOME, '.jarvis')));
+const FILE_TOOLS = /^(Read|Glob|Grep|LS|Edit|MultiEdit|Write|NotebookEdit|NotebookRead)$/;
+const SEARCH_TOOLS = /^(Glob|Grep|LS)$/;
+const OUTILS_SURS = /^(WebSearch|TodoWrite|TodoRead|Skill)$/;
+const OUVERT = ['work', 'tour', 'tache', 'raccourci', 'sample'].map((d) => real(path.join(DATA, d)));
+const PRIVE = [...new Set([HOME, DATA, '/proc', '/etc', '/root', '/var', '/sys', '/boot'].flatMap((d) => [path.resolve(d), real(d)]))];
+const inside = (p, d) => p === d || p.startsWith(d.endsWith(path.sep) ? d : d + path.sep);
+const expandHome = (t) => (t === '~' || t.startsWith('~/') ? path.join(HOME, t.slice(1)) : t);
 /* chemins visés par un outil de fichiers : chemin, dossier, et la partie fixe d'un motif (avant le premier caractère joker) */
 function targets(name, input, cwd) {
-  const out = [];
-  const add = (v, glob) => {
-    if (typeof v !== 'string' || !v) return;
-    let t = v.trim(); if (glob) { const k = t.search(/[*?[{]/); if (k >= 0) t = t.slice(0, k); if (!t) return; }
-    if (t === '~' || t.startsWith('~/')) t = path.join(HOME, t.slice(1));
-    out.push(real(path.resolve(cwd, t)));
+  const out = []; let invalide = false;
+  const add = (v, glob, base = cwd) => {
+    if (v === undefined || v === null || v === '') return;
+    if (typeof v !== 'string') { invalide = true; return; }
+    let t = v.trim(); if (!t) return;
+    if (glob) {
+      const k = t.search(/[*?[{]/);
+      if (k >= 0) {
+        const reste = t.slice(k);
+        if (/(^|[\\/{,(!@+])\.\.([\\/},)]|$)/.test(reste)) { invalide = true; return; }
+        t = t.slice(0, k);
+        if (!t) return;
+      }
+    }
+    t = expandHome(t);
+    out.push(real(path.resolve(base, t)));
   };
+  const basePath = typeof input.path === 'string' && input.path.trim() ? real(path.resolve(cwd, expandHome(input.path.trim()))) : cwd;
   add(input.file_path); add(input.notebook_path); add(input.path);
-  if (name === 'Glob') add(input.pattern, true);   /* pour Grep, « pattern » est une expression cherchée, pas un chemin */
-  add(input.glob, true);
-  return out;
+  if (name === 'Glob') add(input.pattern, true, basePath);   /* pour Grep, « pattern » est une expression cherchée, pas un chemin */
+  add(input.glob, true, basePath);
+  return {out, invalide};
 }
 /* ---------- 0.102.0 : les adresses que la session connaît sans que Claude ait pu les écrire ---------- */
 const dormir = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* rien */ } };
@@ -121,18 +135,23 @@ const ACTION = /_(send|forward|reply|respond|create|update|delete|trash|untrash|
 let raw = '';
 process.stdin.on('data', (d) => { raw += d; });
 process.stdin.on('end', () => {
-  let ev = {}; try { ev = JSON.parse(raw); } catch { /* rien */ }
-  const name = String(ev.tool_name || ''), input = ev.tool_input || {};
-  const verb = name.split('__').pop() || '';
   const deny = (why) => { process.stderr.write('JARVIS OS bloque cet outil : ' + why); process.exit(2); };
+  let ev; try { ev = JSON.parse(raw); } catch { deny('entrée illisible.'); }
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) deny('entrée illisible.');
+  const name = typeof ev.tool_name === 'string' ? ev.tool_name.trim() : '';
+  const input = ev.tool_input && typeof ev.tool_input === 'object' && !Array.isArray(ev.tool_input) ? ev.tool_input : {};
+  if (!name) deny('outil absent.');
+  const verb = name.split('__').pop() || '';
   if (FILE_TOOLS.test(name)) {
-    const cwd = path.resolve(String(ev.cwd || process.cwd())), list = targets(name, input, cwd);
+    const cwd = real(path.resolve(String(ev.cwd || process.cwd()))), {out: list, invalide} = targets(name, input, cwd);
+    if (invalide) deny('chemin ou motif invalide.');
     if (!list.length) list.push(cwd);
     const ecrit = /^(Edit|MultiEdit|Write|NotebookEdit)$/.test(name);   /* 0.73.0 : écrire, seulement dans les dossiers de travail */
-    const bad = list.find((p) => !OUVERT.some((d) => inside(p, d)) && (ecrit || PRIVE.some((d) => inside(p, d))));
+    const cherche = SEARCH_TOOLS.test(name);
+    const bad = list.find((p) => !OUVERT.some((d) => inside(p, d)) && (ecrit || PRIVE.some((d) => inside(p, d) || (cherche && inside(d, p)))));
     if (bad) deny('ce fichier est hors du dossier de travail de Claude (' + bad + ').');
     if (ecrit) {   /* 0.102.0 : le dossier de la mission seulement, et jamais ce que Claude Code relit comme une consigne ou un réglage */
-      const ici = real(cwd), travail = real(path.join(DATA, 'work'));
+      const ici = cwd, travail = real(path.join(DATA, 'work'));
       if (ici === travail || !inside(ici, travail)) deny('on n\'écrit que dans le dossier d\'une mission.');
       const hors = list.find((p) => p === ici || !inside(p, ici));
       if (hors) deny('ce fichier est hors du dossier de cette mission (' + hors + ').');
@@ -151,7 +170,9 @@ process.stdin.on('end', () => {
     refusNote(vues ? 'adresse-inconnue' : 'transcription-illisible', n.hote);
     deny('cette adresse n\'a pas été vue dans cette session. Ouvre seulement une adresse donnée par le propriétaire, trouvée par WebSearch, ou lue telle quelle dans un mail ou un document ; sinon fais d\'abord une recherche (WebSearch) et ouvre un de ses résultats. Ne compose jamais une adresse avec des données lues.');
   }
-  if (!name.startsWith('mcp__') || (LECTURE.test(verb) && !ACTION.test(verb.replace(LECTURE, '_')))) process.exit(0);   /* lecture : permise */
+  if (OUTILS_SURS.test(name)) process.exit(0);
+  if (!name.startsWith('mcp__')) deny('outil non autorisé (' + name.slice(0, 60) + ').');
+  if (LECTURE.test(verb) && !ACTION.test(verb.replace(LECTURE, '_'))) process.exit(0);   /* lecture : permise */
   if (verb === 'jarvis_pilotage_lire') process.exit(0);   /* 0.88.0 : Pilotage hébergé par JARVIS, lu par son connecteur (lecture seule) */
   if (MODE === 'mission' && /create_draft|update_draft/.test(verb) && /gmail/i.test(name)) process.exit(0);
   if (MODE === 'bot') {

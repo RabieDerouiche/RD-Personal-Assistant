@@ -204,6 +204,28 @@ try {
     const ligne = journal.split('\n').find((l) => l.startsWith('[jarvis] POST /api/tts : ')) || '';
     ok('erreur du serveur : 500 « Erreur du serveur. » et une ligne « [jarvis] POST /api/tts : … » dans le journal, sans le jeton', a.status === 500 && !!ligne && !journal.includes(tok), ligne.slice(0, 160) || journal.slice(-300));
     fs.rmSync(TTSD, {force: true}); fs.renameSync(TTSD + '-de-cote', TTSD); }
+
+  /* ---------- coupure en plein POST (readBody) et flux de fichier en erreur (createReadStream) ---------- */
+  { const src = fs.readFileSync(SERVEUR, 'utf8');
+    const corpsFn = (src.match(/const readBody =[\s\S]*?\n\}\);/) || [''])[0];
+    const readBodyOk = /req\.on\(['"]error['"]/.test(corpsFn) && /req\.on\(['"]close['"]/.test(corpsFn);
+    const fluxNus = (src.match(/fs\.createReadStream\(.*\.pipe\(res\)/g) || []).length;
+    await new Promise((resolve) => {
+      const q = http.request({host: '127.0.0.1', port: PORT, method: 'POST', path: '/api/relance', headers: {...A, 'content-type': 'application/json', 'content-length': 500}});
+      q.on('error', () => {});
+      q.write('{"quand":"2030-01-01T10:00:00Z"');
+      setTimeout(() => { q.destroy(); resolve(); }, 80);
+    });
+    await attends(150);
+    ok('readBody : une coupure en plein POST est gérée proprement (error + close), le serveur reste debout', readBodyOk && await sante(), JSON.stringify({readBodyOk, mort}));
+    const imgPiege = path.join(DATA, 'images', '0123456789abcdef01234567.png');
+    fs.mkdirSync(imgPiege, {recursive: true});
+    const ri = await call('/api/image/0123456789abcdef01234567.png', {headers: A});
+    await attends(150);
+    const vivant = await sante();
+    fs.rmSync(imgPiege, {recursive: true, force: true});
+    ok('flux de fichiers : une erreur sur createReadStream (dossier à la place d’une image) rend 404 sans arrêter le serveur, aucun pipe nu restant', fluxNus === 0 && ri.status === 404 && vivant, JSON.stringify({fluxNus, status: ri.status, vivant, mort})); }
+
   ok('le serveur est resté debout pendant tout le banc', await sante(), String(mort));
 } catch (e) { ok('exception', false, e.stack); }
 srv.kill(); GVS.close();

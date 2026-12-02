@@ -112,12 +112,17 @@ const encWord = (s) => {
   if (lot) mots.push(lot);
   return mots.map((m) => '=?UTF-8?B?' + Buffer.from(m, 'utf8').toString('base64') + '?=').join('\r\n ');
 };
-const uneLigne = (v) => String(v || '').replace(/[\r\n]+/g, ' ').trim();
+const uneLigne = (v) => String(v || '').replace(/[\r\n\0]+/g, ' ').trim();
+const destSur = (v) => [].concat(v == null ? [] : v).map((x) => String(x || '').trim()).filter(Boolean).map((x) => {
+  if (/[\r\n\0]/.test(x)) throw new ToolError('tool_error', 'Adresse invalide.', 400);
+  return x;
+});
 function rawMail({to, cc, subject, body, inReplyTo, references}) {
-  const L = ['To: ' + [].concat(to || []).join(', ')];
-  if (cc && [].concat(cc).length) L.push('Cc: ' + [].concat(cc).join(', '));
+  const dest = destSur(to), copie = destSur(cc);
+  const L = ['To: ' + dest.join(', ')];
+  if (copie.length) L.push('Cc: ' + copie.join(', '));
   if (inReplyTo) L.push('In-Reply-To: ' + uneLigne(inReplyTo), 'References: ' + uneLigne((references ? references + ' ' : '') + inReplyTo));   /* 0.71.0 : un brouillon de réponse reste dans son fil */
-  L.push('Subject: ' + encWord(String(subject || '')), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(String(body || ''), 'utf8').toString('base64'));
+  L.push('Subject: ' + encWord(uneLigne(subject)), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(String(body || ''), 'utf8').toString('base64'));
   return b64u(L.join('\r\n'));
 }
 async function pool(items, n, fn) { const out = new Array(items.length); let i = 0; await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } })); return out; }
@@ -244,9 +249,20 @@ export function createGoogle({S, save, log = () => {}}) {
     const r = await gfetch(url, {headers: {authorization: 'Bearer ' + t}});
     if (r.status === 401 && retry) { if (access.token === t) access = {token: '', exp: 0}; return apiOctets(url, max, false); }
     if (!r.ok) throw new ToolError(r.status === 401 ? 'needs_reauth' : 'tool_error', 'HTTP ' + r.status, r.status);
-    let b; try { b = Buffer.from(await r.arrayBuffer()); } catch (e) { if (estDelai(e)) throw errDelai(); throw e; }
-    if (b.length > max) throw new ToolError('tool_error', 'Fichier trop gros.', 413);
-    return b;
+    const cl = Number(r.headers.get('content-length') || 0);
+    if (cl > max) { try { await r.body?.cancel(); } catch { /* rien */ } throw new ToolError('tool_error', 'Fichier trop gros.', 413); }
+    if (!r.body) return Buffer.alloc(0);
+    const ch = []; let n = 0; const rd = r.body.getReader();
+    try {
+      while (true) {
+        const {done, value} = await rd.read();
+        if (done) break;
+        n += value.byteLength;
+        if (n > max) { try { await rd.cancel(); } catch { /* rien */ } throw new ToolError('tool_error', 'Fichier trop gros.', 413); }
+        ch.push(Buffer.from(value));
+      }
+    } catch (e) { if (estDelai(e)) throw errDelai(); throw e; }
+    return Buffer.concat(ch, n);
   }
 
   /* ---------- les outils de la page, un par un ---------- */

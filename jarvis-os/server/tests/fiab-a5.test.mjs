@@ -57,6 +57,54 @@ try {
       const code = await gd('mission', t, i, cwd); if (code !== want) faux.push(t + ' ' + i.file_path + ' depuis ' + path.basename(cwd) + ' → ' + code); }
     ok('garde-fou 0.102 : hors d’un dossier de mission (la conversation dans work/, tache/, raccourci/), rien ne s’écrit', !faux.length, faux.join(' | ')); }
 
+  /* garde-fou : fail-closed (entrée invalide, outil inconnu) et recherche sur dossier parent ou motif avec traversée */
+  { const gdBrut = (mode, payload) => new Promise((z) => {
+      const c = spawn(process.execPath, [path.join(HERE, '..', 'hooks', 'guard.mjs'), mode], {env: {...process.env, HOME: HOMEX, JARVIS_DATA: DX, JARVIS_BELL_DOMAIN: ''}});
+      c.on('close', (code) => z(code)); c.stdin.end(payload);
+    });
+    const mauvais = [];
+    for (const [lbl, p] of [['vide', ''], ['json-coupe', '{"tool_name":'], ['null', 'null'], ['sans-nom', JSON.stringify({tool_input: {}})], ['bash', JSON.stringify({tool_name: 'Bash', tool_input: {command: 'id'}, cwd: WK})], ['inconnu', JSON.stringify({tool_name: 'OutilFutur', tool_input: {}, cwd: WK})]]) {
+      const code = await gdBrut('chat', p); if (code !== 2) mauvais.push(lbl + ' → ' + code);
+    }
+    ok('garde-fou : entrée invalide, vide, sans outil ou outil hors liste (Bash, inconnu) refusés par défaut', !mauvais.length, mauvais.join(' | '));
+
+    const parentHome = path.dirname(HOMEX), voisin = path.join(TMP, 'voisin');
+    fs.mkdirSync(voisin, {recursive: true});
+    fs.symlinkSync(parentHome, path.join(WK, 'vers-parent'));
+    const casParent = [
+      ['Grep', {pattern: 'refresh', path: parentHome}, WK, 2],
+      ['Grep', {pattern: 'refresh', path: '/'}, WK, 2],
+      ['Glob', {pattern: '**/*.json', path: parentHome}, WK, 2],
+      ['Glob', {pattern: '/**/*.json'}, WK, 2],
+      ['Glob', {pattern: parentHome + '/**/*.json'}, WK, 2],
+      ['LS', {path: parentHome}, WK, 2],
+      ['LS', {path: '/'}, WK, 2],
+      ['Grep', {pattern: 'refresh'}, parentHome, 2],
+      ['Glob', {pattern: '*/../../*.json'}, WK, 2],
+      ['Grep', {pattern: 'refresh', glob: '*/../../*.json'}, WK, 2],
+      ['Glob', {path: voisin, pattern: '../home/.jarvis/*.json'}, WK, 2],
+      ['Grep', {pattern: 'refresh', path: 'vers-parent'}, WK, 2],
+      ['LS', {path: 'vers-parent'}, WK, 2],
+      ['Glob', {pattern: '**/*.md'}, WK, 0],
+      ['Grep', {pattern: 'test', glob: '*.md'}, WK, 0],
+      ['LS', {path: '.'}, WK, 0],
+    ];
+    const fauxP = [];
+    for (const [t, i, cwd, want] of casParent) {
+      const code = await gd('mission', t, i, cwd);
+      if (code !== want) fauxP.push(t + ' ' + JSON.stringify(i) + ' (cwd=' + path.basename(cwd) + ') → ' + code);
+    }
+    ok('garde-fou : recherche (Grep, Glob, LS) sur dossier parent des données, racine, lien parent ou motif à traversée refusée ; recherche locale permise', !fauxP.length, fauxP.join(' | '));
+
+    const srvSrc = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
+    const appels = [...srvSrc.matchAll(/(?<!function\s)runClaude\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
+    const sansGarde = appels.filter((a) => !/settings\s*:\s*guardSettings\(/.test(a)).map((a) => (a.match(/kind\s*:\s*'([^']+)'/) || [])[1] || '?');
+    const radarCall = appels.find((a) => /kind\s*:\s*'radar'/.test(a)) || '';
+    const joursCall = appels.find((a) => /kind\s*:\s*'jours'/.test(a)) || '';
+    const outilsOk = ['LS', 'MultiEdit', 'NotebookRead'].every((t) => radarCall.includes("'" + t + "'") && joursCall.includes("'" + t + "'"));
+    ok('serveur : tous les appels runClaude (dont radar et jours) chargent guardSettings et interdisent LS, MultiEdit et NotebookRead', appels.length >= 10 && sansGarde.length === 0 && outilsOk, JSON.stringify({nb: appels.length, sansGarde, outilsOk}));
+  }
+
   /* 0.102.0 : WebFetch n'ouvre qu'une adresse déjà là, hors de la portée d'écriture de Claude (un mail piégé ne fait plus sortir ce qui a été lu) */
   { const TR = path.join(TMP, 'transcription.jsonl'), SECRET = 'c2VjcmV0LWR1LW1haWw';
     const u = (content, plus = {}) => JSON.stringify({type: 'user', message: {role: 'user', content}, ...plus});
@@ -172,6 +220,61 @@ try {
   ok('MCP 0.70 : 101 révocations vides ou inconnues n’écrivent rien sur disque ; la révocation d’un vrai jeton écrit une fois, et le jeton ne sert plus', s1 === s0 && saves === s1 + 1 && rv.status === 200 && JM.qui({headers: {authorization: 'Bearer ' + jt.json.access_token}}) === null, JSON.stringify([s0, s1, saves]));
   JM.jetonFixe('Essai'); const rp = JM.retirer('__proto__');
   ok('MCP 0.70 : retirer « __proto__ » ne retire rien (ni le jeton fixe)', rp === false && !!JM.etat().fixe, JSON.stringify([rp, JM.etat().fixe]));
+
+  /* MCP : validation OAuth (/oauth/token), conservation du code sur échec client, anti-saturation, plafond de lot JSON-RPC */
+  { const obtenirCode = async (cid, ru, extra = {}) => {
+      await demander(cid, ru, extra);
+      const d = JM.etat().demandes.find((x) => x.retour === new URL(ru).host);
+      JM.decider(d.id, true);
+      const a = await appel('GET', '/oauth/attente/' + d.id);
+      return new URL(a.json.redirect).searchParams.get('code');
+    };
+    const tokPost = (params, headers = {}) => appel('POST', '/oauth/token', new URLSearchParams(params).toString(), {'content-type': 'application/x-www-form-urlencoded', ...headers});
+    const ruR = 'https://rfc.example/cb', cliR = await inscrire('ClientRFC', ruR);
+    const badRes = await demander(cliR.client_id, ruR, {resource: 'https://autre.example/mcp'});
+    const c1 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const sansRu = await tokPost({grant_type: 'authorization_code', code: c1, code_verifier: ver, client_id: cliR.client_id});
+    const c1b = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const mauvaisRu = await tokPost({grant_type: 'authorization_code', code: c1b, code_verifier: ver, client_id: cliR.client_id, redirect_uri: 'https://autre.example/cb'});
+    const c2 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const sansCid = await tokPost({grant_type: 'authorization_code', code: c2, code_verifier: ver, redirect_uri: ruR});
+    const c3 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const mauvaisRes = await tokPost({grant_type: 'authorization_code', code: c3, code_verifier: ver, client_id: cliR.client_id, redirect_uri: ruR, resource: 'https://autre.example/mcp'});
+    ok('MCP : /oauth/token accepte l’absence de redirect_uri (OAuth 2.1), refuse un redirect_uri différent, exige client_id et vérifie resource',
+      badRes.status === 400 && sansRu.status === 200 && !!sansRu.json?.access_token && mauvaisRu.status === 400 && mauvaisRu.json?.error === 'invalid_grant' && sansCid.status === 400 && sansCid.json?.error === 'invalid_grant' && mauvaisRes.status === 400 && mauvaisRes.json?.error === 'invalid_grant',
+      JSON.stringify([badRes.status, sansRu.status, !!sansRu.json?.access_token, mauvaisRu.status, mauvaisRu.json, sansCid.status, sansCid.json, mauvaisRes.status, mauvaisRes.json]));
+
+    const ruB = 'https://basic.example/cb';
+    const cliB = (await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: [ruB], client_name: 'ClientBasic', token_endpoint_auth_method: 'client_secret_basic'}), {'content-type': 'application/json'})).json;
+    const cB = await obtenirCode(cliB.client_id, ruB);
+    let errBasic = null, rBadPct = null;
+    try { rBadPct = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':mauvais%ZZ').toString('base64')}); } catch (e) { errBasic = e; }
+    const rWrongSec = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':faux').toString('base64')});
+    const rOkSec = await tokPost({grant_type: 'authorization_code', code: cB, code_verifier: ver, redirect_uri: ruB}, {authorization: 'Basic ' + Buffer.from(cliB.client_id + ':' + cliB.client_secret).toString('base64')});
+    ok('MCP : Basic mal encodé rend 401 sans exception ; un échec d’auth client ne brûle pas le code au premier essai, la reprise réussit',
+      !errBasic && rBadPct?.status === 401 && rBadPct.json?.error === 'invalid_client' && rWrongSec.status === 401 && rWrongSec.json?.error === 'invalid_client' && rOkSec.status === 200 && !!rOkSec.json?.access_token,
+      JSON.stringify([errBasic && errBasic.message, rBadPct?.status, rBadPct?.json, rWrongSec.status, rOkSec.status, rOkSec.json]));
+
+    const jfLot = JM.jetonFixe('LotTest'), hLot = {authorization: 'Bearer ' + jfLot.jeton, 'content-type': 'application/json'};
+    const lotVide = await appel('POST', '/mcp', '[]', hLot);
+    const lotTrop = await appel('POST', '/mcp', JSON.stringify(Array.from({length: 25}, (_, k) => ({jsonrpc: '2.0', id: k + 1, method: 'ping'}))), hLot);
+    const lotOk = await appel('POST', '/mcp', JSON.stringify([{jsonrpc: '2.0', id: 1, method: 'ping'}, {jsonrpc: '2.0', id: 2, method: 'ping'}]), hLot);
+    ok('MCP : lot JSON-RPC plafonné (vide ou > 20 refusé en 400/-32600 ; petit lot permis)',
+      lotVide.status === 400 && lotVide.json?.error?.code === -32600 && lotTrop.status === 400 && lotTrop.json?.error?.code === -32600 && lotOk.status === 200 && Array.isArray(lotOk.json) && lotOk.json.length === 2,
+      JSON.stringify([lotVide.status, lotVide.json, lotTrop.status, lotTrop.json, lotOk.status, Array.isArray(lotOk.json) && lotOk.json.length]));
+
+    /* anti-saturation : 55 inscriptions non autorisées ne bloquent ni les nouvelles inscriptions ni les clients déjà autorisés */
+    const floodIds = [];
+    for (let i = 0; i < 55; i++) {
+      const r = await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: ['https://spam-' + i + '.example/cb'], client_name: 'Spam' + i}), {'content-type': 'application/json'});
+      if (r.status === 201 && r.json?.client_id) floodIds.push({id: r.json.client_id, ru: 'https://spam-' + i + '.example/cb'});
+    }
+    for (const x of floodIds.slice(-22)) await demander(x.id, x.ru);
+    const neuf = await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: ['https://legit.example/cb'], client_name: 'Legit'}), {'content-type': 'application/json'});
+    const demNeuf = neuf.status === 201 ? await demander(neuf.json.client_id, 'https://legit.example/cb') : {status: 0};
+    ok('MCP : 55 inscriptions et 22 demandes d’inconnus ne saturent ni /oauth/register ni /oauth/authorize, et gardent les clients déjà autorisés',
+      floodIds.length === 55 && Object.keys(SM.mcp.clients).length <= 50 && !!SM.mcp.clients[vrai.client_id] && neuf.status === 201 && demNeuf.status === 200,
+      JSON.stringify([floodIds.length, Object.keys(SM.mcp.clients).length, !!SM.mcp.clients[vrai.client_id], neuf.status, demNeuf.status])); }
 
   /* ---------- discussion en flux : délai d'inactivité, plafond ---------- */
   const FAKE = path.join(TMP, 'faux-claude.mjs');
