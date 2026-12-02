@@ -394,6 +394,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : les deux échecs vus rouges sur `main` via la CI GitHub Actions (run `46839144961`), puis les 4 tâches vertes après correctif (run `46841962907` : `App` 570/570 en 7 min 49 s, `Serveur et kits`, `Serveur navigateur`, `Bout en bout`).
 - **Pas vérifié** : sur son iPhone ; `portail.test.sh` (hors CI).
 
+### 2/12/2026 (Gemini) : 0.131.0, étiquette par assistant dans Réglages › Mémoire
+- **Pourquoi** : `memoire_retenir` étiquetait tout souvenir « retenu par Claude », quel que soit l'assistant.
+- **Fait** : `souvenirsCard` lit `x.par` (et `x.source === 'gemini'`) pour afficher « Retenu par Gemini le … », « Retenu par Claude le … » ou « Retenu par <nom> le … » dans « Retenu sans te demander » (aucune couleur ni classe nouvelle).
+- **Vérifié au banc** : `banc-serveur.mjs` (souvenir Gemini affiché « Retenu par Gemini le 01/12/2026 » à côté de Claude et de la discussion) ; `server.test.mjs`, `hindsight.test.mjs`.
+- **Pas vérifié** : sur son iPhone.
+
 ### 2/12/2026 (Gemini) : 0.130.0, commandes triées par date de livraison et bascule immédiate « livrée »
 - **Pourquoi** : sa demande du 2/12/2026 (les commandes n'étaient pas triées par date de livraison en premier puis statut, et une commande livrée restait dans les commandes en cours pendant 30 jours ; aucune notification push voulue pour la date limite de retour).
 - **Fait** : dans Achats › Commandes (`SEL.cmdBox` et `cmdGeste`), séparation stricte entre commandes en cours et « Commandes passées » (`livree`, `annulee`, `retournee`, `remboursee`) ; dès le clic « C’est livré », la commande bascule immédiatement dans « Commandes passées » ; tri des commandes en cours par date de livraison prévue en premier puis statut le plus proche (`a_retirer` / `non_remise` → `en_livraison` → `expediee` → `preparee` → `commandee`) ; tri des commandes passées par date de livraison / fin la plus récente puis statut ; aucune pastille ambre pour une commande livrée (`SG.achats`).
