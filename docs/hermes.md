@@ -500,4 +500,4 @@ partage d'usage allumé par défaut.
 - **Recommandation** : pas de migration complète maintenant ; un pilote de Nod limité aux routines du web (Prix
   suivis, Sorties, Digest : pas de mails, pas de portail) sur un VPS à part, en double avec Hermes deux semaines ;
   portails jamais migrés avant un cycle mensuel complet en double (pas en décembre). Plan complet et durées dans la
-  conversation du 2/12.
+  conversation du 2/12. **Son choix (QCM du 2/12) : « Rien pour l'instant »** : ni pilote, ni commande de VPS, ni allègement d'Hermes. Ne pas relancer le sujet de soi-même.
