@@ -2848,7 +2848,7 @@ srv.listen(0, async () => {
       ok('0.126 Commandes : le titre est le produit principal (le parfum, pas le premier échantillon), les autres articles comptés à part (« + 2 autres articles ») ; la ligne du haut nomme le vendeur, la date et le total, jamais le transporteur',
         n.titre2 === 'Parfum inventé 75 ml' && /^\+ 2 autres articles$/.test(n.plus2) && !n.plus4 && /^Boutique Exemple · commandé .+ · 200,00 €$/.test(n.qui2.replace(/[\u00a0\u202f]/g, ' ')) && /^Jouet Exemple/.test(n.qui1) && !/Colissimo/.test(n.qui1), JSON.stringify(n));
       ok('0.126 Commandes : la carte dit où en est le colis (la dernière nouvelle, son heure, qui l’a écrite) ; un colis à retirer donne la date limite du point de retrait', /Dernière nouvelle : .+ à 07:31 · En cours de livraison \(Colissimo\)/.test(n.ou1.replace(/[\u00a0\u202f]/g, ' ')) && /à retirer avant le \d\d\/\d\d/.test(n.retrait3), JSON.stringify([n.ou1, n.retrait3]));
-      const fiche = async (id) => { await q.evaluate((i) => [...document.querySelectorAll('.cmd-card[data-cmd="' + i + '"] .cmd-acts .btn')].find((x) => x.textContent === 'Détail').click(), id);
+      const fiche = async (id) => { await q.evaluate((i) => document.querySelector('.cmd-card[data-cmd="' + i + '"] .cmd-id b').click(), id);   /* 0.135.0 : toucher la carte ouvre la fiche */
         await q.waitForFunction(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), null, {timeout: 6000}).catch(() => {}); await q.waitForTimeout(450);
         const r = await q.evaluate((i) => { const W = document.documentElement.clientWidth, F = document.querySelector('#sheet .cmd-fiche'), carte = document.querySelector('.cmd-card[data-cmd="' + i + '"]'); if (!F) return null; const sec = (k) => F.querySelector('.cmd-sec[data-sec="' + k + '"]'), tx = (e) => (e ? e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
           return {secs: [...F.querySelectorAll('.cmd-sec')].map((x) => x.dataset.sec), contenu: [...F.querySelectorAll('.cmd-arts li')].map(tx), princ: tx(F.querySelector('.cmd-arts li.princ')), prix: [...F.querySelectorAll('.cmd-prix > div')].map(tx), colis: tx(sec('colis')), suivre: ((sec('colis') || F).querySelector('a') || {}).href || '', chrono: [...F.querySelectorAll('.cmd-chrono li')].map(tx), liens: [...F.querySelectorAll('.cmd-chrono a')].map((a) => a.href), facture: tx(sec('facture')), factureLien: ((sec('facture') || document.createElement('i')).querySelector('a') || {}).href || '',
@@ -2869,7 +2869,7 @@ srv.listen(0, async () => {
       const b = await q.evaluate(lire);
       ok('0.130 Commandes : « C’est livré » : la commande passe aussitôt dans « Commandes passées » en tête (date du jour), la frise est complète, le retour possible apparaît', !!b.c1 && b.c1.statut === 'Livrée' && b.c1.repliee && !b.ordre.includes('c1') && b.ordreFin[0] === 'c1' && b.c1.frise.every((x) => /^fait:/.test(x)) && /Retour possible : jusqu’au/.test(b.c1.txt), JSON.stringify([b.ordre, b.ordreFin, b.c1]));
       /* sa fiche : la chronologie des mails et ses gestes */
-      await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c2"] .cmd-acts .btn')].find((x) => x.textContent === 'Détail').click());
+      await q.evaluate(() => document.querySelector('.cmd-card[data-cmd="c2"] .cmd-id b').click());   /* 0.135.0 : la carte, plus le bouton « Détail » */
       await q.waitForFunction(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), null, {timeout: 6000}).catch(() => {});
       const f = await q.evaluate(() => ({titre: document.getElementById('sheet-title').textContent, chrono: [...document.querySelectorAll('#sheet .cmd-chrono li')].map((x) => x.textContent), btns: [...document.querySelectorAll('#sheet .cmd-fiche .btn')].map((x) => x.textContent), txt: document.querySelector('#sheet .cmd-fiche').textContent}));
       ok('0.120 Commandes : la fiche donne les articles, la chronologie des mails et ses gestes (livré, annulée, retournée, ouvrir le mail, retirer)', /^Parfum inventé 75 ml$/.test(f.titre) && /2 ×\s*Coffret découverte/.test(f.txt) && f.chrono.length === 1 && /Commande confirmée/.test(f.chrono[0]) && ['C’est livré', 'Annulée', 'Retournée', 'Ouvrir le mail', 'Retirer de la liste'].every((x) => f.btns.includes(x)), JSON.stringify(f));
@@ -2892,6 +2892,57 @@ srv.listen(0, async () => {
       const b = await q.evaluate(() => ({reste: !!document.querySelector('#view .cmd-prop'), toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}));
       ok('0.120 Pour moi : « Oui, fermer le suivi » : la proposition part, il est prévenu (« Acheté » dans ses prix suivis), le compte de « Pour moi » baisse', !b.reste && /Suivi fermé/.test(b.toast) && /Acheté/.test(b.toast) && +b.n === +n0 - 1, JSON.stringify([n0, b]));
       await q.context().close();
+    });
+    await seg(135, async () => {
+      /* 0.135.0 (ses captures du 2/12/2026 : « les noms, c'est un peu n'importe quoi », « une commande qu'il a indiquée 2 fois », « dans le nom il rajoute
+         commande… commande chez, ça ne sert à rien », « quand tu cliques sur la commande ça fait rien, tu dois cliquer sur Détail ; le bouton Détail
+         sert à rien ») ; son QCM : quand c'est flou, une carte dans « Pour moi » ET une notification */
+      const q = await pageWith({grokOff: true, commandes: 'doublon'}, '#achats'); await calme(q);
+      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      await q.evaluate(() => { const x = [...document.querySelectorAll('#view .dm-seg button')].find((y) => /^Commandes/.test(y.textContent)); if (x) x.click(); }); await calme(q);
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
+      const lire = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), cartes = [...v.querySelectorAll('.cmd-card')], c = (id) => v.querySelector('.cmd-card[data-cmd="' + id + '"]'), t = (id, sel) => ((c(id) && c(id).querySelector(sel)) || {}).textContent || '';
+        return {n: cartes.length, commandeChez: cartes.filter((x) => /Commande chez|Commande ·|^Commande$/.test((x.querySelector('.cmd-id b') || {}).textContent || '')).length, detail: cartes.filter((x) => [...x.querySelectorAll('.btn')].some((b) => /^Détail$/.test(b.textContent.trim()))).length,
+          t7: t('c7', '.cmd-id b'), m7: t('c7', '.cmd-marque'), q7: t('c7', '.cmd-id small'), t8: t('c8', '.cmd-id b'), q8: t('c8', '.cmd-id small'), t9: t('c9', '.cmd-id b'), q9: t('c9', '.cmd-id small'), meme: !!v.querySelector('.cmd-box .cmd-meme'),
+          dehors: [...v.querySelectorAll('.cmd-box *')].filter((e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; const k = e.getBoundingClientRect(); return k.width && k.height && (k.right > W + 1 || k.left < -1); }).map((e) => e.className).slice(0, 5),
+          petits: [...v.querySelectorAll('.cmd-box .btn')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent)}; };
+      const a = await q.evaluate(lire);
+      ok('0.135 Commandes : aucune carte ne s’appelle « Commande chez … » ; le titre est l’article (« Maison de poupée »), la marque à part dessous ; sans article, le titre est le vendeur (pas répété sur la ligne du dessus) ; « Customer Service (…) » n’apparaît plus',
+        a.n >= 7 && a.commandeChez === 0 && a.t7 === 'Maison de poupée' && a.m7 === 'Poupees Exemple' && /^Galerie Exemple · commandé /.test(a.q7) && a.t8 === 'Poupées Exemple' && !/Poupées Exemple/.test(a.q8) && /^commandé /.test(a.q8) && a.t9 === 'Coffret de parfums' && /^Parfumerie Exemple · /.test(a.q9) && !/Customer Service|via Operator/.test(JSON.stringify(a)), JSON.stringify(a));
+      ok('0.135 Commandes : plus aucun bouton « Détail » sur les cartes ; la question « Est-ce la même commande ? » est aussi en tête des commandes ; rien ne dépasse de l’écran, aucun bouton sous 40 px', a.detail === 0 && a.meme && !a.dehors.length && !a.petits.length, JSON.stringify([a.detail, a.meme, a.dehors, a.petits]));
+      /* toucher la carte ouvre la fiche ; « C'est livré » ne l'ouvre pas */
+      await q.evaluate(() => { const b = document.querySelector('.cmd-card[data-cmd="c7"] .cmd-id b'); if (b) b.click(); });
+      await q.waitForFunction(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), null, {timeout: 5000}).catch(() => {});
+      const f = await q.evaluate(() => ({ouverte: !document.getElementById('sheet').hidden && !!document.querySelector('#sheet .cmd-fiche'), titre: (document.getElementById('sheet-title') || {}).textContent || '', txt: (document.querySelector('#sheet .cmd-fiche') || {}).textContent || ''}));
+      ok('0.135 Commandes : toucher la carte (son titre) ouvre sa fiche, au nom de l’article', f.ouverte && f.titre === 'Maison de poupée' && /Contenu/.test(f.txt), JSON.stringify(f));
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#sheet button')].find((x) => /^Fermer$/.test(x.textContent.trim())); (b || document.getElementById('sheet-back')).click(); }); await q.waitForFunction(() => document.getElementById('sheet').hidden, null, {timeout: 4000}).catch(() => {});
+      await q.evaluate(() => { const c = document.querySelector('.cmd-card[data-cmd="c6"]'); if (c) c.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); });
+      await q.waitForFunction(() => !document.getElementById('sheet').hidden, null, {timeout: 4000}).catch(() => {});
+      const clav = await q.evaluate(() => ({ouverte: !document.getElementById('sheet').hidden, titre: (document.getElementById('sheet-title') || {}).textContent || '', focus: (document.querySelector('.cmd-card[data-cmd="c6"]') || {}).tabIndex}));
+      ok('0.135 Commandes : la carte se prend au clavier (tabulation, Entrée ouvre la fiche)', clav.ouverte && clav.titre === 'Lampe de bureau LED' && clav.focus === 0, JSON.stringify(clav));
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#sheet button')].find((x) => /^Fermer$/.test(x.textContent.trim())); (b || document.getElementById('sheet-back')).click(); }); await q.waitForFunction(() => document.getElementById('sheet').hidden, null, {timeout: 4000}).catch(() => {});
+      await q.evaluate(() => { const b = [...document.querySelectorAll('.cmd-card[data-cmd="c1"] .cmd-acts .btn')].find((x) => x.textContent === 'C’est livré'); if (b) b.click(); });
+      await q.waitForFunction(() => (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut === 'livree', null, {timeout: 6000}).catch(() => {}); await q.waitForTimeout(400);
+      const l = await q.evaluate(() => ({statut: (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut, feuille: !document.getElementById('sheet').hidden}));
+      ok('0.135 Commandes : « C’est livré » sur la carte enregistre le geste sans ouvrir la fiche', l.statut === 'livree' && !l.feuille, JSON.stringify(l));
+      await q.context().close();
+      /* « Pour moi » : la question, ses deux réponses */
+      const p = await pageWith({grokOff: true, commandes: 'doublon'}, '#demandes'); await calme(p);
+      await p.waitForFunction(() => !!document.querySelector('#view .cmd-meme'), null, {timeout: 8000}).catch(() => {});
+      const d = await p.evaluate(() => { const c = document.querySelector('#view .cmd-meme'), W = document.documentElement.clientWidth; if (!c) return null;
+        return {txt: c.innerText.replace(/[  ]/g, ' '), btns: [...c.querySelectorAll('.btn')].map((x) => x.textContent), h: [...c.querySelectorAll('.btn')].map((x) => Math.round(x.getBoundingClientRect().height)), tete: [...document.querySelectorAll('#view h2')].map((x) => x.textContent),
+          dehors: [...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}; });
+      ok('0.135 Pour moi : « Est-ce la même commande ? » : les deux commandes (article ou vendeur, date, total), « Oui, fusionner » et « Non, deux commandes » (40 px au moins), dans l’écran',
+        !!d && d.tete.includes('Commandes en double ?') && /Est-ce la même commande \?/.test(d.txt) && /Maison de poupée/.test(d.txt) && /Galerie Exemple/.test(d.txt) && /Poupées Exemple/.test(d.txt) && /88,90 €/.test(d.txt) && d.btns.join('|') === 'Oui, fusionner|Non, deux commandes' && d.h.every((x) => x >= 40) && d.dehors === 0, JSON.stringify(d));
+      await p.evaluate(() => document.querySelector('#view .cmd-meme .btn.main').click());
+      await p.waitForFunction(() => !document.querySelector('#view .cmd-meme'), null, {timeout: 6000}).catch(() => {});
+      const e = await p.evaluate(() => ({reste: !!document.querySelector('#view .cmd-meme'), toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}));
+      await p.evaluate(() => { location.hash = '#achats'; }); await calme(p);
+      await p.evaluate(() => { const x = [...document.querySelectorAll('#view .dm-seg button')].find((y) => /^Commandes/.test(y.textContent)); if (x) x.click(); }); await calme(p);
+      const g = await p.evaluate(() => ({c7: !!document.querySelector('.cmd-card[data-cmd="c7"]'), c8: !!document.querySelector('.cmd-card[data-cmd="c8"]'), meme: !!document.querySelector('.cmd-meme')}));
+      ok('0.135 Pour moi : « Oui, fusionner » : la question part, il est prévenu, le compte de « Pour moi » baisse ; dans Commandes il ne reste qu’une commande (celle qui a l’article)',
+        !e.reste && /Fusionnée/.test(e.toast) && +e.n === +d.n - 1 && g.c7 && !g.c8 && !g.meme, JSON.stringify([d && d.n, e, g]));
+      await p.context().close();
     });
     await seg(95, async () => {
       /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour mettre les routines en pause jusqu'au reset hebdomadaire ») */

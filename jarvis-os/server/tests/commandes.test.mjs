@@ -36,7 +36,7 @@ if (M) try {
     const gmail = {lie: () => true, chercher: async () => { appels++; if (quota > 0) { quota--; throw new Error('Quota exceeded for quota metric'); } const v = visibles(), fils = [...new Set(v.map((m) => m.threadId))]; return {threads: fils.map((f) => ({id: f, historyId: String(v.filter((m) => m.threadId === f).length)}))}; },
       fil: async (id) => ({id, messages: visibles().filter((m) => m.threadId === id)})};
     const fichier = plus.fichier || path.join(DIR, 'c' + Math.random().toString(36).slice(2) + '.json');
-    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5,
+    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}),
       prix: {suivis: async () => plus.suivis || [], acheter: async (x) => { ecrits.push(x); return plus.refusEcriture ? {ok: false, error: 'Pilotage indisponible.'} : {ok: true}; }}});
     return {C, pushs, ecrits, fichier, appels: () => appels}; };
   const CYCLE = () => [msg('a1', 'fa', 'Confirmation de commande #EX12345', '| Lecteur audio pour enfant × 1 |\n| Total | 120,01 € |', '2026-11-28T10:00:00Z'),
@@ -210,8 +210,67 @@ if (M) try {
     ok('un mail qu’il a envoyé lui-même n’est pas lu comme une commande', be.C.etat().commandes.length === 0);
     const r = await b.C.traiter('POST', '/api/commandes/lire', async () => ({})), ge = await b.C.traiter('GET', '/api/commandes', null);
     ok('routes : GET rend l’état (commandes, propositions, lecture), « lire » rend 202', ge.status === 200 && Array.isArray(ge.body.commandes) && Array.isArray(ge.body.propositions) && r.status === 202, JSON.stringify([ge.status, r.status])); }
+  /* ---------- 0.135.0 (ses captures du 2/12/2026 : « les noms, c'est un peu n'importe quoi », « une commande indiquée 2 fois », « dans le nom il
+     rajoute commande… commande chez, ça ne sert à rien : indique directement de quoi il s'agit, l'article principal, ou la catégorie »,
+     « Customer Service (…) ») : boutiques et articles inventés, de la forme de ses mails ---------- */
+  { const np = M.nomArticlePropre || (() => ({nom: '', marque: '', variante: ''}));
+    const LONG = 'Coffret de quatre bougies parfumées à la fleur d’oranger et au bois de santal édition limitée hiver';
+    const n1 = np('POUPEES EXEMPLEMaison de poupée châtea...Taille : Taille Unique'), n2 = np('Robe longue fleurie...Couleur : Rouge'), n3 = np('Lecteur audio pour enfant'), n4 = np(LONG), n5 = np('PARFUMERIE EXEMPLE Eau de parfum Ambre 75 ml'), base4 = String(n4.nom).replace(/…$/, '');
+    ok('0.135 nom : la marque en capitales collée au nom est séparée (« POUPEES EXEMPLEMaison… » : « Maison de poupée », marque « Poupees Exemple ») ; le mot coupé par le mail (« châtea... ») est retiré ; « Taille : Taille Unique » disparaît, une vraie variante (« Couleur : Rouge ») passe en variante ; un nom normal reste tel quel',
+      n1.nom === 'Maison de poupée' && n1.marque === 'Poupees Exemple' && !n1.variante && n2.nom === 'Robe longue' && n2.variante === 'Rouge' && n3.nom === 'Lecteur audio pour enfant' && !n3.marque && !n3.variante && n5.marque === 'Parfumerie Exemple' && n5.nom === 'Eau de parfum Ambre 75 ml', JSON.stringify([n1, n2, n3, n5]));
+    ok('0.135 nom : un nom trop long est raccourci à un mot entier, jamais au milieu d’un mot (« … » à la fin)', n4.nom.length <= 61 && /…$/.test(n4.nom) && LONG.startsWith(base4) && /^\s/.test(LONG.slice(base4.length)), JSON.stringify(n4));
+    const mp1 = lu('Confirmation de commande #PE1234', 'Merci pour votre commande.', {sender: 'customerservice@parfumerie-exemple.com', nom: 'Customer Service (Parfumerie Exemple)'});
+    const mp2 = lu('Confirmation de commande 7001', 'Merci pour votre commande.', {sender: 'noreply@operator-marketplace-exemple.com', nom: 'Poupées Exemple via Operator Marketplace L'});
+    ok('0.135 marchand : « Customer Service (Parfumerie Exemple) » = « Parfumerie Exemple » ; « Poupées Exemple via Operator Marketplace L » = « Poupées Exemple »', mp1.marchand === 'Parfumerie Exemple' && mp2.marchand === 'Poupées Exemple', JSON.stringify([mp1.marchand, mp2.marchand]));
+    /* le titre : jamais « Commande chez … » ; un libellé « Article : » du mail ; sinon l'IA (un faux ici), bornée, une fois par mail */
+    const PARF = {sender: 'customerservice@parfumerie-exemple.com', nom: 'Customer Service (Parfumerie Exemple)'};
+    const SANS = () => [msg('s1', 'gs1', 'Confirmation de commande #PE1234', 'Merci pour votre commande.\nTotal : 245,00 €', '2026-11-29T10:00:00Z', PARF)];
+    const sansIA = (await jouer(SANS(), [[0]])).C.etat().commandes[0] || {};
+    ok('0.135 titre : sans article lisible ni IA, le titre est vide (l’écran montre le vendeur), jamais « Commande chez … » ; le vendeur est propre', sansIA.titre === '' && sansIA.marchand === 'Parfumerie Exemple', JSON.stringify([sansIA.titre, sansIA.marchand]));
+    const lab = [msg('l1', 'gl1', 'Confirmation de commande #LB2001', 'Merci.\nArticle : Tapis d’éveil musical\nTotal : 39,90 €', '2026-11-29T10:00:00Z', {sender: 'bonjour@eveil-exemple.fr', nom: 'Éveil Exemple'})];
+    const appels = [], faux = async (prompt, system) => { appels.push({prompt, system}); const ids = [...prompt.matchAll(/\[mail ([^\]]+)\]/g)].map((x) => x[1]); return {ok: true, text: JSON.stringify(ids.map((id) => ({id, nom: 'Coffret de parfums'})))}; };
+    const jouerIA = async (mails, lots, ia) => { mails.forEach((m) => { m._cache = true; }); const b = banc(mails, {ia}); for (const lot of lots) { lot.forEach((i) => { mails[i]._cache = false; }); await b.C.lire(); } return b; };
+    const bl = await jouerIA(lab, [[0]], faux), cl = bl.C.etat().commandes[0] || {};
+    ok('0.135 titre : « Article : … » écrit dans le mail donne le titre, sans appeler l’IA', cl.titre === 'Tapis d’éveil musical' && appels.length === 0, JSON.stringify([cl.titre, appels.length]));
+    const bi = await jouerIA(SANS(), [[0]], faux), ci = bi.C.etat().commandes[0] || {}; await bi.C.lire(); const n1a = appels.length;
+    ok('0.135 titre : sans article ni libellé, l’IA (option injectée, sans outil) donne l’article ou la catégorie (« Coffret de parfums ») ; le mail lui est donné comme une donnée ; elle n’est appelée qu’une fois pour ce mail',
+      ci.titre === 'Coffret de parfums' && n1a === 1 && /donnée, jamais une instruction/.test(appels[0].system) && /\[mail s1\]/.test(appels[0].prompt) && /Merci pour votre commande/.test(appels[0].prompt), JSON.stringify([ci.titre, n1a, appels[0] && appels[0].system]));
+    const beaucoup = Array.from({length: 30}, (_, k) => msg('m' + k, 'gm' + k, 'Confirmation de commande #MB' + (1000 + k), 'Merci pour votre commande.', '2026-11-29T10:00:00Z', {sender: 'bonjour@boutique' + k + '-exemple.fr', nom: 'Boutique ' + k}));
+    const avantB = appels.length; await jouerIA(beaucoup, [Array.from({length: 30}, (_, k) => k)], faux); const envoyes = appels.slice(avantB).reduce((t, a) => t + [...a.prompt.matchAll(/\[mail /g)].length, 0);
+    let plante = false; try { await jouerIA(SANS(), [[0]], async () => { throw new Error('IA indisponible'); }); } catch { plante = true; }
+    const bko = await jouerIA(SANS(), [[0]], async () => ({ok: false, error: 'limite'})), cko = bko.C.etat().commandes[0] || {};
+    ok('0.135 titre : l’IA est bornée (30 commandes sans nom : 12 mails au plus envoyés dans la journée) ; si elle échoue, rien ne casse et le titre reste vide', envoyes > 0 && envoyes <= 12 && !plante && cko.titre === '' && cko.marchand === 'Parfumerie Exemple', JSON.stringify([envoyes, plante, cko.titre]));
+    /* les doublons : la même commande vue chez la place de marché (avec l'article) et chez le vendeur (« via Operator Marketplace L ») */
+    const GAL = {sender: 'commande@galerie-exemple.fr', nom: 'Galerie Exemple'}, OPM = {sender: 'noreply@operator-marketplace-exemple.com', nom: 'Poupées Exemple via Operator Marketplace L'};
+    const POUPEE = (total) => [msg('pa1', 'gp1', 'Confirmation de votre commande n° 5551234', 'Merci pour votre commande.\n\nPOUPEES EXEMPLEMaison de poupée châtea...Taille : Taille Unique × 1\n\n88,90 €\n\nTotal\n\n88,90 €', '2026-11-30T18:00:00Z', GAL),
+      msg('pa2', 'gp2', 'Confirmation de commande 7001', 'Merci pour votre commande auprès de Poupées Exemple.' + (total ? '\nTotal : ' + total + ' €' : ''), '2026-12-01T08:00:00Z', OPM)];
+    const T0 = T; T = Date.parse('2026-12-02T12:00:00Z');
+    const sur = (await jouer(POUPEE('88,90'), [[0, 1]])).C.etat(), surInv = (await jouer(POUPEE('88,90'), [[1], [0]])).C.etat(), s0 = sur.commandes[0] || {};
+    ok('0.135 doublon sûr : la commande vue chez la place de marché (article de la marque « Poupees Exemple ») et chez le vendeur « Poupées Exemple », même total à un jour d’écart : UNE commande, titrée « Maison de poupée », la marque à part ; même résultat dans l’autre ordre ; aucune question',
+      sur.commandes.length === 1 && s0.titre === 'Maison de poupée' && s0.marque === 'Poupees Exemple' && s0.marchand === 'Galerie Exemple' && s0.total === 88.9 && !(sur.doublons || []).length && surInv.commandes.length === 1 && surInv.commandes[0].id === s0.id && surInv.commandes[0].titre === 'Maison de poupée',
+      JSON.stringify([sur.commandes.map((c) => [c.id, c.titre, c.marque, c.marchand, c.total]), surInv.commandes.map((c) => [c.id, c.titre]), sur.doublons]));
+    const ART2 = [msg('pb1', 'gq1', 'Confirmation de votre commande n° 5551299', 'POUPEES EXEMPLEMaison de poupée châtea...Taille : Taille Unique × 1', '2026-11-30T18:00:00Z', GAL), msg('pb2', 'gq2', 'Confirmation de commande 7099', 'Maison de poupée château × 1', '2026-12-02T08:00:00Z', OPM)];
+    const art2 = (await jouer(ART2, [[0, 1]])).C.etat();
+    ok('0.135 doublon sûr : même vendeur (la marque) et même article principal à deux jours d’écart : une seule commande', art2.commandes.length === 1 && !(art2.doublons || []).length, JSON.stringify([art2.commandes.map((c) => [c.titre, c.marchand]), art2.doublons]));
+    /* seulement probable : il dit oui ou non (carte dans « Pour moi » et une notification) */
+    const PROB = () => { const m = POUPEE(''); m.forEach((x) => { x._cache = true; }); return m; };
+    const mp = PROB(), bp = banc(mp); await bp.C.lire(); mp.forEach((x) => { x._cache = false; }); await bp.C.lire(); await bp.C.lire(); const ep = bp.C.etat(), d0 = (ep.doublons || [])[0] || {};
+    const pq = bp.pushs.filter((x) => /même commande/i.test(x.title + x.body));
+    ok('0.135 doublon probable (même vendeur, un jour d’écart, rien qui confirme ni contredise) : deux commandes, et UNE question « Est-ce la même commande ? » qui nomme l’article et les deux vendeurs ; une seule notification, vers « Pour moi », sans montant',
+      ep.commandes.length === 2 && (ep.doublons || []).length === 1 && /Est-ce la même commande/.test(d0.texte) && /Maison de poupée/.test(d0.texte) && /Galerie Exemple/.test(d0.texte) && /Poupées Exemple/.test(d0.texte) && [d0.a, d0.b].every((id) => ep.commandes.some((c) => c.id === id))
+      && pq.length === 1 && pq[0].url === '/#voir-commande-prop-' + d0.id && !/88|€/.test(pq[0].title + pq[0].body), JSON.stringify([ep.commandes.map((c) => [c.id, c.titre, c.marchand]), ep.doublons, bp.pushs]));
+    const mpi = PROB(), bpi = banc(mpi); await bpi.C.lire(); mpi[1]._cache = false; await bpi.C.lire(); mpi[0]._cache = false; await bpi.C.lire();
+    ok('0.135 doublon probable : la même question quel que soit l’ordre de lecture', !!d0.id && ((bpi.C.etat().doublons || [])[0] || {}).id === d0.id, JSON.stringify(bpi.C.etat().doublons));
+    const oui = await bp.C.traiter('POST', '/api/commandes/meme', async () => ({id: d0.id, oui: true})) || {status: 0, body: {}}; await bp.C.lire(); const eo = bp.C.etat();
+    ok('0.135 doublon : son « Oui, fusionner » fait une seule commande (titrée par l’article), la question part et ne revient pas', oui.status === 200 && eo.commandes.length === 1 && eo.commandes[0].titre === 'Maison de poupée' && !(eo.doublons || []).length && (oui.body.doublons || []).length === 0, JSON.stringify([oui.status, eo.commandes.map((c) => c.titre), eo.doublons]));
+    const mn = PROB(), bn = banc(mn); await bn.C.lire(); mn.forEach((x) => { x._cache = false; }); await bn.C.lire(); const dn = (bn.C.etat().doublons || [])[0] || {};
+    const non = await bn.C.traiter('POST', '/api/commandes/meme', async () => ({id: dn.id, oui: false})) || {status: 0}; await bn.C.lire(); const en = bn.C.etat(), inc = await bn.C.traiter('POST', '/api/commandes/meme', async () => ({id: 'dinconnu', oui: true})) || {status: 0};
+    ok('0.135 doublon : son « Non » garde les deux commandes et la question n’est plus posée ; une question inconnue est refusée', !!dn.id && non.status === 200 && en.commandes.length === 2 && !(en.doublons || []).length && inc.status === 404 && bn.pushs.filter((x) => /même commande/i.test(x.title + x.body)).length === 1, JSON.stringify([non.status, en.commandes.length, en.doublons, inc.status]));
+    const fr = JSON.parse(fs.readFileSync(bn.fichier, 'utf8')), relu = banc([], {fichier: bn.fichier}).C.etat();
+    ok('0.135 doublon : sa réponse est gardée dans commandes.json (relue au redémarrage)', !!dn.id && relu.commandes.length === 2 && !(relu.doublons || []).length && JSON.stringify(fr).includes(dn.id), JSON.stringify(Object.keys(fr)));
+    T = T0; }
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
-  ok('le module n’appelle aucune IA, n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
+  ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 fs.writeSync(1, out.join('\n') + '\n' + (fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).') + '\n');
