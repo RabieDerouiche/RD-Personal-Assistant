@@ -1,0 +1,18 @@
+# JARVIS OS — ce que le serveur de JARVIS ajoute au compose.yaml de Nod (docs/nod.md).
+# Un réseau à part, « ocp », par lequel le seul conteneur « server » de Nod joint le pont OCP sur l'hôte
+# (172.31.250.1:3456, ouvert par ufw sur br-nod-ocp seulement). La base de données est bornée en mémoire.
+services:
+  server:
+    networks:
+      ocp: {}
+  postgres:
+    mem_limit: 512m
+networks:
+  ocp:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-nod-ocp
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          gateway: 172.31.250.1
