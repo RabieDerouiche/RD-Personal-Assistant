@@ -47,7 +47,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.130.0';
+const VERSION = '0.131.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -196,7 +196,8 @@ function newPairing() {
 if (process.argv[2] === 'pair') {
   const code = newPairing();
   console.log('Code d\'appairage JARVIS : ' + code + '  (valable 30 minutes, une seule fois)');
-  if (process.env.JARVIS_PUBLIC_URL) console.log('Adresse du serveur : ' + process.env.JARVIS_PUBLIC_URL);
+  const adr = (process.env.JARVIS_APP_URL || process.env.JARVIS_PUBLIC_URL || '').replace(/\/+$/, '');
+  if (adr) console.log('Adresse du serveur : ' + adr);
   process.exit(0);
 }
 /* 0.73.0 : 10 essais par code (et non plus 10 par heure pour tout Internet) : un nouveau code remet le compteur à zéro ;
@@ -1868,6 +1869,8 @@ function etatJarvisLigne() {
 }
 const mcpEtat = (req) => ({...JMCP.etat(), adresse: mcpBase(req) + '/mcp', journal: MCP_JOURNAL.slice(0, 10), actes: (S.mcp.actes || []).slice(-30).reverse()});
 const mcpBase = (req) => (process.env.JARVIS_PUBLIC_URL || publicBase(req)).replace(/\/+$/, '');
+/* 0.131.0 : si la PWA est derrière Tailscale (JARVIS_APP_URL) et /mcp reste public (JARVIS_PUBLIC_URL), Face ID valide l'origine de l'app */
+const appBase = (req) => (process.env.JARVIS_APP_URL || process.env.JARVIS_PUBLIC_URL || publicBase(req)).replace(/\/+$/, '');
 const COFFRE = createCoffreLien({prise: process.env.JARVIS_COFFRE_PRISE || '/run/jarvis-coffre/service.sock'});   /* 0.74.0 */
 /* ---------- 0.113.0 : le second cerveau (sa demande du 28/11/2026 ; son choix du 29/11 : « Mon serveur », pas de GitHub, « ce sera toi le
    bibliothécaire, et comme en SCM tu me dis ce que tu changes ») ----------
@@ -2572,7 +2575,7 @@ const server = http.createServer(async (req, res) => {
          derniers, une preuve de moins de 2 minutes). L'origine attendue est l'adresse publique du serveur ; le domaine (rpId), son nom. */
       if (p === '/api/verrou' || p.startsWith('/api/verrou/')) {
         const d = appareil(req); if (!d) return json(res, 401, {error: 'Appareil non relié.'});
-        const u = new URL(mcpBase(req)), origine = u.origin, rpId = u.hostname, etat = (code = 200, plus = {}) => json(res, code, {...VERROU.etat(d), ...plus});
+        const u = new URL(appBase(req)), origine = u.origin, rpId = u.hostname, etat = (code = 200, plus = {}) => json(res, code, {...VERROU.etat(d), ...plus});
         if (p === '/api/verrou' && req.method === 'GET') { VERROU.passe(d); return etat(); }
         if (p === '/api/verrou/verrouiller' && req.method === 'POST') { req.resume(); VERROU.verrouiller(d); return etat(); }
         /* 0.76.0 : l'app passe à l'arrière-plan, puis revient ; au-delà du délai réglé, l'ouverture est tombée */
@@ -2793,7 +2796,7 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req), nom = String(b.nom || '').replace(/[<>"\u0000-\u001f]/g, '').trim().slice(0, 30); if (!nom) return json(res, 400, {error: 'Son prénom manque.'});
         if ((S.invites || []).length >= 10) return json(res, 400, {error: 'Dix invitations au plus : retires-en une.'});
         const k = crypto.randomBytes(24).toString('base64url'), x = {id: crypto.randomBytes(5).toString('hex'), nom, hash: sha(k), at: now(), uses: 0}; S.invites = [...(S.invites || []), x]; save();
-        return json(res, 200, {id: x.id, nom, cle: k, url: publicBase(req) + '/api/invite/tache', lien: publicBase(req) + '/invite/#cle=' + k});
+        return json(res, 200, {id: x.id, nom, cle: k, url: mcpBase(req) + '/api/invite/tache', lien: mcpBase(req) + '/invite/#cle=' + k});
       }
       { const mi = p.match(/^\/api\/invites\/([a-f0-9]{6,20})$/); if (mi && req.method === 'DELETE') { S.invites = (S.invites || []).filter((x) => x.id !== mi[1]); for (const tc of (S.invTaches || []).filter((x) => x.inv === mi[1])) { delete tc.rappel; if (tc.vocal) effacerSon(tc); } save(); return json(res, 200, {ok: true}); } }   /* 0.64.0 : ses messages vocaux sont effacés avec l'accès */
       if (p === '/api/raccourci/etat') return json(res, 200, {active: !!S.raccourci, at: S.raccourci && S.raccourci.at, uses: (S.raccourci && S.raccourci.uses) || 0, last: S.raccourci && S.raccourci.last, url: publicBase(req) + '/api/raccourci'});

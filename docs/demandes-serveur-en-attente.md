@@ -1,6 +1,34 @@
 # Demandes au serveur en attente
 
-**Aucune en attente. Dernière (1/12, 23 h 11) : sudo réduit puis « full-access », FAIT dans le bon ordre** : `/root/rd` en `b1efd19` ; essai à blanc du fichier sudo par `visudo-rs` (sudo-rs : `/usr/bin/sudo` mène à `/usr/lib/cargo/bin/sudo`) et par `visudo` : « parsed OK » ; kit agents (sortie 0) ; `sudo -n -l -U agents` : les 18 lectures seulement ; `sudo -u agents sudo -n true` échoue ; groupes `adm`, `systemd-journal` ; `agents-root` installé, fenêtre fermée ; puis kit T3 Code : « full-access permis » (empreinte 40535d2aab8f), service actif, 200. Reste sur le serveur, à supprimer sur son oui : `/root/sudoers-agents.avant`, `/root/acp-settings.avant-fullaccess.json`, `/root/claude-settings.avant-fullaccess.json`, `/root/acp-settings.avant.json`. Gemini a de son côté relié ses connecteurs à T3 Code (liens vers `~/.gemini`, droits 600 ; son fichier de jetons était en 644, remis en 600), les six répondent.
+**EN ATTENTE (Gemini, 2/12/2026) : passage de la PWA JARVIS derrière Tailscale HTTPS (à confier à « Serveur JARVIS 2 », après sa mise à jour en `0.131.0` et l'activation de *HTTPS Certificates* dans la console Tailscale).**
+- **Prérequis (par lui)** : (1) dans la console admin Tailscale (`DNS → HTTPS Certificates`), activer les certificats HTTPS ; (2) prendre la version `0.131.0` par « Mettre à jour » dans JARVIS.
+- **Lectures / sauvegardes préalables** :
+  - Vérifier que `tailscale status --json` retourne bien un domaine dans `.CertDomains` (sinon s'arrêter : *HTTPS Certificates* pas encore activé).
+  - Relever l'hôte public actuel dans `/etc/caddy/Caddyfile`, l'adresse IP Tailscale du serveur (`tailscale ip -4`), son nom DNS Tailscale (`Self.DNSName` sans le point final), et l'adresse IP Tailscale de son iPhone (déjà présente dans la règle UFW `3773/tcp`).
+  - Sauvegarder `/etc/caddy/Caddyfile` dans `/root/Caddyfile.avant-tailscale` et `/etc/default/tailscaled` (s'il existe) dans `/root/tailscaled.avant-tailscale`.
+  - Vérifier `jarvis.service.d/` (`hardening.conf`, `pilotage.conf`, `sources.conf` : ne jamais les écraser).
+- **Modifications (un seul oui)** :
+  1. Autoriser Caddy à demander le certificat Tailscale : ajouter `TS_PERMIT_CERT_UID=caddy` dans `/etc/default/tailscaled` (sans écraser les autres variables), puis `systemctl restart tailscaled`.
+  2. Poser `/etc/systemd/system/jarvis.service.d/tailscale.conf` (root 644) contenant `[Service]` et `Environment=JARVIS_APP_URL=https://<hote-tailscale>` (sans toucher `JARVIS_PUBLIC_URL`), puis `systemctl daemon-reload && systemctl restart jarvis`.
+  3. Ouvrir `443/tcp` sur `tailscale0` depuis l'iPhone seulement : `ufw allow in on tailscale0 from <ip-iphone-ts> to <ip-serveur-ts> port 443 proto tcp comment 'JARVIS PWA (Tailscale)'`.
+  4. Mettre à jour `/etc/caddy/Caddyfile` (valider avant avec `caddy validate --config /etc/caddy/Caddyfile`) :
+     - Bloc **privé** `https://<hote-tailscale>` avec `bind <ip-serveur-ts>`, `tls { get_certificate tailscale }`, `encode gzip`, en-têtes de sécurité identiques à l'existant, `reverse_proxy 127.0.0.1:8787 { flush_interval -1 }`.
+     - Bloc **public** `<hote-public>` : garder les en-têtes de sécurité, autoriser **uniquement** :
+       - `/confidentialite.html` → `reverse_proxy 127.0.0.1:8787` (déclarée à Google) ;
+       - `/` exact → petite réponse statique `200` (`text/html`) disant « J.A.R.V.I.S OS — accès privé » avec lien `/confidentialite.html` (pour le branding Google OAuth, aucune app ni API) ;
+       - `/courses*` → `reverse_proxy 127.0.0.1:8790 { flush_interval -1 }` (Panier pour un proche sans Tailscale) ;
+       - `/invite*`, `/api/invite/tache`, `/api/invite/vocal`, `/api/invite/taches` → `reverse_proxy 127.0.0.1:8787` (page et API d'un proche sans Tailscale) ;
+       - `/mcp`, `/.well-known/oauth-*`, `/oauth/*` → `reverse_proxy 127.0.0.1:8787 { flush_interval -1 }` (connecteur JARVIS pour l'app Claude / claude.ai) ;
+       - tout le reste (dont `/api/*` privés, PWA, `/maquettes/*`) → `respond 404`.
+     - `systemctl reload caddy` (ou `restart caddy`).
+- **Contrôles attendus** :
+  - `curl -fsS --resolve <hote-tailscale>:443:<ip-serveur-ts> https://<hote-tailscale>/api/health` → `200` avec certificat TLS valide.
+  - Sur `<hote-public>` : `/api/status` et `/api/verrou` → `404` ; `/confidentialite.html` → `200` ; `/invite/` → `200` ; `/courses/` → `200` (ou redirection Panier) ; `/.well-known/oauth-protected-resource` → `200`.
+  - Services `caddy`, `jarvis`, `panier`, `tailscaled`, `t3code` tous `active` ; `ss -tlnp` montre le site Tailscale lié à `<ip-serveur-ts>:443`.
+- **Retour arrière (30 s)** : restaurer `/root/Caddyfile.avant-tailscale` dans `/etc/caddy/Caddyfile`, supprimer `/etc/systemd/system/jarvis.service.d/tailscale.conf`, supprimer la règle UFW `'JARVIS PWA (Tailscale)'`, `systemctl daemon-reload && systemctl restart jarvis && systemctl reload caddy`.
+- **De son côté après bascule (une seule fois)** : ajouter `https://<hote-tailscale>/api/google/callback` dans les URI de redirection autorisées de son client OAuth Google Cloud ; ouvrir `https://<hote-tailscale>` dans Safari sur iPhone, ré-appairer avec `sudo -iu jarvis node /opt/rd/jarvis-os/server/server.mjs pair` (ou `verrou --retirer` si verrou déjà actif), ré-enregistrer Face ID, ré-autoriser les notifications push, reposer l'icône sur l'écran d'accueil, et mettre à jour l'URL dans son Raccourci Siri.
+
+**Dernière faite (1/12, 23 h 11) : sudo réduit puis « full-access », FAIT dans le bon ordre** : `/root/rd` en `b1efd19` ; essai à blanc du fichier sudo par `visudo-rs` (sudo-rs : `/usr/bin/sudo` mène à `/usr/lib/cargo/bin/sudo`) et par `visudo` : « parsed OK » ; kit agents (sortie 0) ; `sudo -n -l -U agents` : les 18 lectures seulement ; `sudo -u agents sudo -n true` échoue ; groupes `adm`, `systemd-journal` ; `agents-root` installé, fenêtre fermée ; puis kit T3 Code : « full-access permis » (empreinte 40535d2aab8f), service actif, 200. Reste sur le serveur, à supprimer sur son oui : `/root/sudoers-agents.avant`, `/root/acp-settings.avant-fullaccess.json`, `/root/claude-settings.avant-fullaccess.json`, `/root/acp-settings.avant.json`. Gemini a de son côté relié ses connecteurs à T3 Code (liens vers `~/.gemini`, droits 600 ; son fichier de jetons était en 644, remis en 600), les six répondent.
 
 **Aucune en attente. Le rangement : FAIT (1/12, 18 h 36)**, avec deux corrections à la main de la session du serveur (lanceur de t3 et ancien fichier de service qui citaient `/home/gemini`, linger remis) ; détail : `docs/antigravity.md`, « Organisation ». Reste : `/root/t3code.service.ancien` à supprimer sur son oui. Ce qui précède : le rangement : `gemini` renommé en `agents` (`jarvis-os/agents/install.sh renommer`), page d'Antigravity désinscrite, kit de T3 Code repassé, `/root/essai-meshnet/` supprimé. Avant : la politique de T3 Code qui allume Antigravity et sépare les signatures, **FAITE (18 h 06)** : chargée sans refus (empreinte 2dfd4473a743), construction du fournisseur Antigravity réussie dans le journal ; un `agy` lancé à 14 h 27 tournait encore (159 Mo : la page d'Antigravity).
 
