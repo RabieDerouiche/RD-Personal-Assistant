@@ -3248,8 +3248,8 @@ srv.listen(0, async () => {
       await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
       const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="veille-ia"]');
         return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null; });
-      ok('0.140 Espaces : une tuile « Veille IA » juste après Jeux ; le nombre de points du dernier passage et le point à essayer en premier',
-        !!t && t.ordre.indexOf('veille-ia') === t.ordre.indexOf('jeux') + 1 && t.n === 'Veille IA' && t.v === '5 points' && /^🎯 Agent Exemple 2\.0/.test(t.s), JSON.stringify(t));
+      ok('0.140 Espaces : une tuile « Veille IA » en fin de grille (les tuiles de tous les jours ne bougent pas) ; le nombre de points du dernier passage et le point à essayer en premier',
+        !!t && t.ordre.indexOf('veille-ia') === t.ordre.length - 1 && t.n === 'Veille IA' && t.v === '5 points' && /^🎯 Agent Exemple 2\.0/.test(t.s), JSON.stringify(t));
       await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"]').click()); await calme(q);
       await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 5);
       /* la liste sous l'écran apparaît au défilement (ux-rv, inclinée jusque-là) : la mesure la prend posée */
@@ -3268,8 +3268,8 @@ srv.listen(0, async () => {
           dates: [...vue.querySelectorAll('.vi-dates button')].map((x) => x.textContent + ':' + x.getAttribute('aria-pressed')), filtres: [...vue.querySelectorAll('.vi-filtres button')].map((x) => x.dataset.f),
           cartes: [...vue.querySelectorAll('.vi-card')].map(carte), nc: [...vue.querySelectorAll('.vi-nc li')].map((x) => x.textContent), dehors}; });
       const v = await lireVue(), c0 = v.cartes[0] || {};
-      ok('0.140 Veille IA : la vue (titre, adresse #veille-ia) dit d’où vient la veille et quand (dernière, 5 points, par Nod Web) ; deux passages en haut',
-        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille aujourd’hui · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
+      ok('0.140 Veille IA : la vue (titre, adresse #veille-ia) dit d’où vient la veille et quand (dernière, heure, automatique ou lancée par toi, 5 points, par Nod Web) ; deux passages en haut',
+        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille aujourd’hui à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
       ok('0.140 Veille IA : « 🎯 À essayer en premier » en tête, en grand : le point choisi par Nod (Agent Exemple 2.0), sa catégorie, son exemple « Chez toi », son scénario, son coût et son risque',
         c0.top && c0.bandeau === '🎯 À essayer en premier' && /^Agent Exemple 2\.0/.test(c0.titre) && c0.cat === 'Agent' && /^Nod pourrait être réveillé/.test(c0.chez) && /webhook/.test(c0.scen) && c0.tags.length === 2 && /^cout:⏱/.test(c0.tags[0]) && /^risque:⚠/.test(c0.tags[1]) && v.cartes.filter((x) => x.top).length === 1, JSON.stringify(c0));
       ok('0.140 Veille IA : sur chaque carte, l’exemple « Chez toi » est le bloc mis en avant (son libellé, un fond, un texte plus grand que « ce qui sort »)',
@@ -3304,6 +3304,40 @@ srv.listen(0, async () => {
       const tz = await z.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="veille-ia"]'); return b ? b.querySelector('.esp-v').textContent + '|' + b.querySelector('.esp-s').textContent : ''; });
       ok('0.140 Veille IA, avant le premier passage : la vue le dit (prochain passage de Nod), la tuile dit « Bientôt »', /Pas encore de Veille IA/.test(vz.t) && !vz.n && tz === 'Bientôt|Tous les 3 jours', JSON.stringify([vz, tz]));
       await z.context().close();
+    });
+    await seg(141, async () => {
+      /* 0.141.0 (sa demande du 2/12/2026 : « donne la possibilité de lancer cette veille IA à volonté depuis l'écran, et garde le résultat de la
+         dernière exécution, qu'elle soit manuelle ou auto ») : « Lancer maintenant », « Nod cherche… », le passage rendu gardé et marqué */
+      const q = await page('#veille-ia'); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 5);
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const lire = () => q.evaluate(() => { const W = document.documentElement.clientWidth, l = document.querySelector('#view .vi-lance'), b = l && l.querySelector('.btn'), r = b && b.getBoundingClientRect(), lr = l && l.getBoundingClientRect();
+        return {lance: !!l, on: !!l && l.classList.contains('on'), txt: l ? l.querySelector('p').textContent : '', btn: b ? b.textContent : '', main: !!b && b.classList.contains('main'), off: !!b && b.disabled, h: r ? Math.round(r.height) : 0,
+          dedans: !!lr && lr.left >= 8 && lr.right <= W - 8, quand: (document.querySelector('#view .vi-quand') || {}).textContent || '', dates: document.querySelectorAll('#view .vi-dates button').length, cartes: document.querySelectorAll('#view .vi-card').length}; });
+      const a = await lire();
+      ok('0.141 Veille IA : « Lancer maintenant » en tête (bouton principal, 42 px, dans l’écran) ; le dernier passage dit « automatique »',
+        a.lance && !a.on && a.btn === 'Lancer maintenant' && a.main && !a.off && a.h >= 42 && a.dedans && /· automatique ·/.test(a.quand) && /forfait/.test(a.txt), JSON.stringify(a));
+      await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[1].click()); await calme(q);
+      ok('0.141 Veille IA : un passage d’avant lancé à la main le dit (« lancée par toi »)', /· lancée par toi ·/.test((await lire()).quand));
+      await q.evaluate(() => { window.__VI_DELAI = 1500; document.querySelectorAll('#view .vi-dates button')[0].click(); }); await calme(q);
+      await q.evaluate(() => document.querySelector('#view .vi-lance .btn').click()); await q.waitForTimeout(500);
+      const b = await lire();
+      ok('0.141 « Lancer maintenant » : la veille passe « en cours » (« Nod cherche… », l’heure du geste, le bouton « En cours… » désactivé) ; le dernier résultat reste affiché en attendant',
+        b.on && /^Nod cherche… lancée à \d{1,2} h \d\d/.test(b.txt) && b.btn === 'En cours…' && b.off && b.cartes >= 5, JSON.stringify(b));
+      await q.evaluate(() => document.querySelector('#view .vi-lance .btn').click()); await q.waitForTimeout(200);
+      await jusqua(q, () => { const l = document.querySelector('#view .vi-lance'); return !!l && !l.classList.contains('on'); }, null, 6000); await calme(q);
+      const c = await lire();
+      ok('0.141 : le résultat arrive et devient le dernier passage, marqué « lancée par toi » ; l’ancien reste dans les dates ; on peut relancer',
+        !c.on && c.btn === 'Lancer maintenant' && !c.off && /^Dernière veille aujourd’hui à \d{1,2} h \d\d · lancée par toi · 3 points/.test(c.quand) && c.dates === 3 && c.cartes === 3, JSON.stringify(c));
+      await q.context().close();
+      const e = await pageWith({veilleIA: 'enCours'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
+      const te = await e.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s').textContent);
+      await e.evaluate(() => { location.hash = '#veille-ia'; }); await calme(e); await jusqua(e, () => !!document.querySelector('#view .vi-lance'));
+      const ve = await e.evaluate(() => { const l = document.querySelector('#view .vi-lance'); return {on: l.classList.contains('on'), off: l.querySelector('.btn').disabled, pouls: !!l.querySelector('.vi-pouls')}; });
+      ok('0.141 : une veille déjà en cours (lancée avant d’ouvrir l’app) : la tuile d’Espaces dit « Nod cherche… », la vue aussi, bouton désactivé', te === 'Nod cherche…' && ve.on && ve.off && ve.pouls, JSON.stringify([te, ve]));
+      await e.context().close();
+      const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 5);
+      ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
+      await n.context().close();
     });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.

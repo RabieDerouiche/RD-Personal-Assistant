@@ -31,6 +31,31 @@ const V2 = createVeilleIA({file: FILE, now: () => t, push: async () => []});
 ok('relu au redémarrage', V2.etat().passages.length === 30);
 fs.writeFileSync(FILE, '{abîmé'); const V3 = createVeilleIA({file: FILE, now: () => t, push: async () => []});
 ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3.etat().passages.length === 0 && fs.readdirSync(DIR).some((f) => /\.abime-/.test(f)));
+/* 0.141.0 (sa demande du 2/12/2026 : « donne la possibilité de lancer cette veille à volonté depuis l'écran, et garde le résultat de la dernière
+   exécution, qu'elle soit manuelle ou auto ») : « Lancer maintenant » réveille la routine de Nod ; le passage qui suit est marqué « lancé par toi » */
+{ const F2 = path.join(DIR, 'v2.json'); let tt = Date.parse('2026-12-04T10:00:00Z'), appels = 0, rep = {ok: true};
+  const L = createVeilleIA({file: F2, now: () => tt, push: async () => [], lancer: async () => { appels++; return rep; }});
+  const e0 = L.etat();
+  ok('0.141 : la veille se dit lançable quand Nod est relié ; rien en cours au départ', e0.lancable === true && !e0.enCours, J_(e0));
+  const l1 = await L.traiter('POST', '/api/veille-ia/lancer');
+  ok('0.141 : « Lancer maintenant » réveille Nod une fois ; la veille est « en cours » depuis l’heure du geste', l1.status === 200 && l1.body.ok && appels === 1 && L.etat().enCours && L.etat().enCours.depuis === tt, J_(l1));
+  const l2 = await L.traiter('POST', '/api/veille-ia/lancer');
+  ok('0.141 : un second geste pendant qu’elle tourne ne relance pas Nod (409, la phrase le dit)', l2.status === 409 && appels === 1 && /déjà en cours/.test(l2.body.error), J_(l2));
+  tt += 20 * 60000; L.recevoir({points: [point('m')]}, 'Nod Web');
+  const e1 = L.etat();
+  ok('0.141 : le passage rendu ensuite est gardé comme les autres, marqué « lancé par toi » ; plus rien en cours', e1.dernier.manuel === true && !e1.enCours && e1.passages.length === 1, J_(e1.dernier));
+  tt += 3 * 864e5; L.recevoir({points: [point('a')]}, 'Nod Web');
+  ok('0.141 : un passage automatique (sans geste) n’est pas marqué « lancé par toi » ; le dernier est toujours en tête', L.etat().dernier.manuel === false && L.etat().passages.length === 2 && L.etat().passages[1].manuel === true, J_(L.etat().passages.map((p) => p.manuel)));
+  rep = {ok: false, status: 409, error: 'Nod fait déjà cette routine.'};
+  const l3 = await L.traiter('POST', '/api/veille-ia/lancer');
+  ok('0.141 : Nod déjà en train de la faire (sa routine automatique) : 409, rien n’est marqué en cours', l3.status === 409 && /déjà/.test(l3.body.error) && !L.etat().enCours, J_(l3));
+  rep = {ok: true}; await L.traiter('POST', '/api/veille-ia/lancer'); tt += 46 * 60000;
+  const e2 = L.etat();
+  ok('0.141 : sans rendu au bout de 45 min, la veille n’est plus « en cours » : « sans réponse » est dit, et on peut relancer', !e2.enCours && e2.sansReponse && e2.sansReponse.depuis === tt - 46 * 60000 && (await L.traiter('POST', '/api/veille-ia/lancer')).status === 200, J_(e2));
+  const L2 = createVeilleIA({file: F2, now: () => tt, push: async () => []});
+  ok('0.141 : l’état « en cours » survit au redémarrage de JARVIS', !!L2.etat().enCours, J_(L2.etat().enCours));
+  const r = await L2.traiter('POST', '/api/veille-ia/lancer');
+  ok('0.141 : Nod pas relié (réglage absent) : pas lançable, 503 et la phrase le dit', L2.etat().lancable === false && r.status === 503 && /pas encore relié/.test(r.body.error), J_(r)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);

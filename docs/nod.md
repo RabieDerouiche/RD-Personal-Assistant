@@ -142,11 +142,15 @@ est remplacé.
   lui-même). Pas de `routine_fin` : JARVIS tient les jeux.
 - **Veille IA** (sa demande : revues YouTube, experts, articles ; agents, modèles, skills, plugins ; ce qu'on peut
   exploiter chez lui avec des exemples concrets) : le Digest devient « Veille IA », tous les 3 jours à 9 h 10
-  (`10 9 */3 * *`, accepté par Nod au banc), trois lignes par point (ce qui sort ; ce que ça change chez lui ; le
+  (d'abord `10 9 */3 * *`, accepté par Nod au banc ; depuis la 0.141.0, `10 9 1,4,7,…,28 * *` : `*/3` tombait le 31 puis le 1er, remarque de la session du serveur), trois lignes par point (ce qui sort ; ce que ça change chez lui ; le
   scénario à mettre en place, coût ou risque), « 🎯 À essayer en premier » ; le topo complet dans `routine_fin`
   (`rendu`), lu dans JARVIS ; le .NET garde 2 points au plus. Son système y est décrit sans rien de personnel.
 - **0.140.0 : la Veille IA rendue structurée** : avant le Journal, Nod appelle `veille_ia_rendre` (outil du veilleur)
   avec ses points (titre, sortie, lien, quoi, chez_toi, scenario, cout, risque, categorie, source), `a_essayer` et
   `non_controle` ; JARVIS l'affiche en cartes (vue « Veille IA », tuile d'Espaces). `_commun.md` l'autorise. Il faut
   JARVIS 0.140.0 et relancer `routines.sh` pour que Nod reçoive le nouveau texte.
-
+- **0.141.0 : « Lancer maintenant »** : JARVIS lance la routine « JARVIS : Veille IA (tous les 3 jours) » par l'API de Nod
+  (`POST /api/schedules/:id/run`, sur la machine). À poser une fois : `sudo bash /root/rd/jarvis-os/nod/relier.sh lancement`
+  (sans saisie ; jeton dans `/etc/jarvis/nod-lancement.env`, 600), puis `systemctl restart jarvis`. Retour arrière :
+  `relier.sh lancement-retirer`. Nod relit la liste des outils de JARVIS toutes les 10 min au plus (`catalogMs`) : un outil
+  nouveau de JARVIS (jeux, `veille_ia_rendre`) lui arrive sans relier de nouveau.
