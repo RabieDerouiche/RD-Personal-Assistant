@@ -10,7 +10,8 @@ DC=(docker compose --project-directory "$SH" --file "$SH/compose.yaml" --file "$
 systemctl disable -q --now nod-ocp 2>/dev/null || true
 if [ "${1:-}" = --tout ]; then
   [ -f "$SH/.env" ] && "${DC[@]}" down --volumes --remove-orphans 2>/dev/null || true
-  rm -f /etc/systemd/system/nod-ocp.service; systemctl daemon-reload
+  systemctl disable -q nod-ocp-nft 2>/dev/null; nft delete table inet nod_ocp 2>/dev/null
+  rm -f /etc/systemd/system/nod-ocp.service /etc/systemd/system/nod-ocp-nft.service; systemctl daemon-reload
   ufw delete allow in on br-nod-ocp to 172.31.250.1 port 3456 proto tcp >/dev/null 2>&1 || true
   rm -rf /opt/nod /etc/nod
   id nod-ocp >/dev/null 2>&1 && userdel -r nod-ocp 2>/dev/null

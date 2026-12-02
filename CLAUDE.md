@@ -12,6 +12,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | Reprendre JARVIS OS : où est quoi, déployer, tester, les bancs | `docs/jarvis-os-reprise.md` ; adresse du serveur, comptes, accès : le Google Doc « JARVIS OS — reprise (privé) » du dossier Drive `RD Assistant/Jarvis (sources de la page)/` (jamais de secret dedans, jamais dans le dépôt) |
 | La page Jarvis (l'app) | `docs/journal-jarvis.md`, avant d'y toucher ; refonte UX : `docs/jarvis-os-refonte-ux.md` ; maquettes d'avant : `docs/historique-jarvis.md` |
 | Hermes, ses routines, les portails | `docs/hermes.md`, `docs/hermes-deroule.md`, `docs/hermes-portail.md` |
+| Nod (n8n Labs), en double avec Hermes sur les routines du web depuis le 2/12/2026 | `docs/nod.md` (kit `jarvis-os/nod/`, banc `essais/nod/banc.sh`) |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
 | Antigravity et Gemini (**essai arrêté le 2/12/2026** : « pas encore le moment de switcher » ; Gemini retiré du serveur, T3 Code éteint ; le compte `agents` et les kits restent pour une future étude d'un autre modèle) | `docs/antigravity.md`, d'abord « Fin de l'essai » ; `docs/passation-gemini.md` (ses outils) ; ses règles : `GEMINI.md` (ne le modifie pas sans demande) |

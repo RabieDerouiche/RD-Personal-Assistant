@@ -1,0 +1,11 @@
+# JARVIS OS — seul le conteneur « server » de Nod (réseau Docker br-nod-ocp) joint le pont OCP (docs/nod.md).
+# Pourquoi : (certain, code d'OCP 3.44.0) en mode « multi », une requête SANS clé est servie comme « anonyme » ;
+# la clé ne protège donc rien seule. Cette table refuse le port du pont à tout ce qui n'arrive pas par br-nod-ocp :
+# les autres utilisateurs de la machine (jarvis, memoire, hermes…) passent par « lo » et sont refusés.
+# Posé par install.sh (@...@ remplacés) ; retiré par desinstaller.sh (nft delete table inet nod_ocp).
+table inet nod_ocp {
+  chain entree {
+    type filter hook input priority -10; policy accept;
+    ip daddr @IP@ tcp dport @PORT@ iifname != "br-nod-ocp" counter drop
+  }
+}

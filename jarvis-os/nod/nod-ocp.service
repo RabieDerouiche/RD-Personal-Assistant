@@ -1,7 +1,8 @@
 # JARVIS OS — le pont OCP de Nod (docs/nod.md). Posé par install.sh (@...@ remplacés).
 [Unit]
 Description=OCP, pont entre Nod et Claude Code connecté à l'abonnement (JARVIS OS)
-After=network-online.target docker.service
+After=network-online.target docker.service nod-ocp-nft.service
+Requires=nod-ocp-nft.service
 Wants=network-online.target
 
 [Service]
@@ -9,7 +10,7 @@ User=nod-ocp
 Group=nod-ocp
 WorkingDirectory=@H@
 Environment=HOME=@H@
-Environment=PATH=@CC@/node_modules/.bin:/usr/bin:/bin
+Environment=PATH=@CC@/node_modules/.bin:@CHEMIN@
 Environment=CLAUDE_BIN=@CC@/node_modules/.bin/claude
 Environment=DISABLE_AUTOUPDATER=1
 # n'écoute que sur le pont Docker de Nod ; clé par client ; outils de Claude Code vidés (--tools "")
@@ -27,7 +28,10 @@ Environment=OCP_SKIP_AUTH_TEST=1
 EnvironmentFile=/etc/nod/ocp.env
 # attendre que le pont de Nod existe (créé par docker compose)
 ExecStartPre=/bin/sh -c 'for i in $(seq 60); do ip -4 addr show br-nod-ocp 2>/dev/null | grep -q "@IP@" && exit 0; sleep 2; done; exit 1'
-ExecStart=/usr/bin/node @OCP@/server.mjs
+ExecStart=@NODE@ @OCP@/server.mjs
+# Nod ne relit la liste des modèles qu'à son démarrage : il redémarre une fois le pont prêt (après un redémarrage
+# de la machine, Docker relance Nod avant le pont)
+ExecStartPost=+/bin/sh -c 'for i in $(seq 30); do ss -ltn | grep -q "@IP@:@PORT@ " && break; sleep 1; done; /usr/bin/docker restart @SERVEUR@ >/dev/null'
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=yes

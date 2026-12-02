@@ -33,9 +33,12 @@ base 512 Mo, pont 1,5 Go (`MemoryMax`).
 1. **Rien de publié hors de 127.0.0.1** : Nod écoute sur `127.0.0.1:4310` ; pas de profil HTTPS ; on y entre par
    Telegram (boutons d'accord) ou, pour la page web, par un tunnel SSH de Termius.
 2. **Le pont** n'écoute que sur `172.31.250.1:3456`, l'adresse de l'hôte sur le réseau Docker `br-nod-ocp` où seul
-   le conteneur « server » de Nod est branché ; ufw n'ouvre ce port que sur cette interface. Mode `multi` : une clé
-   par client (`/etc/nod/ocp-cle`), et (certain, code d'OCP) `--tools ""` : Claude Code n'y a aucun outil sur la
-   machine. `CLAUDE_NO_CONTEXT` : aucun CLAUDE.md lu. Cache écrit pour 5 minutes (`OCP_CACHE_BREAKPOINT=5m`) : chez
+   le conteneur « server » de Nod est branché. Mode `multi` : (certain, code d'OCP et banc) `--tools ""`, Claude
+   Code n'y a aucun outil sur la machine. **Mais (certain, banc du 2/12) en mode multi, une requête sans clé est
+   servie comme « anonyme »** : la clé (`/etc/nod/ocp-cle`) ne ferme rien seule. Ce qui ferme : la table nft
+   `inet nod_ocp` (`nod-ocp.nft`, remise à chaque démarrage par `nod-ocp-nft.service`, exigée par `nod-ocp`) refuse
+   le port à tout ce qui n'arrive pas par `br-nod-ocp`, la machine elle-même comprise (jarvis, memoire, hermes…) ;
+   ufw ne l'ouvre que sur `br-nod-ocp`. `CLAUDE_NO_CONTEXT` : aucun CLAUDE.md lu. Cache écrit pour 5 minutes (`OCP_CACHE_BREAKPOINT=5m`) : chez
    Hermes, le cache écrit pour une heure faisait 83 % du coût.
 3. **Aucune app Composio reliée** : Gmail, l'agenda et Drive de Nod passent par n8n et Composio, qui lisent le
    contenu ; on ne les relie pas. JARVIS est relié comme serveur MCP, jeton « Veilleur » (aucun mail, aucune
@@ -59,6 +62,25 @@ base 512 Mo, pont 1,5 Go (`MemoryMax`).
 
 Retirer : `desinstaller.sh` (garde les données) ou `desinstaller.sh --tout`.
 
+## Le banc (`essais/nod/banc.sh`, 23 vérifications)
+
+Images de Nod construites depuis une copie au commit épinglé (au banc seulement : l'autorité du relais de la session
+ajoutée aux Dockerfile, les sources Debian en HTTPS, l'archive de rtk prise par git, postgres par mirror.gcr.io).
+Prouvé : installation par le kit ; `.env` 600 ; partage d'usage coupé ; 6 services en marche, un seul port publié
+(`127.0.0.1:4310`) ; l'API refuse sans le jeton ; Nod parle au modèle par `br-nod-ocp` avec la clé et Sonnet ; la
+liaison refuse un jeton qui voit les mails et liste les outils de JARVIS ; OCP démarre en multi sur le pont, lance
+`claude` avec `--tools ""`, est fermé depuis la machine et ouvert depuis le réseau de Nod ; les trois routines posées
+une fois, avec leur prochain passage ; `--retirer`. Mémoire au repos mesurée : serveur 324 à 338 Mo, base 50 à 63 Mo,
+navigateur 33 Mo, le reste moins de 20 Mo (≈ 430 Mo en tout, avant la première tâche du navigateur).
+
+Défauts trouvés par le banc et corrigés avant le serveur : `npm` hors du `PATH` de l'utilisateur du pont ; Nod ne lit
+la liste des modèles qu'à son démarrage (« unconfigured » si le pont arrive après : `nod-ocp` redémarre le conteneur
+« server » une fois prêt) ; un `DELETE` avec `content-type` refusé (400) ; l'anonymat d'OCP (ci-dessus).
+
+Pas prouvé au banc (à voir sur le serveur) : le vrai `claude` derrière OCP (appels d'outils de Nod, délai, forfait),
+Telegram, la liaison au vrai JARVIS en HTTPS public (depuis un conteneur, vers l'adresse publique du serveur), une
+vraie routine avec le navigateur.
+
 ## État
 
-- 2/12/2026 : kit écrit, banc en cours (voir `essais/nod/`).
+- 2/12/2026 : kit écrit, banc 23 sur 23 ; demande d'installation au serveur à envoyer.

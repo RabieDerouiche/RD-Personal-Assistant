@@ -24,8 +24,8 @@ valeur() { sed -n "s/^$1=//p" "$SH/.env" | tail -1; }
 nod_api() {   # méthode chemin [corps JSON] ; le corps passe par un fichier 600 effacé aussitôt
   local corps; corps=$(mktemp); chmod 600 "$corps"; printf '%s' "${3:-}" > "$corps"
   { printf 'url = "http://localhost:%s%s"\nsilent\nmax-time = 60\nrequest = "%s"\n' "$(valeur PORT)" "$2" "$1"
-    printf 'header = "content-type: application/json"\nheader = "authorization: Bearer %s"\n' "$(valeur NOD_AUTH_TOKEN)"
-    [ -n "${3:-}" ] && printf 'data-binary = "@%s"\n' "$corps"
+    printf 'header = "authorization: Bearer %s"\n' "$(valeur NOD_AUTH_TOKEN)"
+    [ -n "${3:-}" ] && printf 'header = "content-type: application/json"\ndata-binary = "@%s"\n' "$corps"
     printf 'write-out = "\\n%%{http_code}"\n'; } | curl -K -
   rm -f "$corps"
 }

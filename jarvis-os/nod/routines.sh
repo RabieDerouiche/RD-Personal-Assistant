@@ -17,8 +17,8 @@ SH=/opt/nod/src/deployment/self-host
 valeur() { sed -n "s/^$1=//p" "$SH/.env" | tail -1; }
 api() {   # méthode chemin [fichier du corps]
   { printf 'url = "http://localhost:%s%s"\nsilent\nmax-time = 60\nrequest = "%s"\n' "$(valeur PORT)" "$2" "$1"
-    printf 'header = "content-type: application/json"\nheader = "authorization: Bearer %s"\n' "$(valeur NOD_AUTH_TOKEN)"
-    [ -n "${3:-}" ] && printf 'data-binary = "@%s"\n' "$3"
+    printf 'header = "authorization: Bearer %s"\n' "$(valeur NOD_AUTH_TOKEN)"
+    [ -n "${3:-}" ] && printf 'header = "content-type: application/json"\ndata-binary = "@%s"\n' "$3"
     printf 'write-out = "\\n%%{http_code}"\n'; } | curl -K -
 }
 corps_de() { local r=$1; printf '%s' "${r%$'\n'*}"; }

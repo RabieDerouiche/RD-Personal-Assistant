@@ -31,7 +31,8 @@ CC=$H/.local/lib/claude-code
 PONT_RESEAU=172.31.250.0/24
 PONT_IP=172.31.250.1
 PONT_PORT=3456
-BANC=${NOD_BANC:-0}            # 1 : banc (pas d'apt, pas de systemd, pas d'ufw)
+BANC=${NOD_BANC:-0}            # 1 : banc (pas d'apt, ni clone ni construction de Nod, pas de systemd, pas d'ufw)
+[ "$BANC" = 1 ] && SH=${NOD_BANC_SH:?}
 
 dire() { printf '\n== %s\n' "$*"; }
 etat() {
@@ -89,7 +90,15 @@ if ! id "$U" >/dev/null 2>&1; then
   useradd --system --home-dir "$H" --create-home --shell /usr/sbin/nologin "$U"
 fi
 chmod 700 "$H"
-comme() { (cd "$H" && runuser -u "$U" -- env -i HOME="$H" USER="$U" LOGNAME="$U" LANG=C.UTF-8 PATH=/usr/bin:/bin DISABLE_AUTOUPDATER=1 "$@"); }
+NODE=$(command -v node) || { echo "Node introuvable (installé par setup.sh de JARVIS)."; exit 1; }
+NPM=$(command -v npm) || { echo "npm introuvable."; exit 1; }
+CHEMIN="$(dirname "$NODE"):$(dirname "$NPM"):/usr/bin:/bin"
+RELAIS=()   # banc seulement : le relais de la session et son autorité (sur le serveur : rien)
+if [ "$BANC" = 1 ] && [ -n "${HTTPS_PROXY:-}" ]; then
+  install -m 644 /root/.ccr/ca-bundle.crt /usr/local/share/banc-ca.crt
+  RELAIS=(HTTPS_PROXY="$HTTPS_PROXY" HTTP_PROXY="$HTTPS_PROXY" NO_PROXY="${NO_PROXY:-}" NODE_EXTRA_CA_CERTS=/usr/local/share/banc-ca.crt npm_config_cafile=/usr/local/share/banc-ca.crt)
+fi
+comme() { (cd "$H" && runuser -u "$U" -- env -i HOME="$H" USER="$U" LOGNAME="$U" LANG=C.UTF-8 PATH="$CHEMIN" DISABLE_AUTOUPDATER=1 "${RELAIS[@]}" "$@"); }
 if [ "$("$CC/node_modules/.bin/claude" --version 2>/dev/null | cut -d' ' -f1)" != "$CLAUDE_CODE_VERSION" ]; then
   comme install -d -m 700 "$H/.local/lib"
   comme npm install --prefix "$CC" --no-fund --no-audit --omit=dev "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" | tail -1
@@ -120,7 +129,7 @@ poser() {   # clé valeur : remplace ou ajoute dans .env (root 600)
 }
 # clés du pont : une clé d'administration et une clé client pour Nod, tirées une seule fois
 [ -f "$ETC/ocp-admin" ] || { umask 077; openssl rand -hex 32 > "$ETC/ocp-admin"; }
-poser NOD_IMAGE_TAG "$NOD_VERSION"
+[ "$BANC" = 1 ] || poser NOD_IMAGE_TAG "$NOD_VERSION"
 poser NOD_ANALYTICS_ENABLED false
 poser NOD_FEEDBACK_ENABLED false
 poser NOD_TRACES_URL ''
@@ -150,16 +159,22 @@ if [ ! -f "$ETC/ocp-cle" ]; then
 fi
 poser OPENAI_COMPATIBLE_API_KEY "$(cat "$ETC/ocp-cle")"
 if [ "$BANC" != 1 ]; then
-  sed -e "s|@OCP@|$OCP|g" -e "s|@CC@|$CC|g" -e "s|@H@|$H|g" -e "s|@IP@|$PONT_IP|g" -e "s|@PORT@|$PONT_PORT|g" \
+  # seul le conteneur « server » de Nod joint le pont : nft (refuse tout ce qui n'arrive pas par br-nod-ocp, la
+  # machine elle-même comprise), puis ufw (qui refuse l'entrée par défaut) ouvert sur br-nod-ocp seulement
+  sed -e "s|@IP@|$PONT_IP|g" -e "s|@PORT@|$PONT_PORT|g" "$ICI/nod-ocp.nft" > "$ETC/nod-ocp.nft"
+  nft delete table inet nod_ocp 2>/dev/null || true
+  nft -f "$ETC/nod-ocp.nft"
+  install -m 644 "$ICI/nod-ocp-nft.service" /etc/systemd/system/nod-ocp-nft.service
+  systemctl daemon-reload; systemctl enable -q nod-ocp-nft
+  ufw status | grep -q "on br-nod-ocp" || ufw allow in on br-nod-ocp to "$PONT_IP" port "$PONT_PORT" proto tcp comment 'Nod vers OCP' >/dev/null
+  sed -e "s|@OCP@|$OCP|g" -e "s|@CC@|$CC|g" -e "s|@H@|$H|g" -e "s|@IP@|$PONT_IP|g" -e "s|@PORT@|$PONT_PORT|g" -e "s|@NODE@|$NODE|g" -e "s|@SERVEUR@|$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$SH/.env")-server-1|g" -e "s|@CHEMIN@|$CHEMIN|g" \
     "$ICI/nod-ocp.service" > /etc/systemd/system/nod-ocp.service
   printf 'OCP_ADMIN_KEY=%s\n' "$(cat "$ETC/ocp-admin")" > "$ETC/ocp.env"; chmod 600 "$ETC/ocp.env"
   systemctl daemon-reload
   systemctl enable -q nod-ocp
-  systemctl restart nod-ocp
-  # seul le pont de Nod joint le port du pont (ufw refuse l'entrée par défaut)
-  ufw status | grep -q "on br-nod-ocp" || ufw allow in on br-nod-ocp to "$PONT_IP" port "$PONT_PORT" proto tcp comment 'Nod vers OCP' >/dev/null
 fi
 "${DC[@]}" up -d --no-build --wait --wait-timeout 240 >/dev/null   # relit OPENAI_COMPATIBLE_API_KEY
+[ "$BANC" = 1 ] || systemctl restart nod-ocp                        # le pont prêt, Nod redémarre et relit les modèles
 
 dire "Fait"
 etat

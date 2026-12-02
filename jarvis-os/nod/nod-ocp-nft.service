@@ -1,0 +1,14 @@
+# JARVIS OS — remet la table nft du pont de Nod à chaque démarrage (docs/nod.md). Sans elle, nod-ocp ne démarre pas.
+[Unit]
+Description=Table nft du pont OCP de Nod (JARVIS OS)
+Before=nod-ocp.service
+After=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'nft delete table inet nod_ocp 2>/dev/null; nft -f /etc/nod/nod-ocp.nft'
+ExecStop=/usr/sbin/nft delete table inet nod_ocp
+
+[Install]
+WantedBy=multi-user.target
