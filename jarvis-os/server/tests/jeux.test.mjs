@@ -137,7 +137,9 @@ const sources = {
 const AIL = {'Astral Drift': [{plateforme: 'ps5', boutique: 'E.Leclerc', prix: 49.99, lien: 'https://www.e.leclerc/fp/astral-drift', physique: true, vu: 'page'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 54.99, lien: 'https://www.fnac.com/astral', physique: true}],
   'Neon Harbor': [{plateforme: 'pc', boutique: 'Instant Gaming', prix: 12.49, lien: 'https://www.instant-gaming.com/fr/1-neon-harbor/'}, {plateforme: 'pc', boutique: 'GOG', prix: 17.99, lien: 'https://www.gog.com/fr/game/neon_harbor'}],
   'Kingdom of Ember': [{plateforme: 'pc', boutique: 'Eneba', prix: 30, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'Carrefour', prix: 39.9, lien: 'https://www.carrefour.fr/p/kingdom', physique: true}],
-  'Astral Drift II': [{plateforme: 'ps5', boutique: 'Auchan', prix: 64.9, lien: 'https://www.auchan.fr/astral-2', physique: true}]};
+  'Astral Drift II': [{plateforme: 'ps5', boutique: 'Auchan', prix: 64.9, lien: 'https://www.auchan.fr/astral-2', physique: true}],
+  'Shadow Pact': [{plateforme: 'pc', boutique: 'Instant Gaming', prix: 45.49, lien: 'https://www.instant-gaming.com/fr/9-shadow-pact/'}],
+  'Twin Comet': [{plateforme: 'pc', boutique: 'GOG', prix: 19.99, lien: 'https://www.gog.com/fr/game/twin_comet'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 29.99, lien: 'https://www.fnac.com/twin-comet', physique: true}]};
 const claude = async (o) => { h.claude.push(o); try { h.disque.push(JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch { h.disque.push(null); } if (h.ailleursKo) return {ok: false, error: 'limite atteinte', text: ''};
   const lot = JSON.parse(o.prompt.slice(o.prompt.indexOf('['), o.prompt.lastIndexOf(']') + 1)); return {ok: true, text: J_({jeux: lot.map((j) => ({id: j.id, offres: AIL[j.nom] || []}))})}; };
 const prix = {suivis: async () => h.suivis.map((x) => ({...x})), retirer: async (x) => { h.retirer.push(x); return h.retirerKo ? {ok: false, error: 'Pilotage n’est pas relié.'} : {ok: true}; }};
@@ -265,6 +267,19 @@ await bloc(async () => { h.suivis = [{produit: 'Astral Drift II - PS5', ligne: 7
   h.retirerKo = true; h.suivis.push({produit: 'Orbit Runner PS5', ligne: 12});
   const ko2 = await T('/api/jeux/deplacer', {produit: 'Orbit Runner PS5', ligne: 12, oui: true, plateforme: 'ps5'}); await J.attendre(); h.retirerKo = false;
   ok('la ligne de ses prix suivis ne peut pas être fermée : le jeu est quand même dans Jeux, et la réponse le dit', ko2.status === 200 && ko2.body.prixFerme === false && /prix suivis/.test(ko2.body.message || '') && !!jeu('Orbit Runner'), J_(ko2.body)); });
+
+/* 0.138.0 (son constat du 2/12 sur Phantom Blade Zero) : un jeu des deux plateformes dont Claude ne rend que le PC. Avant : la PS5 vide
+   passait pour un succès (« rien trouvé » seulement si tout le jeu était vide) et « Relire » n'y revenait pas avant 6 heures. */
+await bloc(async () => { const t0 = h.t, nC0 = h.claude.length;
+  await T('/api/jeux/ajouter', {nom: 'Shadow Pact', plateforme: 'les2'}); await J.attendre();
+  const g = jeu('Shadow Pact'), c = (pf) => g.cases.find((x) => x.plateforme === pf);
+  ok('0.138.0 : la PS5 sans offre ailleurs est dite « rien trouvé » pour la PS5 seule ; le PC a son offre', !!g && c('pc').ailleurs && c('pc').ailleurs.prix === 45.49 && !c('ps5').ailleurs && c('ps5').ailleursEtat === 'rien trouvé' && c('pc').ailleursEtat === 'ok', J_(g && g.cases));
+  h.t = t0 + 2 * 3600e3; const nC = h.claude.length; await T('/api/jeux/relire', {id: g.id}); await J.attendre();
+  ok('0.138.0 : « Relire » deux heures après : Claude repasse, parce qu’une plateforme n’a pas d’offre ailleurs (une heure suffit alors)', h.claude.length === nC + 1, J_([nC0, nC, h.claude.length]));
+  await T('/api/jeux/ajouter', {nom: 'Twin Comet', plateforme: 'les2'}); await J.attendre();
+  const k = jeu('Twin Comet'), nK = h.claude.length; h.t += 2 * 3600e3; await T('/api/jeux/relire', {id: k.id}); await J.attendre();
+  ok('0.138.0 : un jeu dont chaque plateforme a son offre ailleurs garde les 6 heures (Claude ne repasse pas deux heures après)', k.cases.every((x) => x.ailleurs) && h.claude.length === nK, J_([nK, h.claude.length]));
+  h.t = t0; });
 
 /* garde-fous : le fichier, les images, aucun outil MCP */
 await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) → rien', J.image('../jeux.json') === null && J.image('abc.svg') === null && J.image('0'.repeat(24) + '.png') === null);

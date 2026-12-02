@@ -338,6 +338,8 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       if (!lu[j.id]) { j.erreurs.ailleurs = r && r.ok ? 'réponse illisible' : TXT((r && r.error) || 'Claude indisponible', 120); continue; }
       j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs').concat(lu[j.id].map((o) => ({...o, le: t})));
       j.maj = {...j.maj, ailleurs: t}; j.erreurs.ailleurs = lu[j.id].length ? '' : 'rien trouvé';
+      /* 0.138.0 : « rien trouvé » aussi par plateforme (avant : une PS5 vide à côté d'un PC trouvé passait pour un succès) */
+      for (const pf of plateformesDe(j.plateforme)) j.erreurs['ailleurs_' + pf] = lu[j.id].some((o) => o.plateforme === pf) ? '' : 'rien trouvé';
     }
   }
   /* le meilleur prix du jeu, et l'historique (une ligne par jour) ; rend vrai s'il baisse */
@@ -360,14 +362,16 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   }
   const jourDe = (t) => jourDeVeille(t, {heure}) || parisDe(t).ymd;
 
-  /* un jeu seul (ajout, déplacement, « Relire ») : les officiels ; ailleurs si rien depuis 6 heures */
+  /* un jeu seul (ajout, déplacement, « Relire ») : les officiels ; ailleurs si rien depuis 6 heures (une heure s'il manque une plateforme) */
   function relireJeu(id, {ailleurs = true} = {}) {
     return enFile(async () => {
       const j = trouve(id); if (!j) return;
       await relireOfficiels(j);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();   /* 0.137.0 : la jaquette et les prix officiels se voient tout de suite, sans attendre Claude (plusieurs minutes) */
-      if (ailleurs && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < 6 * 3600e3)) await relireAilleurs([j]);
+      /* 0.138.0 : une plateforme sans offre ailleurs se recherche de nouveau après une heure (6 heures sinon) */
+      const manque = plateformesDe(j.plateforme).some((pf) => !(j.offres || []).some((o) => o.source === 'ailleurs' && o.plateforme === pf && typeof o.prix === 'number'));
+      if (ailleurs && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();
     });
@@ -421,7 +425,9 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
     const cases = pfs.map((pf) => {
       const src = pf === 'ps5' ? 'psn' : 'steam', off = offres.find((o) => o.plateforme === pf && o.source === src), ail = offres.filter((o) => o.plateforme === pf && o.source === 'ailleurs' && typeof o.prix === 'number')[0] || null;
       return {plateforme: pf, officiel: off ? {...off, etat: off.prix != null ? 'ok' : (j.erreurs && j.erreurs[src]) || 'introuvable'} : {source: src, plateforme: pf, boutique: src === 'psn' ? 'PlayStation Store' : 'Steam', prix: null, lien: '', sorte: 'officiel', etat: 'pas encore relu', le: 0},
-        ailleurs: ail};
+        ailleurs: ail,
+        /* 0.138.0 : l'état d'« ailleurs » pour cette plateforme : ok, rien trouvé, l'erreur de Claude, ou pas encore cherché */
+        ailleursEtat: ail ? 'ok' : (j.erreurs && (j.erreurs['ailleurs_' + pf] || j.erreurs.ailleurs)) || (j.maj && j.maj.ailleurs ? 'rien trouvé' : 'pas encore cherché')};
     });
     return {id: j.id, nom: j.nom, plateforme: j.plateforme, statut: j.statut, ajoute: j.ajoute, depuis: j.depuis || '', achat: j.achat || null, jaquette: j.jaquette || null, cases, offres, meilleur: j.meilleur || null,
       historique: (j.historique || []).slice(-30), histo: Object.fromEntries(Object.entries(j.histo || {}).filter(([k]) => plateformesDe(j.plateforme).includes(k === 'psn' || k === 'ps5' ? 'ps5' : 'pc')).map(([k, l]) => [k, l.slice(-365)])), maj: j.maj || {}, erreurs: j.erreurs || {}};
