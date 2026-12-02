@@ -13,7 +13,7 @@ REG=$H/.gemini/antigravity-cli/settings.json; MCP=$H/.gemini/config/mcp_config.j
 neuf() { rm -rf "$T/r"; mkdir -p "$T/r"; }
 neuf
 
-verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance' && bash -n '$KIT/claude-rappel-jeton' && python3 -m py_compile '$KIT/memoire-rappel.py'"
+verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance' && bash -n '$KIT/gemini-service' && bash -n '$KIT/claude-rappel-jeton' && python3 -m py_compile '$KIT/memoire-rappel.py'"
 verif "l'installeur de Google est figé par une empreinte de 64 caractères, et le paquet système ne relance pas les services des autres" bash -c "grep -Eq '^AGY_SHA256=[0-9a-f]{64}( |$)' '$S' && grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install' '$S'"
 verif "gemini-seance : sous agents, sans « sudo -i », dans tmux, dans la copie de Gemini, sans la page d'Antigravity" bash -c "grep -q 'exec sudo -u agents -H' '$KIT/gemini-seance' && ! grep -v '^#' '$KIT/gemini-seance' | grep -q 'sudo -i' && grep -q 'rd-gemini' '$KIT/gemini-seance' && grep -q 'tmux new-session -A -s gemini agy$' '$KIT/gemini-seance' && ! grep -q 'remote-control' '$KIT/gemini-seance'"
 verif "gemini-google : sous agents, sans « sudo -i »" bash -c "grep -q 'exec sudo -u agents -H' '$G' && ! grep -v '^#' '$G' | grep -q 'sudo -i'"
@@ -115,7 +115,7 @@ PY
 "
 verif "deux copies du dépôt, une par agent, chacune signée de son nom" bash -c "[ \"\$(cat '$H/rd-claude/.git/identite-simulee')\" = 'Claude (T3 Code) <claude-t3@users.noreply.github.com>' ] && [ \"\$(cat '$H/rd-gemini/.git/identite-simulee')\" = 'Gemini (T3 Code) <gemini-t3@users.noreply.github.com>' ] && [ ! -e '$H/rd' ]"
 verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé privée" bash -c "[ \$(stat -c %a '$H/.ssh/id_ed25519') = 600 ] && grep -q '^ssh-ed25519 AAAASIMULEE agents-serveur$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
-verif "deux commandes posées ; plus de gemini-service (la page d'Antigravity est retirée)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ]"
+verif "trois commandes posées, gemini-service compris (la page d'Antigravity, remise le 3/12/2026 à sa demande)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ -x '$T/r/usr/local/bin/gemini-service' ]"
 verif "« etat » : sudo de Claude sous accord, les deux copies et leur signature" bash -c "grep -q 'Claude : sudo soumis à un accord' '$T/sortie' && grep -q '~/rd-claude : Claude (T3 Code)' '$T/sortie' && grep -q '~/rd-gemini : Gemini (T3 Code)' '$T/sortie'"
 
 python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; del c['toolPermission']; c['agentMode'] = 'auto'; json.dump(c, open(f, 'w'))"
@@ -147,7 +147,7 @@ verif "renommer : terminé, puis installé" bash -c "[ \$(cat '$T/code') = 0 ] &
 verif "renommer : tout ce qui tourne sous gemini est arrêté AVANT le renommage, la page d'Antigravity désinscrite" bash -c "l='$T/r/lance.log'; a=\$(grep -n 'agy remote-control stop' \$l | cut -d: -f1); b=\$(grep -n 'systemctl --user stop t3code.service' \$l | cut -d: -f1); c=\$(grep -n '^loginctl disable-linger gemini' \$l | cut -d: -f1); d=\$(grep -n '^pkill -u gemini' \$l | cut -d: -f1); e=\$(grep -n '^usermod -l agents -d /home/agents -m gemini$' \$l | cut -d: -f1); [ -n \"\$a\" ] && [ -n \"\$e\" ] && [ \$a -lt \$e ] && [ \$b -lt \$e ] && [ \$c -lt \$e ] && [ \$d -lt \$e ] && grep -q '^groupmod -n agents gemini$' \$l"
 verif "renommer : connexions gardées (Google, Claude, liaison de l'iPhone, clé du dépôt), dossier déplacé" bash -c "[ ! -e '$HA' ] && grep -q connexion-google '$H/.gemini/oauth' && grep -q connexion-claude '$H/.claude/.credentials.json' && grep -q liaison-iphone '$H/.t3/userdata/statev2.sqlite' && grep -q cle-gardee '$H/.ssh/id_ed25519' && grep -q 'AAAAGARDEE' '$T/sortie'"
 verif "renommer : l'ancienne copie ~/rd devient celle de Gemini, Claude a la sienne" bash -c "[ ! -e '$H/rd' ] && [ -d '$H/rd-gemini/.git' ] && [ -d '$H/rd-claude/.git' ] && grep -q 'devient ~/rd-gemini' '$T/sortie'"
-verif "renommer : le sudo de gemini et gemini-service retirés, celui d'agents (lectures seulement) posé" bash -c "[ ! -e '$T/r/etc/sudoers.d/gemini' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && [ -f '$T/r/etc/sudoers.d/agents' ]"
+verif "renommer : le sudo de gemini retiré, celui d'agents (lectures seulement) posé ; gemini-service, s'il est là, est celui d'agents" bash -c "[ ! -e '$T/r/etc/sudoers.d/gemini' ] && { [ ! -e '$T/r/usr/local/bin/gemini-service' ] || grep -q 'sudo -u agents' '$T/r/usr/local/bin/gemini-service'; } && [ -f '$T/r/etc/sudoers.d/agents' ]"
 lancer renommer
 verif "renommer une seconde fois : refus (agents existe déjà), rien ne change" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'existe déjà' '$T/sortie' && [ -d '$H/rd-gemini' ]"
 neuf; lancer renommer
@@ -188,11 +188,26 @@ verif "client posé : les cinq connecteurs Google, JARVIS gardé, fichier en 600
 ARGS=--retirer goog env GEMINI_BANC_ENTREE=1
 verif "« --retirer » : les cinq partent, JARVIS reste" bash -c "python3 -c \"import json; assert json.load(open('$MCP'))['mcpServers'] == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\""
 
+# ---- gemini-service : la page d'Antigravity (agy remplacé par un faux qui redit ses arguments ; journalctl aussi)
+mkdir -p "$T/faux" "$T/fauxhome"; printf '#!/bin/bash\necho "$(basename "$0") $*"\n' > "$T/faux/agy"; cp "$T/faux/agy" "$T/faux/journalctl"; chmod 755 "$T/faux/agy" "$T/faux/journalctl"
+serv() { GEMINI_BANC=1 HOME="$T/fauxhome" PATH="$T/faux:$PATH" bash "$KIT/gemini-service" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+verif "gemini-service : sous agents, sans « sudo -i » (un bloc passé à sudo -i est recollé bout à bout, vu le 1/12/2026)" bash -c "grep -q 'exec sudo -u agents -H' '$KIT/gemini-service' && ! grep -v '^#' '$KIT/gemini-service' | grep -q 'sudo -i'"
+serv demarrer
+verif "« demarrer » : inscrit le serveur sous le nom serveur-jarvis" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^agy remote-control start --name serveur-jarvis$' '$T/sortie'"
+serv etat
+verif "« etat » : remote-control status" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^agy remote-control status$' '$T/sortie'"
+serv arreter
+verif "« arreter » : remote-control stop (désinscrit la machine chez Google)" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^agy remote-control stop$' '$T/sortie'"
+serv journal
+verif "« journal » : le service d'utilisateur d'agy, 50 lignes" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'antigravity-cli-daemon -n 50' '$T/sortie'"
+serv nimportequoi
+verif "un ordre inconnu : l'usage, code 1, rien de lancé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'Usage' '$T/sortie' && ! grep -q '^agy' '$T/sortie'"
+
 # ---- retrait
 lancer retirer
 verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$T/r/etc/sudoers.d/agents' ] && [ -d '$H' ]"
 lancer retirer --oui
-verif "« retirer --oui » : sudo, fenêtre d'admin, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/sbin/agents-root' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
+verif "« retirer --oui » : sudo, fenêtre d'admin, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/sbin/agents-root' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && grep -q 'remote-control stop' '$T/r/lance.log' && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
 
 echo; echo "$ok vérifications réussies, $ko en échec"
 [ "$ko" = 0 ]

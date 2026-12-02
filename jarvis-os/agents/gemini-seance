@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gemini dans Termius, en secours de T3 Code : ouvre la séance d'agy sur le serveur, ou la retrouve si elle tourne déjà
 # (tmux : elle survit à la coupure de Termius). Quitter sans l'arrêter : Ctrl+b puis d.
-# Posé par jarvis-os/agents/install.sh. La page d'Antigravity (service permanent) est retirée depuis le 1/12/2026.
+# Posé par jarvis-os/agents/install.sh. La page d'Antigravity : gemini-service (remise le 3/12/2026).
 set -euo pipefail
 [ "$(id -un)" = agents ] || exec sudo -u agents -H "$0" "$@"
 export PATH="$HOME/.local/bin:$PATH" XDG_RUNTIME_DIR="/run/user/$(id -u)"

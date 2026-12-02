@@ -12,7 +12,7 @@
 # par les groupes adm et systemd-journal) ; deux copies du dépôt, une par agent, chacune signée de son nom (~/rd-claude, ~/rd-gemini) ;
 # agy (Gemini) et ses réglages (chaque commande attend un oui), son connecteur JARVIS, ses règles ; les règles de Claude
 # sur ce serveur (~/.claude/CLAUDE.md) et ses réglages (sudo toujours soumis à un accord, même pour une lecture) ;
-# une clé SSH pour le dépôt ; deux commandes : gemini-seance (Gemini dans Termius), gemini-google (Gmail et Drive de Gemini).
+# une clé SSH pour le dépôt ; trois commandes : gemini-seance (Gemini dans Termius), gemini-google (Gmail et Drive de Gemini), gemini-service (la page d'Antigravity).
 # Ce qu'il ne fait pas : les connexions (Google, Claude, accords des connecteurs : le propriétaire). Il ne touche ni à JARVIS,
 # ni à Hermes, ni à la mémoire, ni à Caddy, ni au pare-feu, ni à jarvis-rc, et n'ouvre aucun port.
 #
@@ -258,11 +258,11 @@ REGLES
   copie rd-gemini "Gemini (T3 Code)" "gemini-t3@users.noreply.github.com"
   [ -d "$H/rd" ] && echo "ATTENTION : ~/rd existe encore à côté de ~/rd-gemini : à regarder, rien n'a été effacé"
 
-  dire "Commandes : gemini-seance, gemini-google, claude-rappel-jeton"
+  dire "Commandes : gemini-seance, gemini-google, gemini-service, claude-rappel-jeton"
   install -m 755 "$KIT/gemini-seance" "$R/usr/local/bin/gemini-seance"
   install -m 755 "$KIT/gemini-google" "$R/usr/local/bin/gemini-google"
   install -m 755 "$KIT/claude-rappel-jeton" "$R/usr/local/bin/claude-rappel-jeton"
-  rm -f "$R/usr/local/bin/gemini-service"   # le service de la page d'Antigravity : retiré le 1/12/2026 (T3 Code le remplace)
+  install -m 755 "$KIT/gemini-service" "$R/usr/local/bin/gemini-service"   # la page d'Antigravity : retirée le 1/12/2026, remise le 3/12/2026 à sa demande
 
   dire "La fenêtre d'admin : « sudo agents-root 30 » (par lui seul, avec son mot de passe) donne root aux agents pour 30 minutes"
   mkdir -p "$R/usr/local/sbin"; install -m 755 "$KIT/agents-root" "$R/usr/local/sbin/agents-root"
@@ -339,15 +339,16 @@ print(", ".join(n + (" (client posé)" if "oauth" in v else "") for n, v in sort
 retirer() {
   racine_exigee retirer
   if [ "${1:-}" != "--oui" ]; then
-    echo "Retirerait : les processus de $U, son dossier (connexions de Claude et de Google, connecteurs, clé du dépôt, les deux copies), son sudo, gemini-seance et gemini-google. Retire d'abord T3 Code (jarvis-os/t3code/install.sh retirer --oui)."
+    echo "Retirerait : les processus de $U, son dossier (connexions de Claude et de Google, connecteurs, clé du dépôt, les deux copies), son sudo, gemini-seance, gemini-google et gemini-service (la machine est désinscrite de la page d'Antigravity). Retire d'abord T3 Code (jarvis-os/t3code/install.sh retirer --oui)."
     echo "Rien n'a été retiré. Pour le faire : retirer --oui"; return 0
   fi
   dire "Retrait"
+  lancer sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uid_de "$U")" "$H/.local/bin/agy" remote-control stop || true   # désinscrit la page d'Antigravity chez Google
   lancer pkill -u "$U" || true
   lancer loginctl disable-linger "$U" || true
   lancer deluser --remove-home "$U" || true
   [ -n "$SIMU" ] && rm -rf "$H"
-  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/claude-rappel-jeton"
+  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/gemini-service" "$R/usr/local/bin/claude-rappel-jeton"
   echo "Retiré. Reste au propriétaire : la clé de déploiement (GitHub), le client OAuth (Google Cloud), « Antigravity » dans les assistants reliés de JARVIS, et l'accès dans son compte Google (applications tierces)."
 }
 
