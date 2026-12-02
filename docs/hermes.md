@@ -466,4 +466,4 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
   chaque cycle, **non reportés**, dépensés avant les crédits achetés ; à zéro, les requêtes s'arrêtent, rien n'est
   facturé. Couvrent l'API (Messages, Batches), Managed Agents, l'Agent SDK et `claude -p` **avec une clé de
   l'organisation liée** ; pas Claude Code en interactif, ni l'usage supplémentaire. Solde :
-  platform.claude.com/settings/billing.
+  platform.claude.com/settings/billing. **Sa formule : Max, donc 100 $ par mois** (QCM du 2/12). Mesure du coût réel des routines d'Hermes sur 7 jours demandée à « Serveur JARVIS 3 » le 2/12 (lecture seule).
