@@ -22,8 +22,9 @@ touch "$D/ok"
 echo "Whisper installé (secours)."
 
 # 0.32.0 : Parakeet TDT 0.6B v3 (NVIDIA, 25 langues dont le français), plus juste et plus rapide que Whisper small
-# (mesure du 21/11/2026 : docs/jarvis-os.md, 0.32.0). Variante choisie selon la mémoire du serveur :
-# 7 Go et plus (VPS-2) : encodeur requantifié par canal, la plus juste (« fine ») ; sinon l'int8 publié de sherpa-onnx (« int8 »).
+# (mesure du 21/11/2026 : docs/jarvis-os.md, 0.32.0). Variante : l'int8 publié de sherpa-onnx (« int8 »), quelle que soit la mémoire.
+# 0.143.0 (mesure du 2/12/2026 : « fine » demande 7,5 Go pour se construire et 1,41 Go en marche contre 1,03 Go ; il se sert peu de
+# l'écoute et ne veut pas qu'elle mange la marge du serveur) : « fine » seulement si elle est imposée.
 # JARVIS_ECOUTE_MOTEUR=whisper : Whisper seul ; JARVIS_PARAKEET_VARIANTE=int8 ou fine : variante imposée.
 if [ "${JARVIS_ECOUTE_MOTEUR:-parakeet}" != "whisper" ]; then
   # 0.142.0 (remarque de la session du serveur du 3/12/2026) : l'écoute qui marche n'est touchée qu'après l'essai réussi de la nouvelle
@@ -31,7 +32,7 @@ if [ "${JARVIS_ECOUTE_MOTEUR:-parakeet}" != "whisper" ]; then
   P="$D/parakeet"; mkdir -p "$P"
   MEM=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
   VAR="${JARVIS_PARAKEET_VARIANTE:-}"
-  if [ -z "$VAR" ]; then if [ "$MEM" -ge 7000 ]; then VAR=fine; else VAR=int8; fi; fi
+  [ -z "$VAR" ] && VAR=int8
   uv pip install --python "$V/bin/python" "huggingface_hub>=0.24" numpy
   if [ "$VAR" = "fine" ]; then
     uv pip install --python "$V/bin/python" "onnx-asr==0.12.0" "onnxruntime==1.32.0" onnx

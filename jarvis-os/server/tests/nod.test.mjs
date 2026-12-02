@@ -28,6 +28,22 @@ ok('Nod injoignable : une phrase, sans le jeton', !r5.ok && /injoignable/.test(r
 const N3 = createNod({url: 'http://exemple.com:4310', token: 'x', fetch: fetchFaux}), N4 = createNod({url: '', token: 'x', fetch: fetchFaux}), N5 = createNod({url: 'http://127.0.0.1:4310', token: '', fetch: fetchFaux});
 ok('seulement sur la machine (127.0.0.1 ou localhost) et avec un jeton : sinon, pas relié', !N3.relie && !N4.relie && !N5.relie && N.relie, J_([N3.relie, N4.relie, N5.relie]));
 ok('pas relié : lancer répond sans appeler personne', (await N3.lancer(TITRE)).ok === false);
+/* 0.144.0 (sa capture du 3/12/2026 : « Nod refuse la clé de JARVIS ») : un vrai serveur HTTP qui garde son nom d'hôte comme Nod
+   (src/server/access.ts : 403 « This host is not permitted. » si Host n'est pas celui de NOD_PUBLIC_URL, localhost:<port> par défaut). */
+{ const http = await import('node:http'); let hotes = [];
+  const srv = http.createServer(async (q, r) => { hotes.push(q.headers.host); const port = srv.address().port;
+    if (q.headers.host !== 'localhost:' + port) { r.writeHead(403, {'content-type': 'application/json'}); return r.end(JSON.stringify({error: 'This host is not permitted.'})); }
+    if (q.headers.authorization !== 'Bearer secret-nod-abc') { r.writeHead(401); return r.end('{}'); }
+    let b = ''; for await (const c of q) b += c;
+    if (q.url === '/api/schedules') { r.writeHead(200, {'content-type': 'application/json'}); return r.end(JSON.stringify(liste)); }
+    if (q.url === '/api/schedules/' + ID + '/run' && q.method === 'POST' && JSON.parse(b).expectedRevision === 4) { r.writeHead(200); return r.end('{"turnId":"t"}'); }
+    r.writeHead(404); r.end('{}'); });
+  await new Promise((z) => srv.listen(0, '127.0.0.1', z)); const P = srv.address().port;
+  const r6 = await createNod({url: 'http://127.0.0.1:' + P, token: 'secret-nod-abc'}).lancer(TITRE);
+  ok('vrai HTTP : JARVIS appelle 127.0.0.1 mais se présente comme localhost:<port>, le nom que Nod accepte, et la veille part', r6.ok && hotes.length === 2 && hotes.every((h) => h === 'localhost:' + P), J_([r6, hotes]));
+  hotes = []; const r7 = await createNod({url: 'http://127.0.0.1:' + P, token: 'secret-nod-abc', hote: 'nod.exemple:' + P}).lancer(TITRE);
+  ok('nom refusé par Nod (403 « host is not permitted ») : la phrase parle du nom d’adresse, pas de la clé', !r7.ok && /nom d’adresse/.test(r7.error) && !/clé/.test(r7.error) && hotes[0] === 'nod.exemple:' + P, J_([r7, hotes]));
+  srv.close(); }
 /* le kit : `relier.sh lancement` remet l'adresse et le jeton à JARVIS (fichier 600, dossier 700, drop-in systemd) ; `lancement-retirer` défait tout.
    Le script ne tourne qu'en root (comme sur le serveur) : ailleurs, ce contrôle est dit sauté. */
 { const {execFileSync} = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), {fileURLToPath} = await import('node:url');

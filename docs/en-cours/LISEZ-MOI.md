@@ -36,7 +36,10 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 - **Dans `main`** : serveur `veille-ia.mjs` + outil `veille_ia_rendre` (veilleur) + `GET /api/veille-ia` ; app : vue « Veille IA » et sa tuile ; Nod : `digest-ia.md` rend la veille structurée. Bancs verts (serveur 458, veille-ia 12, app segments 140, 86, 90, 91).
 - **0.141.0** (sa demande : la lancer à volonté, garder le dernier résultat manuel ou auto) : « Lancer maintenant » (serveur `nod.mjs`, `relier.sh lancement`), `digest_deja_dit` relit la Veille IA (défaut trouvé), cron `1,4,…,28`.
 - **La session du serveur s'est arrêtée deux fois au point 0** (22 h 53, puis 00 h 02 le 3/12) : JARVIS y sert la 0.138.0 (« Mettre à jour » pas fait). Rien n'a été modifié. Ses remarques du 3/12 prises en compte : 0.142.0 (`ecoute.sh` ne touche l'écoute qui marche qu'après l'essai réussi), installation sous plafond de mémoire et mesure des deux variantes, jeton de Nod chez JARVIS cité dans la question, retour arrière des routines de Nod (`7d9c1e8`). Demande à renvoyer quand il a fait « Mettre à jour » (version locale 0.142.0 attendue).
-- **Reste ensuite** : voix « fine » et écoute toujours prête (tâche 8), changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
+- **Fait sur le serveur le 3/12 (0.142.0)** : Jeux « ailleurs » par Nod, « Lancer maintenant » de la Veille IA (jeton de Nod chez JARVIS, accepté), 4 routines de Nod (cron en liste accepté), écoute restée en int8 (« fine » tuée par le plafond de 3 Go). Ménage accepté (QCM du 3/12, « dans la prochaine demande ») : à joindre à la prochaine demande groupée au serveur, pas d'envoi pour ça seul : `parakeet/fine/fp32` (2,4 Go de disque) et `systemctl reset-failed` de l'unité `run-p587536…`.
+- **0.143.0** : « fine » abandonnée (7,5 Go pour la construire, +370 Mo en marche ; il se sert peu de l'écoute) ; `ecoute.sh` prend l'int8 par défaut. Rien à envoyer au serveur pour ça (l'int8 y tourne déjà).
+- **0.144.0** : « Lancer maintenant » refusé par le vrai Nod (nom d'hôte `127.0.0.1` au lieu de `localhost`, pas la clé) ; corrigé dans `nod.mjs`, effectif après « Mettre à jour » dans JARVIS.
+- **Reste ensuite** : changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 

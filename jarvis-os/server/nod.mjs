@@ -4,11 +4,22 @@
    Ce client ne fait que deux choses de l'API : lire la liste des routines, lancer CELLE dont le titre est donné (POST /api/schedules/:id/run,
    que Nod refuse en 409 si elle tourne déjà). Le jeton ne sort jamais dans une phrase ni dans un journal. */
 import crypto from 'node:crypto';
+import http from 'node:http';
 
 const locale = (u) => { try { const x = new URL(String(u || '')); return x.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(x.hostname) ? x.origin : ''; } catch { return ''; } };
 
-export function createNod({url, token, fetch: f = globalThis.fetch, delai = 15000} = {}) {
+/* 0.144.0 (sa capture du 3/12/2026 : « Nod refuse la clé de JARVIS » au premier « Lancer maintenant ») : la clé était bonne. Nod n'accepte
+   qu'un seul nom d'hôte, celui de son adresse publique (`NOD_PUBLIC_URL`, `http://localhost:4310` dans sa pile Compose), et répond 403
+   « This host is not permitted » à `127.0.0.1:4310`. `fetch` ne laisse pas choisir l'en-tête Host : l'appel passe donc par node:http,
+   vers l'adresse donnée (127.0.0.1), en se présentant comme `localhost:<port>` (JARVIS_NOD_HOTE pour un autre nom). */
+const parHttp = (hote) => (u, o = {}) => new Promise((ok, ko) => {
+  const x = new URL(u), q = http.request({hostname: x.hostname.replace(/^\[|\]$/g, ''), port: x.port || 80, path: x.pathname + x.search, method: o.method || 'GET', signal: o.signal, headers: {...(o.headers || {}), host: hote || ('localhost:' + (x.port || 80))}}, (r) => {
+    let b = ''; r.setEncoding('utf8'); r.on('data', (c) => { b += c; }); r.on('end', () => ok({status: r.statusCode, json: async () => JSON.parse(b)})); r.on('error', ko); });
+  q.on('error', ko); if (o.body) q.write(o.body); q.end(); });
+
+export function createNod({url, token, hote = '', fetch: f, delai = 15000} = {}) {
   const base = locale(url), cle = String(token || '').trim(), relie = !!(base && cle);
+  if (!f) f = parHttp(String(hote || '').trim());
   async function appel(methode, chemin, corps) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), delai);
     try {
@@ -22,6 +33,7 @@ export function createNod({url, token, fetch: f = globalThis.fetch, delai = 1500
     if (!relie) return {ok: false, status: 503, error: 'Le lancement à la demande n’est pas encore relié à Nod (réglage du serveur).'};
     try {
       const l = await appel('GET', '/api/schedules');
+      if (l.status === 403 && l.j && /host is not permitted/i.test(String(l.j.error || ''))) return {ok: false, status: 502, error: 'Nod refuse le nom d’adresse que JARVIS lui donne (réglage du serveur : JARVIS_NOD_HOTE).'};
       if (l.status === 401 || l.status === 403) return {ok: false, status: 502, error: 'Nod refuse la clé de JARVIS : relancer « relier.sh lancement » sur le serveur.'};
       if (l.status !== 200) return {ok: false, status: 502, error: 'Nod ne répond pas comme prévu (code ' + l.status + ').'};
       const rows = Array.isArray(l.j) ? l.j : (l.j && (l.j.schedules || l.j.items)) || [], s = rows.find((x) => x && x.title === titre);

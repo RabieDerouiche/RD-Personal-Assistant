@@ -36,5 +36,9 @@ const b = lancer({FAUX_TEST: 'ko'});
 ok('« fine » construite mais son essai échoue : l’écoute d’avant reste, rien n’est basculé', b.ok && /"variante": "int8"/.test(b.variante) && /l’écoute d’avant reste/.test(b.out), JSON.stringify(b));
 const c = lancer({});
 ok('« fine » construite et essayée : variante.json passe à fine (onnxasr), la marque est posée, le script le dit', c.ok && c.code === 0 && /"engine": "onnxasr", "variante": "fine"/.test(c.variante) && /Parakeet installé \(variante fine/.test(c.out), JSON.stringify(c));
+/* 0.143.0 (mesure du 2/12/2026 : « fine » demande 7,5 Go pour se construire et 1,41 Go en marche contre 1,03 Go pour l'int8 ;
+   son retour : l'écoute, il ne s'en sert presque pas) : sans variante imposée, c'est l'int8, quelle que soit la mémoire du serveur. */
+const d = lancer({JARVIS_PARAKEET_VARIANTE: ''});
+ok('sans variante imposée, même sur un serveur à 7 Go et plus : l’int8 (sherpa), jamais « fine »', d.ok && /"engine": "sherpa", "variante": "int8"/.test(d.variante) && /Parakeet installé \(variante int8/.test(d.out) && !/variante fine/.test(d.out), JSON.stringify(d));
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);
