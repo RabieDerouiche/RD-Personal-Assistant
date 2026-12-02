@@ -114,7 +114,10 @@ vu "OCP lance claude sans aucun outil de la machine (--tools \"\")" 'grep -q -- 
 sed -n '1p' /tmp/banc-nod-claude-args.txt 2>/dev/null | cut -c1-300 | sed 's/^/  arguments : /'
 grep -i -m3 "tools\|auth mode" "$OUT/ocp.log" | sed 's/^/  ocp : /' | cut -c1-200
 
-echo "== Routines en double"
+echo "== Routines (en réel depuis le 2/12)"
+# une routine d'un ancien titre (« … (en double) ») doit partir au passage de routines.sh
+printf '{"title":"JARVIS : Prix suivis (en double)","prompt":"ancienne","kind":"recurring","cron":"40 9 * * 0","timeZone":"Europe/Paris"}' > "$OUT/ancienne.json"
+curl -s -o /dev/null -H "authorization: Bearer $TOK" -H 'content-type: application/json' --data-binary "@$OUT/ancienne.json" http://localhost:4310/api/schedules
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" > "$OUT/routines1.txt" 2>&1; c1=$?
 sed 's/^/  /' "$OUT/routines1.txt"
 vu "trois routines posées" '[ $c1 = 0 ] && [ "$(grep -c "^Posée" "$OUT/routines1.txt")" = 3 ]'
@@ -122,7 +125,8 @@ NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" > /dev/null 2>&1
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste > "$OUT/liste.txt" 2>&1
 sed 's/^/  /' "$OUT/liste.txt"
 vu "relancé : toujours trois, pas de doublon" '[ "$(grep -c $'"'"'\tJARVIS : '"'"' "$OUT/liste.txt")" = 3 ]'
-vu "horaires de routines.conf, prochain passage calculé" 'grep -q "40 9 \* \* 0" "$OUT/liste.txt" && grep -q "40 19 \* \* 4" "$OUT/liste.txt" && grep -q "50 9 \* \* 1" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
+vu "l'ancienne routine « (en double) » est partie" '! grep -q "(en double)" "$OUT/liste.txt"'
+vu "horaires de routines.conf, prochain passage calculé" 'grep -q "0 9 \* \* 0" "$OUT/liste.txt" && grep -q "0 19 \* \* 4" "$OUT/liste.txt" && grep -q "10 9 \* \* 1" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --retirer > /dev/null 2>&1
 n=$(NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste | grep -c $'\tJARVIS : ')
 vu "--retirer les enlève toutes" '[ "$n" = 0 ]'
