@@ -83,4 +83,13 @@ vraie routine avec le navigateur.
 
 ## État
 
-- 2/12/2026 : kit écrit, banc 23 sur 23 ; demande d'installation au serveur à envoyer.
+- 2/12/2026 : kit écrit, banc 23 sur 23.
+- 2/12/2026, 15 h 38 à 15 h 49 (heure de Paris, « Serveur JARVIS 3 ») : **installé, tous les contrôles bons**, en 11 min.
+  OCP `multi`, `Bind: 172.31.250.1`, `Tools: none` ; 4310 sur 127.0.0.1 seulement, 3456 sur 172.31.250.1 seulement ;
+  pont fermé depuis la machine (`000`, root et `agents`) ; configuration `compatible`, `claude-sonnet-5-5` ; tables
+  `hermes_*` inchangées ; FORWARD en DROP ; `ip_forward` passé à 1 (Docker). Mémoire de la pile : ≈ 450 Mo. Disque :
+  19 → 38 Go (images 7 Go, cache de construction 13,25 Go dont 4,4 récupérables : à nettoyer avec son oui).
+  La construction a poussé `memoire` dans l'échange ; réglé ensuite par une autre demande (Hindsight à 3 000 / 3 500 Mio,
+  échange 359 Mo, 4,4 Go disponibles).
+- Reste (lui, dans Termius) : `relier.sh claude`, `relier.sh telegram`, jeton « Nod Web » (Veilleur, « Signe comme » :
+  son propre nom) puis `relier.sh jarvis`, puis `routines.sh`.
