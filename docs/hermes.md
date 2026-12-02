@@ -450,3 +450,20 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
   la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan. Chez Hermes, Claude tourne
   sans outils (`claude -p --tools ''`).
 - **Son choix (QCM du 2/12/2026) : « Rien pour l'instant ».** Ni essai de Nod ou de NanoClaw, ni allègement d'Hermes ; rien ne change sur le serveur. Ne pas relancer le sujet de lui-même.
+
+### Suite du 2/12/2026 : Nod sur l'abonnement, et les crédits d'API de Max (sa demande)
+
+- **Nod sur l'abonnement** : (certain, doc de Nod) Anthropic = clé d'API seulement. Seule voie : son fournisseur
+  « OpenAI-compatible » (`OPENAI_COMPATIBLE_BASE_URL`) pointé sur **OCP** (github.com/dtzp555-max/ocp), qui lance le vrai
+  `claude` connecté par `claude auth login`, n'extrait aucun jeton, et renvoie les `tool_calls` du client depuis sa
+  v3.34.0 (Linux, systemd, clé d'accès). Limites : la fenêtre de 5 heures partagée, un processus `claude` par appel, les
+  outils intégrés de Claude Code actifs sur la machine d'OCP (à enfermer), pré-1.0 et un seul mainteneur. Écartés :
+  claude-max-openai-proxy (pas d'appels d'outils du client), claude-max-api-proxy (remplace par les outils de Claude
+  Code), les proxys qui imitent l'invite de Claude Code.
+- **Crédits d'API de Max** (aide Anthropic, article 17154008, depuis le 7/10/2026) : Max 100 $ par mois, Ultra (ex-20x)
+  200 $. À réclamer une fois sur claude.ai **dans un navigateur** : Réglages › Facturation › « API credits » › « Link
+  organization » (une organisation de la Console, liaison définitive) ; 7 jours d'abonnement, sans carte. Renouvelés à
+  chaque cycle, **non reportés**, dépensés avant les crédits achetés ; à zéro, les requêtes s'arrêtent, rien n'est
+  facturé. Couvrent l'API (Messages, Batches), Managed Agents, l'Agent SDK et `claude -p` **avec une clé de
+  l'organisation liée** ; pas Claude Code en interactif, ni l'usage supplémentaire. Solde :
+  platform.claude.com/settings/billing.
