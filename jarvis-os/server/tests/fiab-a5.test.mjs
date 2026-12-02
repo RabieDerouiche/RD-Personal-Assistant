@@ -234,13 +234,15 @@ try {
     const badRes = await demander(cliR.client_id, ruR, {resource: 'https://autre.example/mcp'});
     const c1 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
     const sansRu = await tokPost({grant_type: 'authorization_code', code: c1, code_verifier: ver, client_id: cliR.client_id});
+    const c1b = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
+    const mauvaisRu = await tokPost({grant_type: 'authorization_code', code: c1b, code_verifier: ver, client_id: cliR.client_id, redirect_uri: 'https://autre.example/cb'});
     const c2 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
     const sansCid = await tokPost({grant_type: 'authorization_code', code: c2, code_verifier: ver, redirect_uri: ruR});
     const c3 = await obtenirCode(cliR.client_id, ruR, {resource: 'https://jarvis.exemple.org/mcp'});
     const mauvaisRes = await tokPost({grant_type: 'authorization_code', code: c3, code_verifier: ver, client_id: cliR.client_id, redirect_uri: ruR, resource: 'https://autre.example/mcp'});
-    ok('MCP : /oauth/token exige redirect_uri et client_id, et vérifie resource sur authorize et token',
-      badRes.status === 400 && sansRu.status === 400 && sansRu.json?.error === 'invalid_grant' && sansCid.status === 400 && sansCid.json?.error === 'invalid_grant' && mauvaisRes.status === 400 && mauvaisRes.json?.error === 'invalid_grant',
-      JSON.stringify([badRes.status, sansRu.status, sansRu.json, sansCid.status, sansCid.json, mauvaisRes.status, mauvaisRes.json]));
+    ok('MCP : /oauth/token accepte l’absence de redirect_uri (OAuth 2.1), refuse un redirect_uri différent, exige client_id et vérifie resource',
+      badRes.status === 400 && sansRu.status === 200 && !!sansRu.json?.access_token && mauvaisRu.status === 400 && mauvaisRu.json?.error === 'invalid_grant' && sansCid.status === 400 && sansCid.json?.error === 'invalid_grant' && mauvaisRes.status === 400 && mauvaisRes.json?.error === 'invalid_grant',
+      JSON.stringify([badRes.status, sansRu.status, !!sansRu.json?.access_token, mauvaisRu.status, mauvaisRu.json, sansCid.status, sansCid.json, mauvaisRes.status, mauvaisRes.json]));
 
     const ruB = 'https://basic.example/cb';
     const cliB = (await appel('POST', '/oauth/register', JSON.stringify({redirect_uris: [ruB], client_name: 'ClientBasic', token_endpoint_auth_method: 'client_secret_basic'}), {'content-type': 'application/json'})).json;

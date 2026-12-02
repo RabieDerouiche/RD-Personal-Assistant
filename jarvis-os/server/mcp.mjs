@@ -206,7 +206,7 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
       codes.delete(k);
       const cid = b.client_id || (ba && !ba.invalide ? ba.id : '');
       if (!cid || cid !== c.id || (ba && !ba.invalide && b.client_id && b.client_id !== ba.id)) return err('invalid_grant');
-      if (!b.redirect_uri || b.redirect_uri !== c0.redirect_uri) return err('invalid_grant');
+      if (b.redirect_uri && b.redirect_uri !== c0.redirect_uri) return err('invalid_grant');
       const resAtt = (c0.resource || ressource(req)).replace(/\/+$/, '');
       if (b.resource && String(b.resource).trim().replace(/\/+$/, '') !== resAtt) return err('invalid_grant');
       const v = String(b.code_verifier || '');
