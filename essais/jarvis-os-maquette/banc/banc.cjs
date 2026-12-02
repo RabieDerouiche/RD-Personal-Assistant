@@ -2542,7 +2542,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'jeux' /* 0.136.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2554,7 +2554,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Jeux, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -3121,12 +3121,120 @@ srv.listen(0, async () => {
         h1.n >= 8 && h1.dans >= 1 && h1.loin >= 3 && h1.dansQuiTournent === h1.dans && h1.loinEnPause === h1.loin && h2.dans >= 1 && h2.dansQuiTournent === h2.dans && h2.loinEnPause === h2.loin && h2.loin >= 3 && h2.cales, JSON.stringify([h1, h2]));
       await q.context().close();
     });
+    await seg(136, async () => {
+      /* 0.136.0 (sa demande du 2/12/2026 ; QCM : une tuile « Jeux » à part dans Espaces) : la tuile, la vue, la carte d'un jeu, sa fiche ; mesurées */
+      const q = await page('#espaces'); await calme(q);
+      await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="jeux"]'));
+      const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="jeux"]');
+        return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent, pic: b.classList.contains('pic') && !!b.querySelector('img[src]')} : null; });
+      ok('0.136 Espaces : une tuile « Jeux » à part, juste après Achats ; elle dit le nombre de jeux suivis, le meilleur prix du moment, et prend une jaquette en fond',
+        !!t && t.ordre.indexOf('jeux') === t.ordre.indexOf('achats') + 1 && t.n === 'Jeux' && t.v === '3 suivis' && /Neon Harbor · 11,90\s€/.test(t.s) && t.pic, JSON.stringify(t));
+      await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="jeux"]').click()); await calme(q);
+      await jusqua(q, () => document.querySelectorAll('#view .jx-card').length >= 3 && [...document.querySelectorAll('#view .jx-jq img')].every((i) => i.complete && i.naturalWidth > 0));
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}'}); await q.waitForTimeout(250);
+      const v = await q.evaluate(() => { const W = document.documentElement.clientWidth, vue = document.getElementById('view');
+        const carte = (id) => { const c = vue.querySelector('.jx-card[data-jeu="' + id + '"]'); if (!c) return null; const jq = c.querySelector('.jx-jq'), im = jq.querySelector('img'), kr = c.getBoundingClientRect(), jr = jq.getBoundingClientRect(), ir = im ? im.getBoundingClientRect() : null;
+          return {nom: c.querySelector('h3').textContent, pf: [...c.querySelectorAll('.jx-pf')].map((x) => x.textContent), lignes: [...c.querySelectorAll('.jx-prix li')].map((li) => (li.classList.contains('best') ? '*' : '') + li.dataset.src + ':' + li.querySelector('span').textContent + '=' + li.querySelector('b').textContent),
+            etiquette: [...c.querySelectorAll('.jx-prix li.best')].map((li) => { const e = li.querySelector('.jx-best'), r = e && e.getBoundingClientRect(), l = li.getBoundingClientRect(); return !!e && r.width > 30 && r.left >= l.left && r.right <= l.right && e.textContent === 'Meilleur'; }),
+            maj: (c.querySelector('.jx-maj') || {}).textContent || '', lien: (c.querySelector('.jx-acts a') || {}).href || '', cible: (c.querySelector('.jx-acts a') || {}).target || '', rel: (c.querySelector('.jx-acts a') || {}).rel || '',
+            jq: {w: Math.round(jr.width), h: Math.round(jr.height), rayon: parseFloat(getComputedStyle(jq).borderTopLeftRadius), vide: jq.classList.contains('vide'), ini: (jq.querySelector('.jx-ini') || {}).textContent || '', pleine: !ir || (Math.abs(ir.width - jr.width) < 1.5 && Math.abs(ir.height - jr.height) < 1.5), fit: im ? getComputedStyle(im).objectFit : '',
+              blanc: [getComputedStyle(jq).backgroundColor, im ? getComputedStyle(im).backgroundColor : ''].some((x) => /rgba?\(2[45]\d, 2[45]\d, 2[45]\d(, 1)?\)/.test(x)), bord: getComputedStyle(jq).borderTopWidth},
+            fond: c.style.getPropertyValue('--jq').slice(0, 24), marges: [Math.round(kr.left), Math.round(W - kr.right)], boutons: [...c.querySelectorAll('.btn')].map((b) => Math.round(b.getBoundingClientRect().height))}; };
+        const dehors = [...vue.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1 && !e.closest('.seg,.ux-seg'); }).map((e) => e.className).slice(0, 5);
+        return {titre: document.getElementById('view-title').textContent, hash: location.hash, seg: [...vue.querySelectorAll('.jx-seg button')].map((x) => x.textContent + ':' + x.getAttribute('aria-pressed')), tete: (vue.querySelector('.jx-tete p') || {}).textContent || '',
+          ordre: [...vue.querySelectorAll('.jx-card')].map((x) => x.dataset.jeu), a: carte('jx1'), n: carte('jx2'), k: carte('jx3'), dehors}; });
+      if (process.env.JEUX_CAPTURE) await q.screenshot({path: process.env.JEUX_CAPTURE + '-vue.png'});
+      ok('0.136 Jeux : la vue « Jeux » (titre, adresse #jeux) ; « Suivis 3 » et « Achetés 1 » ; la veille dite en tête (chaque soir vers 18 h, PlayStation Store, Steam et ailleurs, sa dernière heure)',
+        v.titre === 'Jeux' && v.hash === '#jeux' && v.seg.join() === 'Suivis3:true,Achetés1:false' && /chaque soir vers 18 h/.test(v.tete) && /PlayStation Store, Steam et ailleurs/.test(v.tete) && /Dernière : (aujourd’hui|hier) à 18 h 02, 3 jeux relus/.test(v.tete) && v.ordre.join() === 'jx1,jx2,jx3', JSON.stringify([v.titre, v.hash, v.seg, v.tete, v.ordre]));
+      ok('0.136 Jeux, carte PS5 : la plateforme ; DEUX PRIX, le PlayStation Store (69,99 €) et ailleurs (E.Leclerc, en boîte, 49,99 €), le meilleur mis en avant ; « Au meilleur prix » ouvre le lien tel que rendu (nouvel onglet, sans référent) ; l’heure de la dernière veille',
+        !!v.a && v.a.pf.join() === 'PS5' && v.a.lignes.length === 2 && /^psn:PlayStation Store=69,99\s€$/.test(v.a.lignes[0]) && /^\*ailleurs:Ailleurs · E\.Leclerc · boîte=49,99\s€$/.test(v.a.lignes[1]) && v.a.lien === 'https://www.exemple-enseigne.fr/astral-drift-ps5' && v.a.cible === '_blank' && /noopener/.test(v.a.rel) && /noreferrer/.test(v.a.rel)
+          && /^Relu (aujourd’hui|hier) à 18 h 02$/.test(v.a.maj) && v.a.etiquette.join() === 'true' && v.n.etiquette.join() === 'true' && v.k.etiquette.join() === 'true', JSON.stringify(v.a));
+      ok('0.136 Jeux, carte PC : Steam (avec sa remise) et ailleurs, un site de clés (Eneba, 11,90 €), désigné meilleur', !!v.n && v.n.pf.join() === 'PC' && /^steam:Steam −20 %=19,99\s€$/.test(v.n.lignes[0]) && /^\*ailleurs:Ailleurs · Eneba · clé=11,90\s€$/.test(v.n.lignes[1]), JSON.stringify(v.n && v.n.lignes));
+      ok('0.136 Jeux, PS5 et PC : quatre lignes (deux par plateforme) ; introuvable au PlayStation Store, la ligne reste et le dit (« — ») ; le meilleur des deux plateformes (Kinguin, PC) désigné',
+        !!v.k && v.k.pf.join() === 'PS5,PC' && v.k.lignes.length === 4 && /^psn:PS5 · PlayStation Store : introuvable=—$/.test(v.k.lignes[0]) && /^ailleurs:PS5 · Ailleurs · Carrefour · boîte=39,90\s€$/.test(v.k.lignes[1]) && /^steam:PC · Steam −25 %=44,99\s€$/.test(v.k.lignes[2]) && /^\*ailleurs:PC · Ailleurs · Kinguin · clé=33,50/.test(v.k.lignes[3]), JSON.stringify(v.k && v.k.lignes));
+      ok('0.136 Jeux, jaquettes : pleine page (l’image remplit son cadre, recadrée sans bande), coins arrondis, sans cadre ni fond blanc ; verticale 2:3 et carrée 1:1 gardent leur forme ; la carte prend la jaquette floutée en fond',
+        !!v.a && !!v.n && v.a.jq.pleine && v.n.jq.pleine && v.a.jq.fit === 'cover' && v.a.jq.rayon >= 10 && !v.a.jq.blanc && !v.n.jq.blanc && v.a.jq.bord === '0px' && Math.abs(v.a.jq.h / v.a.jq.w - 1.5) < 0.05 && Math.abs(v.n.jq.h / v.n.jq.w - 1) < 0.05 && /^url\("data:image\/svg/.test(v.a.fond), JSON.stringify([v.a && v.a.jq, v.n && v.n.jq, v.a && v.a.fond]));
+      ok('0.136 Jeux, sans jaquette : un fond du thème avec ses initiales (rien d’inventé, rien de blanc)', !!v.k && v.k.jq.vide && v.k.jq.ini === 'KO' && !v.k.jq.blanc, JSON.stringify(v.k && v.k.jq));
+      ok('0.136 Jeux, mesuré (iPhone) : rien ne dépasse à droite, chaque carte a la même marge des deux côtés, ses boutons font 42 px au moins', !v.dehors.length && [v.a, v.n, v.k].every((c) => c && Math.abs(c.marges[0] - c.marges[1]) <= 2 && c.marges[0] >= 8 && c.boutons.every((x) => x >= 42)), JSON.stringify([v.dehors, v.a && v.a.marges, v.a && v.a.boutons]));
+      /* la fiche d'un jeu : toucher la carte */
+      const lireFiche = () => q.evaluate(() => { const s = document.getElementById('sheet'), W = document.documentElement.clientWidth; if (!s || s.hidden) return null;
+        return {titre: s.querySelector('.sheet-title').textContent, kicker: s.querySelector('.sheet-kicker').textContent, secs: [...s.querySelectorAll('.jx-sec[data-pf]')].map((x) => x.dataset.pf),
+          offres: [...s.querySelectorAll('.jx-offres li')].map((li) => (li.classList.contains('best') ? '*' : '') + li.querySelector('span').textContent + '=' + li.querySelector('b').textContent),
+          liens: [...s.querySelectorAll('.jx-offres a')].map((a) => [a.getAttribute('href'), a.target, a.rel]), barres: s.querySelectorAll('.jx-hist i').length, note: (s.querySelector('.jx-note') || {}).textContent || '',
+          gestes: [...s.querySelectorAll('.jx-fiche .row-actions .btn')].map((b) => b.textContent), petits: [...s.querySelectorAll('.jx-fiche .btn')].filter((b) => b.getBoundingClientRect().height < 40).length,
+          dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length, intro: [...s.querySelectorAll('.jx-offres li.non small')].map((x) => x.textContent)}; });
+      await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx2"] h3').click()); await q.waitForTimeout(700);
+      const f = await lireFiche();
+      if (process.env.JEUX_CAPTURE) await q.screenshot({path: process.env.JEUX_CAPTURE + '-fiche.png', fullPage: true});
+      ok('0.136 fiche d’un jeu (toucher la carte) : toutes ses offres, l’officielle d’abord puis de la moins chère à la plus chère, le meilleur marqué ; chaque « Ouvrir chez … » mène au lien tel que rendu, nouvel onglet ; l’historique ; la prudence sur les sites de clés',
+        !!f && f.titre === 'Neon Harbor' && /^Jeu · PC$/.test(f.kicker) && f.offres.map((x) => x.replace(/\s/g, ' ')).join('|') === 'Steamofficiel=19,99 €|*Enebaclé=11,90 €|Instant Gamingclé=12,49 €|GOGboutique officielle=17,99 €'
+          && f.liens.length === 4 && f.liens[1][0] === 'https://www.exemple-cles.com/neon-harbor' && f.liens.every((l) => l[1] === '_blank' && /noopener/.test(l[2])) && f.barres === 2 && /site de clés/.test(f.note), JSON.stringify(f));
+      ok('0.136 fiche : les gestes « Je l’ai acheté », « Acheté », « Relire les prix », « Retirer du suivi » ; mesurée : rien ne dépasse, aucun bouton sous 40 px', !!f && f.gestes.join('|') === 'Je l’ai acheté|Acheté|Relire les prix|Retirer du suivi' && f.dehors === 0 && f.petits === 0, JSON.stringify(f && [f.gestes, f.dehors, f.petits]));
+      await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(400);
+      await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx3"] h3').click()); await q.waitForTimeout(700);
+      const f3 = await lireFiche();
+      ok('0.136 fiche, PS5 et PC : une partie par plateforme ; le PlayStation Store introuvable reste dit (« Introuvable à la dernière veille ») ; rien ne dépasse', !!f3 && f3.secs.join() === 'ps5,pc' && f3.intro.some((x) => /Introuvable à la dernière veille/.test(x)) && f3.dehors === 0, JSON.stringify(f3));
+      await q.context().close();
+    });
+    await seg(137, async () => {
+      /* 0.136.0 : ses gestes dans Jeux : ranger un jeu de ses achats suivis (son oui), « Je l'ai acheté » (tout facultatif), « Acheté », « Retirer du suivi », « Ajouter un jeu » */
+      const q = await pageWith({jeux: 'deplacer'}, '#espaces'); await calme(q);
+      await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="jeux"]'));
+      const t = await q.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="jeux"]'); return {amb: b.classList.contains('amb'), v: b.querySelector('.esp-v').textContent, sig: (b.querySelector('.esp-sig') || {}).textContent || ''}; });
+      ok('0.136 Espaces : des jeux repérés dans ses achats suivis rendent la tuile ambre (« 2 à ranger »)', t.amb && t.v === '2 à ranger', JSON.stringify(t));
+      await q.evaluate(() => { location.hash = '#jeux'; }); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .jx-prop').length === 2);
+      const lire = () => q.evaluate(() => ({props: [...document.querySelectorAll('#view .jx-prop')].map((c) => c.dataset.produit + ':' + [...c.querySelectorAll('.jx-chips button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.pf).join('')),
+        cartes: [...document.querySelectorAll('#view .jx-card')].map((c) => c.querySelector('h3').textContent), toast: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' | ').slice(-300), seg: [...document.querySelectorAll('#view .jx-seg button')].map((x) => x.textContent)}));
+      const a0 = await lire();
+      ok('0.136 Jeux : les jeux repérés dans ses achats suivis attendent son oui, la plateforme devinée déjà choisie (PS5), aucune quand elle est inconnue', a0.props.join() === 'Starfall Odyssey - PS5:ps5,Lumen Quest jeu vidéo:', JSON.stringify(a0.props));
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-prop[data-produit="Lumen Quest jeu vidéo"] .btn')].find((b) => /Oui/.test(b.textContent)).click()); await q.waitForTimeout(400);
+      const a1 = await lire();
+      ok('0.136 Jeux : « Oui, dans Jeux » sans plateforme connue demande de la choisir ; rien n’est rangé', a1.props.length === 2 && /Sa plateforme/.test(a1.toast), JSON.stringify(a1));
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-prop[data-produit="Starfall Odyssey - PS5"] .btn')].find((b) => /Oui/.test(b.textContent)).click()); await q.waitForTimeout(500);
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-prop[data-produit="Lumen Quest jeu vidéo"] .btn')].find((b) => /pas un jeu/.test(b.textContent)).click()); await q.waitForTimeout(500);
+      const a2 = await lire();
+      ok('0.136 Jeux : son oui range le jeu (« Starfall Odyssey » suivi, quatre jeux) ; son non le retire des propositions ; plus rien à ranger', !a2.props.length && a2.cartes[0] === 'Starfall Odyssey' && a2.cartes.length === 4 && a2.seg[0] === 'Suivis4', JSON.stringify(a2));
+      /* « Je l'ai acheté » : la plateforme (un seul choix : déjà prise), ses offres du jour proposées, tout facultatif */
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-card[data-jeu="jx1"] .btn')].find((b) => /acheté/.test(b.textContent)).click()); await q.waitForTimeout(600);
+      const fa = await q.evaluate(() => { const s = document.getElementById('sheet'), W = document.documentElement.clientWidth; return {titre: s.querySelector('.sheet-title').textContent, pf: [...s.querySelectorAll('.jx-form [aria-label="Plateforme"] button')].map((b) => b.dataset.pf + ':' + b.getAttribute('aria-pressed')),
+        bouts: [...s.querySelectorAll('.jx-bouts button')].map((b) => b.textContent.replace(/\s/g, ' ')), champs: [...s.querySelectorAll('.jx-form .inp')].map((x) => [x.id, x.value, Math.round(x.getBoundingClientRect().height)]),
+        dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length, gestes: [...s.querySelectorAll('.jx-form .row-actions .btn')].map((b) => b.textContent)}; });
+      ok('0.136 « Je l’ai acheté » : la plateforme déjà choisie (PS5, seule possible), ses offres du jour proposées (la moins chère d’abord), boutique et prix vides (facultatifs) ; « Enregistrer » ou « Juste « acheté » » ; rien ne dépasse, champs de 44 px',
+        fa.titre === 'Astral Drift' && fa.pf.join() === 'ps5:true' && fa.bouts[0] === 'E.Leclerc · 49,99 €' && fa.bouts.length === 4 && fa.champs.every((c) => c[1] === '' && c[2] >= 44) && fa.gestes.join('|') === 'Enregistrer|Juste « acheté »' && fa.dehors === 0, JSON.stringify(fa));
+      await q.evaluate(() => document.querySelector('#sheet .jx-bouts button').click()); await q.waitForTimeout(150);
+      const rempli = await q.evaluate(() => [document.getElementById('jx-bout').value, document.getElementById('jx-prix').value]);
+      await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(600);
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-card[data-jeu="jx2"] .btn')].find((b) => /acheté/.test(b.textContent)).click()); await q.waitForTimeout(600);
+      await q.evaluate(() => document.querySelector('#sheet [data-geste="juste"]').click()); await q.waitForTimeout(600);
+      await q.evaluate(() => document.querySelector('#view .jx-seg button[data-f="achetes"]').click()); await q.waitForTimeout(500);
+      const ach = await q.evaluate(() => [...document.querySelectorAll('#view .jx-card')].map((c) => c.querySelector('h3').textContent + '=' + c.querySelector('.jx-maj').textContent.replace(/\s/g, ' ')));
+      ok('0.136 « Je l’ai acheté » : toucher une offre remplit boutique et prix ; enregistré, le jeu passe dans « Achetés » avec plateforme, boutique et prix ; « Juste « acheté » » sans rien d’autre',
+        rempli.join() === 'E.Leclerc,49,99' && ach.some((x) => /^Astral Drift=Acheté le \d+\/\d+ · PS5 · E\.Leclerc · 49,99 €$/.test(x)) && ach.some((x) => /^Neon Harbor=Acheté le \d+\/\d+$/.test(x)), JSON.stringify([rempli, ach]));
+      /* « Retirer du suivi » : depuis la fiche, en deux touchers */
+      await q.evaluate(() => document.querySelector('#view .jx-seg button[data-f="suivis"]').click()); await q.waitForTimeout(400);
+      await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx3"] h3').click()); await q.waitForTimeout(600);
+      await q.evaluate(() => document.querySelector('#sheet [data-geste="retirer"]').click()); await q.waitForTimeout(150);
+      const r1 = await q.evaluate(() => ({lab: document.querySelector('#sheet [data-geste="retirer"]').textContent, ouverte: !document.getElementById('sheet').hidden}));
+      await q.evaluate(() => document.querySelector('#sheet [data-geste="retirer"]').click()); await q.waitForTimeout(600);
+      const r2 = await lire();
+      ok('0.136 « Retirer du suivi » : un premier toucher demande « Sûr ? », le second retire le jeu', /^Sûr \? Retirer/.test(r1.lab) && r1.ouverte && !r2.cartes.some((x) => /Kingdom/.test(x)), JSON.stringify([r1, r2.cartes]));
+      /* « Ajouter un jeu » : son nom et sa plateforme ; la carte d'un jeu pas encore relu garde ses cases */
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-tete .btn')].find((b) => /Ajouter/.test(b.textContent)).click()); await q.waitForTimeout(600);
+      const err = async () => q.evaluate(() => { const e = document.querySelector('#sheet .jx-err'); return e && !e.hidden ? e.textContent : ''; });
+      await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(200); const e1 = await err();
+      await q.fill('#jx-nom', 'Orbit Runner'); await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(200); const e2 = await err();
+      await q.evaluate(() => document.querySelector('#sheet .jx-chips button[data-pf="les2"]').click()); await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(800);
+      const o = await q.evaluate(() => { const c = [...document.querySelectorAll('#view .jx-card')].find((x) => x.querySelector('h3').textContent === 'Orbit Runner'); return c ? {pf: [...c.querySelectorAll('.jx-pf')].map((x) => x.textContent), lignes: [...c.querySelectorAll('.jx-prix li')].map((li) => li.querySelector('span').textContent + '=' + li.querySelector('b').textContent), ini: (c.querySelector('.jx-ini') || {}).textContent, maj: c.querySelector('.jx-maj').textContent} : null; });
+      ok('0.136 « Ajouter un jeu » : sans nom, puis sans plateforme, la feuille le dit ; ajouté (PS5 et PC), le jeu a déjà ses quatre lignes de prix (« pas encore relu », « rien trouvé pour l’instant ») et ses initiales en attendant sa jaquette',
+        e1 === 'Donne le nom du jeu.' && e2 === 'Choisis PS5, PC ou les deux.' && !!o && o.pf.join() === 'PS5,PC' && o.lignes.length === 4 && /pas encore relu=—/.test(o.lignes[0]) && /rien trouvé pour l’instant=—/.test(o.lignes[1]) && o.ini === 'OR' && /en cours de recherche/.test(o.maj), JSON.stringify([e1, e2, o]));
+      await q.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'jeux' /* 0.136.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */
