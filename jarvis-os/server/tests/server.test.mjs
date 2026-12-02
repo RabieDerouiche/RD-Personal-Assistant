@@ -52,6 +52,8 @@ fs.writeFileSync(path.join(DATA, 'memoire.json'), JSON.stringify({items: [{id: '
 for (const [f, t] of [['Toi/Vols directs.md', '# Voyager en vols directs\n\nÀ trois : des vols directs, jamais d’escale de nuit.\n'], ['Accueil.md', '# Accueil\n\nLe plan du coffre.\n'], ['Corbeille/Vieille.md', '# Vieille\n\nUne note rangée.\n']]) { fs.mkdirSync(path.dirname(path.join(DATA, 'cerveau', f)), {recursive: true}); fs.writeFileSync(path.join(DATA, 'cerveau', f), t); }
 /* 0.141.0 : un faux Nod (API des routines) : JARVIS lit la liste et lance la Veille IA ; le jeton doit arriver en Bearer, jamais chez Claude */
 const NODF = {vus: []}; const NODSRV = http.createServer(async (q, r) => { let b = ''; for await (const c of q) b += c; NODF.vus.push({m: q.method, u: q.url, auth: q.headers.authorization || '', b});
+  /* 0.144.0 : comme Nod (access.ts), seul le nom de son adresse publique passe (localhost:<port>) ; 127.0.0.1 → 403 */
+  if (q.headers.host !== 'localhost:' + NODSRV.address().port) { r.writeHead(403, {'content-type': 'application/json'}); return r.end(JSON.stringify({error: 'This host is not permitted.'})); }
   r.writeHead(q.url === '/api/schedules' || /\/run$/.test(q.url) ? 200 : 404, {'content-type': 'application/json'});
   r.end(q.url === '/api/schedules' ? JSON.stringify([{id: '11111111-1111-4111-8111-111111111111', title: 'JARVIS : Veille IA (tous les 3 jours)', revision: 2, activeRun: null}]) : '{}'); });
 await new Promise((z) => NODSRV.listen(0, '127.0.0.1', z));
