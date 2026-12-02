@@ -467,3 +467,12 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
   facturé. Couvrent l'API (Messages, Batches), Managed Agents, l'Agent SDK et `claude -p` **avec une clé de
   l'organisation liée** ; pas Claude Code en interactif, ni l'usage supplémentaire. Solde :
   platform.claude.com/settings/billing. **Sa formule : Max, donc 100 $ par mois** (QCM du 2/12). Mesure du coût réel des routines d'Hermes sur 7 jours demandée à « Serveur JARVIS 3 » le 2/12 (lecture seule).
+- **Mesure du coût réel d'Hermes (2/12/2026, « Serveur JARVIS 3 », lecture seule)** : pas de transcription (le plugin
+  passe `no-session-persistence`) ; source : table `session_model_usage` de `state.db` (Hermes et Hermes du portail).
+  Du 23/11 21 h 57 au 2/12 12 h 15 (UTC), Hermes : 323 appels, presque tout en Sonnet, **16,29 $ au prix public de
+  Sonnet 5.5** (cache écrit pour 1 heure, 4 $ le million : c'est aussi l'estimation d'Hermes). **Le cache écrit fait
+  83 % du coût** (13,52 $), la sortie 1,69 $, le cache lu 0,69 $. Par passage : Veille 0,51 $, Digest 0,58 $, Sorties
+  0,43 $, Prix 0,28 $, Bilan 0,26 $, Réveil 0,14 $. Au rythme d'après le 3/12 (Prix le dimanche) : **environ 30 $ par
+  mois** (23 $ avec un seul Réveil de filet par jour), soit moins d'un tiers des 100 $ de Max. Hermes du portail :
+  6,30 $ sur 62 passages, surtout les essais des 25 et 26/11. Limites : 9 passages sur 57 sans jeton (sous-estimation
+  possible), alias de modèle seulement, `/var/lib/hermes-garde/usage.json` absent (le garde n'a jamais écrit l'usage).
