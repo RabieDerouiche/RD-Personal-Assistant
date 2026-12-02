@@ -439,6 +439,6 @@ sécurité, adéquation (Claude, JARVIS) ×2 ; économie, iPhone, entretien ×1.
   NanoClaw fait tourner Claude Code lui-même (Agent SDK), un conteneur par groupe, la mémoire et les skills par groupe
   (le problème de la 0.102.0 réglé par construction), MCP distant par groupe (`ncl groups config add-mcp-server`),
   abonnement ou clé d'API.
-- Constat du Journal (24/11 au 2/12) : environ la moitié des passages d'Hermes sont des filets du Réveil qui ne
+- Constat du Journal (24/11 au 2/12) : 15 des 37 passages d'Hermes (40 %) sont des Réveils qui ne
   trouvent rien ; la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan.
 - Ses choix : voir le QCM qui a suivi l'étude (à noter ici quand il aura répondu).
