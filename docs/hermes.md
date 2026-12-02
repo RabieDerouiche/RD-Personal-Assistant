@@ -421,24 +421,32 @@ retirer : `sudo bash /opt/rd/jarvis-os/hermes/desinstaller.sh` (`--tout` efface 
 
 ## Étude comparative du 2/12/2026 (sa demande : « Hermes est un poids mort »)
 
-Rapport rendu dans la conversation (sa demande : « ici même »), pas de Google Doc. Comparés sur les versions du jour :
-Hermes Agent 0.23.6 (1/12/2026 ; nous sommes en 0.23.3), NanoClaw 2026.10.0 (« Node » dans sa demande, interprété
-comme NanoClaw), OpenClaw 2026.11.13, n8n 2.49.x, Grok Bot (offre Premium à 30 $). Critères pondérés : apport réel,
-sécurité, adéquation (Claude, JARVIS) ×2 ; économie, iPhone, entretien ×1.
+Rapport rendu dans la conversation (sa demande : « ici même »). **Refaite le même jour** : « Node » voulait dire
+**Nod**, l'agent personnel de n8n Labs (sorti le 10/11/2026, préversion de recherche, 0.10.x fin novembre), pas
+NanoClaw. Comparés sur les versions du jour : Nod, NanoClaw 2026.10.0, Hermes Agent 0.23.6 (nous : 0.23.3),
+OpenClaw 2026.11.13, Grok Bot (Premium 30 $), n8n 2.49.x. Critères : apport réel, sécurité, adéquation (Claude,
+JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
 
-| Rang | Outil | Note /45 |
+| Rang | Outil | Note |
 |---|---|---|
-| 1 | NanoClaw | 37 |
-| 2 | Hermes (gardé, allégé) | 26 |
-| 3 | OpenClaw | 23 |
-| 4 | Grok Bot | 23 |
-| 5 | n8n | 20 |
+| 1 | Nod (n8n Labs), en essai en double, sous conditions | 33 |
+| 2 | NanoClaw (plan B) | 33 |
+| 3 | Hermes (gardé pendant l'essai) | 26 |
+| 4 | OpenClaw | 23 |
+| 5 | Grok Bot | 23 |
+| 6 | n8n (plateforme de workflows) | 20 |
 
-- Ce qui décide : chez Hermes, Claude n'est qu'un modèle sans outils (`claude -p --tools ''`) piloté par la boucle
-  d'Hermes, et ses atouts (mémoire, skills qu'il écrit, terminal, web) sont coupés par nos règles (0.102.0) ;
-  NanoClaw fait tourner Claude Code lui-même (Agent SDK), un conteneur par groupe, la mémoire et les skills par groupe
-  (le problème de la 0.102.0 réglé par construction), MCP distant par groupe (`ncl groups config add-mcp-server`),
-  abonnement ou clé d'API.
-- Constat du Journal (24/11 au 2/12) : 15 des 37 passages d'Hermes (40 %) sont des Réveils qui ne
-  trouvent rien ; la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan.
+- Nod et NanoClaw à égalité de points : l'apport tranche (sa question). Nod a de série ce qu'on a construit à la main
+  pour Hermes : règle d'accord vérifiée par le serveur (pas par l'invite), contenu des mails et pages marqué
+  « donnée », mémoire nourrie seulement par ses messages, coffre qui remplit mots de passe et codes sans que le
+  modèle les voie, espace Linux et navigateur en conteneurs avec pare-feu ; il peut aussi écrire des workflows n8n
+  (brouillon jusqu'à « publie-le »).
+- Conditions de l'essai : (1) Gmail, agenda et Pilotage par le serveur MCP de JARVIS, **jamais par les « apps »
+  de Nod** (par défaut elles passent par le service de n8n et Composio, qui lisent le contenu ; Composio peut en
+  garder les journaux un an) ; « Share usage data » coupé ; (2) Claude par **clé d'API seulement** (la doc de Nod
+  n'offre pas l'abonnement) : les crédits mensuels inclus dans Max, arrêt net à zéro ; (3) mémoire du serveur
+  mesurée d'abord (Nod conseille 2 cœurs et 8 Go ; mesuré par un tiers : 545 Mo au repos, 1 Go avec le navigateur).
+- Constat du Journal (24/11 au 2/12) : 15 des 37 passages d'Hermes (40 %) sont des Réveils qui ne trouvent rien ;
+  la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan. Chez Hermes, Claude tourne
+  sans outils (`claude -p --tools ''`).
 - Ses choix : voir le QCM qui a suivi l'étude (à noter ici quand il aura répondu).
