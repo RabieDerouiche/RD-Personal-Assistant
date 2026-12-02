@@ -263,7 +263,10 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
 }
 
 /* ---------- le module ---------- */
-export function createJeux({file, images, now = Date.now, log = () => {}, sources, claude = async () => ({ok: false, error: 'pas de Claude', text: ''}), push = async () => [], prix = {suivis: async () => [], retirer: async () => ({ok: false, error: 'Pilotage absent.'})}, heure = 18}) {
+export function createJeux({file, images, now = Date.now, log = () => {}, sources, claude = async () => ({ok: false, error: 'pas de Claude', text: ''}), push = async () => [], prix = {suivis: async () => [], retirer: async () => ({ok: false, error: 'Pilotage absent.'})}, heure = 18, ailleurs: modeAilleurs = 'claude'}) {
+  /* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : « nod » = JARVIS ne lance plus Claude pour « ailleurs » ; Nod lit
+     aRelever() et rend ses offres par recevoirAilleurs() (outils jeux_a_relever et jeux_ailleurs du serveur MCP, profil veilleur) */
+  const parNod = modeAilleurs === 'nod';
   const VIDE = () => ({v: 1, jeux: [], veille: {jour: '', debut: 0, fin: 0, statut: '', erreur: '', relus: 0, baisses: 0}, refus: [], maj: 0});
   let J = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.jeux)) throw new Error('forme'); J = {...VIDE(), ...j, veille: {...VIDE().veille, ...(j.veille || {})}}; } }
@@ -336,11 +339,30 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
     for (const j of lot) {
       j.erreurs = j.erreurs || {};
       if (!lu[j.id]) { j.erreurs.ailleurs = r && r.ok ? 'réponse illisible' : TXT((r && r.error) || 'Claude indisponible', 120); continue; }
-      j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs').concat(lu[j.id].map((o) => ({...o, le: t})));
-      j.maj = {...j.maj, ailleurs: t}; j.erreurs.ailleurs = lu[j.id].length ? '' : 'rien trouvé';
-      /* 0.138.0 : « rien trouvé » aussi par plateforme (avant : une PS5 vide à côté d'un PC trouvé passait pour un succès) */
-      for (const pf of plateformesDe(j.plateforme)) j.erreurs['ailleurs_' + pf] = lu[j.id].some((o) => o.plateforme === pf) ? '' : 'rien trouvé';
+      appliquerAilleurs(j, lu[j.id], t);
     }
+  }
+  function appliquerAilleurs(j, offres, t) {
+    j.erreurs = j.erreurs || {};
+    j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs').concat(offres.map((o) => ({...o, le: t})));
+    j.maj = {...j.maj, ailleurs: t, ailleursEssai: t}; j.erreurs.ailleurs = offres.length ? '' : 'rien trouvé';
+    /* 0.138.0 : « rien trouvé » aussi par plateforme (avant : une PS5 vide à côté d'un PC trouvé passait pour un succès) */
+    for (const pf of plateformesDe(j.plateforme)) j.erreurs['ailleurs_' + pf] = offres.some((o) => o.plateforme === pf) ? '' : 'rien trouvé';
+  }
+  /* 0.139.0 : ce que Nod relève (les jeux suivis, rien d'autre) et ce qu'il rend (relu comme une réponse de Claude) */
+  function aRelever() { return J.jeux.filter((j) => j.statut === 'suivi').map((j) => ({id: j.id, nom: j.nom, plateformes: plateformesDe(j.plateforme)})); }
+  function recevoirAilleurs(donnee) {
+    return enFile(async () => {
+      const demande = aRelever(), texte = typeof donnee === 'string' ? donnee : JSON.stringify(donnee || {});
+      const lu = lireAilleurs(texte, demande), ids = Object.keys(lu);
+      if (!ids.length) return {ok: false, error: 'Réponse illisible ou sans jeu connu : rien n’a changé. Attendu : {"jeux": [{"id", "offres": [...]}]}, les id de jeux_a_relever.'};
+      const t = now(), jour = jourDe(t), baisses = [];
+      for (const id of ids) { const j = trouve(id); if (!j) continue; appliquerAilleurs(j, lu[id], t); if (bilan(j, jour)) baisses.push(j); }
+      sauver();
+      if (baisses.length) { const b0 = baisses[0];
+        try { await push({title: 'Jeux : un prix baisse', body: b0.nom + ' : ' + eurFr(b0.meilleur.prix) + ' chez ' + b0.meilleur.boutique + (baisses.length > 1 ? ' ; ' + (baisses.length - 1) + (baisses.length > 2 ? ' autres jeux baissent' : ' autre jeu baisse') : '') + '.', url: '/#jeux', tag: 'jeux-ailleurs'}); } catch { /* rien */ } }
+      return {ok: true, jeux: ids.length, offres: ids.reduce((n, id) => n + lu[id].length, 0), baisses: baisses.length};
+    });
   }
   /* le meilleur prix du jeu, et l'historique (une ligne par jour) ; rend vrai s'il baisse */
   function bilan(j, jour) {
@@ -371,7 +393,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       bilan(j, jourDe(now())); sauver();   /* 0.137.0 : la jaquette et les prix officiels se voient tout de suite, sans attendre Claude (plusieurs minutes) */
       /* 0.138.0 : une plateforme sans offre ailleurs se recherche de nouveau après une heure (6 heures sinon) */
       const manque = plateformesDe(j.plateforme).some((pf) => !(j.offres || []).some((o) => o.source === 'ailleurs' && o.plateforme === pf && typeof o.prix === 'number'));
-      if (ailleurs && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
+      if (ailleurs && !parNod && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();
     });
@@ -387,7 +409,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       if (ids.length) { try { sp = await sources.steam.prix(ids); } catch (e) { sp = {}; log('jeux : Steam ne répond pas (' + erreurDe(e) + ')'); } }
       for (const j of suivis) { try { await relireOfficiels(j, sp); } catch (e) { log('jeux : ' + j.nom + ' : ' + erreurDe(e)); } }
       sauver();
-      for (let k = 0; k < suivis.length; k += 6) await relireAilleurs(suivis.slice(k, k + 6));
+      if (!parNod) for (let k = 0; k < suivis.length; k += 6) await relireAilleurs(suivis.slice(k, k + 6));
       const baisses = []; for (const j of suivis) if (bilan(j, jour)) baisses.push(j);
       const erreurs = suivis.filter((j) => j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs)).length;
       J.veille = {...J.veille, fin: now(), statut: erreurs ? 'partielle' : 'ok', erreur: erreurs ? 'Ailleurs : ' + (suivis.find((j) => j.erreurs.ailleurs).erreurs.ailleurs) : '', relus: suivis.length, baisses: baisses.length};
@@ -486,5 +508,5 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
     if (!/^[0-9a-f]{24}\.(jpg|png|webp)$/.test(String(f || ''))) return null;
     const x = path.join(images, f); return fs.existsSync(x) ? x : null;
   }
-  return {etat, tic, traiter, image, veille: (jour) => veille(jour || jourDe(now())), attendre: async () => { while (occupe) await file_; }};
+  return {etat, tic, traiter, image, aRelever, recevoirAilleurs, parNod, veille: (jour) => veille(jour || jourDe(now())), attendre: async () => { while (occupe) await file_; }};
 }

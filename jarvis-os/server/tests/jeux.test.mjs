@@ -281,6 +281,28 @@ await bloc(async () => { const t0 = h.t, nC0 = h.claude.length;
   ok('0.138.0 : un jeu dont chaque plateforme a son offre ailleurs garde les 6 heures (Claude ne repasse pas deux heures après)', k.cases.every((x) => x.ailleurs) && h.claude.length === nK, J_([nK, h.claude.length]));
   h.t = t0; });
 
+/* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : en mode « nod », la veille de 18 h ne lance plus Claude pour « ailleurs » ;
+   Nod lit la liste (aRelever) et rend ses offres (recevoirAilleurs), relues avec la même méfiance ; une baisse se notifie une fois */
+await bloc(async () => {
+  const DIRN = fs.mkdtempSync(path.join(os.tmpdir(), 'jeux-nod-')), FN = path.join(DIRN, 'jeux.json'), IMN = path.join(DIRN, 'img'), pushN = [];
+  const t0 = h.t; h.t = Date.parse('2026-12-08T10:00:00Z');
+  const JN = createJeux({file: FN, images: IMN, now: () => h.t, sources, claude, push: async (m) => { pushN.push(m); return []; }, prix, log: () => {}, ailleurs: 'nod'});
+  const nC = h.claude.length;
+  await JN.traiter('POST', '/api/jeux/ajouter', {nom: 'Kingdom of Ember', plateforme: 'les2'}); await JN.attendre();
+  ok('0.139.0 mode nod : à l’ajout, les officiels sont relus, Claude n’est PAS lancé pour « ailleurs »', h.claude.length === nC && (JN.etat().jeux[0].offres || []).some((o) => o.source === 'steam'), J_(h.claude.length - nC));
+  const lst = JN.aRelever();
+  ok('0.139.0 : aRelever donne les jeux suivis (id, nom, plateformes), rien d’autre', lst.length === 1 && lst[0].nom === 'Kingdom of Ember' && J_(lst[0].plateformes) === J_(['ps5', 'pc']) && Object.keys(lst[0]).sort().join() === 'id,nom,plateformes', J_(lst));
+  const id = lst[0].id;
+  const r1 = await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 25, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'PlayStation Store', prix: 10, lien: 'https://store.playstation.com/fr-fr/product/x'}]}, {id: 'inconnu', offres: [{plateforme: 'pc', boutique: 'GOG', prix: 1, lien: 'https://www.gog.com/x'}]}]});
+  const g = JN.etat().jeux[0], c = (pf) => g.cases.find((x) => x.plateforme === pf);
+  ok('0.139.0 : recevoirAilleurs relit avec méfiance (magasin officiel écarté, jeu inconnu ignoré), garde l’offre PC, dit « rien trouvé » pour la PS5', r1.ok && r1.jeux === 1 && c('pc').ailleurs && c('pc').ailleurs.prix === 25 && !c('ps5').ailleurs && c('ps5').ailleursEtat === 'rien trouvé' && !g.offres.some((o) => o.source === 'ailleurs' && o.boutique === 'PlayStation Store'), J_([r1, g.cases]));
+  ok('0.139.0 : la baisse due à « ailleurs » est notifiée une fois (« Jeux : un prix baisse »), sans le prix payé', pushN.length === 1 && /un prix baisse/.test(pushN[0].title) && /25/.test(pushN[0].body), J_(pushN));
+  const r2 = await JN.recevoirAilleurs('pas du json');
+  ok('0.139.0 : une réponse illisible est refusée sans rien changer', r2.ok === false && JN.etat().jeux[0].cases.find((x) => x.plateforme === 'pc').ailleurs.prix === 25, J_(r2));
+  const nV = h.claude.length; h.t = Date.parse('2026-12-08T17:05:00Z'); JN.tic(); await JN.attendre();
+  ok('0.139.0 mode nod : la veille de 18 h relit les officiels sans lancer Claude', h.claude.length === nV && JN.etat().veille.statut === 'ok', J_([h.claude.length - nV, JN.etat().veille]));
+  fs.rmSync(DIRN, {recursive: true, force: true}); h.t = t0; });
+
 /* garde-fous : le fichier, les images, aucun outil MCP */
 await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) → rien', J.image('../jeux.json') === null && J.image('abc.svg') === null && J.image('0'.repeat(24) + '.png') === null);
   fs.writeFileSync(FILE, '{pas du json'); const J2 = createJeux({file: FILE, images: IMG, now: () => h.t, sources, claude, push: async () => [], prix});
