@@ -1685,10 +1685,14 @@ MCP_OUTILS.push(...[
       if (a.rendu !== undefined && a.rendu !== null) HERMES_ADMIN.noterRendu(nom, String(a.rendu));   /* 0.109.0 : le résultat complet, pour la feuille de la routine (refusé s'il porte du bancaire : le résumé reste) */
       HERMES_ADMIN.noterResume(nom, resume);   /* 0.96.0 : « ce qu'elle a fait », gardé pour la feuille de la routine (les 30 derniers, déjà filtrés : rien de bancaire) */
       if (!S.mcp.premieres || typeof S.mcp.premieres !== 'object') S.mcp.premieres = {};
-      const deja = S.mcp.premieres[nom]; if (deja) return 'Première exécution réelle de « ' + lib + ' » déjà signalée le ' + exeQuand(deja.at) + ' : rien à faire.';
+      /* 0.138.0 : une première fois par routine ET par exécutant (sa demande du 2/12/2026 : quand Nod reprend une routine d'Hermes, sa
+         première exécution réelle lui est signalée aussi) ; les entrées d'avant (clé = la routine seule) valent pour leur exécutant */
+      const par = exeNom(client), cle = nom + '|' + par, ancien = S.mcp.premieres[nom];
+      const deja = S.mcp.premieres[cle] || (ancien && (ancien.par || 'Hermes') === par ? ancien : null);
+      if (deja) return 'Première exécution réelle de « ' + lib + ' » déjà signalée le ' + exeQuand(deja.at) + ' : rien à faire.';
       if (!(S.push && S.push.subs.length)) throw new Error('Aucun appareil du propriétaire n’a activé les notifications de JARVIS : la première exécution réelle n’est pas signalée (elle le sera au prochain passage).');
       const n = await exeEcrire(client, 'routine_fin', 'Première exécution réelle : ' + lib + ' — ' + resume, async () => { const x = await PUSH.send({title: exeNom(client) + ' : Première exécution réelle : ' + lib, body: resume + ' À vérifier dans JARVIS.', url: '/'}, {urgency: 'high'}), ok = x.filter((y) => y.ok).length; if (!ok) throw new Error('Le service de notifications a refusé l’envoi.'); return ok; }, {cle: 'notifs', max: EXE_NOTIFS_JOUR, dit: 'notifications'});
-      S.mcp.premieres[nom] = {at: now(), par: exeNom(client)}; save();
+      S.mcp.premieres[cle] = {at: now(), par}; save();
       return 'Première exécution réelle de « ' + lib + ' » signalée au propriétaire (' + n + ' appareil' + (n > 1 ? 's' : '') + ') et notée par JARVIS : les prochains passages n’enverront rien de plus.';
     }}
 ].map((o) => exeOutil(o, {google: o.name === 'jarvis_notifier' ? false : ['pilotage_lire', 'pilotage_ajouter', 'pilotage_etat', 'canal_repondre'].includes(o.name) ? 'pilotage' : true})));
