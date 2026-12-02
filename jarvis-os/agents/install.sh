@@ -77,7 +77,8 @@ os.chmod(t, 0o600); os.replace(t, f)
 }
 
 # Claude sur ce serveur : sudo toujours soumis à un accord (Claude Code exécute d'office ce qu'il juge en lecture seule :
-# « sudo cat » d'un secret passerait sinon sans le oui du propriétaire). Ajouté à ses réglages, le reste est gardé.
+# « sudo cat » d'un secret passerait sinon sans le oui du propriétaire), secrets interdits en lecture/écriture, et hook
+# UserPromptSubmit pour le rappel mémoire au premier message seulement (jamais de retenue automatique). Le reste est gardé.
 regler_claude() {
   sous python3 -c '
 import json, os
@@ -92,9 +93,14 @@ for r in ("Bash(sudo:*)", "Bash(sudo *)", "Bash(su:*)", "Bash(doas:*)"):
     if r not in ask: ask.append(r)
 # en « full-access » (sa demande du 1/12/2026 à 22 h 30), plus personne ne demande : ses propres secrets ne se lisent jamais
 deny = c["permissions"].setdefault("deny", [])
-for s in ("~/.claude/.credentials.json", "~/.ssh/**", "~/.gemini/**", "~/.t3/**"):
+for s in ("~/.claude/.credentials.json", "~/.ssh/**", "~/.gemini/**", "~/.t3/**", "~/.config/jarvis/**"):
     for r in ("Read(%s)" % s, "Edit(%s)" % s):
         if r not in deny: deny.append(r)
+# 2/12/2026 : rappel automatique de la mémoire Hindsight au premier message seulement (UserPromptSubmit) ; jamais de retenue auto
+hooks = c.setdefault("hooks", {})
+ups = [g for g in hooks.get("UserPromptSubmit", []) if not any("memoire-rappel.py" in (x.get("command") or "") for x in (g.get("hooks") or []))]
+ups.append({"hooks": [{"type": "command", "command": os.path.expanduser("~/.claude/hooks/memoire-rappel.py"), "timeout": 15}]})
+hooks["UserPromptSubmit"] = ups
 t = f + ".tmp"
 with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as h: json.dump(c, h, indent=2); h.write("\n")
 os.chmod(t, 0o600); os.replace(t, f)
@@ -210,7 +216,7 @@ def regler(f):
   allow = p.setdefault("allow", [])
   for x in LECTURES:
       if "command(%s)" % x not in allow: allow.append("command(%s)" % x)
-  SECRETS = "command(regex:.*(\\.credentials|id_ed25519|mcp_config|oauth_tokens|\\.claude\\.json|/etc/(memoire|hermes)|state\\.json|radar\\.json).*)"
+  SECRETS = "command(regex:.*(\\.credentials|id_ed25519|mcp_config|oauth_tokens|\\.claude\\.json|rappel-jeton|/etc/(memoire|hermes)|state\\.json|radar\\.json).*)"
   deny = p.setdefault("deny", [])
   if SECRETS not in deny: deny.append(SECRETS)
   t = f + ".tmp"
@@ -233,8 +239,9 @@ REGLES
   if [ -n "$url" ]; then echo "posé (accord à donner dans l'app JARVIS à la première connexion)"
   else echo "adresse publique de JARVIS introuvable : relance avec AGENTS_JARVIS_URL=https://<serveur> devant la commande"; fi
 
-  dire "Claude sur ce serveur : ses règles (réécrites à chaque passage) et sudo toujours soumis à un accord"
+  dire "Claude sur ce serveur : ses règles (réécrites à chaque passage), sudo sous accord et hook de rappel mémoire (premier message seulement)"
   ecrire_sous "$H/.claude/CLAUDE.md" 644 < "$KIT/claude-serveur.md"
+  ecrire_sous "$H/.claude/hooks/memoire-rappel.py" 700 < "$KIT/memoire-rappel.py"
   regler_claude
 
   dire "Clé SSH pour le dépôt"
@@ -251,9 +258,10 @@ REGLES
   copie rd-gemini "Gemini (T3 Code)" "gemini-t3@users.noreply.github.com"
   [ -d "$H/rd" ] && echo "ATTENTION : ~/rd existe encore à côté de ~/rd-gemini : à regarder, rien n'a été effacé"
 
-  dire "Commandes : gemini-seance, gemini-google"
+  dire "Commandes : gemini-seance, gemini-google, claude-rappel-jeton"
   install -m 755 "$KIT/gemini-seance" "$R/usr/local/bin/gemini-seance"
   install -m 755 "$KIT/gemini-google" "$R/usr/local/bin/gemini-google"
+  install -m 755 "$KIT/claude-rappel-jeton" "$R/usr/local/bin/claude-rappel-jeton"
   rm -f "$R/usr/local/bin/gemini-service"   # le service de la page d'Antigravity : retiré le 1/12/2026 (T3 Code le remplace)
 
   dire "La fenêtre d'admin : « sudo agents-root 30 » (par lui seul, avec son mot de passe) donne root aux agents pour 30 minutes"
@@ -311,6 +319,10 @@ print(", ".join(n + (" (client posé)" if "oauth" in v else "") for n, v in sort
   else echo "connecteurs de Gemini : aucun fichier"; fi
   f="$H/.claude/settings.json"
   if [ -f "$f" ] && grep -q 'Bash(sudo:\*)' "$f"; then echo "Claude : sudo soumis à un accord"; else echo "Claude : ATTENTION, sudo pas soumis à un accord"; fi
+  if [ -x "$H/.claude/hooks/memoire-rappel.py" ] && [ -f "$f" ] && grep -q 'memoire-rappel.py' "$f"; then
+    if [ -s "$H/.config/jarvis/rappel-jeton" ]; then echo "Claude (rappel mémoire) : hook actif, jeton posé (droits $(stat -c %a "$H/.config/jarvis/rappel-jeton"))"
+    else echo "Claude (rappel mémoire) : hook posé, jeton absent (à poser par « claude-rappel-jeton »)"; fi
+  else echo "Claude (rappel mémoire) : hook absent"; fi
   local d; for d in rd-claude rd-gemini; do
     if [ -d "$H/$d/.git" ]; then
       if [ -n "$SIMU" ]; then echo "~/$d : $(cat "$H/$d/.git/identite-simulee" 2>/dev/null)"
@@ -335,7 +347,7 @@ retirer() {
   lancer loginctl disable-linger "$U" || true
   lancer deluser --remove-home "$U" || true
   [ -n "$SIMU" ] && rm -rf "$H"
-  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google"
+  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/claude-rappel-jeton"
   echo "Retiré. Reste au propriétaire : la clé de déploiement (GitHub), le client OAuth (Google Cloud), « Antigravity » dans les assistants reliés de JARVIS, et l'accès dans son compte Google (applications tierces)."
 }
 

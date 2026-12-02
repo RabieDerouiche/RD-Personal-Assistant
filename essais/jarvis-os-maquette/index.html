@@ -10151,7 +10151,7 @@ void main(){
     /* les trois groupes : la clé, le titre, ce qui se dit quand il est vide */
     const GR = [['retenu', 'Ce que tu as demandé de retenir', 'Rien pour l’instant. Écris-le ci-dessus, ou dis à JARVIS « retiens que… ».'], ['seul', 'Retenu sans te demander', 'Rien pour l’instant.'], ['note', 'Tes anciennes notes', '']];
     const groupeDe = (x) => (x.source === 'retenu' ? 'retenu' : x.source === 'note' ? 'note' : 'seul');
-    const dOu = (x) => (x.source === 'note' ? 'Note « ' + (x.titre || 'sans nom') + ' »' : (x.source === 'claude' ? 'Retenu par Claude' : x.source === 'discussion' ? 'Tu l’as dit' : 'Retenu') + jour(x.quand));
+    const dOu = (x) => (x.source === 'note' ? 'Note « ' + (x.titre || 'sans nom') + ' »' : (x.par ? 'Retenu par ' + x.par : x.source === 'claude' ? 'Retenu par Claude' : x.source === 'gemini' ? 'Retenu par Gemini' : x.source === 'discussion' ? 'Tu l’as dit' : 'Retenu') + jour(x.quand));
     const titre = {}, liste = {};
     for (const [g] of GR) { titre[g] = h(g === 'note' ? 'summary' : 'small', {class: 'pick-label souv-gt', 'data-groupe': g, style: g === 'note' ? 'padding:13px 0;cursor:pointer' : ''}); liste[g] = h('ul', {class: 'mem-list souv-liste', 'data-groupe': g, style: 'margin:0'}); }
     const notes = h('details', {class: 'souv-notes', style: 'min-width:0'}, titre.note, liste.note);
