@@ -129,33 +129,8 @@ pour `routine_fin`, qui refuse un nom inconnu) ; le jeton « Hermes Web » est �
 lundi d'Hermes compte aussi les lignes « Nod Web ». `routines.sh` de Nod retire désormais toutes les routines
 « JARVIS : » avant de reposer `routines.conf` (les anciennes « (en double) » partent). Banc 24 sur 24.
 
-## L'entraînement, sans doublon (sa règle du 2/12/2026 au soir)
+## Verdict définitif (2/12/2026 au soir, sa demande : « tu analyses qui est le meilleur, pas des essais en parallèle »)
 
-Chaque tâche va à celui qui la fait **le plus efficacement** (Hermes, Claude Code lancé par JARVIS, Nod) ; **pas de
-double qui dure** : on entraîne le candidat **sur l'existant** (les données et les résultats d'Hermes de novembre),
-à blanc, jusqu'à un résultat **identique** ; on mesure (temps, appels à Claude, ses interventions, erreurs) ; le
-gagnant prend la tâche **aussitôt**. Sa première exécution réelle lui est notifiée (0.138.0 : une fois par routine et
-par exécutant) et il valide toujours ce qui part. Au plus **deux instances** : « Nod Web » (fait) et « Nod Travail ».
-
-| Tâche | Candidats | Entraînement sur l'existant |
-|---|---|---|
-| Réveil (un mail urgent arrive) | JARVIS sans IA | rien : il le fait déjà |
-| Web : Prix, Sorties, Digest | Nod (en réel depuis le 2/12) | premier passage jeudi 3/12, 19 h |
-| Courrier : Veille du matin, traitement du mail urgent, Bilan | Claude Code par JARVIS, Nod Travail, Hermes | la même journée de mails à blanc, comparée à la ligne réelle d'Hermes du même jour ; le Bilan sur la semaine passée |
-| Portails : CRA de la semaine et du mois, CRA signé, notes de frais, télétravail | Nod Travail, hermes-portail | novembre à blanc (jusqu'au dernier écran, rien soumis) : mêmes nombres que le résultat d'Hermes ; calculs par les scripts du kit |
-
-**Étapes**
-1. **Nod Travail, version courrier** : seconde instance (port 4311, mêmes images, même pont OCP avec sa propre clé, son
-   bot Telegram, jeton JARVIS « Nod Travail » au profil exécutant), **sans aucun Internet** pour son navigateur et son
-   espace de travail (réseaux Docker internes) : un mail piégé n'a nulle part où envoyer.
-2. **Claude Code par JARVIS** pour le courrier : JARVIS lance Claude Code avec les skills d'Hermes (veille-du-matin,
-   reveil, bilan-hebdo, pilotage), outils du courrier seulement, aucun web.
-3. Manche du courrier (un matin), décision, bascule, première exécution notifiée ; Hermes perd le courrier.
-4. **Nod Travail, version portails** : sorties du navigateur limitées aux hôtes des portails. (certain, code de Nod
-   0.10.6) son navigateur passe par un relais interne qui va droit sur Internet (`createBrowserProxy`, sans relais
-   amont) : la liste d'hôtes est à faire au niveau de Docker (pare-feu par adresse, ou DNS filtrant), à étudier ; les
-   identifiants des portails saisis par lui dans la page de Nod (tunnel Termius).
-5. Manche des portails (novembre à blanc), décision, bascule ; le dépôt du CRA signé de décembre reste chez
-   hermes-portail tant qu'elle n'est pas gagnée.
-6. Retrait d'Hermes (et d'hermes-portail si Nod gagne les portails).
-
+Nod garde **le web** ; **pas de « Nod Travail »** (le courrier va à Claude Code lancé par JARVIS, les portails restent à
+hermes-portail). Le tableau et le plan : `docs/courrier-jarvis.md`. Le plan « entraînement par manches » qui était ici
+est remplacé.
