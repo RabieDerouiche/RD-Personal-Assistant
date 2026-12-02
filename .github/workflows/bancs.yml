@@ -42,13 +42,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Bancs serveur et kits
-        run: node essais/bancs.mjs --tout --sauf app,bout,portail,coffre-app,depot-app,radar-courantes,verrou,ecran
+      - name: Bancs serveur (Node)
+        run: |
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          node essais/bancs.mjs --tout --sauf app,bout,portail,coffre-app,depot-app,radar-courantes,verrou,ecran,ordres,relance,garde,routines-conf,note,memoire,agents,t3code 2>&1 | tee "$out" || rc=$?
+          (grep -E '^(ROUGE |ÉCHEC )|^[[:space:]]*(✗|FAIL )' "$out" || true) | head -n 30 | while IFS= read -r l; do echo "::error::$l"; done
+          (grep -E 'Tout est vert|banc\(s\) en échec' "$out" || true) | tail -n 5 | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $rc
       - name: Bancs coffre et urgence
         run: |
-          node jarvis-os/coffre/tests/coffre.test.mjs
-          bash jarvis-os/coffre/tests/cli.test.sh
-          bash jarvis-os/server/tests/urgence.test.sh
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          for cmd in "node jarvis-os/coffre/tests/coffre.test.mjs" "bash jarvis-os/coffre/tests/cli.test.sh" "bash jarvis-os/server/tests/urgence.test.sh"; do
+            echo "== $cmd" | tee -a "$out"
+            $cmd 2>&1 | tee -a "$out" || rc=$?
+          done
+          (grep -E '^[[:space:]]*(✗|FAIL |ÉCHEC )|en échec' "$out" || true) | head -n 20 | while IFS= read -r l; do echo "::error::$l"; done
+          echo "::notice::Coffre et urgence terminés (code $rc)"
+          exit $rc
+      - name: Bancs kits (shell)
+        run: |
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          sudo -E env "PATH=$PATH" node essais/bancs.mjs --tout ordres relance garde routines-conf note memoire agents t3code 2>&1 | tee "$out" || rc=$?
+          (grep -E '^(ROUGE |ÉCHEC )|^[[:space:]]*(✗|FAIL )|en échec' "$out" || true) | head -n 30 | while IFS= read -r l; do echo "::error::$l"; done
+          (grep -E 'Tout est vert|banc\(s\) en échec' "$out" || true) | tail -n 5 | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $rc
 
   app:
     name: App (Chromium)
@@ -71,7 +94,14 @@ jobs:
       - name: Banc de l'app
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
-        run: node essais/bancs.mjs --tout app
+        run: |
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          node essais/bancs.mjs --tout app 2>&1 | tee "$out" || rc=$?
+          (grep -E '^(ROUGE |ÉCHEC )|^[[:space:]]*(✗|FAIL )|  app : ' "$out" || true) | head -n 30 | while IFS= read -r l; do echo "::error::$l"; done
+          (grep -E 'Tout est vert|banc\(s\) en échec|instable' "$out" || true) | tail -n 5 | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $rc
 
   serveur-navigateur:
     name: Serveur navigateur (Chromium)
@@ -94,7 +124,14 @@ jobs:
       - name: Bancs navigateur du serveur
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
-        run: node essais/bancs.mjs --tout coffre-app depot-app radar-courantes verrou ecran
+        run: |
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          node essais/bancs.mjs --tout coffre-app depot-app radar-courantes verrou ecran 2>&1 | tee "$out" || rc=$?
+          (grep -E '^(ROUGE |ÉCHEC )|^[[:space:]]*(✗|FAIL )' "$out" || true) | head -n 30 | while IFS= read -r l; do echo "::error::$l"; done
+          (grep -E 'Tout est vert|banc\(s\) en échec' "$out" || true) | tail -n 5 | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $rc
 
   bout-en-bout:
     name: Bout en bout (Chromium)
@@ -117,4 +154,11 @@ jobs:
       - name: Banc de bout en bout
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
-        run: node essais/bancs.mjs --tout bout
+        run: |
+          set -o pipefail
+          out=$(mktemp)
+          rc=0
+          node essais/bancs.mjs --tout bout 2>&1 | tee "$out" || rc=$?
+          (grep -E '^(ROUGE |ÉCHEC )|^[[:space:]]*(✗|FAIL )' "$out" || true) | head -n 30 | while IFS= read -r l; do echo "::error::$l"; done
+          (grep -E 'Tout est vert|banc\(s\) en échec' "$out" || true) | tail -n 5 | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $rc
