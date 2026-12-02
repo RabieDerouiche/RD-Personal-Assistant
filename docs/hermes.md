@@ -476,3 +476,28 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
   mois** (23 $ avec un seul Réveil de filet par jour), soit moins d'un tiers des 100 $ de Max. Hermes du portail :
   6,30 $ sur 62 passages, surtout les essais des 25 et 26/11. Limites : 9 passages sur 57 sans jeton (sous-estimation
   possible), alias de modèle seulement, `/var/lib/hermes-garde/usage.json` absent (le garde n'a jamais écrit l'usage).
+
+### Nod contre Hermes, point par point (2/12/2026, sa demande ; rapport rendu dans la conversation)
+
+Sa règle : commencer sur l'**abonnement** (crédits d'API plus tard si l'usage pèse). Faits relevés le 2/12 (doc de Nod,
+v0.10.6 du 1/12) : planification (une fois ou récurrente, rattrapage après un arrêt, modèle par tâche) ; Gmail relevé
+toutes les 15 min, agenda toutes les 30 min, **aucun déclencheur entrant documenté** (ni webhook, ni API, ni CLI) ;
+en tâche planifiée, une action non couverte par la consigne n'est pas faite et Nod ne demande pas ; Telegram avec
+boutons d'accord ; reprise du navigateur seulement dans l'app ou la page web ; serveur : 2 cœurs, 8 Go, 50 Go, un
+propriétaire par serveur, mises à jour à la main (version épinglée), `backup.sh` ; MCP distant avec jeton (un seul
+ensemble d'outils pour toutes les tâches, aucune limite par tâche documentée) ; pare-feu de l'espace de travail :
+réseaux privés bloqués, **Internet public ouvert** (« Public internet access can still send data outside Nod ») ;
+coffre avec TOTP, codes reçus par mail cachés au modèle ; mémoire (5 catégories) et skills apprises modifiables ;
+partage d'usage allumé par défaut.
+
+- **Serveur** : VPS-1 (2 cœurs, 3,8 Go) déjà plein (JARVIS 1,5 Go au pic, Hindsight 1,6 à 1,7 Go, écoute 1 Go,
+  Hermes 0,4 à 0,8 Go, échange utilisé) : Nod n'y tient pas. Proposé : un **VPS-2 à part** pour Nod (4 cœurs, 8 Go,
+  75 Go, 8,65 € TTC par mois sur 12 mois, relevé du 24/11), relié à JARVIS par son adresse publique et un jeton.
+- **Abonnement** : Nod → OCP (sur le VPS de Nod, utilisateur dédié, sans droits) → `claude` connecté par
+  `claude auth login`. À prouver au banc : outils de Claude Code coupés derrière OCP, délai par étape.
+- **Ce que Nod ne fait pas comme notre montage** : la séparation courrier / web / portail (un seul agent, un seul
+  jeu d'outils, Internet ouvert) ; le réveil par JARVIS (courrier immédiat, ordres, oui du CRA signé).
+- **Recommandation** : pas de migration complète maintenant ; un pilote de Nod limité aux routines du web (Prix
+  suivis, Sorties, Digest : pas de mails, pas de portail) sur un VPS à part, en double avec Hermes deux semaines ;
+  portails jamais migrés avant un cycle mensuel complet en double (pas en décembre). Plan complet et durées dans la
+  conversation du 2/12.
