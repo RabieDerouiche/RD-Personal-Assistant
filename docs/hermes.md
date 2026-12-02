@@ -449,4 +449,4 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
 - Constat du Journal (24/11 au 2/12) : 15 des 37 passages d'Hermes (40 %) sont des Réveils qui ne trouvent rien ;
   la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan. Chez Hermes, Claude tourne
   sans outils (`claude -p --tools ''`).
-- Ses choix : voir le QCM qui a suivi l'étude (à noter ici quand il aura répondu).
+- **Son choix (QCM du 2/12/2026) : « Rien pour l'instant ».** Ni essai de Nod ou de NanoClaw, ni allègement d'Hermes ; rien ne change sur le serveur. Ne pas relancer le sujet de lui-même.
