@@ -38,8 +38,9 @@ base 512 Mo, pont 1,5 Go (`MemoryMax`).
    servie comme « anonyme »** : la clé (`/etc/nod/ocp-cle`) ne ferme rien seule. Ce qui ferme : la table nft
    `inet nod_ocp` (`nod-ocp.nft`, remise à chaque démarrage par `nod-ocp-nft.service`, exigée par `nod-ocp`) refuse
    le port à tout ce qui n'arrive pas par `br-nod-ocp`, la machine elle-même comprise (jarvis, memoire, hermes…) ;
-   ufw ne l'ouvre que sur `br-nod-ocp`. `CLAUDE_NO_CONTEXT` : aucun CLAUDE.md lu. Cache écrit pour 5 minutes (`OCP_CACHE_BREAKPOINT=5m`) : chez
-   Hermes, le cache écrit pour une heure faisait 83 % du coût.
+   ufw ne l'ouvre que sur `br-nod-ocp`. `CLAUDE_NO_CONTEXT` : aucun CLAUDE.md lu. Cache d'une heure (`OCP_CACHE_BREAKPOINT=1h`, celui d'OCP par défaut) :
+   l'essai à 5 minutes (pour réduire le coût du cache écrit, 83 % chez Hermes) a fait refuser une requête par l'API
+   (400 : un bloc d'une heure, posé par Claude Code, ne peut pas suivre un bloc de 5 minutes ; 2/12, 17 h 23).
 3. **Aucune app Composio reliée** : Gmail, l'agenda et Drive de Nod passent par n8n et Composio, qui lisent le
    contenu ; on ne les relie pas. JARVIS est relié comme serveur MCP, jeton « Veilleur » (aucun mail, aucune
    journée, aucun dossier).
@@ -93,3 +94,11 @@ vraie routine avec le navigateur.
   échange 359 Mo, 4,4 Go disponibles).
 - Reste (lui, dans Termius) : `relier.sh claude`, `relier.sh telegram`, jeton « Nod Web » (Veilleur, « Signe comme » :
   son propre nom) puis `relier.sh jarvis`, puis `routines.sh`.
+- 2/12/2026, 17 h 27 : **premier passage manuel de « Prix suivis » par Nod** (en double) : 40 s, 11 appels à Claude par
+  le pont, tous bons, aucune demande d'accord ; mémoire au plus 4,2 Go disponibles sur la machine. Rien à relever :
+  **plus aucun produit au Statut « Suivi »** dans Prix (le Yoto Player est acheté, le reste « Plus suivi » ; les jeux
+  vont dans l'espace « Jeux » de JARVIS depuis la 0.136.0, avec sa propre veille de 18 h). Ligne du Journal L160,
+  signée « Nod Web » ; elle dit avoir lu Relevés, alors que sa réponse dit ne pas l'avoir ouvert (petit écart). Le
+  navigateur n'a donc pas encore servi : premier vrai essai le jeudi 3/12 à 19 h 40 (Sorties du week-end).
+- Correctif du cache (5m → 1h) : demande au serveur envoyée le 2/12 au soir.
+
