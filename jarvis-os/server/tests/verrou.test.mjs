@@ -191,6 +191,27 @@ try {
     JSON.parse(s1.out).actif === true && JSON.parse(s1.out).passkeys === 1 && s2.code === 0 && JSON.parse(s3.out).actif === false && JSON.parse(s3.out).passkeys === 0 && s4.code === 2
     && apres.body.actif === false && apres.body.cles.length === 0 && await etatDe(B) === 200, s1.out + s3.out + JSON.stringify(apres.body));
 
+  /* 7 ter. 0.131.0 (bascule PWA sur Tailscale) : JARVIS_APP_URL sépare l'origine de l'app (Face ID, pair) de JARVIS_PUBLIC_URL (/mcp, /invite/) */
+  { const SPLIT = {JARVIS_PUBLIC_URL: 'https://public.example', JARVIS_APP_URL: 'https://app.ts.net'};
+    await arrete(); await lance(SPLIT);
+    const opt = await c('/api/verrou/creer', {headers: A}), KT = passkey('ec');
+    const crBad = await post('/api/verrou/creer', A, KT.creation(opt.body.challenge, {origin: 'https://public.example', rp: 'public.example'}));
+    const opt2 = await c('/api/verrou/creer', {headers: A});
+    const crOk = await post('/api/verrou/creer', A, KT.creation(opt2.body.challenge, {origin: 'https://app.ts.net', rp: 'app.ts.net'}));
+    const dfT = await c('/api/verrou/defi', {headers: A});
+    const ovOk = await post('/api/verrou/ouvrir', A, KT.preuve(dfT.body.challenge, {origin: 'https://app.ts.net', rp: 'app.ts.net'}));
+    const wk = await c('/.well-known/oauth-authorization-server'), mc = await c('/api/mcp', {headers: A});
+    const inv = await post('/api/invites', A, {nom: 'Proche'});
+    if (inv.body && inv.body.id) await c('/api/invites/' + inv.body.id, {method: 'DELETE', headers: A});
+    const pairOut = execFileSync(process.execPath, [SRV, 'pair'], {env: {...env, ...SPLIT}, stdio: ['ignore', 'pipe', 'pipe']}).toString();
+    ok('0.131 JARVIS_APP_URL : Face ID valide l’origine Tailscale (refuse la publique), tandis que /mcp et /invite/ gardent JARVIS_PUBLIC_URL et `pair` donne JARVIS_APP_URL',
+      opt.body && opt.body.rp && opt.body.rp.id === 'app.ts.net' && crBad.status === 400 && crOk.status === 200 && ovOk.status === 200
+      && wk.body && wk.body.issuer === 'https://public.example' && mc.body && mc.body.adresse === 'https://public.example/mcp'
+      && inv.status === 200 && inv.body.url === 'https://public.example/api/invite/tache' && inv.body.lien.startsWith('https://public.example/invite/#cle=')
+      && pairOut.includes('Adresse du serveur : https://app.ts.net'),
+      JSON.stringify([opt.body && opt.body.rp, crBad.status, crOk.status, ovOk.status, wk.body && wk.body.issuer, mc.body && mc.body.adresse, inv.body && [inv.body.url, inv.body.lien], pairOut.trim()]));
+    await arrete(); cli('verrou', '--retirer'); await lance(); }
+
   /* 8. la vraie app dans Chromium, avec son authentificateur virtuel (une passkey, « utilisateur vérifié » = Face ID) */
   if (process.env.VERROU_SANS_NAVIGATEUR !== '1') {
     await arrete(); await lance({JARVIS_VERROU_INACTIF_MS: '300000', JARVIS_VERROU_FRAIS_MS: '120000'});
