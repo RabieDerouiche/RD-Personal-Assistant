@@ -1,0 +1,120 @@
+name: Bancs d'essai
+
+on:
+  push:
+    branches:
+      - main
+      - 'gemini/**'
+      - 'claude/**'
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bancs-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  TZ: Europe/Paris
+  PW_VERSION: '1.65.2'
+
+jobs:
+  serveur-et-kits:
+    name: Serveur et kits (Node / shell)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bancs serveur et kits
+        run: node essais/bancs.mjs --tout --sauf app,bout,portail,coffre-app,depot-app,radar-courantes,verrou,ecran
+      - name: Bancs coffre et urgence
+        run: |
+          node jarvis-os/coffre/tests/coffre.test.mjs
+          bash jarvis-os/coffre/tests/cli.test.sh
+          bash jarvis-os/server/tests/urgence.test.sh
+
+  app:
+    name: App (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cache Chromium Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PW_VERSION }}
+      - name: Installer Playwright et Chromium
+        run: |
+          npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
+          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: Banc de l'app
+        env:
+          NODE_PATH: /tmp/pw-tools/node_modules
+        run: node essais/bancs.mjs --tout app
+
+  serveur-navigateur:
+    name: Serveur navigateur (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cache Chromium Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PW_VERSION }}
+      - name: Installer Playwright et Chromium
+        run: |
+          npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
+          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: Bancs navigateur du serveur
+        env:
+          NODE_PATH: /tmp/pw-tools/node_modules
+        run: node essais/bancs.mjs --tout coffre-app depot-app radar-courantes verrou ecran
+
+  bout-en-bout:
+    name: Bout en bout (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cache Chromium Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PW_VERSION }}
+      - name: Installer Playwright et Chromium
+        run: |
+          npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
+          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: Banc de bout en bout
+        env:
+          NODE_PATH: /tmp/pw-tools/node_modules
+        run: node essais/bancs.mjs --tout bout
