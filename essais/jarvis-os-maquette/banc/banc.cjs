@@ -1685,16 +1685,17 @@ srv.listen(0, async () => {
         await q.context().close(); }
     });
     await seg(59, async () => {
-      /* page-3#10 : deux fins de pause dans la même page ouverte : la sonnette est proposée les deux fois */
-      { const q = await page('#demandes');
+      /* page-3#10 : deux fins de pause dans la même page ouverte : la sonnette est proposée les deux fois ;
+         horloge figée un mercredi matin (après la remise à zéro du mardi 12h47) pour garder ce cas couvert chaque jour */
+      { const H59 = Date.parse('2026-12-02T09:00:00'), q = await page('#demandes', {horloge: H59});
         const st = (ms) => { const d = new Date(ms), p2 = (n) => String(n).padStart(2, '0'); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + 'h' + p2(d.getMinutes()); };
         const fin = (v) => q.evaluate((vv) => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); window.__G['Faits'].find((x) => x[1] === "Grok en pause jusqu'au")[2] = vv; location.hash = '#voir-recent'; }, v);
         const toasts = () => q.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '));
-        await fin(st(Date.now() - 3 * 3600000)); await q.waitForTimeout(2000); const a1 = await toasts();
+        await fin(st(H59 - 3 * 3600000)); await q.waitForTimeout(2000); const a1 = await toasts();
         await q.waitForTimeout(6000); const v1 = await q.evaluate(() => window.__G['Faits'].find((x) => x[1] === "Grok en pause jusqu'au")[2]);
-        await fin(st(Date.now() - 3600000)); await q.waitForTimeout(2000); const a2 = await toasts();
+        await fin(st(H59 - 3600000)); await q.waitForTimeout(2000); const a2 = await toasts();
         await q.evaluate(() => { const b = document.querySelector('#toasts .toast-undo'); if (b) b.click(); });
-        ok('0.73.0 : Grok repart deux fois dans la même page ouverte : la sonnette de reprise est proposée les deux fois', /Grok est reparti/.test(a1) && /^Reprise sonnée le/.test(v1) && /Grok est reparti/.test(a2), JSON.stringify([a1.slice(0, 90), v1, a2.slice(0, 90)]));
+        ok('0.73.0 : Grok repart deux fois dans la même page ouverte : la sonnette de reprise est proposée les deux fois', /Grok est reparti/.test(a1) && /^Reprise sonnée le/.test(v1) && /Grok est reparti/.test(a2) && !/Remise à zéro/.test(a2), JSON.stringify([a1.slice(0, 90), v1, a2.slice(0, 90)]));
         await q.context().close(); }
     });
     await seg(60, async () => {

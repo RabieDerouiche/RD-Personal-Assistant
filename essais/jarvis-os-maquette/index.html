@@ -7087,16 +7087,16 @@ void main(){
     ((LV.t.etat && LV.t.etat.rows) || []).forEach((r) => { const s = lvStamp(r['Dernier passage']); if (s && s <= now && (!last || s > last)) last = s; });
     GP.last = last;
     const late = Object.keys(S.late || {}).filter((b) => S.late[b]);
-    const off = lsGet('jarvis.pause.off', 0);
+    const off = lsGet('jarvis.pause.off', 0), recentOff = !!(off && Date.now() - off < 2 * 3600000);
     const silent = !GP.manual && !GP.ended && late.length >= 2 && !!last && now - last > 3 * 3600000;
     /* v17.5 : la reprise attendue est la remise à zéro qui suit le dernier signe des bots, pas celle de la semaine suivante.
        Une fois passée (10 minutes de marge), Grok a dû repartir : la page sonne une fois les bots qui attendent (5 s pour annuler),
        puis, s'ils restent muets, le dit au lieu d'annoncer une reprise dans une semaine. */
     const due = silent ? resetAfter(last) : null, rung = lsGet('jarvis.pause.rung', 0);
     const passed = !!due && now - due > 10 * 60000;
-    GP.autoEnded = passed && rung !== due.getTime() ? due : null;
+    GP.autoEnded = passed && rung !== due.getTime() && !recentOff ? due : null;
     GP.stale = passed && rung === due.getTime() ? due : null;
-    GP.auto = silent && !GP.autoEnded && !(off && Date.now() - off < 2 * 3600000);
+    GP.auto = silent && !GP.autoEnded && !recentOff;
     GP.on = !!GP.manual || GP.auto;
     GP.until = GP.manual || (GP.auto && !GP.stale ? due : null);
     if (GP.on) { GP.lateBots = late; S.late = {}; }
@@ -7139,8 +7139,8 @@ void main(){
     resumeBusy = true;
     const done = () => { resumeDone = sig; resumeBusy = false; };
     const bots = pendingBots();
-    const seen = () => { if (resetDue) lsSet('jarvis.pause.rung', resetDue.getTime()); };
-    const mark = async () => { lsSet('jarvis.pause.auto', null); if (resetDue) { seen(); lsSet('jarvis.pause.off', Date.now()); } if (manualDue) { await faitsWrite('Reprise sonnée le ' + stampFr(new Date())); lvReread(['faits']); } };
+    const seen = () => { if (resetDue) lsSet('jarvis.pause.rung', resetDue.getTime()); else if (GP.last) { const d = resetAfter(GP.last); if (d <= new Date()) lsSet('jarvis.pause.rung', d.getTime()); } };
+    const mark = async () => { lsSet('jarvis.pause.auto', null); seen(); lsSet('jarvis.pause.off', Date.now()); if (manualDue) { await faitsWrite('Reprise sonnée le ' + stampFr(new Date())); lvReread(['faits']); } };
     if (!bots.length) { mark().then(() => { if (resetDue) lvSchedule(); }).catch(() => {}).finally(done); return; }
     later5(resetDue ? 'Remise à zéro de Grok passée' : 'Grok est reparti', 'une sonnette pour ' + bots.map(lvName).join(', ') + ' (leurs lignes du Canal en attente).', async () => {
       try {
@@ -7164,6 +7164,7 @@ void main(){
     later5('Grok est reparti', (bots.length ? 'une sonnette pour ' + bots.map(lvName).join(', ') : 'aucune ligne en attente, rien ne sonne') + (GP.row && GP.manual ? " ; la pause est levée dans l'onglet Faits." : '.'), async () => {
       const notes = bots.length ? await lvRing(bots) : [];
       lsSet('jarvis.pause.auto', null); lsSet('jarvis.pause.off', Date.now());
+      if (GP.last) { const d = resetAfter(GP.last); if (d <= new Date()) lsSet('jarvis.pause.rung', d.getTime()); }
       if (GP.row && (GP.manual || GP.ended)) { await faitsWrite('Reprise sonnée le ' + stampFr(new Date())); lvReread(['faits']); }
       GP.on = false; GP.auto = false; refresh();
       return notes.length ? notes.join(' · ') : bots.length ? 'Sonnette partie.' : 'Pause levée.';
@@ -11495,7 +11496,7 @@ void main(){
       /* 3D sous le doigt (les cartes s'inclinent vers le doigt), retour en ressort */
       + '.ux-tiltable{transition:transform .5s cubic-bezier(.2,1.5,.4,1)!important;transform-style:preserve-3d;will-change:transform}.ux-tiltable.ux-tilt{transition:transform .12s ease-out!important}'
       /* apparition en 3D au défilement */
-      + '.ux-rv{opacity:0;transform:perspective(900px) translateY(26px) rotateX(10deg) scale(.98);transition:opacity .6s ease,transform .7s ' + EASE + '}.ux-rv.ux-rv-on{opacity:1;transform:none}'
+      + '.ux-rv{opacity:0;transform-origin:50% 0;transform:perspective(900px) translateY(26px) rotateX(-10deg) scale(.98);transition:opacity .6s ease,transform .7s ' + EASE + '}.ux-rv.ux-rv-on{opacity:1;transform:none}'
       /* titres holographiques : un reflet passe sur le titre à chaque page */
       + 'html.theme-holo .view-title{background:linear-gradient(100deg,#e6f7ff 0%,#e6f7ff 38%,rgb(var(--c2)) 48%,#fff 52%,rgb(var(--c3)) 58%,#e6f7ff 68%,#e6f7ff 100%);background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}'
       + 'html.theme-holo .view-title.ux-holo{animation:uxHoloTxt 1.6s ' + EASE + ' .15s both}html.theme-holo .view-title.ux-holo.ux-tin{animation:uxInF .42s ' + EASE + ' .13s both,uxHoloTxt 1.6s ' + EASE + ' .2s both}.ux-ghost>.ux-gt{animation:uxOutF .14s ease both!important}@keyframes uxHoloTxt{from{background-position:100% 0}to{background-position:0 0}}'
