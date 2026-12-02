@@ -14432,7 +14432,7 @@ void main(){
        système (« Chez toi », le bloc le plus visible), le scénario à mettre en place, le coût et le risque en étiquettes ;
      - « Je veux l'essayer » prépare la question à Claude (rien ne part sans qu'il touche Envoyer : pas de forfait dépensé pour rien) ;
      - les passages d'avant (les dates en haut), ce qui n'a pas pu être contrôlé en bas ;
-     - une tuile dans Espaces (le nombre de points, le point à essayer), un point bleu au nouveau passage, la notification « /#veille-ia ».
+     - une tuile en fin de grille d'Espaces (le nombre de points, le point à essayer), un point bleu au nouveau passage, la notification « /#veille-ia ».
      Le contenu vient du web : affiché en texte (h(), jamais en HTML), liens http(s) seulement, ouverts sans référent.
      Serveur : veille-ia.mjs. Maquette : window.__VEILLE_IA (donnees-fictives.js ; `veilleIA: 'vide'`). Sans serveur à jour : la tuile n'est pas là. ================= */
   {
@@ -14548,7 +14548,7 @@ void main(){
       + '.vi-filtres button[aria-pressed="true"]{color:#04121a;background:#22d3ee;border-color:#22d3ee;font-weight:600}'
       + '.vi-nc{margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(251,191,36,.07);box-shadow:inset 0 0 0 1px rgba(251,191,36,.22);color:var(--muted);font-size:13px}.vi-nc b{color:#fcd34d}.vi-nc ul{margin:6px 0 0;padding-left:18px}.vi-nc li{overflow-wrap:anywhere}'
       + ''}));
-    /* la tuile d'Espaces, après Jeux (ou Achats) : le nombre de points, le point à essayer */
+    /* la tuile d'Espaces, en fin de grille : le nombre de points, le point à essayer */
     { const VE140 = VIEWS.espaces;
       VIEWS.espaces = (el) => {
         VE140(el); viLoad();
@@ -14556,7 +14556,7 @@ void main(){
         const d = VI.data && VI.data.dernier, pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'veille-ia', onclick: () => go('veille-ia')}, h('span', {class: 'esp-ic', html: icon('etincelle', 18)}), h('span', {class: 'esp-n', text: 'Veille IA'}),
           h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : d ? pts.length + (pts.length > 1 ? ' points' : ' point') : 'Bientôt'}), h('span', {class: 'esp-s', text: VI.data && VI.data.enCours ? 'Nod cherche…' : top ? '🎯 ' + top.titre : 'Tous les 3 jours'}));
-        const ap = g.querySelector('[data-go="jeux"]') || g.querySelector('[data-go="achats"]'); if (ap) ap.after(b); else g.append(b);
+        g.append(b);   /* en fin de grille : les tuiles de tous les jours (Sorties, Papiers…) ne bougent pas */
         /* le point bleu d'un nouveau passage : la tuile arrive après la pose des signaux (0.120.0), elle se signale donc elle-même */
         try { const sg = window.__SIG120 && window.__SIG120.lire('veille-ia'); if (sg && sg.neuf) b.append(h('span', {class: 'esp-sig neuf', role: 'img', 'aria-label': 'du nouveau'})); } catch (e) { /* rien */ }
       }; }

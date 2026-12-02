@@ -3248,8 +3248,8 @@ srv.listen(0, async () => {
       await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
       const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="veille-ia"]');
         return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null; });
-      ok('0.140 Espaces : une tuile « Veille IA » juste après Jeux ; le nombre de points du dernier passage et le point à essayer en premier',
-        !!t && t.ordre.indexOf('veille-ia') === t.ordre.indexOf('jeux') + 1 && t.n === 'Veille IA' && t.v === '5 points' && /^🎯 Agent Exemple 2\.0/.test(t.s), JSON.stringify(t));
+      ok('0.140 Espaces : une tuile « Veille IA » en fin de grille (les tuiles de tous les jours ne bougent pas) ; le nombre de points du dernier passage et le point à essayer en premier',
+        !!t && t.ordre.indexOf('veille-ia') === t.ordre.length - 1 && t.n === 'Veille IA' && t.v === '5 points' && /^🎯 Agent Exemple 2\.0/.test(t.s), JSON.stringify(t));
       await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"]').click()); await calme(q);
       await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 5);
       /* la liste sous l'écran apparaît au défilement (ux-rv, inclinée jusque-là) : la mesure la prend posée */
