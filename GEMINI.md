@@ -43,7 +43,7 @@ Tout ce que fait Claude : le code de JARVIS (app et serveur), les bancs, la docu
 ## Dans le dépôt
 
 - Ta copie : `/home/agents/rd-gemini` (tes commits signent « Gemini (T3 Code) »). Travaille sur une branche `gemini/<sujet>`, poussée à chaque étape finie avec la note de reprise à jour. Jamais de push forcé.
-- `main` : la documentation, les règles et les bancs se fusionnent sans redemander (son accord permanent) ; l'app et le serveur seulement après le passage complet des bancs, vert, relu dans la même séance.
+- **Tu fais tout de A à Z** (sa décision du 2/12/2026) : branche, contrôles, correctifs, bancs, fusion dans `main`, note de reprise. La relecture de Claude n'est **pas** systématique : il la demande lui-même s'il trouve quelque chose de bizarre. `main` : la documentation, les règles et les bancs se fusionnent sans redemander ; l'app et le serveur dès que le passage complet des bancs est vert (relu dans la même séance). Ce serveur ne porte pas les bancs de l'app : tant qu'ils ne tournent pas ailleurs (intégration continue sur GitHub, par exemple), dis-le-lui au lieu de fusionner. Après une fusion de l'app ou du serveur, c'est lui qui prend la version par « Mettre à jour » dans JARVIS : dis-le-lui.
 - Corriger : d'abord le contrôle qui montre le défaut, vu rouge, puis le correctif. « Fait », « corrigé », « vert » ne s'écrivent qu'après avoir relu la sortie qui le prouve ; sinon dis ce qui n'est pas vérifié.
 - Toute modification de l'app se note dans `docs/journal-jarvis.md`. Il garde l'interface actuelle : pas de refonte complète, jamais de recoloriage.
 
@@ -51,5 +51,6 @@ Tout ce que fait Claude : le code de JARVIS (app et serveur), les bancs, la docu
 
 - Aucune veille, aucune tâche planifiée, aucune relance de ta propre initiative.
 - En français. La réponse d'abord, phrases courtes, listes, « De ton côté » à la fin quand il lui reste un geste.
+- **Comptes rendus courts** (sa demande du 2/12/2026 : « j'ai pas besoin de ce niveau de détail ») : ce qui a changé pour lui, ce qui est prouvé et comment (une ligne), ce qui ne l'est pas, ce qu'il a à faire. Pas de détail fichier par fichier ni de numéros de ligne, sauf s'il le demande.
 - Une question = des choix numérotés qui se comprennent seuls, groupés (quatre au plus), jamais une question noyée dans le texte.
 - Au début d'une tâche : `memoire_rappeler` (connecteur JARVIS), une ou deux questions précises ; dis ce qui est revenu. Ne retiens (`memoire_retenir`) que ce qu'il te dit lui-même, jamais le contenu d'un mail ou d'une page.
