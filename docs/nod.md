@@ -102,3 +102,19 @@ vraie routine avec le navigateur.
   navigateur n'a donc pas encore servi : premier vrai essai le jeudi 3/12 à 19 h 40 (Sorties du week-end).
 - Correctif du cache (5m → 1h) : demande au serveur envoyée le 2/12 au soir.
 
+- 2/12/2026, 17 h 37 : cache du pont passé à `1h` sur le serveur (`install.sh` 44 s, contrôles bons). Le pont reçoit
+  `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
+
+## Sa décision du 2/12/2026 (QCM) : « Garder les deux »
+
+Claude recommandait Hermes seul (Nod ne peut pas être le seul agent : pas de déclencheur entrant, pas de séparation
+courrier / web, portails à reprouver ; la partie web réduite à Sorties et Digest depuis que les jeux sont dans JARVIS).
+Son choix : **Nod fait le web, Hermes le courrier et les portails.** Le plan :
+
+| Quand | Quoi |
+|---|---|
+| jeu. 3/12, 19 h et 19 h 40 | Sorties du week-end : Hermes en réel, Nod en double (premier vrai essai du navigateur de Nod) |
+| dim. 6/12, 9 h et 9 h 40 | Prix suivis : rien à suivre aujourd'hui (aucun produit « Suivi ») |
+| lun. 7/12, 9 h 10 et 9 h 50 | Digest IA et .NET : Hermes en réel, Nod en double |
+| lun. 7/12 après midi | comparaison (Journal « Nod Web » contre « Hermes ») et sa décision de bascule, par QCM |
+| à la bascule | routines de Nod en réel (texte commun « en réel » : Sorties, Relevés, `prix_relever`, notification, `routine_fin`) ; `digest-ia`, `prix-suivis`, `sorties-du-week-end` retirées de `jarvis-os/hermes/routines.conf` ; jeton « Hermes Web » retiré ; le bilan du lundi d'Hermes lit aussi les lignes « Nod Web » ; la vue « routines en direct » de JARVIS ne voit pas Nod (lecture du Journal à ajouter) |
