@@ -1,6 +1,8 @@
 # Demandes au serveur en attente
 
-**EN ATTENTE (Gemini, 2/12/2026) : passage de la PWA JARVIS derrière Tailscale HTTPS (à confier à « Serveur JARVIS 2 », après sa mise à jour en `0.132.0` et l'activation de *HTTPS Certificates* dans la console Tailscale).**
+**ENVOYÉE (Claude, 2/12/2026, 12 h 40, à « Serveur JARVIS 2 ») : rangement de fin de l'essai Gemini, puis mises à jour de sécurité et redémarrage** (ses choix du QCM de 12 h 30) : A Gemini retiré (`~/.gemini`, `~/rd-gemini`, agy, caches, `gemini-seance`, `gemini-google`), B T3 Code éteint (`disable --now`, fichiers gardés), C restes de /root (`essai-14.out`, `mesure/`, `t3code.service.ancien`, `sudoers-agents.avant`, les trois `*settings.avant*.json`), D `apt-get clean`, journaux, cache npm d'`agents`, E `ip_forward` à 0 si rien ne le demande, F `apt-get upgrade`, G compte rendu puis redémarrage dans 60 s. **Attend son oui là-bas, puis les contrôles d'après le redémarrage** (lecture seule). Compte rendu : à reporter ici.
+
+**EN RÉSERVE, pas de bascule (son choix du 2/12/2026 : « code seulement ») : passage de la PWA JARVIS derrière Tailscale HTTPS (à confier à « Serveur JARVIS 2 », après sa mise à jour en `0.132.0` et l'activation de *HTTPS Certificates* dans la console Tailscale).**
 - **Prérequis (par lui)** : (1) dans la console admin Tailscale (`DNS → HTTPS Certificates`), activer les certificats HTTPS ; (2) prendre la version `0.132.0` par « Mettre à jour » dans JARVIS.
 - **Lectures / sauvegardes préalables** :
   - Vérifier que `tailscale status --json` retourne bien un domaine dans `.CertDomains` (sinon s'arrêter : *HTTPS Certificates* pas encore activé).
