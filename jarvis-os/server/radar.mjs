@@ -525,6 +525,7 @@ const SYS_CLAUDE = "Tu lis des mails de facturation pour le tableau des dépense
 const estQuota = (e) => /quota|rate ?limit|\b429\b|too many requests|userRateLimitExceeded|resource has been exhausted/i.test(String((e && e.message) || e));
 export function createRadar({file, gmail, claude = async () => ({ok: false, error: 'Claude absent.'}), push = async () => [], now = Date.now, log = () => {}, matin = '06:50', soir = '19:00', moisDepart = 13, maxClaude = 60, parLot = 8, maxPdf = 80,
   budget = 4000, horloge = Date.now, attente = (ms) => new Promise((z) => setTimeout(z, ms)), pauseQuota = 65000, delaiGmail = 90000, bloquee = 15 * 60e3}) {
+  const REPAR = 2;   /* 0.133.0 : la réparation repasse une fois (l'achat refait fondu dans le plan remboursé, ses vrais mails sans identifiant PayPal) */
   /* 0.73.0 : un radar.json abîmé (édition à la main ratée, incident du disque) n'est plus écrasé sans bruit par un état vide au premier tic : il est
      mis de côté (radar-illisible-<date>.json, droits 600 : il garde sa mensualité de crédit, et le garde-fou de Claude interdit déjà les *.json du
      dossier) et le journal le dit. Pas de fichier : un Radar neuf, comme avant. */
@@ -827,7 +828,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
      dates. Deux plans PayPal aux identifiants différents restent deux achats. */
   const contient = (grand, petit) => petit.length > 0 && petit.every((e) => grand.some((y) => pareille(y, e.montant, e.date)));
   const memePlan = (a, b) => (a.cle ? a.cle === b.cle : !b.cle && a.dom === b.dom && nomPlat(a.service) === nomPlat(b.service)) && !(a.id.startsWith('pp') && b.id.startsWith('pp') && a.id !== b.id);
-  const verser = (de, vers) => { for (const e of de.echeances) { const y = vers.echeances.find((z) => pareille(z, e.montant, e.date)); if (!y) continue; if (e.payee) y.payee = true; if (e.exact && !y.exact) { y.date = e.date; y.exact = true; } } if ((de.maj || '') > (vers.maj || '')) vers.maj = de.maj; };
+  const verser = (de, vers) => { for (const e of de.echeances) { const y = vers.echeances.find((z) => pareille(z, e.montant, e.date)); if (!y) continue; if (e.payee) { y.payee = true; if (e.par && !y.par) y.par = e.par; } if (e.exact && !y.exact) { y.date = e.date; y.exact = true; } } if ((de.maj || '') > (vers.maj || '')) vers.maj = de.maj; };
   function fusionnerPlans() {   /* les doublons déjà enregistrés : le plan le plus long garde tout */
     const tous = Object.values(R.plans || {}).filter((p) => !p.partiel && Array.isArray(p.echeances)).sort((a, b) => b.echeances.length - a.echeances.length); let n = 0;
     for (const g of tous) for (const p of tous) {
@@ -845,10 +846,15 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       if (parent) { for (const e of ech) { const y = parent.echeances.find((z) => pareille(z, e.montant, e.date)); if (y && !y.payee) { y.date = e.date; y.exact = true; } } if (lu.date > (parent.maj || '')) parent.maj = lu.date; return; }
       /* 0.119.0 (deux achats identiques le même jour, le premier annulé : le second écrasait le premier) : un mail qui porte l'identifiant d'un plan
          ne rejoint jamais le plan d'un autre identifiant (`autrePlan`) ; il peut rejoindre un plan sans identifiant, ou le plan partiel du sien */
-      const deja = (lu.planId && R.plans['pp' + lu.planId]) || Object.values(R.plans).find((p) => !p.partiel && !autrePlan(p, lu) && memeAchat(p, lu) && p.echeances.length && ecart(p.echeances[0].date, ech[0].date) <= 3 && Math.abs((p.total || 0) - total) <= 0.05);
-      const id = deja ? deja.id : lu.planId ? 'pp' + lu.planId : 'pl' + hash((lu.cle || nomPlat(lu.service)) + '|' + ech[0].date + '|' + cents(total));
+      /* 0.133.0 (son retour du 2/12/2026) : ses vrais mails n'ont pas l'identifiant PayPal. Le mail d'un plan arrivé à une autre heure (plus de 2 minutes
+         d'écart avec celui du plan connu) est un autre achat, même marchand, même total, même jour : l'achat refait n'est plus fondu dans le plan
+         remboursé. La relecture du même mail (même heure) rejoint toujours son plan ; un plan sans heure connue aussi (avant la 0.119.0). */
+      const pareils = lu.planId && R.plans['pp' + lu.planId] ? [] : Object.values(R.plans).filter((p) => !p.partiel && !autrePlan(p, lu) && memeAchat(p, lu) && p.echeances.length && ecart(p.echeances[0].date, ech[0].date) <= 3 && Math.abs((p.total || 0) - total) <= 0.05);
+      const memeMail = (p) => !!lu.planId || !p.recu || !lu.recu || Math.abs(Date.parse(p.recu) - Date.parse(lu.recu)) <= 120000;
+      const deja = (lu.planId && R.plans['pp' + lu.planId]) || pareils.find(memeMail);
+      const id = deja ? deja.id : lu.planId ? 'pp' + lu.planId : 'pl' + hash((lu.cle || nomPlat(lu.service)) + '|' + ech[0].date + '|' + cents(total) + (pareils.length ? '|' + lu.recu : ''));
       /* ce que ses rappels et ses confirmations ont déjà dit (vraie date, payée) reste */
-      const echs = ech.map((e) => { const a = deja && deja.echeances.find((y) => pareille(y, e.montant, e.date)); return a ? {...e, ...(a.exact ? {date: a.date, exact: true} : {}), ...(a.payee ? {payee: true} : {})} : e; });
+      const echs = ech.map((e) => { const a = deja && deja.echeances.find((y) => pareille(y, e.montant, e.date)); return a ? {...e, ...(a.exact ? {date: a.date, exact: true} : {}), ...(a.payee ? {payee: true, ...(a.par ? {par: a.par} : {})} : {})} : e; });
       /* 0.119.0 : `recu` = l'heure d'arrivée du mail du plan (le plus ancien s'il y en a plusieurs) : `date` n'a que le jour */
       const recu = [deja && !deja.partiel && deja.recu, lu.recu].filter(Boolean).sort()[0];
       R.plans[id] = {...(deja || {}), ...base, id, fois: lu.fois || ech.length, total, echeances: echs, date: lu.date, maj: [lu.date, (deja && deja.maj) || ''].sort().pop(), ...(recu ? {recu} : {})};
@@ -858,7 +864,9 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       for (const p of Object.values(R.plans)) {
         if (!p.partiel || p.id === id || autrePlan(p, lu) || !memeAchat(p, lu)) continue;
         const surs = p.echeances.filter((e) => !e.estime); if (!surs.length || !surs.every((e) => echs.some((y) => pareille(y, e.montant, e.date)))) continue;
-        for (const e of surs) { const y = echs.find((z) => pareille(z, e.montant, e.date)); if (e.payee) y.payee = true; if (e.exact) { y.date = e.date; y.exact = true; } }
+        /* 0.133.0 : une échéance déjà payée par un autre mail ne prend pas ce plan partiel : il attend le plan de l'autre achat identique */
+        if (surs.some((e) => e.payee && echs.some((y) => pareille(y, e.montant, e.date) && y.payee && y.par && e.par && y.par !== e.par))) continue;
+        for (const e of surs) { const y = echs.find((z) => pareille(z, e.montant, e.date)); if (e.payee) { y.payee = true; if (e.par && !y.par) y.par = e.par; } if (e.exact) { y.date = e.date; y.exact = true; } }
         if (p.restant != null && !(R.plans[id].restantLe > p.restantLe)) Object.assign(R.plans[id], {restant: p.restant, restantLe: p.restantLe});
         delete R.plans[p.id];
       }
@@ -868,9 +876,12 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     const d = lu.datePrel || (lu.paye ? lu.date : null); if (!lu.montant || !d) return;
     /* 0.119.0 : la confirmation d'un plan pas encore lu ne marque pas payée l'échéance d'un autre plan PayPal du même marchand */
     const cands = lu.planId && R.plans['pp' + lu.planId] ? [R.plans['pp' + lu.planId]] : Object.values(R.plans).filter((p) => !autrePlan(p, lu) && memeAchat(p, lu));
-    for (const p of cands) {
-      const e = p.echeances.find((x) => pareille(x, lu.montant, d) && !(x.payee && !lu.paye)); if (!e) continue;
-      e.date = d; e.exact = true; delete e.estime; if (lu.paye) e.payee = true;
+    /* 0.133.0 : d'abord une échéance pas encore payée ; une échéance déjà payée par un AUTRE mail (deux achats identiques) ne prend pas cette
+       confirmation : elle attend son plan (plan partiel, absorbé quand le mail du plan arrive). `par` = le mail qui l'a payée. */
+    const trouve = (pred) => { for (const p of cands) { const e = p.echeances.find((x) => pareille(x, lu.montant, d) && pred(x)); if (e) return [p, e]; } return null; };
+    const hit = trouve((x) => !x.payee) || (lu.paye ? trouve((x) => x.payee && (!x.par || x.par === lu.id)) : null);
+    for (const [p, e] of hit ? [hit] : []) {
+      e.date = d; e.exact = true; delete e.estime; if (lu.paye) { e.payee = true; if (!e.par && lu.id) e.par = lu.id; }
       if (lu.restant != null && !(p.restantLe > d)) Object.assign(p, {restant: lu.restant, restantLe: d});
       if (!p.fil) p.fil = fil; if (lu.date > (p.maj || '')) p.maj = lu.date;
       return;
@@ -880,7 +891,8 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       const n = Math.max(1, Math.min(11, Math.round(lu.restant / lu.montant))), x = depuisYmd(d); let reste = cents(lu.restant);
       for (let i = 1; i <= n; i++) { const y = x.getUTCFullYear(), m = x.getUTCMonth() + i, v = i === n ? reste : Math.min(reste, cents(lu.montant)); reste -= v; ech.push({date: ymd(J(y, m, Math.min(x.getUTCDate(), dim(y, m)))), montant: v / 100, estime: true}); }
     }
-    const id = lu.planId ? 'pp' + lu.planId : 'pl' + hash((lu.cle || nomPlat(lu.service)) + '|' + d + '|' + cents(lu.montant));
+    if (lu.paye && lu.id) ech[0].par = lu.id;
+    const id = lu.planId ? 'pp' + lu.planId : 'pl' + hash((lu.cle || nomPlat(lu.service)) + '|' + d + '|' + cents(lu.montant) + (cands.length ? '|' + (lu.recu || lu.id || '') : ''));
     if (!R.plans[id]) R.plans[id] = {...base, id, fois: lu.fois || (ech.length > 1 ? ech.length : null), total: null, echeances: ech, date: lu.date, maj: lu.date, partiel: true, ...(lu.restant != null ? {restant: lu.restant, restantLe: d} : {})};
   }
   const nomPlan = (p) => (p.fois ? 'Paiement en ' + p.fois + ' fois : ' : 'Paiement en plusieurs fois : ') + p.service;
@@ -1161,7 +1173,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       /* 0.66.0 : ses contrats en cours (certificat d'adhésion, avenant, échéancier) peuvent dater de plusieurs années : cherchés sur 4 ans */
       stop(); R.scan.lus += await lire(REQUETE_CONTRATS + ' newer_than:4y', 40, o);
       stop(); R.scan.fini = now();
-      if (!reprise) R.reparPlans = 1;   /* 0.119.0 : tout a été lu avec les règles du jour : rien à réparer */
+      if (!reprise) R.reparPlans = REPAR;   /* 0.119.0 : tout a été lu avec les règles du jour : rien à réparer */
       /* 0.66.0 : relue avec de nouvelles règles, une dépense lue dans ses mails prend le montant de ses derniers prélèvements (alerte « Montant
          corrigé ») ; ce qu'il a saisi à la main n'est jamais touché */
       if (R.revise) {
@@ -1193,7 +1205,24 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     try { await lire(REQUETE + ' newer_than:3d', 60, o); await lire(REQUETE_CORPS + ' newer_than:3d', 30, o); const fq = fournisseurs(); if (fq) await lire(fq + ' newer_than:3d', 30, o); }
     catch (e) { if (run && run.abandon) return; log('radar : lecture du matin impossible (' + (e.message || e) + ')'); }
     if (run && run.abandon) return;
-    ranger(); sauver();
+    ranger(); prevenir(); sauver();
+  }
+  /* 0.134.0 (sa demande du 2/12/2026 : plus réactif, plus proactif ; son choix au QCM : « carte et notification ») : une lecture de ses mails qui
+     trouve une dépense nouvelle à valider (un abonnement, un contrat) ou une alerte (résiliation, hausse, fin d'essai, montants d'un contrat) le
+     prévient, une seule notification pour tout ce qui est nouveau, en journée seulement (8 h à 21 h ; la nuit, elle attend le matin). Chaque chose
+     n'est annoncée qu'une fois (`R.prevenus`). Le premier passage après la mise à jour n'annonce rien de ce qui existait déjà. Un paiement échoué
+     et un remboursement ont déjà leur propre notification. Réglage : `R.notif.mails` (vrai d'origine). */
+  function prevenir() {
+    if (R.notif && R.notif.mails === false) return;
+    const P = (R.propositions || []).filter((x) => x && x.id), A = (R.alertes || []).filter((x) => x && x.id && !['silence', 'echec'].includes(x.type));
+    if (!R.prevenusDepuis) { R.prevenus = [...P, ...A].map((x) => x.id).slice(-400); R.prevenusDepuis = ymd(auj()); return; }
+    const vus = new Set(R.prevenus || []);
+    const neufs = [...P.filter((x) => !vus.has(x.id)).map((x) => ({id: x.id, t: 'À valider : ' + x.service + (x.montant ? ', ' + eur(x.montant) + (x.rythme === 'annuel' ? ' par an' : ' par mois') : '')})),
+      ...A.filter((x) => !vus.has(x.id)).map((x) => ({id: x.id, t: (x.titre || 'À voir') + ' : ' + (x.service || '')}))];
+    if (!neufs.length) return;
+    const h = paris(new Date(now())).hm; if (h < '08:00' || h >= '21:00') return;
+    R.prevenus = [...(R.prevenus || []), ...neufs.map((x) => x.id)].slice(-400);
+    push({title: neufs.length === 1 ? 'Vu dans tes mails : ' + neufs[0].t : 'Vu dans tes mails : ' + neufs.length + ' choses à voir', body: TXT(neufs.map((x) => x.t).join('\n'), 230), url: '/#argent', tag: 'radar-mails'}).catch(() => {});
   }
   /* 0.119.0 : la réparation, une seule fois (`R.reparPlans`), des paiements en plusieurs fois enregistrés avant cette version (nom coupé au point,
      deux plans fondus en un, plan « partiel » aux dates estimées, remboursement ignoré) : leurs mails sont marqués « déjà lus », corriger les
@@ -1204,7 +1233,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
      remboursements sont retenus (les factures sont déjà dans ses relevés). Ce qu'il a dit reste : « plus à payer » (avec son jour), y compris
      sur un plan dont le nom, donc l'identifiant, change ; « remis » après un remboursement. Aucune notification. */
   const REQUETE_PLANS = 'from:(' + VIA.map((v) => v[0]).join(' OR ') + ') newer_than:60d' + FILTRE;
-  const aReparer = () => !R.reparPlans && !!gmail.lie() && !!(R.scan && R.scan.fini);
+  const aReparer = () => (R.reparPlans || 0) < REPAR && !!gmail.lie() && !!(R.scan && R.scan.fini);
   let reparTentee = false;
   async function reparerPlans(run) {
     reparTentee = true;
@@ -1212,7 +1241,8 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
       const lus = await lireRequete(REQUETE_PLANS, 100, {run, tout: true});
       if (run && run.abandon) return;
       if (lus.fils >= 100) log('radar : réparation des paiements en plusieurs fois : 100 fils ou plus, les plus anciens ne sont pas relus');
-      const vusId = new Set(), mails = lus.map((x) => x.lu).filter((lu) => lu.sur && ['echeance', 'remboursement'].includes(lu.genre) && !vusId.has(lu.id) && vusId.add(lu.id));
+      /* 0.133.0 : dans l'ordre d'arrivée (le premier achat garde l'identifiant de son plan, donc son « plus à payer » et son remboursement) */
+      const vusId = new Set(), mails = lus.map((x) => x.lu).filter((lu) => lu.sur && ['echeance', 'remboursement'].includes(lu.genre) && !vusId.has(lu.id) && vusId.add(lu.id)).sort((a, b) => ((a.recu || a.date || '') < (b.recu || b.date || '') ? -1 : (a.recu || a.date || '') > (b.recu || b.date || '') ? 1 : 0));
       const lim = ymd(plus(auj(), -60)), ids = new Set(mails.filter((lu) => lu.planId).map((lu) => 'pp' + lu.planId)), fils = new Set(mails.filter((lu) => lu.genre === 'echeance' && lu.fil).map((lu) => lu.fil));
       const signe = (p) => ({dom: p.dom, d0: p.echeances[0].date, total: p.total}), refaits = [];
       for (const [id, p] of Object.entries(R.plans)) {
@@ -1228,7 +1258,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
         if (!n) continue;
         ret.add(n.id); R.plansRetires = [...(R.plansRetires || []), n.id].slice(-200); if ((R.plansRetiresLe || {})[a.id]) R.plansRetiresLe = {...R.plansRetiresLe, [n.id]: R.plansRetiresLe[a.id]};
       }
-      marquer(lus.marques); R.reparPlans = 1; ranger(); sauver();
+      marquer(lus.marques); R.reparPlans = REPAR; ranger(); sauver();
       if (mails.length) log('radar : paiements en plusieurs fois relus avec les règles du jour (' + mails.length + ' mails, ' + refaits.length + ' plans refaits)');   /* des nombres seulement ; rien au journal s'il n'y avait rien à relire */
     } catch (e) { if (run && run.abandon) return; log('radar : réparation des paiements en plusieurs fois remise à plus tard (' + TXT((e && e.message) || e, 200) + ')'); }
   }

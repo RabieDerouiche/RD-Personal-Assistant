@@ -671,8 +671,10 @@ try {
     const fuites = autres.filter((f) => { const t = sansCom(src(f)), imp = [...t.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/radar\.mjs'/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean));
       return imp.some((n) => !CALENDRIER.includes(n)) || /import\s*\(\s*'\.\/radar\.mjs'|import\s+\*[^;]*radar\.mjs|createRadar|radar\.json|depenseEntre|historique\.mois|\bRADAR\b/.test(t) || /radar/i.test(t.replace(/import\s*\{[^}]*\}\s*from\s*'\.\/radar\.mjs';?/g, '')); });
     const srv = sansCom(src('server.mjs')).split('\n').filter((l) => /\bRADAR\b|createRadar|radar\.json/.test(l)), permis = [/^import \{createRadar\} from '\.\/radar\.mjs';$/, /^const RADAR = createRadar\(\{file: path\.join\(DATA, 'radar\.json'\)/, /^\s*if \(p\.startsWith\('\/api\/radar'\)\) \{ const r = await RADAR\.traiter\(req\.method, p, \(\) => readBody\(req\)\); if \(r\) return json\(res, r\.status, r\.body\); \}/, /^\s*RADAR\.demarrer\(/];
-    ok('Radar 0.93 : l’historique ne peut sortir ni par le serveur MCP ni par la mémoire : aucun autre module du serveur (mcp.mjs, memoire.mjs, sauvegarde.mjs, pilotage-local.mjs, notify.mjs…) ne lit le Radar, et server.mjs ne s’en sert que pour /api/radar (appareil relié) et son minuteur',
-      autres.includes('mcp.mjs') && autres.includes('memoire.mjs') && autres.includes('sauvegarde.mjs') && autres.includes('pilotage-local.mjs') && autres.length >= 20 && fuites.length === 0 && srv.length === 4 && srv.every((l) => permis.some((re) => re.test(l))), JSON.stringify({fuites, srv: srv.map((l) => l.trim().slice(0, 90))}));
+    ok('Radar 0.93 : l’historique ne peut sortir ni par le serveur MCP ni par la mémoire : aucun autre module du serveur (mcp.mjs, memoire.mjs, sauvegarde.mjs, pilotage-local.mjs, notify.mjs…) ne lit le Radar, et server.mjs ne s’en sert que pour /api/radar (appareil relié), son minuteur et le réveil du guetteur (0.134.0, sans rien recevoir)',
+      autres.includes('mcp.mjs') && autres.includes('memoire.mjs') && autres.includes('sauvegarde.mjs') && autres.includes('pilotage-local.mjs') && autres.length >= 20 && fuites.length === 0 && srv.length === 5 && srv.every((l) => permis.concat([/^\s*modules: \[\{nom: 'Radar', lire: \(\) => RADAR\.lireMaintenant\(\)\}, /]).some((re) => re.test(l)))
+      /* 0.134.0 : le guetteur réveille la lecture du Radar (lireMaintenant) sans rien recevoir en retour */
+      && /await m\.lire\(\);/.test(src('guetteur.mjs')) && !/=\s*await m\.lire|\.then\(/.test(sansCom(src('guetteur.mjs'))), JSON.stringify({fuites, srv: srv.map((l) => l.trim().slice(0, 90))}));
     /* ce que le Radar pousse lui-même : la notification de la veille ne porte ni « déjà dépensé » ni un bilan de l'historique */
     quand = Date.parse('2030-07-09T18:00:00Z'); pushes.length = 0; const v = await Rh.veille(), H = lu().historique.mois, interdits = [...new Set(Object.values(H).flatMap((g) => [g.total, g.courantes, g.resteAVivre]).concat([Rh.etat().mois.depense.total]).filter((x) => x > 0).map((x) => eurTxt(x)))];
     ok('Radar 0.93 : la notification de la veille (le loyer de demain) ne porte ni « déjà dépensé » ni un montant de l’historique', !!v && pushes.length === 1 && /Loyer exemple/.test(v.body) && !/dépensé|historique|bilan/i.test(v.title + v.body) && interdits.length > 0 && interdits.every((x) => !(v.title + v.body).includes(x)), JSON.stringify([v, interdits]));
@@ -722,7 +724,7 @@ try {
       && lrp.genre === 'remboursement' && lrp.montant === 60 && lrp.total === 200 && lro.genre === 'autre' && !lro.sur && lc1.genre === 'echeance' && lc1.paye === true && lp1.recu === '2026-11-30T00:12:19.000Z',
       JSON.stringify([[lr.genre, lr.service, lr.cle, lr.montant, lr.total, lr.recu, lr.sur], [lrp.genre, lrp.montant, lrp.total], [lro.genre, lro.sur], lc1.genre]));
     /* --- le Radar : un faux Gmail dont on choisit les mails visibles ; `panne` fait échouer les recherches (limite de Google) --- */
-    const T0 = Date.parse('2026-11-30T14:00:00Z'), FINI = {scan: {fini: T0 - 3600e3, lus: 0, mois: 1, total: 1}, reparPlans: 1};
+    const T0 = Date.parse('2026-11-30T14:00:00Z'), FINI = {scan: {fini: T0 - 3600e3, lus: 0, mois: 1, total: 1}, reparPlans: 2};
     const monter = (nom, {etat = {}, cles = [], boite = M} = {}) => {
       const fichier = path.join(DIR, 'radar119-' + nom + '.json'), pushs = [], qs = [], h = {t: T0, visibles: new Set(cles), panne: 0};
       fs.writeFileSync(fichier, JSON.stringify({version: 7, fixes: [], revenus: {jour: 5, avance: true}, ...etat}));
@@ -757,6 +759,50 @@ try {
     let x5 = null;
     for (const [nom, lots] of ORDRES) { const x = await jouer('ordre' + ORDRES.findIndex((o) => o[0] === nom), lots), d = juge(x.R.etat()); if (lots.length === 7 && lots[0][0] === 'p0') x5 = x;
       ok('Radar 0.119 : deux achats identiques le même jour, le premier remboursé (remboursé et retiré du reste à payer : 4 échéances, la 1re payée ; le second : ses 4 vraies dates, 1 payée, 150 € ; l’autre marchand inchangé ; ni plan « A » ni plan partiel) : ' + nom, !d, d); }
+    /* 0.133.0 (son retour du 2/12/2026 : l'achat refait n'apparaît pas) : ses vrais mails n'ont PAS l'identifiant du plan PayPal (les sept plans de
+       son Radar sont des « pl… »). Sans lui, le mail du plan refait était fondu dans le plan remboursé (même marchand, même total, même jour) puis
+       retiré avec lui. Les mêmes mails, sans le lien qui porte l'identifiant, dans les mêmes ordres de lecture. */
+    const sansId = (m) => ({...m, plaintextBody: m.plaintextBody.replace(/\n\| Se connecter\[\]\([^)]*\) \|/g, '')});
+    const MS = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, sansId(m)]));
+    const jugeS = (e) => { const ps = e.plans.filter((p) => p.service === 'A.B.C'), a = ps.find((p) => p.rembourse), b = ps.find((p) => !p.rembourse), j = e.plans.find((p) => p.service === 'Jouet Exemple Limited'), def = [];
+      if (e.plans.length !== 3 || ps.length !== 2) def.push(e.plans.length + ' plans : ' + e.plans.map((p) => p.service + (p.retire ? ' (retiré)' : '')).join(', '));
+      if (e.plans.some((p) => p.partiel)) def.push('un plan partiel');
+      if (!a || a.echeances.length !== 4 || !a.echeances[0].payee || !a.retire || a.rembourse.le !== '2026-11-30' || a.rembourse.montant !== 200 || a.rembourse.partiel) def.push('achat remboursé : ' + JSON.stringify(a && [a.echeances.length, a.retire, a.rembourse]));
+      if (!b || b.echeances.map((x) => x.date).join() !== DATES || b.payees !== 1 || b.reste !== 150 || b.retire || b.echeances.some((x) => x.estime)) def.push('achat refait : ' + JSON.stringify(b && [b.echeances.map((x) => x.date.slice(5)).join(' '), b.payees, b.reste, b.retire]));
+      if (!j || j.payees !== 1 || j.reste !== 90 || j.retire) def.push('autre marchand : ' + JSON.stringify(j && [j.payees, j.reste, j.retire]));
+      const som = Math.round(e.ponctuels.reduce((x, y) => x + y.montant * 100, 0)) / 100; if (som !== 240) def.push('reste à payer ' + som + ' (attendu 240)');
+      return def.join(' ; '); };
+    for (const [nom, lots] of ORDRES) { const k = ORDRES.findIndex((o) => o[0] === nom), x = monter('sansid' + k, {etat: FINI, boite: MS}); for (const lot of lots) { lot.forEach((c) => x.h.visibles.add(c)); await x.R.lireMaintenant(); await x.R.attendre(); }
+      const d = jugeS(x.R.etat());
+      ok('Radar 0.133 : sans identifiant PayPal (ses vrais mails), deux achats identiques le même jour, le premier remboursé : le second reste, ses 4 échéances, 150 € à payer : ' + nom, !d, d); }
+    /* 0.133.0 : son Radar, déjà faussé (l'achat refait fondu puis retiré ; réparation déjà passée en version 1) : au tic, la réparation repasse une
+       fois (version 2), relit les mails des intermédiaires dans l'ordre d'arrivée, et l'achat refait revient ; le plan remboursé reste retiré. */
+    { const x = monter('sansid-repar', {etat: FINI, boite: MS}); ['p0', 'p1', 'p2', 'c0', 'c1', 'c2', 'r1'].forEach((c) => x.h.visibles.add(c)); await x.R.lireMaintenant(); await x.R.attendre();
+      const B = x.R.brut(), ab = Object.values(B.plans).filter((p) => p.service === 'A.B.C'), refait = ab.find((p) => !p.rembourse);
+      if (refait) delete B.plans[refait.id];
+      B.reparPlans = 1; const avant = Object.values(B.plans).filter((p) => p.service === 'A.B.C').length, nq = x.qs.length, np = x.pushs.length;
+      x.R.tic(); await x.R.attendre(); const d = jugeS(x.R.etat());
+      ok('Radar 0.133 : son Radar faussé (l’achat refait absent, réparation en version 1) : la réparation repasse une fois, l’achat refait revient (ses 4 échéances, 150 €), le remboursé reste retiré ; une seule relecture des intermédiaires',
+        avant === 1 && !d && x.R.brut().reparPlans === 2 && x.qs.slice(nq).filter((q) => /from:\(paypal OR/.test(q)).length === 1 && x.pushs.length === np, JSON.stringify({avant, d, rp: x.R.brut().reparPlans, n: x.qs.slice(nq).filter((q) => /from:\(paypal OR/.test(q)).length, pushs: x.pushs.slice(np)})); }
+    /* 0.134.0 (son choix : « carte et notification ») : une lecture qui trouve une dépense à valider ou une résiliation le prévient, une fois, en journée */
+    { const F = {}, mm = (id, from, nom, objet, texte, date) => { F['t' + id] = {id: 't' + id, historyId: '1', messages: [{id, threadId: 't' + id, sender: from, addressDisplayNames: [{displayName: nom, emailAddress: from}], subject: objet, plaintextBody: texte, date: date + 'T08:00:00Z', labelIds: []}]}; };
+      const vis = new Set(), h = {t: Date.parse('2026-12-02T13:00:00Z')}, pushs = [];
+      const RP = createRadar({file: path.join(DIR, 'radar134.json'), gmail: {lie: () => true, chercher: async () => ({threads: Object.values(F).filter((x) => vis.has(x.id)).map((x) => ({id: x.id, historyId: x.historyId}))}), fil: async (id) => F[id]},
+        push: async (m) => { pushs.push(m); return []; }, now: () => h.t, moisDepart: 1});
+      RP.brut().scan = {fini: h.t - 3600e3, lus: 0, mois: 1, total: 1}; RP.brut().reparPlans = 2;
+      RP.regler('fixes', [{id: 'fb', service: 'Box Exemple', cat: 'Télécoms', montant: 30, jour: 28, rythme: 'mensuel', source: 'mail', dom: 'box-exemple.fr', cle: 'box-exemple.fr'}]);
+      mm('x0', 'no-reply@vieux-exemple.com', 'Vieux Exemple', 'Votre abonnement sera renouvelé le 10 mai 2027', 'Votre abonnement annuel de 9,99 € par an sera automatiquement renouvelé le 10 mai 2027.', '2026-11-30'); vis.add('tx0');
+      await RP.lireMaintenant(); await RP.attendre(); const n0 = pushs.length;
+      mm('b2', 'no-reply@cloud-exemple.com', 'Cloud Exemple', 'Votre abonnement sera renouvelé le 14 mars 2027', 'Votre abonnement annuel de 19,99 € par an sera automatiquement renouvelé le 14 mars 2027.', '2026-12-01');
+      mm('b4', 'service@box-exemple.fr', 'Box Exemple', 'Confirmation de résiliation', 'Nous avons bien pris en compte votre demande de résiliation. Votre contrat prendra fin le 31/12/2026.', '2026-12-02');
+      vis.add('tb2'); vis.add('tb4'); await RP.lireMaintenant(); await RP.attendre(); const p1 = pushs.slice(n0);
+      await RP.lireMaintenant(); await RP.attendre(); const n2 = pushs.length;
+      h.t = Date.parse('2026-12-02T22:30:00Z'); mm('b5', 'no-reply@musique-exemple.com', 'Musique Exemple', 'Votre abonnement sera renouvelé le 3 avril 2027', 'Votre abonnement annuel de 49,99 € par an sera automatiquement renouvelé le 3 avril 2027.', '2026-12-02'); vis.add('tb5');
+      await RP.lireMaintenant(); await RP.attendre(); const nuit = pushs.length - n2;
+      h.t = Date.parse('2026-12-03T08:30:00Z'); F.tb5.historyId = '2'; await RP.lireMaintenant(); await RP.attendre(); const matin = pushs.slice(n2);
+      ok('Radar 0.134 : ce qui existait avant la mise à jour n’est pas annoncé ; une lecture qui trouve un abonnement nouveau et une résiliation prévient une fois (une seule notification, les deux dedans, vers Argent) ; relue, rien de plus ; la nuit rien, le matin suivant la nouveauté de la nuit',
+        n0 === 0 && p1.length === 1 && /Cloud Exemple/.test(p1[0].body) && /Résiliation : Box Exemple/.test(p1[0].body) && /2 choses à voir/.test(p1[0].title) && p1[0].url === '/#argent' && n2 === n0 + 1 && nuit === 0 && matin.length === 1 && /Musique Exemple/.test(matin[0].title + matin[0].body) && !/Cloud/.test(matin[0].body),
+        JSON.stringify({n0, p1, n2, nuit, matin})); }
     /* --- la notification, « Remettre », la relecture du même mail --- */
     const nr = x5.pushs.filter((m) => /^Remboursé/.test(m.title));
     ok('Radar 0.119 : un remboursement intégral lu un matin → une seule notification (« Remboursé : A.B.C », « Le paiement en 4 fois de 200,00 € ne compte plus dans ton reste à payer. »), qui ouvre le Radar ; son jour est celui du remboursement (ce qui était payé avant reste compté)',
@@ -764,13 +810,13 @@ try {
     const xd = monter('depart', {cles: Object.keys(M)}); await xd.R.traiter('GET', '/api/radar', null); await xd.R.attendre();
     const dd = juge(xd.R.etat()), nq = xd.qs.length; xd.R.tic(); await xd.R.attendre();
     ok('Radar 0.119 : à la lecture de départ, le remboursement est appliqué sans notification ; un Radar lu en entier avec ces règles n’a rien à réparer (aucune relecture des intermédiaires de paiement au tic)',
-      !dd && xd.pushs.length === 0 && xd.R.brut().reparPlans === 1 && xd.qs.length > nq && !xd.qs.some((q) => /from:\(paypal OR/.test(q)), JSON.stringify([dd, xd.pushs, xd.R.brut().reparPlans, xd.qs.slice(nq).map((q) => q.slice(0, 40))]));
+      !dd && xd.pushs.length === 0 && xd.R.brut().reparPlans === 2 && xd.qs.length > nq && !xd.qs.some((q) => /from:\(paypal OR/.test(q)), JSON.stringify([dd, xd.pushs, xd.R.brut().reparPlans, xd.qs.slice(nq).map((q) => q.slice(0, 40))]));
     const rm = x5.R.plan('pp' + P1, 'remettre'), dm = juge(x5.R.etat(), {remis: true, reste: 390});
     await x5.R.relireTout(); await x5.R.attendre(); const dm2 = juge(x5.R.etat(), {remis: true, reste: 390});
     x5.R.brut().reparPlans = 0; const nq5 = x5.qs.length; x5.R.tic(); await x5.R.attendre(); const dm3 = juge(x5.R.etat(), {remis: true, reste: 390});
     const rr = x5.R.plan('pp' + P1, 'retirer'), dm4 = juge(x5.R.etat());
     ok('Radar 0.119 : « Remettre » sur un paiement remboursé marche (ses 3 échéances recomptent, « remboursé » reste écrit) et n’est défait ni par « Tout relire » ni par la réparation, qui relisent le même mail ; aucune autre notification ; « Plus à payer » le retire de nouveau',
-      rm.ok === true && !dm && !dm2 && !dm3 && rr.ok === true && !dm4 && x5.qs.slice(nq5).some((q) => /from:\(paypal OR/.test(q)) && x5.R.brut().reparPlans === 1 && x5.pushs.length === 1, JSON.stringify([rm, dm, dm2, dm3, dm4, x5.pushs.length]));
+      rm.ok === true && !dm && !dm2 && !dm3 && rr.ok === true && !dm4 && x5.qs.slice(nq5).some((q) => /from:\(paypal OR/.test(q)) && x5.R.brut().reparPlans === 2 && x5.pushs.length === 1, JSON.stringify([rm, dm, dm2, dm3, dm4, x5.pushs.length]));
     /* --- un remboursement partiel ; le remboursement d'un achat ordinaire chez le même marchand --- */
     const xp = await jouer('partiel', [['p1', 'c1', 'rp']], {boite: {...M, ...AUTRES}}), pp = xp.R.etat().plans.find((p) => p.id === 'pp' + P1);
     ok('Radar 0.119 : un remboursement partiel (60 € sur 200 €) ne retire rien : il est noté sur le plan (partiel), ses échéances restent, aucune notification',
@@ -796,7 +842,7 @@ try {
     xr.R.tic(); await xr.R.attendre(); const eR = xr.R.etat(), dR = juge(eR, {plans: 6, reste: 440}), nR = xr.qs.filter(estRepar).length;
     xr.R.tic(); await xr.R.attendre(); await xr.R.traiter('GET', '/api/radar', null); await xr.R.attendre();
     ok('Radar 0.119 : le mauvais résultat déjà enregistré (plan « A », plan partiel, mails « déjà lus ») est réparé une seule fois, au premier tic, par une relecture des intermédiaires de paiement sur 60 jours ; sans notification ; les factures déjà comptées ne sont pas doublées',
-      !!avantR && !dR && nR === 1 && xr.qs.filter(estRepar).length === 1 && xr.R.brut().reparPlans === 1 && lisP(xr).reparPlans === 1 && xr.pushs.length === 0 && xr.R.brut().releves.length === 1 && xr.R.brut().plansRetiresLe['pp' + P1] === '2026-11-30', JSON.stringify([avantR.slice(0, 80), dR, nR, xr.qs.filter(estRepar).length, xr.R.brut().reparPlans, xr.pushs, xr.R.brut().releves.length]));
+      !!avantR && !dR && nR === 1 && xr.qs.filter(estRepar).length === 1 && xr.R.brut().reparPlans === 2 && lisP(xr).reparPlans === 2 && xr.pushs.length === 0 && xr.R.brut().releves.length === 1 && xr.R.brut().plansRetiresLe['pp' + P1] === '2026-11-30', JSON.stringify([avantR.slice(0, 80), dR, nR, xr.qs.filter(estRepar).length, xr.R.brut().reparPlans, xr.pushs, xr.R.brut().releves.length]));
     const vx = eR.plans.find((p) => p.id === 'plVieux'), al = eR.plans.find((p) => p.id === 'plAilleurs'), pt = eR.plans.filter((p) => p.via === 'Cofidis');
     ok('Radar 0.119 : la réparation ne perd rien de ce qu’il a dit : un plan de plus de 60 jours « plus à payer » reste tel quel, un plan récent dont le mail n’a pas été relu est gardé, et un plan « plus à payer » dont le nom change (« exemple » → « exemple.com ») le reste',
       !!vx && vx.retire === true && vx.payees === 3 && xr.R.brut().plansRetiresLe.plVieux === '2026-11-20' && !!al && al.reste === 200 && !al.retire && pt.length === 1 && pt[0].service === 'exemple.com' && pt[0].retire === true && pt[0].echeances.length === 4
@@ -807,7 +853,7 @@ try {
     xq.R.tic(); await xq.R.attendre(); const nQ2 = xq.qs.filter(estRepar).length;
     xq.h.panne = 0; xq.h.t = Date.parse('2026-12-01T06:00:00Z'); xq.R.tic(); await xq.R.attendre(); const dQ = juge(xq.R.etat(), {plans: 6, reste: 440});
     ok('Radar 0.119 : une réparation coupée par la limite de Google ne change rien (plans intacts, drapeau non posé, pas de nouvel essai à chaque minute) et repart au tic du matin suivant',
-      plansQ === JSON.stringify(MAUVAIS().plans) && !drapQ && nQ >= 1 && nQ2 === nQ && !dQ && xq.R.brut().reparPlans === 1 && xq.pushs.length === 0, JSON.stringify([plansQ === JSON.stringify(MAUVAIS().plans), drapQ, nQ, nQ2, dQ, xq.R.brut().reparPlans]));
+      plansQ === JSON.stringify(MAUVAIS().plans) && !drapQ && nQ >= 1 && nQ2 === nQ && !dQ && xq.R.brut().reparPlans === 2 && xq.pushs.length === 0, JSON.stringify([plansQ === JSON.stringify(MAUVAIS().plans), drapQ, nQ, nQ2, dQ, xq.R.brut().reparPlans]));
   }
   /* ---------- 0.120.0 (sa remarque du 30/11/2026 : « je vois un seul abonnement, j'en ai pas mal ; les catégories ne sont pas bien gérées ») ---------- */
   { const cats = [['ovh.com', 'OVH'], ['basic-fit.com', 'Basic-Fit'], ['x.ai', 'SuperGrok'], ['github.com', 'GitHub'], ['1password.com', '1Password'], ['yotoplay.com', 'Yoto Club']].map(([d, n]) => categorie(d, n));
