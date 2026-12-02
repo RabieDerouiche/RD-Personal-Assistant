@@ -35,7 +35,7 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 
 - **Dans `main`** : serveur `veille-ia.mjs` + outil `veille_ia_rendre` (veilleur) + `GET /api/veille-ia` ; app : vue « Veille IA » et sa tuile ; Nod : `digest-ia.md` rend la veille structurée. Bancs verts (serveur 458, veille-ia 12, app segments 140, 86, 90, 91).
 - **0.141.0** (sa demande : la lancer à volonté, garder le dernier résultat manuel ou auto) : « Lancer maintenant » (serveur `nod.mjs`, `relier.sh lancement`), `digest_deja_dit` relit la Veille IA (défaut trouvé), cron `1,4,…,28`.
-- **La session du serveur s'est arrêtée au point 0 à 22 h 53** : JARVIS y servait la 0.138.0 (il n'avait pas fait « Mettre à jour »). Rien n'a été modifié. Nouvelle demande unique envoyée pour la 0.141.0 : il fait « Mettre à jour », puis dit oui là-bas.
+- **La session du serveur s'est arrêtée deux fois au point 0** (22 h 53, puis 00 h 02 le 3/12) : JARVIS y sert la 0.138.0 (« Mettre à jour » pas fait). Rien n'a été modifié. Ses remarques du 3/12 prises en compte : 0.142.0 (`ecoute.sh` ne touche l'écoute qui marche qu'après l'essai réussi), installation sous plafond de mémoire et mesure des deux variantes, jeton de Nod chez JARVIS cité dans la question, retour arrière des routines de Nod (`7d9c1e8`). Demande à renvoyer quand il a fait « Mettre à jour » (version locale 0.142.0 attendue).
 - **Reste ensuite** : voix « fine » et écoute toujours prête (tâche 8), changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
