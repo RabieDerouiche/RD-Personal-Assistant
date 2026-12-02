@@ -26,14 +26,17 @@ echo "Whisper installé (secours)."
 # 7 Go et plus (VPS-2) : encodeur requantifié par canal, la plus juste (« fine ») ; sinon l'int8 publié de sherpa-onnx (« int8 »).
 # JARVIS_ECOUTE_MOTEUR=whisper : Whisper seul ; JARVIS_PARAKEET_VARIANTE=int8 ou fine : variante imposée.
 if [ "${JARVIS_ECOUTE_MOTEUR:-parakeet}" != "whisper" ]; then
-  P="$D/parakeet"; mkdir -p "$P"; rm -f "$P/ok"
+  # 0.142.0 (remarque de la session du serveur du 3/12/2026) : l'écoute qui marche n'est touchée qu'après l'essai réussi de la nouvelle
+  # variante ; un échec en route (téléchargement, requantification, essai) laisse la marque `ok` et `variante.json` comme avant.
+  P="$D/parakeet"; mkdir -p "$P"
   MEM=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
   VAR="${JARVIS_PARAKEET_VARIANTE:-}"
   if [ -z "$VAR" ]; then if [ "$MEM" -ge 7000 ]; then VAR=fine; else VAR=int8; fi; fi
   uv pip install --python "$V/bin/python" "huggingface_hub>=0.24" numpy
   if [ "$VAR" = "fine" ]; then
     uv pip install --python "$V/bin/python" "onnx-asr==0.12.0" "onnxruntime==1.32.0" onnx
-    "$V/bin/python" - "$P/fine" <<'PY'
+    ENG=onnxasr
+    "$V/bin/python" - "$P/fine" <<'PY' || PRET=non
 import os, shutil, sys
 from huggingface_hub import snapshot_download
 d = sys.argv[1]; src = os.path.join(d, "fp32"); os.makedirs(d, exist_ok=True)
@@ -48,17 +51,16 @@ for f in ("decoder_joint-model.int8.onnx", "vocab.txt", "config.json"):
 shutil.rmtree(src)
 print("Parakeet (encodeur requantifié) prêt")
 PY
-    echo '{"engine": "onnxasr", "variante": "fine"}' > "$P/variante.json"
   else
     uv pip install --python "$V/bin/python" "sherpa-onnx==2.0.2"
-    "$V/bin/python" - "$P/int8" <<'PY'
+    ENG=sherpa
+    "$V/bin/python" - "$P/int8" <<'PY' || PRET=non
 import sys
 from huggingface_hub import snapshot_download
 snapshot_download("csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", local_dir=sys.argv[1],
                   allow_patterns=["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"])
 print("Parakeet (int8) prêt")
 PY
-    echo '{"engine": "sherpa", "variante": "int8"}' > "$P/variante.json"
   fi
   # essai réel : le modèle se charge et répond à une seconde de silence (sinon Whisper reste l'écoute)
   T="$P/essai.wav"
@@ -67,12 +69,15 @@ import sys, wave
 with wave.open(sys.argv[1], "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(b"\0\0" * 16000)
 PY
-  ENG=$(grep -o '"engine": "[a-z]*"' "$P/variante.json" | cut -d'"' -f4)
-  OUT=$(printf '{"id":"essai","wav":"%s","prompt":""}\n' "$T" | "$V/bin/python" "$(dirname "$0")/../stt/parakeet_helper.py" "$ENG" "$P/$VAR" 2>&1 || true)
+  OUT=""
+  [ "${PRET:-oui}" = oui ] && OUT=$(printf '{"id":"essai","wav":"%s","prompt":""}\n' "$T" | "$V/bin/python" "$(dirname "$0")/../stt/parakeet_helper.py" "$ENG" "$P/$VAR" 2>&1 || true)
   if printf '%s' "$OUT" | grep -q '"ok": true'; then
+    printf '{"engine": "%s", "variante": "%s"}\n' "$ENG" "$VAR" > "$P/variante.json.nouveau"; mv "$P/variante.json.nouveau" "$P/variante.json"
     touch "$P/ok"; echo "Parakeet installé (variante $VAR, mémoire $MEM Mo) : c'est lui qui écoute."
+  elif [ -f "$P/ok" ]; then
+    echo "Parakeet (variante $VAR) pas prêt (construction ou essai en échec) : l’écoute d’avant reste ($(cat "$P/variante.json" 2>/dev/null | tr -d '\n'))."
   else
-    echo "Parakeet ne répond pas : Whisper reste l'écoute."
+    echo "Parakeet ne répond pas : Whisper reste l'écoute (l’écoute d’avant reste)."
   fi
   rm -f "$T"
 fi
