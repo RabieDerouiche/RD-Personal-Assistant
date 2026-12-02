@@ -133,9 +133,9 @@ if (M) try {
   { const m = CYCLE(), b = await jouer(m, [[0, 1]]); let c = b.C.etat().commandes[0];
     const r1 = await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: c.id, statut: 'livree'})); c = b.C.etat().commandes[0];
     m[2]._cache = false; await b.C.lire(); const apres = b.C.etat().commandes[0];
-    ok('« C’est livré » : la commande est livrée, marquée « dit par lui », avec son retour estimé ; un mail plus ancien (« en cours de livraison ») lu ensuite ne la fait pas reculer', r1.status === 200 && c.statut === 'livree' && c.main === true && !!c.retour && apres.statut === 'livree', JSON.stringify([r1.status, c.statut, c.main, apres.statut]));
+    ok('« C’est livré » : la commande est livrée, passe aussitôt dans les commandes passées (finie, livreLe), marquée « dit par lui », avec son retour estimé ; un mail plus ancien (« en cours de livraison ») lu ensuite ne la fait pas reculer', r1.status === 200 && c.statut === 'livree' && c.finie === true && c.livreLe === '2026-11-30' && c.main === true && !!c.retour && apres.statut === 'livree' && apres.finie === true, JSON.stringify([r1.status, c.statut, c.finie, c.livreLe, c.main, apres.statut]));
     await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: c.id, statut: 'auto'})); const auto = b.C.etat().commandes[0];
-    ok('« Rendre la main à mes mails » : le statut redevient celui du dernier mail (en livraison)', auto.statut === 'en_livraison' && auto.main === false, JSON.stringify([auto.statut, auto.main]));
+    ok('« Rendre la main à mes mails » : le statut redevient celui du dernier mail (en livraison) et revient en cours', auto.statut === 'en_livraison' && auto.finie === false && auto.main === false, JSON.stringify([auto.statut, auto.finie, auto.main]));
     const r2 = await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: c.id, statut: 'explosee'})), r3 = await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: 'inconnue', statut: 'livree'}));
     ok('un statut inconnu ou une commande inconnue sont refusés', r2.status === 400 && r3.status === 404, JSON.stringify([r2.status, r3.status]));
     await b.C.traiter('POST', '/api/commandes/retirer', async () => ({id: c.id})); const vide = b.C.etat().commandes.length; m[3]._cache = false; await b.C.lire();
@@ -164,23 +164,41 @@ if (M) try {
     const lot = [...CYCLE(), ...[1, 2, 3, 4].map((k) => msg('n' + k, 'fn' + k, 'Confirmation de commande #EXN' + k, '| Article ' + k + ' × 1 |', '2026-11-27T10:00:00Z', {sender: 'bonjour@marchand' + k + '-exemple.fr', nom: 'Marchand ' + k})), ...[1, 2, 3, 4].map((k) => msg('e' + k, 'fe' + k, 'Votre commande EXN' + k + ' a été expédiée', '', '2026-11-30T10:00:00Z', {sender: 'bonjour@marchand' + k + '-exemple.fr', nom: 'Marchand ' + k}))];
     lot.forEach((x) => { x._cache = true; }); [4, 5, 6, 7].forEach((i) => { lot[i]._cache = false; }); const b4 = banc(lot); await b4.C.lire(); [8, 9, 10, 11].forEach((i) => { lot[i]._cache = false; }); await b4.C.lire();
     ok('notifications : plus de trois changements dans une même lecture font une seule notification (« 4 commandes ont bougé »)', b4.pushs.length === 1 && /4 commandes/.test(b4.pushs[0].title + b4.pushs[0].body), JSON.stringify(b4.pushs)); }
-  /* ---------- un délai qui expire (0.121.0) ---------- */
+  /* ---------- 0.130.0 : tri par date de livraison en premier puis statut, bascule immédiate des livrées ---------- */
+  { const T0 = T; T = Date.parse('2026-12-02T12:00:00Z');
+    const TRI = [
+      msg('t1', 'ft1', 'Confirmation de commande #TR100', '| Article A × 1 |\nLivraison prévue le 3 décembre 2026.', '2026-12-01T10:00:00Z', {sender: 'a@shop1-exemple.fr', nom: 'Shop 1'}),
+      msg('t2', 'ft2', 'Votre commande TR200 a été expédiée', 'Livraison prévue le 3 décembre 2026.', '2026-11-30T10:00:00Z', {sender: 'b@shop2-exemple.fr', nom: 'Shop 2'}),
+      msg('t3', 'ft3', 'Votre colis est en cours de livraison', 'Commande TR300. Livraison prévue le 3 décembre 2026.', '2026-11-29T10:00:00Z', {sender: 'c@shop3-exemple.fr', nom: 'Shop 3'}),
+      msg('t4', 'ft4', 'Votre colis est en cours de livraison', 'Commande TR400. Livraison prévue le 5 décembre 2026.', '2026-12-01T12:00:00Z', {sender: 'd@shop4-exemple.fr', nom: 'Shop 4'}),
+      msg('t5', 'ft5', 'Confirmation de commande #TR500', '| Article E × 1 |', '2026-12-01T14:00:00Z', {sender: 'e@shop5-exemple.fr', nom: 'Shop 5'}),
+      msg('t6', 'ft6', 'Votre commande TR600 a été expédiée', 'En route.', '2026-11-28T10:00:00Z', {sender: 'f@shop6-exemple.fr', nom: 'Shop 6'}),
+      msg('t7a', 'ft7a', 'Confirmation de commande #TR700', '| Ancien × 1 |', '2026-11-20T10:00:00Z', {sender: 'g@shop7-exemple.fr', nom: 'Shop 7'}),
+      msg('t7b', 'ft7b', 'Votre colis a été livré', 'Commande TR700', '2026-12-01T15:00:00Z', {sender: 'g@shop7-exemple.fr', nom: 'Shop 7'}),
+      msg('t8a', 'ft8a', 'Confirmation de commande #TR800', '| Récent mais livré avant × 1 |', '2026-11-25T10:00:00Z', {sender: 'h@shop8-exemple.fr', nom: 'Shop 8'}),
+      msg('t8b', 'ft8b', 'Votre colis a été livré', 'Commande TR800', '2026-11-28T15:00:00Z', {sender: 'h@shop8-exemple.fr', nom: 'Shop 8'})];
+    const bt = await jouer(TRI, [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]);
+    const lst = bt.C.etat().commandes, cours = lst.filter((x) => !x.finie), finies = lst.filter((x) => x.finie);
+    ok('0.130 tri : en cours triées par date de livraison d’abord puis statut le plus proche (sans date après) ; livrées aussitôt dans les passées, triées par date de livraison la plus récente',
+      cours.map((x) => x.numero).join() === 'TR300,TR200,TR100,TR400,TR600,TR500' && finies.map((x) => x.numero).join() === 'TR700,TR800' && finies[0].livreLe === '2026-12-01' && finies[1].livreLe === '2026-11-28',
+      JSON.stringify({cours: cours.map((x) => [x.numero, x.prevue, x.statut]), finies: finies.map((x) => [x.numero, x.livreLe, x.statut])}));
+    T = T0; }
+  /* ---------- un délai qui expire (0.121.0 ; 0.130.0 : plus de notification push pour un délai de retour) ---------- */
   { const T0 = T, m = CYCLE(), b = await jouer(m, [[0, 1, 2, 3]]), n0 = b.pushs.length, a0 = b.C.etat().commandes[0].alerte;
-    T = Date.parse('2026-12-11T12:00:00Z'); const a1 = b.C.etat().commandes[0].alerte; await b.C.lire(); await b.C.lire(); const ps = b.pushs.slice(n0);
-    ok('délai de retour : rien tant qu’il reste du temps ; à trois jours de la fin, la commande porte une alerte (« Retour possible encore 3 jours », la date, et qu’elle est estimée) ; il est prévenu une fois, pas deux, par l’adresse de la commande',
-      !a0 && a1 && a1.genre === 'retour' && a1.jours === 3 && /Retour possible encore 3 jours/.test(a1.texte) && /14\/12/.test(a1.texte) && /estim/.test(a1.texte) && ps.length === 1 && /retour/i.test(ps[0].title + ps[0].body) && /^\/#voir-commande-c[0-9a-f]+$/.test(ps[0].url), JSON.stringify([a0, a1, ps]));
+    T = Date.parse('2026-12-11T12:00:00Z'); const cRet = b.C.etat().commandes[0], a1 = cRet.alerte; await b.C.lire(); await b.C.lire(); const ps = b.pushs.slice(n0);
+    ok('0.130 délai de retour : l’info de retour reste sur la commande livrée (finie), mais aucune notification push ne part pour une date limite de retour',
+      cRet.finie === true && !!cRet.retour && cRet.retour.jusqua === '2026-12-14' && !a0 && a1 && a1.genre === 'retour' && a1.jours === 3 && ps.length === 0, JSON.stringify([cRet.finie, cRet.retour, a0, a1, ps]));
     T = Date.parse('2026-12-14T12:00:00Z'); const a2 = b.C.etat().commandes[0].alerte; T = Date.parse('2026-12-15T12:00:00Z'); const a3 = b.C.etat().commandes[0].alerte;
     ok('délai de retour : « Dernier jour » le jour même, plus rien le lendemain', a2 && a2.jours === 0 && /Dernier jour/.test(a2.texte) && !a3, JSON.stringify([a2, a3]));
     T = Date.parse('2026-12-11T12:00:00Z'); const id = b.C.etat().commandes[0].id; await b.C.traiter('POST', '/api/commandes/statut', async () => ({id, statut: 'retournee'}));
     ok('délai de retour : une commande qu’il dit retournée n’a plus d’alerte', !b.C.etat().commandes[0].alerte, JSON.stringify(b.C.etat().commandes[0].alerte));
-    /* la nuit : rien ne sonne, l'alerte attend le matin */
-    T = T0; const mn = CYCLE(), bn = await jouer(mn, [[0, 1, 2, 3]]), nn = bn.pushs.length; T = Date.parse('2026-12-11T01:00:00Z'); await bn.C.lire(); const nuit = bn.pushs.length - nn; T = Date.parse('2026-12-11T08:30:00Z'); await bn.C.lire(); await bn.C.lire();
-    ok('délai : aucune notification la nuit (2 h à Paris), elle part au matin, une seule fois', nuit === 0 && bn.pushs.length - nn === 1, JSON.stringify([nuit, bn.pushs.length - nn]));
-    /* le colis qui attend en point de retrait */
+    /* le colis qui attend en point de retrait : la nuit rien ne sonne, l'alerte part au matin une seule fois */
     T = Date.parse('2026-11-24T12:00:00Z'); const mr = [msg('r1', 'fr1', 'Confirmation de commande #EX300', '| Puzzle en bois × 1 |', '2026-11-22T10:00:00Z'), msg('r2', 'fr2', 'Votre colis est disponible en point de retrait', 'Commande EX300', '2026-11-24T09:00:00Z')];
-    const br = await jouer(mr, [[0], [1]]), nr = br.pushs.length, r0 = br.C.etat().commandes[0].alerte; T = Date.parse('2026-11-29T12:00:00Z'); const r1 = br.C.etat().commandes[0].alerte; await br.C.lire(); await br.C.lire(); const pr = br.pushs.slice(nr);
-    ok('colis en point de retrait : rien le jour même ; au bout de cinq jours la commande porte une alerte (« t’attend … depuis 5 jours ») et il est prévenu une fois',
-      !r0 && r1 && r1.genre === 'retrait' && r1.jours === 5 && /t’attend en point de retrait depuis 5 jours/.test(r1.texte) && pr.length === 1 && /retrait/i.test(pr[0].title + pr[0].body), JSON.stringify([r0, r1, pr]));
+    const br = await jouer(mr, [[0], [1]]), nr = br.pushs.length, r0 = br.C.etat().commandes[0].alerte;
+    T = Date.parse('2026-11-29T01:00:00Z'); await br.C.lire(); const nuit = br.pushs.length - nr;
+    T = Date.parse('2026-11-29T08:30:00Z'); const r1 = br.C.etat().commandes[0].alerte; await br.C.lire(); await br.C.lire(); const pr = br.pushs.slice(nr);
+    ok('colis en point de retrait : rien le jour même ni la nuit (2 h à Paris) ; au bout de cinq jours le matin, alerte (« t’attend … depuis 5 jours ») et une seule notification',
+      !r0 && nuit === 0 && r1 && r1.genre === 'retrait' && r1.jours === 5 && /t’attend en point de retrait depuis 5 jours/.test(r1.texte) && pr.length === 1 && /retrait/i.test(pr[0].title + pr[0].body), JSON.stringify([r0, nuit, r1, pr]));
     T = T0; }
   /* ---------- quota, fichier, lecture ---------- */
   { const m = CYCLE(), b = banc(m, {quota: 1}); await b.C.lire();

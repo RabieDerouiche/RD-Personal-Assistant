@@ -13777,7 +13777,7 @@ void main(){
       if (CMD.busy) return; CMD.busy = c.id; const api = cmdAPI(); let r = null;
       try {
         if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
-        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; } else { x.statut = v; x.main = true; x.finie = v !== 'livree'; x.etapes = (x.etapes || []).concat([{le: isoOf(new Date()), heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
+        else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; x.finie = ['livree', 'annulee', 'retournee', 'remboursee'].includes(x.statut); } else { const auj = isoOf(new Date()); x.statut = v; x.main = true; x.finie = true; if (v === 'livree') x.livreLe = auj; x.etapes = (x.etapes || []).concat([{le: auj, heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
       CMD.busy = '';
       if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
@@ -13852,14 +13852,22 @@ void main(){
       h('p', {text: p.texte || 'Tu as commandé « ' + p.produit + ' » : je ferme le suivi du prix ?'}),
       h('small', {text: 'Oui : « Acheté » ' + (typeof p.prix === 'number' ? 'et le prix payé (' + eur2(p.prix) + ') ' : '') + 's’écrivent dans tes prix suivis, les alertes s’arrêtent.'}),
       h('div', {class: 'row-actions'}, btn('Oui, fermer le suivi', () => cmdProp(p, true), 'main'), btn('Non, continuer à suivre', () => cmdProp(p, false), '')));
-    /* Achats › « Commandes » (appelé par le bloc 0.86.0 de la liste des achats) */
+    /* Achats › « Commandes » (appelé par le bloc 0.86.0 de la liste des achats ; 0.130.0 : date de livraison d'abord puis statut, livrées aussitôt dans les passées) */
+    const estFinie = (c) => !!(c.finie || ['livree', 'annulee', 'retournee', 'remboursee'].includes(c.statut));
+    const PRIO_COURS = {a_retirer: 0, non_remise: 0, en_livraison: 1, expediee: 2, preparee: 3, commandee: 4};
+    const PRIO_FIN = {livree: 0, retournee: 1, remboursee: 2, annulee: 3};
+    const derLe = (c) => { const r = recent(c)[0]; return (r && r.le) || ''; };
+    const dateCours = (c) => c.prevue || (aLui(c) ? derLe(c) || '0000-00-00' : '9999-99-99');
+    const dateFin = (c) => c.livreLe || c.prevue || derLe(c) || c.commandeLe || '';
+    const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
     SEL.cmdBox = () => {
       if (!cmdOn()) return null; cmdLoad();
-      const l = liste(), cours = l.filter((c) => !c.finie), finies = l.filter((c) => c.finie), rg = (c) => (aLui(c) || c.alerte ? 0 : 5 - (RANG[c.statut] || 0));
-      cours.sort((a, b) => rg(a) - rg(b) || (String(a.prevue || '9') < String(b.prevue || '9') ? -1 : 1));
+      const l = liste(), cours = l.filter((c) => !estFinie(c)), finies = l.filter(estFinie);
+      cours.sort((a, b) => cmp(dateCours(a), dateCours(b)) || (PRIO_COURS[a.statut] ?? 9) - (PRIO_COURS[b.statut] ?? 9) || cmp(b.commandeLe || '', a.commandeLe || ''));
+      finies.sort((a, b) => cmp(dateFin(b), dateFin(a)) || (PRIO_FIN[a.statut] ?? 9) - (PRIO_FIN[b.statut] ?? 9) || cmp(b.commandeLe || '', a.commandeLe || ''));
       const box = h('div', {class: 'cmd-box'}, props().map(propCard),
         cours.length ? cours.map(cmdCard) : emptyState(CMD.data ? 'Aucune commande en cours : dès qu’un mail de commande arrive, elle apparaît ici.' : 'Lecture de tes mails de commande…'),
-        finies.length ? h('details', {class: 'cmd-fin'}, h('summary', {text: 'Livrées depuis longtemps, annulées ou retournées (' + finies.length + ')'}), h('div', {class: 'stack'}, finies.map(cmdCard))) : null);
+        finies.length ? h('details', {class: 'cmd-fin'}, h('summary', {text: 'Commandes passées (' + finies.length + ')'}), h('div', {class: 'stack'}, finies.map(cmdCard))) : null);
       return {box, n: cours.length};
     };
     /* « Pour moi » : la proposition de fermer un suivi attend son oui */
@@ -14014,7 +14022,7 @@ void main(){
     const ms = (x) => (typeof x === 'number' ? x : Date.parse(x) || 0);
     SG.achats = SG.achats || (() => { const c = window.__CMD120 && window.__CMD120.etat ? window.__CMD120.etat() : null, l = (c && c.commandes) || [], p = (c && c.propositions) || [];
       const hot = (S.ach || []).filter((f) => ACH_HOT.includes(famState(f))).length;
-      return {toi: p.length + l.filter((x) => !x.finie && (x.statut === 'a_retirer' || x.statut === 'non_remise' || x.alerte)).length + hot, neuf: l.reduce((m, x) => Math.max(m, ...(x.etapes || []).map((e) => ms(e.le))), 0)}; });
+      return {toi: p.length + l.filter((x) => !x.finie && x.statut !== 'livree' && (x.statut === 'a_retirer' || x.statut === 'non_remise' || x.alerte)).length + hot, neuf: l.reduce((m, x) => Math.max(m, ...(x.etapes || []).map((e) => ms(e.le))), 0)}; });
     SG.argent = SG.argent || (() => { const d = RAD.data || {}; return {toi: (d.propositions || []).length + (d.alertes || []).filter((a) => !a.vu).length, neuf: Math.max(0, ...(d.alertes || []).map((a) => ms(a.date)), ...((d.plans || []).map((p) => ms(p.rembourse && p.rembourse.le))))}; });
     const hrSig = () => { const v = window.__HR92 && window.__HR92.vue ? window.__HR92.vue() : null, r = (v && v.routines) || []; return {toi: r.filter((x) => x.resultat === 'erreur').length, neuf: r.reduce((m, x) => Math.max(m, ms(x.dernier)), 0)}; };
     SG.equipe = SG.equipe || hrSig; SG.suivi = SG.suivi || hrSig; SG.automatisations = SG.automatisations || hrSig;
