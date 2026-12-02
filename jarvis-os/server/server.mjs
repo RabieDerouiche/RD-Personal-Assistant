@@ -48,7 +48,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.134.0';
+const VERSION = '0.135.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1992,6 +1992,11 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
 const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id})},
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  /* 0.135.0 : un achat sans article lisible : Claude (modèle rapide, sans aucun outil, comme les factures du Radar) donne l'article ou sa
+     catégorie ; 12 mails au plus par jour, chacun une seule fois (commandes.mjs, `nommer`) */
+  ia: (prompt, system) => { const box = path.join(DATA, 'commandes-ia'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
+    return runClaude({kind: 'commandes', titre: 'Commandes : nom d’un achat', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 120000, settings: guardSettings('chat'),
+      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'LS', 'NotebookEdit', 'NotebookRead', 'WebFetch', 'WebSearch', 'Task']}}); },
   prix: {
     suivis: async () => { if (!pilLie()) return []; const g = await sheetRead(exePlage('Prix', 'A3:Z400')), hd = (g[0] || []).map(exeCle), iP = hd.indexOf('produit'), iS = hd.indexOf('statut'); if (iP < 0) return [];
       return g.slice(1).map((r, k) => ({produit: String(r[iP] ?? '').trim(), ligne: k + 4, statut: iS < 0 ? '' : String(r[iS] ?? '').trim()})).filter((x) => x.produit && (!x.statut || exeCle(x.statut) === 'suivi')); },

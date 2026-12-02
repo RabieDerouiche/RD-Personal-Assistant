@@ -699,6 +699,7 @@
       statut: (id, statut) => req('/api/commandes/statut', {id, statut}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      meme: (id, oui) => req('/api/commandes/meme', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),   /* 0.135.0 : « Est-ce la même commande ? » */
       relire: () => req('/api/commandes/lire', {}).then((r) => r.status === 202).catch(() => false)},
     /* 0.121.0 : ce que JARVIS a remarqué dans ses mails (une réponse attendue, une date, un document demandé) ; son oui, son non */
     initiatives: {lire: () => req('/api/initiatives').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
