@@ -705,6 +705,12 @@
     initiatives: {lire: () => req('/api/initiatives').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       repondre: (id, oui) => req('/api/initiatives/repondre', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       relire: () => req('/api/initiatives/lire', {}).then((r) => r.status === 202).catch(() => false)},
+    /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) ; un refus revient avec sa phrase ; la jaquette, servie à l'iPhone relié seulement */
+    jeux: (() => { const ecrit = (p, b) => req(p, b).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
+      return {lire: () => req('/api/jeux').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+        ajouter: (nom, plateforme) => ecrit('/api/jeux/ajouter', {nom, plateforme}), achete: (b) => ecrit('/api/jeux/achete', b), retirer: (id) => ecrit('/api/jeux/retirer', {id}),
+        relire: (id) => ecrit('/api/jeux/relire', {id}), deplacer: (b) => ecrit('/api/jeux/deplacer', b),
+        image: (f) => fetch(BASE + '/api/jeux/image/' + encodeURIComponent(f), {headers: {authorization: 'Bearer ' + token()}}).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null)).catch(() => null)}; })(),
     radar: () => req('/api/radar').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     radarSet: (cle, valeur) => req('/api/radar/set', {cle, valeur}).then((r) => { if (r.status !== 200) throw new Error((r.j && r.j.error) || (r.status >= 500 ? 'Serveur JARVIS indisponible' : 'Refusé')); return r.j; }),
     radarProposition: (id, oui, modif) => req('/api/radar/proposition', {id, oui, modif: modif || null}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

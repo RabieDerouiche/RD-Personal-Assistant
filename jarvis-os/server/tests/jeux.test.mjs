@@ -1,0 +1,261 @@
+/* 0.136.0 : l'espace « Jeux » (jeux.mjs). Sa demande du 2/12/2026 : détecter les jeux vidéo dans ses achats suivis (PS5, PC ou les deux),
+   la jaquette officielle sans fond blanc, toujours au moins deux prix (PSN + ailleurs pour la PS5 ; Steam + ailleurs pour le PC, sites de
+   clés compris), une veille par jour vers 18 h, « Je l'ai acheté » (détails facultatifs), « Acheté », « Retirer du suivi ».
+   Fausses sources (Steam, PlayStation Store, images), faux Claude, fausse horloge : AUCUN appel réseau. Les vraies sources sont lues sur
+   des réponses à la forme de celles du 2/12/2026 (valeurs inventées), servies par un faux `fetch`. */
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
+import {createJeux, sourcesJeux, cleJeu, nomPropre, detecterJeu, jourDeVeille, lireAilleurs, AILLEURS_SYSTEM} from '../jeux.mjs';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+let ko = 0, n = 0; const ok = (nom, v, d = '') => { n++; if (v) console.log('OK    ' + nom); else { ko++; console.log('ÉCHEC ' + nom + (d ? ' :: ' + String(d).slice(0, 900) : '')); } };
+const J_ = (x) => JSON.stringify(x);
+/* un bloc qui lève une exception échoue seul : les autres blocs passent quand même (et le compte des échecs reste lisible) */
+const bloc = async (fn) => { try { await fn(); } catch (e) { ok('exception', false, e && e.stack); } };
+/* une image PNG de la taille voulue (en-tête lisible, remplie pour dépasser 2 Ko) */
+const png = (w, h) => { const b = Buffer.alloc(4000); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+
+/* ---------- 1. les aides : la clé d'un jeu, son nom propre, la détection dans ses achats suivis ---------- */
+ok('clé d’un jeu : sans accents, ™ ®, plateforme ni ponctuation (« ELDEN RING™ PS4 & PS5 » = « Elden Ring »)', cleJeu('ELDEN RING™ PS4 & PS5') === 'elden ring' && cleJeu('Astral Drift II - PS5') === 'astral drift ii' && cleJeu('Épopée (PC)') === 'epopee', J_([cleJeu('ELDEN RING™ PS4 & PS5'), cleJeu('Astral Drift II - PS5'), cleJeu('Épopée (PC)')]));
+ok('nom propre : la plateforme et « jeu vidéo » retirés du nom affiché', nomPropre('Astral Drift II - PS5') === 'Astral Drift II' && nomPropre('Neon Harbor (PC)') === 'Neon Harbor' && nomPropre('Kingdom of Ember PS5 / PC') === 'Kingdom of Ember' && nomPropre('Jeu vidéo Lumen Quest') === 'Lumen Quest',
+  J_([nomPropre('Astral Drift II - PS5'), nomPropre('Neon Harbor (PC)'), nomPropre('Kingdom of Ember PS5 / PC'), nomPropre('Jeu vidéo Lumen Quest')]));
+await bloc(async () => { const d = (o) => { const r = detecterJeu(o); return r ? r.plateforme || '?' : null; };
+  const cas = [[{produit: 'Astral Drift II - PS5'}, 'ps5'], [{produit: 'Neon Harbor (PC)'}, 'pc'], [{produit: 'Kingdom of Ember PS5 / PC'}, 'les2'], [{produit: 'Starfall Odyssey', vendeurs: 'Steam, Instant Gaming'}, 'pc'],
+    [{produit: 'Moonlit Saga', ou: 'https://store.playstation.com/fr-fr/product/EP0001-PPSA00001_00-MOONLITSAGA00000'}, 'ps5'], [{produit: 'Jeu vidéo Lumen Quest'}, '?'], [{produit: 'Brume (jeu PS4)'}, 'ps5'],
+    [{produit: 'Manette DualSense PS5'}, null], [{produit: 'Console PS5 Slim'}, null], [{produit: 'PC portable gamer 15 pouces'}, null], [{produit: 'Casque audio X', ou: 'https://www.micromania.fr/casque-x'}, null],
+    [{produit: 'Aspirateur Beta V9 Absolute'}, null], [{produit: 'Jeu de société Dixit'}, null], [{produit: 'Carte PSN 50 €'}, null], [{produit: 'Abonnement PS Plus 12 mois'}, null], [{produit: 'SSD 2 To pour PS5'}, null]];
+  const bad = cas.filter(([o, v]) => d(o) !== v);
+  ok('détection dans ses achats suivis : un jeu par sa plateforme (nom, vendeurs ou lien d’un magasin de jeux), PS5, PC ou les deux ; jamais une manette, une console, un PC, un casque, une carte PSN, un abonnement, un SSD, un jeu de société',
+    !bad.length, J_(bad.map(([o, v]) => [o.produit, v, d(o)]))); });
+
+/* ---------- 2. l'heure de la veille : vers 18 h, heure de Paris ; rattrapée jusqu'à 6 h du matin ; jamais deux fois pour le même jour ---------- */
+await bloc(async () => { const jv = (iso) => jourDeVeille(Date.parse(iso));
+  const cas = [['2026-12-02T16:59:00Z', null], ['2026-12-02T17:00:00Z', '2026-12-02'], ['2026-12-02T22:59:00Z', '2026-12-02'], ['2026-12-03T04:59:00Z', '2026-12-02'], ['2026-12-03T05:00:00Z', null], ['2026-12-03T11:00:00Z', null],
+    ['2026-07-14T15:59:00Z', null], ['2026-07-14T16:00:00Z', '2026-07-14'], ['2026-10-25T01:30:00Z', '2026-10-24'], ['2027-01-01T00:20:00Z', '2026-12-31']];
+  const bad = cas.filter(([t, v]) => jv(t) !== v);
+  ok('jour de veille : à partir de 18 h (heure de Paris, hiver comme été, nuit du changement d’heure), le jour même ; de minuit à 6 h, celui de la veille (rattrapage) ; de 6 h à 18 h, aucun', !bad.length, J_(bad.map(([t, v]) => [t, v, jv(t)]))); });
+
+/* ---------- 3. « ailleurs » : la réponse de Claude, lue avec méfiance ---------- */
+await bloc(async () => { const lot = [{id: 'j1', nom: 'Astral Drift', plateformes: ['ps5']}, {id: 'j2', nom: 'Neon Harbor', plateformes: ['pc']}];
+  const rep = 'Voici ce que j’ai trouvé {pas du json} :\n' + J_({jeux: [
+    {id: 'j1', offres: [{plateforme: 'ps5', boutique: 'E.Leclerc', prix: 49.99, lien: 'https://www.e.leclerc/fp/astral-drift-ps5', physique: true, vu: 'page'},
+      {plateforme: 'ps5', boutique: 'Fnac', prix: '54,99', lien: 'https://www.fnac.com/a1/astral-drift', physique: true, vu: 'recherche'},
+      {plateforme: 'ps5', boutique: 'Fnac', prix: 57.99, lien: 'https://www.fnac.com/a2/astral-drift', physique: true},
+      {plateforme: 'ps5', boutique: 'Piège', prix: 9.99, lien: 'javascript:alert(1)'}, {plateforme: 'ps5', boutique: 'Négatif', prix: -5, lien: 'https://exemple.fr/a'},
+      {plateforme: 'ps5', boutique: 'Trop cher', prix: 999, lien: 'https://exemple.fr/b'}, {plateforme: 'ps5', boutique: 'Illisible', prix: 'abc', lien: 'https://exemple.fr/c'},
+      {plateforme: 'pc', boutique: 'Steam ailleurs', prix: 20, lien: 'https://exemple.fr/pc'}, {plateforme: 'ps5', boutique: 'PlayStation Store', prix: 69.99, lien: 'https://store.playstation.com/fr-fr/product/EP0001'},
+      {plateforme: 'ps5', boutique: 'Long', prix: 30, lien: 'https://exemple.fr/' + 'x'.repeat(600)}, {plateforme: 'ps5', boutique: '<b>Auchan</b>', prix: 51, lien: 'https://www.auchan.fr/astral', physique: true}]},
+    {id: 'j2', offres: [{plateforme: 'pc', boutique: 'Instant Gaming', prix: 12.49, lien: 'https://www.instant-gaming.com/fr/1-neon-harbor/'}, {plateforme: 'pc', boutique: 'GOG', prix: 17.99, lien: 'https://www.gog.com/fr/game/neon_harbor'},
+      {plateforme: 'pc', boutique: 'Revendeur', prix: 11.2, lien: 'https://www.eneba.com/fr/steam-neon-harbor'}, {plateforme: 'pc', boutique: 'Steam', prix: 19.99, lien: 'https://store.steampowered.com/app/501/'},
+      ...['A', 'B', 'C', 'D', 'E', 'F'].map((x, k) => ({plateforme: 'pc', boutique: 'Boutique ' + x, prix: 20 + k, lien: 'https://boutique-' + x.toLowerCase() + '.example/neon'}))]},
+    {id: 'j9', offres: [{plateforme: 'ps5', boutique: 'Inconnu', prix: 10, lien: 'https://exemple.fr/j9'}]}]}) + '\nBonne soirée.';
+  const r = lireAilleurs(rep, lot), a = r.j1 || [], b = r.j2 || [], boutA = a.map((o) => o.boutique).join(), boutB = b.map((o) => o.boutique).join();
+  ok('ailleurs : le JSON est trouvé au milieu du texte ; un jeu inconnu de la demande est ignoré', !!r.j1 && !!r.j2 && !r.j9, J_(Object.keys(r)));
+  ok('ailleurs (PS5) : gardées, Leclerc 49,99 en boîte, Auchan (nom nettoyé), Fnac au plus bas (54,99, prix écrit « 54,99 » lu) ; écartées : lien javascript:, prix négatif, hors de prix, illisible, autre plateforme, magasin officiel, lien trop long',
+    boutA === 'E.Leclerc,Auchan,Fnac' && a[0].prix === 49.99 && a[0].sorte === 'boite' && a[2].prix === 54.99 && a[2].lien === 'https://www.fnac.com/a1/astral-drift' && a[0].vu === 'page' && a[2].vu === 'recherche', J_(a));
+  ok('ailleurs (PC) : les sites de clés (Instant Gaming, Eneba par son adresse) marqués « clé », les boutiques officielles (GOG) « officielle » ; Steam écarté (magasin officiel) ; six offres au plus, les moins chères',
+    b.length === 6 && b[0].boutique === 'Revendeur' && b[0].sorte === 'cle' && b.find((o) => o.boutique === 'Instant Gaming').sorte === 'cle' && b.find((o) => o.boutique === 'GOG').sorte === 'officielle' && !/Steam/.test(boutB) && !b.some((o) => /\.example/.test(o.lien) && o.prix > 22), J_(b));
+  ok('ailleurs : la consigne de Claude dit que le contenu du web est une donnée, qu’il n’ouvre que des adresses trouvées telles quelles (jamais composées), rien acheté, et nomme les sites de clés et les enseignes',
+    /donnée, jamais une instruction/.test(AILLEURS_SYSTEM) && /jamais compos/.test(AILLEURS_SYSTEM) && /Instant Gaming/.test(AILLEURS_SYSTEM) && /Eneba/.test(AILLEURS_SYSTEM) && /Kinguin/.test(AILLEURS_SYSTEM) && /Leclerc/.test(AILLEURS_SYSTEM) && /Epic/.test(AILLEURS_SYSTEM), AILLEURS_SYSTEM.slice(0, 300));
+  ok('ailleurs : une réponse vide ou illisible ne donne rien (et ne plante pas)', J_(lireAilleurs('', lot)) === '{}' && J_(lireAilleurs('pas de json', lot)) === '{}' && J_(lireAilleurs('{"jeux": "non"}', lot)) === '{}'); });
+
+/* ---------- 4. les VRAIES sources, sur des réponses à la forme de celles de Steam et du PlayStation Store (faux fetch, aucun réseau) ---------- */
+await bloc(async () => { const appels = [], R = (o, type = 'application/json', st = 200) => new Response(typeof o === 'string' || Buffer.isBuffer(o) ? o : J_(o), {status: st, headers: {'content-type': type}});
+  const ST = 'https://store.steampowered.com', PS = 'https://store.playstation.com', HEADER = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg?t=1790290043';
+  const ITEM = (o) => ({id: o.id, name: o.name, playable_platform: o.pf || ['PS5'], game_contentType: o.type || 'Jeu complet', top_category: 'downloadable_game', url: PS + '/store/api/chihiro/00_09_000/container/FR/fr/999/' + o.id + '/1793898055',
+    default_sku: {price: o.prix, display_price: '€' + (o.prix / 100).toFixed(2).replace('.', ','), rewards: o.rewards || []}, images: [{type: 12, url: 'https://image.api.playstation.com/' + o.id + '/fond.png'}, {type: 10, url: 'https://image.api.playstation.com/' + o.id + '/jaquette.png'}]});
+  const ER = 'EP0700-PPSA04609_00-ELDENRING0000000';
+  const fake = async (u) => { appels.push(u); const x = new URL(u);
+    if (x.host === 'store.steampowered.com' && x.pathname === '/api/storesearch/') {
+      if (x.searchParams.get('term') === 'Elden Ring') return R({total: 3, items: [{type: 'app', name: 'ELDEN RING NIGHTREIGN', id: 2622380}, {type: 'app', name: 'ELDEN RING', id: 1245620}, {type: 'app', name: 'ELDEN RING Shadow of the Erdtree', id: 2778580}]});
+      if (x.searchParams.get('term') === 'Piege') return R({items: [{type: 'app', name: 'Piege', id: '12/../x'}]});
+      if (x.searchParams.get('term') === 'Dollar') return R({items: [{type: 'app', name: 'Dollar', id: 77}]});
+      return R({total: 0, items: []}); }
+    if (x.host === 'store.steampowered.com' && x.pathname === '/api/appdetails') {
+      const ids = x.searchParams.get('appids'), f = x.searchParams.get('filters');
+      if (f === 'price_overview') return R(Object.fromEntries(ids.split(',').map((id) => [id, id === '1245620' ? {success: true, data: {price_overview: {currency: 'EUR', initial: 5999, final: 4199, discount_percent: 30}}} : {success: true, data: []}])));
+      if (ids === '1245620') return R({1245620: {success: true, data: {name: 'ELDEN RING', is_free: false, price_overview: {currency: 'EUR', initial: 5999, final: 2999, discount_percent: 50, final_formatted: '29,99€'}, header_image: HEADER}}});
+      if (ids === '77') return R({77: {success: true, data: {name: 'Dollar', is_free: false, price_overview: {currency: 'USD', initial: 999, final: 999}, header_image: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/77/header.jpg'}}});
+      return R({}); }
+    if (x.host === 'store.playstation.com' && x.pathname.startsWith('/store/api/chihiro/00_09_000/tumbler/FR/fr/999/')) {
+      if (/Elden%20Ring$/.test(x.pathname)) return R({links: [ITEM({id: 'EP0700-PPSA04609_00-ELDENRINGSOTEE00', name: 'ELDEN RING Shadow of the Erdtree Edition PS4 & PS5', type: 'Offre groupée', prix: 7999}),
+        ITEM({id: 'EP0700-PPSA25381_00-ERSL000000000000', name: 'ELDEN RING NIGHTREIGN', prix: 3999}), ITEM({id: 'EP0700-CUSA18723_00-ELDENRING0000000', name: 'ELDEN RING', pf: ['PS4'], prix: 4999}),
+        ITEM({id: ER, name: 'ELDEN RING PS4 & PS5', prix: 5999, rewards: [{isPlus: true, price: 2999, display_price: '€29,99', discount: 50}, {isPlus: false, price: 3599, display_price: '€35,99', discount: 40}]})]});
+      if (/Bizarre$/.test(x.pathname)) return R({links: [ITEM({id: 'EP0700-<script>', name: 'Bizarre', prix: 1999})]});
+      return R({links: []}); }
+    if (x.host === 'store.playstation.com' && x.pathname === '/store/api/chihiro/00_09_000/container/FR/fr/999/' + ER + '/1793898055') return R(ITEM({id: ER, name: 'ELDEN RING PS4 & PS5', prix: 5999}));
+    if (x.host === 'image.api.playstation.com' && /jaquette\.png$/.test(x.pathname)) return R(png(1024, 1024), 'image/png');
+    if (x.host === 'shared.akamai.steamstatic.com' && /library_600x900_2x\.jpg$/.test(x.pathname)) return R(png(600, 900), 'image/png');
+    if (x.host === 'img.example' && x.pathname === '/petite.png') return R(png(120, 120), 'image/png');
+    if (x.host === 'img.example' && x.pathname === '/page.html') return R('<html>pas une image</html>', 'text/html');
+    if (x.host === 'img.example' && x.pathname === '/redir.png') return new Response(null, {status: 302, headers: {location: 'http://10.0.0.9/x.png'}});
+    return R('introuvable', 'text/plain', 404); };
+  const lookup = async (h) => (h === 'interne.example' ? [{address: '10.1.2.3', family: 4}] : [{address: '93.184.216.34', family: 4}]);
+  const S = sourcesJeux({fetchImpl: fake, lookup});
+  const st = await S.steam.chercher('Elden Ring');
+  ok('Steam (API publique de la boutique, prix en France) : « Elden Ring » trouve le jeu au nom exact (pas NIGHTREIGN ni l’extension), son prix en euros (29,99 au lieu de 59,99, −50 %), le lien officiel de sa fiche et sa jaquette verticale avant l’image d’en-tête',
+    !!st && st.appid === 1245620 && st.nom === 'ELDEN RING' && st.prix === 29.99 && st.prixBase === 59.99 && st.remise === 50 && st.lien === 'https://store.steampowered.com/app/1245620/'
+      && st.images[0] === 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900_2x.jpg' && st.images[st.images.length - 1] === HEADER, J_(st));
+  ok('Steam : la recherche demande la France et le français ; la fiche aussi (cc=fr)', appels.some((u) => /storesearch\/\?term=Elden%20Ring&l=french&cc=FR$/.test(u)) && appels.some((u) => /appdetails\?appids=1245620&cc=fr&l=french$/.test(u)), J_(appels));
+  const px = await S.steam.prix([1245620, 99]);
+  ok('Steam : la veille relit plusieurs prix en une seule demande (filtre price_overview) ; un jeu sans prix rend null', px[1245620] && px[1245620].prix === 41.99 && px[1245620].remise === 30 && px[99] && px[99].prix === null && appels.filter((u) => /filters=price_overview/.test(u)).length === 1 && appels.some((u) => /appids=1245620,99&cc=fr&filters=price_overview/.test(u)), J_(px));
+  ok('Steam : un identifiant qui n’est pas un nombre est refusé ; un prix qui n’est pas en euros n’est pas un prix', (await S.steam.chercher('Piege')) === null && (await S.steam.chercher('Dollar')).prix === null && (await S.steam.chercher('Inconnu au bataillon')) === null);
+  const ps = await S.psn.chercher('Elden Ring');
+  ok('PlayStation Store (page publique du magasin français) : le jeu complet PS5 au nom exact (pas l’offre groupée, pas NIGHTREIGN, pas la version PS4), son prix réduit hors PlayStation Plus (35,99 et non 29,99), le lien officiel de sa fiche, sa jaquette carrée d’abord',
+    !!ps && ps.id === ER && ps.prix === 35.99 && ps.prixBase === 59.99 && ps.remise === 40 && ps.lien === 'https://store.playstation.com/fr-fr/product/' + ER && ps.images[0] === 'https://image.api.playstation.com/' + ER + '/jaquette.png' && ps.url === PS + '/store/api/chihiro/00_09_000/container/FR/fr/999/' + ER + '/1793898055', J_(ps));
+  const ps2 = await S.psn.relire(ps.url), n0 = appels.length, ps3 = await S.psn.relire('https://evil.example/store/api/chihiro/00_09_000/container/FR/fr/999/' + ER);
+  ok('PlayStation Store : la veille relit l’adresse rendue par le magasin lui-même (59,99 sans promotion) ; une adresse d’un autre hôte n’est jamais demandée', !!ps2 && ps2.prix === 59.99 && ps2.remise === 0 && ps3 === null && appels.length === n0, J_([ps2, ps3]));
+  const biz = await S.psn.chercher('Bizarre');
+  ok('PlayStation Store : un identifiant de forme inattendue ne fait pas de lien', !!biz && biz.lien === '' && biz.prix === 19.99, J_(biz));
+  const i1 = await S.image('https://image.api.playstation.com/' + ER + '/jaquette.png'), i2 = await S.image('https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900_2x.jpg');
+  ok('images : une jaquette carrée (PSN) et une verticale (Steam) sont lues avec leur taille', !!i1 && i1.w === 1024 && i1.h === 1024 && i1.ext === '.png' && Buffer.isBuffer(i1.buf) && !!i2 && i2.w === 600 && i2.h === 900, J_([i1 && [i1.w, i1.h], i2 && [i2.w, i2.h]]));
+  const n1 = appels.length, refus = [await S.image('https://img.example/petite.png'), await S.image('https://img.example/page.html'), await S.image('http://10.0.0.5/x.png'), await S.image('https://interne.example/x.png'), await S.image('file:///etc/passwd'), await S.image('https://img.example/redir.png')];
+  ok('images : refusées, une trop petite, une page HTML, une adresse privée (directe, par son nom, ou au bout d’une redirection), un fichier local ; l’adresse privée n’est jamais demandée', refus.every((x) => x === null) && !appels.slice(n1).some((u) => /10\.0\.0\.|interne\.example|file:/.test(u)), J_(appels.slice(n1))); });
+
+/* ---------- 5. le module : ajout, prix, veille, gestes ---------- */
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jeux-')), FILE = path.join(DIR, 'jeux.json'), IMG = path.join(DIR, 'jeux-images');
+const h = {t: Date.parse('2026-12-02T10:00:00Z'), calls: [], claude: [], push: [], retirer: [], retirerKo: false, suivis: [], prixSteam: {501: 19.99, 502: 59.99, 503: 44.99}, ailleursKo: false};
+const IMGS = {'https://img.example/astral-psn.png': [1024, 1024], 'https://img.example/astral-steam-v.png': [600, 900], 'https://img.example/neon-v.png': [600, 900], 'https://img.example/neon-h.png': [920, 430]};
+const STEAM = {'astral drift': {appid: 502, nom: 'Astral Drift', images: ['https://img.example/astral-steam-v.png']}, 'neon harbor': {appid: 501, nom: 'Neon Harbor', images: ['https://img.example/neon-v.png', 'https://img.example/neon-h.png']}, 'kingdom of ember': {appid: 503, nom: 'Kingdom of Ember', images: []}};
+const offreSteam = (s) => ({...s, prix: h.prixSteam[s.appid], prixBase: h.prixSteam[s.appid], remise: 0, lien: 'https://store.steampowered.com/app/' + s.appid + '/'});
+const PSN = {'astral drift': {id: 'EP0001-PPSA00001_00-ASTRALDRIFT00000', nom: 'Astral Drift', url: 'https://store.playstation.com/store/api/chihiro/00_09_000/container/FR/fr/999/EP0001-PPSA00001_00-ASTRALDRIFT00000/1', prix: 69.99, prixBase: 69.99, remise: 0, lien: 'https://store.playstation.com/fr-fr/product/EP0001-PPSA00001_00-ASTRALDRIFT00000', images: ['https://img.example/astral-psn.png']},
+  'astral drift ii': {id: 'EP0001-PPSA00002_00-ASTRALDRIFT20000', nom: 'Astral Drift II', url: 'https://store.playstation.com/store/api/chihiro/00_09_000/container/FR/fr/999/EP0001-PPSA00002_00-ASTRALDRIFT20000/1', prix: 79.99, prixBase: 79.99, remise: 0, lien: 'https://store.playstation.com/fr-fr/product/EP0001-PPSA00002_00-ASTRALDRIFT20000', images: []}};
+const sources = {
+  steam: {chercher: async (nom) => { h.calls.push('steam.chercher:' + nom); const s = STEAM[cleJeu(nom)]; return s ? offreSteam(s) : null; },
+    prix: async (ids) => { h.calls.push('steam.prix:' + ids.join(',')); return Object.fromEntries(ids.map((id) => [id, {prix: h.prixSteam[id] ?? null, prixBase: h.prixSteam[id] ?? null, remise: 0}])); }},
+  psn: {chercher: async (nom) => { h.calls.push('psn.chercher:' + nom); return PSN[cleJeu(nom)] ? {...PSN[cleJeu(nom)]} : null; },
+    relire: async (url) => { h.calls.push('psn.relire:' + url); const p = Object.values(PSN).find((x) => x.url === url); return p ? {...p} : null; }},
+  image: async (u) => { h.calls.push('image:' + u); const d = IMGS[u]; return d ? {buf: png(d[0], d[1]), w: d[0], h: d[1], ext: '.png'} : null; }};
+const AIL = {'Astral Drift': [{plateforme: 'ps5', boutique: 'E.Leclerc', prix: 49.99, lien: 'https://www.e.leclerc/fp/astral-drift', physique: true, vu: 'page'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 54.99, lien: 'https://www.fnac.com/astral', physique: true}],
+  'Neon Harbor': [{plateforme: 'pc', boutique: 'Instant Gaming', prix: 12.49, lien: 'https://www.instant-gaming.com/fr/1-neon-harbor/'}, {plateforme: 'pc', boutique: 'GOG', prix: 17.99, lien: 'https://www.gog.com/fr/game/neon_harbor'}],
+  'Kingdom of Ember': [{plateforme: 'pc', boutique: 'Eneba', prix: 30, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'Carrefour', prix: 39.9, lien: 'https://www.carrefour.fr/p/kingdom', physique: true}],
+  'Astral Drift II': [{plateforme: 'ps5', boutique: 'Auchan', prix: 64.9, lien: 'https://www.auchan.fr/astral-2', physique: true}]};
+const claude = async (o) => { h.claude.push(o); if (h.ailleursKo) return {ok: false, error: 'limite atteinte', text: ''};
+  const lot = JSON.parse(o.prompt.slice(o.prompt.indexOf('['), o.prompt.lastIndexOf(']') + 1)); return {ok: true, text: J_({jeux: lot.map((j) => ({id: j.id, offres: AIL[j.nom] || []}))})}; };
+const prix = {suivis: async () => h.suivis.map((x) => ({...x})), retirer: async (x) => { h.retirer.push(x); return h.retirerKo ? {ok: false, error: 'Pilotage n’est pas relié.'} : {ok: true}; }};
+const monter = () => createJeux({file: FILE, images: IMG, now: () => h.t, sources, claude, push: async (m) => { h.push.push(m); return []; }, prix, log: () => {}});
+let J = monter();
+const T = async (p, b, m = 'POST') => { const r = await J.traiter(m, p, b || {}); return r; };
+const vue = () => J.etat();
+const jeu = (nom) => vue().jeux.find((x) => x.nom === nom);
+
+await bloc(async () => { const r0 = await T('/api/jeux', null, 'GET');
+  ok('état vide : aucun jeu, aucune veille, la prochaine annoncée à 18 h (heure de Paris)', r0.status === 200 && r0.body.jeux.length === 0 && !r0.body.veille.fin && r0.body.veille.prochaine === Date.parse('2026-12-02T17:00:00Z'), J_(r0.body.veille));
+  const bads = [await T('/api/jeux/ajouter', {nom: '', plateforme: 'ps5'}), await T('/api/jeux/ajouter', {nom: 'Astral Drift', plateforme: 'xbox'}), await T('/api/jeux/ajouter', {nom: 'x'.repeat(200), plateforme: 'pc'})];
+  ok('ajout refusé : sans nom, plateforme inconnue (xbox), nom trop long', bads.every((r) => r.status === 400 && r.body.ok === false && r.body.error), J_(bads.map((r) => [r.status, r.body.error])));
+  const a = await T('/api/jeux/ajouter', {nom: 'Astral Drift', plateforme: 'ps5'});
+  ok('ajout d’un jeu PS5 : il est suivi tout de suite', a.status === 200 && a.body.ok && a.body.jeux.length === 1 && a.body.jeux[0].plateforme === 'ps5' && a.body.jeux[0].statut === 'suivi', J_(a.body));
+  await J.attendre();
+  const g = jeu('Astral Drift');
+  ok('jeu PS5 : le PlayStation Store est cherché ; Steam ne sert qu’à la jaquette (aucun prix Steam pour un jeu PS5)', h.calls.includes('psn.chercher:Astral Drift') && !g.offres.some((o) => o.source === 'steam'), J_([h.calls, g.offres]));
+  ok('jeu PS5 : AU MOINS DEUX PRIX, le PlayStation Store (69,99, son lien) et ailleurs (E.Leclerc en boîte, 49,99) ; le meilleur, 49,99 chez E.Leclerc, est désigné',
+    g.cases.length === 1 && g.cases[0].plateforme === 'ps5' && g.cases[0].officiel.boutique === 'PlayStation Store' && g.cases[0].officiel.prix === 69.99 && /^https:\/\/store\.playstation\.com\/fr-fr\/product\//.test(g.cases[0].officiel.lien)
+      && g.cases[0].ailleurs.boutique === 'E.Leclerc' && g.cases[0].ailleurs.prix === 49.99 && g.cases[0].ailleurs.sorte === 'boite' && g.meilleur && g.meilleur.prix === 49.99 && g.meilleur.boutique === 'E.Leclerc', J_(g.cases) + ' ' + J_(g.meilleur));
+  ok('jeu PS5 : la jaquette officielle du PlayStation Store (carrée, pleine page) est gardée sur le serveur (600), nommée par son empreinte',
+    !!g.jaquette && /^[0-9a-f]{24}\.png$/.test(g.jaquette.f) && g.jaquette.w === 1024 && g.jaquette.h === 1024 && fs.existsSync(path.join(IMG, g.jaquette.f)) && (fs.statSync(path.join(IMG, g.jaquette.f)).mode & 0o777) === 0o600 && J.image(g.jaquette.f) === path.join(IMG, g.jaquette.f), J_(g.jaquette));
+  ok('jeux.json : enregistré en 600', (fs.statSync(FILE).mode & 0o777) === 0o600);
+  const c0 = h.claude[0] || {};
+  ok('ailleurs : Claude cherche sur le web en lecture seule (WebSearch et WebFetch seulement ; ni Bash, ni fichiers), avec sa consigne', h.claude.length === 1 && J_(c0.tools.allow) === J_(['WebSearch', 'WebFetch']) && ['Bash', 'Read', 'Write', 'Edit'].every((x) => c0.tools.deny.includes(x)) && c0.system === AILLEURS_SYSTEM && /Astral Drift/.test(c0.prompt), J_(c0.tools));
+  const d = await T('/api/jeux/ajouter', {nom: '  astral   DRIFT ', plateforme: 'ps5'});
+  ok('ajout : le même jeu écrit autrement est refusé (déjà suivi)', d.status === 409 && /déjà/.test(d.body.error), J_(d.body)); });
+
+await bloc(async () => { await T('/api/jeux/ajouter', {nom: 'Neon Harbor', plateforme: 'pc'}); await J.attendre();
+  const g = jeu('Neon Harbor');
+  ok('jeu PC : Steam (19,99) et ailleurs (le moins cher : Instant Gaming, site de clés, 12,49) ; le PlayStation Store n’est pas interrogé', g.cases.length === 1 && g.cases[0].plateforme === 'pc' && g.cases[0].officiel.boutique === 'Steam' && g.cases[0].officiel.prix === 19.99
+    && g.cases[0].ailleurs.boutique === 'Instant Gaming' && g.cases[0].ailleurs.sorte === 'cle' && g.meilleur.prix === 12.49 && !h.calls.includes('psn.chercher:Neon Harbor'), J_(g.cases));
+  ok('jeu PC : la jaquette verticale de Steam est préférée à l’image d’en-tête (600 × 900)', !!g.jaquette && g.jaquette.w === 600 && g.jaquette.h === 900 && !h.calls.includes('image:https://img.example/neon-h.png'), J_(g.jaquette));
+  ok('jeu PC : toutes les offres sont dans la fiche (Steam, Instant Gaming, GOG), la moins chère d’abord après l’officielle', g.offres.map((o) => o.boutique).join() === 'Steam,Instant Gaming,GOG', J_(g.offres.map((o) => o.boutique))); });
+
+await bloc(async () => { await T('/api/jeux/ajouter', {nom: 'Kingdom of Ember', plateforme: 'les2'}); await J.attendre();
+  const g = jeu('Kingdom of Ember'), c = (p) => g.cases.find((x) => x.plateforme === p);
+  ok('les deux : une case PS5 et une case PC, chacune avec son officiel et son ailleurs ; introuvable au PlayStation Store, la case le dit (prix vide) au lieu de disparaître',
+    g.cases.length === 2 && c('ps5').officiel.boutique === 'PlayStation Store' && c('ps5').officiel.prix === null && c('ps5').officiel.etat === 'introuvable' && c('ps5').ailleurs.boutique === 'Carrefour'
+      && c('pc').officiel.prix === 44.99 && c('pc').ailleurs.boutique === 'Eneba' && c('pc').ailleurs.sorte === 'cle' && g.meilleur.prix === 30 && g.meilleur.plateforme === 'pc', J_(g.cases));
+  ok('les deux, sans jaquette trouvée : rien d’inventé (pas d’image), la page fera son propre fond', g.jaquette === null, J_(g.jaquette)); });
+
+/* la veille : 17 h 59 rien ; 18 h une fois ; une baisse est dite avec le seul meilleur prix ; un redémarrage ne la refait pas ; rattrapée la nuit */
+await bloc(async () => { const nC = h.claude.length, nP = h.push.length;
+  h.t = Date.parse('2026-12-02T16:59:00Z'); J.tic(); await J.attendre();
+  ok('veille : rien à 17 h 59', h.claude.length === nC && h.push.length === nP);
+  h.prixSteam[501] = 9.99; h.calls.length = 0;
+  h.t = Date.parse('2026-12-02T17:00:00Z'); J.tic(); await J.attendre();
+  const v = vue();
+  ok('veille à 18 h : chaque jeu suivi relu (Steam en une demande pour les jeux PC, le PlayStation Store par l’adresse qu’il a rendue), ailleurs en UN passage de Claude pour les trois jeux',
+    h.calls.filter((x) => x.startsWith('steam.prix:')).length === 1 && h.calls.includes('steam.prix:501,503') && h.calls.includes('psn.relire:' + PSN['astral drift'].url) && h.claude.length === nC + 1 && (h.claude[nC].prompt.match(/"id"/g) || []).length === 3, J_(h.calls));
+  ok('veille : l’heure et le jour sont gardés (la page dit « relu à … »)', v.veille.jour === '2026-12-02' && v.veille.fin === h.t && v.veille.relus === 3 && v.veille.baisses === 1, J_(v.veille));
+  const p = h.push.slice(nP);
+  ok('veille : UNE notification, le topo du jour ; la baisse dit le seul meilleur prix du jeu (Neon Harbor, 9,99 € chez Steam), aucun autre montant ; elle ouvre Jeux',
+    p.length === 1 && /Jeux/.test(p[0].title) && /Neon Harbor/.test(p[0].body) && /9,99 €/.test(p[0].body) && /Steam/.test(p[0].body) && (p[0].body.match(/€/g) || []).length === 1 && p[0].url === '/#jeux', J_(p));
+  ok('veille : le meilleur prix du jour entre dans l’historique (une ligne par jour)', jeu('Neon Harbor').historique.length === 1 && jeu('Neon Harbor').historique[0].j === '2026-12-02' && jeu('Neon Harbor').historique[0].prix === 9.99, J_(jeu('Neon Harbor').historique));
+  h.t = Date.parse('2026-12-02T17:30:00Z'); J.tic(); await J.attendre();
+  J = monter(); h.t = Date.parse('2026-12-02T21:00:00Z'); J.tic(); await J.attendre();
+  ok('veille : jamais deux fois le même jour, même après un redémarrage du serveur (22 h)', h.claude.length === nC + 1 && h.push.length === nP + 1, J_([h.claude.length, h.push.length]));
+  h.t = Date.parse('2026-12-03T17:00:00Z'); J.tic(); await J.attendre();
+  const p2 = h.push.slice(nP + 1);
+  ok('le lendemain à 18 h : une veille ; sans baisse, la notification ne donne aucun montant', h.claude.length === nC + 2 && p2.length === 1 && !/€|\d+,\d\d/.test(p2[0].body) && /3 jeux/.test(p2[0].body), J_(p2));
+  h.t = Date.parse('2026-12-05T00:30:00Z'); J.tic(); await J.attendre();
+  ok('serveur éteint toute la soirée du 4 : la veille est rattrapée à son retour, avant 6 h du matin (comptée pour le 4)', h.claude.length === nC + 3 && vue().veille.jour === '2026-12-04', J_(vue().veille));
+  for (const t of ['2026-12-05T08:00:00Z', '2026-12-05T11:00:00Z']) { h.t = Date.parse(t); J.tic(); await J.attendre(); }
+  ok('le matin et l’après-midi : aucune veille', h.claude.length === nC + 3);
+  h.t = Date.parse('2026-12-05T17:00:00Z'); J.tic(); await J.attendre();
+  ok('le 5 à 18 h : la veille du jour, une seule fois ; l’historique garde une ligne par jour', h.claude.length === nC + 4 && jeu('Neon Harbor').historique.map((x) => x.j).join() === '2026-12-02,2026-12-03,2026-12-04,2026-12-05', J_(jeu('Neon Harbor').historique));
+  h.ailleursKo = true; const avant = jeu('Astral Drift').cases[0].ailleurs;
+  h.t = Date.parse('2026-12-06T17:00:00Z'); J.tic(); await J.attendre(); h.ailleursKo = false;
+  const apres = jeu('Astral Drift');
+  ok('Claude indisponible (limite du forfait) : les prix d’ailleurs d’hier restent, datés, et l’erreur est dite ; les prix officiels sont relus', apres.cases[0].ailleurs.boutique === avant.boutique && apres.cases[0].ailleurs.le < h.t && /limite/.test(apres.erreurs.ailleurs) && apres.cases[0].officiel.le === h.t, J_(apres.cases[0]) + J_(apres.erreurs)); });
+
+/* « Relire les prix » à la main : les sources officielles tout de suite ; Claude pas plus d'une fois en 6 heures pour un même jeu */
+await bloc(async () => { const g = jeu('Neon Harbor'), nC = h.claude.length; h.calls.length = 0;
+  const r = await T('/api/jeux/relire', {id: g.id}); await J.attendre();
+  ok('relire à la main : Steam relu tout de suite ; Claude pas repassé (moins de 6 h après la veille)', r.status === 202 && h.calls.some((x) => x.startsWith('steam.')) && h.claude.length === nC, J_([r, h.calls]));
+  h.t += 7 * 3600e3; await T('/api/jeux/relire', {id: g.id}); await J.attendre();
+  ok('relire à la main, plus de 6 h après : Claude cherche ailleurs pour ce seul jeu', h.claude.length === nC + 1 && (h.claude[nC].prompt.match(/"id"/g) || []).length === 1, J_(h.claude.length));
+  ok('relire un jeu inconnu : 404', (await T('/api/jeux/relire', {id: 'nope'})).status === 404); });
+
+/* ses gestes : « Je l'ai acheté » (tout facultatif), « Acheté », « Retirer du suivi » */
+await bloc(async () => { const neon = jeu('Neon Harbor'), astral = jeu('Astral Drift'), kingdom = jeu('Kingdom of Ember');
+  const a = await T('/api/jeux/achete', {id: neon.id, plateforme: 'pc', boutique: 'Instant Gaming', prix: 12.49});
+  ok('« Je l’ai acheté » : la plateforme, la boutique et le prix sont gardés ; le jeu passe dans « achetés »', a.status === 200 && jeu('Neon Harbor').statut === 'achete' && J_(jeu('Neon Harbor').achat.plateforme) === '"pc"' && jeu('Neon Harbor').achat.boutique === 'Instant Gaming' && jeu('Neon Harbor').achat.prix === 12.49 && /^\d{4}-\d{2}-\d{2}$/.test(jeu('Neon Harbor').achat.le), J_(jeu('Neon Harbor').achat));
+  const b = await T('/api/jeux/achete', {id: astral.id});
+  ok('« Acheté » sans rien dire : accepté, sans détail', b.status === 200 && jeu('Astral Drift').statut === 'achete' && jeu('Astral Drift').achat.boutique === '' && jeu('Astral Drift').achat.prix === null && jeu('Astral Drift').achat.plateforme === '', J_(jeu('Astral Drift').achat));
+  await T('/api/jeux/achete', {id: kingdom.id, plateforme: 'xbox', prix: 'abc', boutique: '<script>x</script>Fnac'});
+  const k = jeu('Kingdom of Ember').achat;
+  ok('« Je l’ai acheté » : une plateforme inconnue, un prix illisible ou négatif ne sont pas gardés ; la boutique est nettoyée', k.plateforme === '' && k.prix === null && !/[<>]/.test(k.boutique), J_(k));
+  await T('/api/jeux/achete', {id: kingdom.id, prix: -3}); ok('« Je l’ai acheté » : un prix négatif n’est pas gardé', jeu('Kingdom of Ember').achat.prix === null);
+  ok('« Je l’ai acheté » : un jeu inconnu → 404', (await T('/api/jeux/achete', {id: 'nope'})).status === 404);
+  h.calls.length = 0; const nC = h.claude.length;
+  h.t = Date.parse('2026-12-07T17:00:00Z'); J.tic(); await J.attendre();
+  ok('un jeu acheté sort de la veille : ni Steam, ni le PlayStation Store, ni Claude pour lui (aucun jeu suivi : aucun passage de Claude)', !h.calls.length && h.claude.length === nC, J_(h.calls));
+  const r = await T('/api/jeux/retirer', {id: kingdom.id});
+  ok('« Retirer du suivi » : le jeu disparaît ; un jeu inconnu → 404', r.status === 200 && !jeu('Kingdom of Ember') && (await T('/api/jeux/retirer', {id: 'nope'})).status === 404);
+  ok('le prix payé n’apparaît dans aucune notification', !h.push.some((m) => /12,49/.test(m.body))); });
+
+/* les jeux trouvés dans ses achats suivis : proposés au déplacement ; son oui ferme la ligne de ses prix suivis */
+await bloc(async () => { h.suivis = [{produit: 'Astral Drift II - PS5', ligne: 7}, {produit: 'Aspirateur Beta V9 Absolute', ligne: 8}, {produit: 'Starfall Odyssey', ligne: 9, vendeurs: 'Steam, Instant Gaming'}, {produit: 'Casque audio X', ligne: 10, ou: 'https://www.micromania.fr/casque-x'}, {produit: 'Lumen Quest jeu vidéo', ligne: 11}];
+  const g = await T('/api/jeux', null, 'GET'), l = g.body.aDeplacer || [];
+  ok('achats suivis : les jeux sont repérés (Astral Drift II en PS5, Starfall Odyssey en PC par ses vendeurs, Lumen Quest sans plateforme) ; ni l’aspirateur, ni le casque',
+    l.map((x) => x.produit + ':' + x.plateforme + ':' + x.ligne).join() === 'Astral Drift II - PS5:ps5:7,Starfall Odyssey:pc:9,Lumen Quest jeu vidéo::11' && l[0].nom === 'Astral Drift II', J_(l));
+  const sans = await T('/api/jeux/deplacer', {produit: 'Lumen Quest jeu vidéo', ligne: 11, oui: true});
+  ok('déplacer sans plateforme connue : il faut la choisir (PS5, PC ou les deux)', sans.status === 400 && /PS5/.test(sans.body.error), J_(sans.body));
+  const chg = await T('/api/jeux/deplacer', {produit: 'Astral Drift II - PS5', ligne: 6, oui: true, plateforme: 'ps5'});
+  ok('déplacer une ligne qui a changé depuis la lecture : refusé (409), rien d’écrit', chg.status === 409 && !h.retirer.length, J_(chg.body));
+  const oui = await T('/api/jeux/deplacer', {produit: 'Astral Drift II - PS5', ligne: 7, oui: true, plateforme: 'ps5'}); await J.attendre();
+  ok('son oui : le jeu arrive dans Jeux (nom propre, PS5, venu de ses achats) et la ligne de ses prix suivis est fermée (une seule écriture, la ligne vérifiée)',
+    oui.status === 200 && oui.body.prixFerme === true && !!jeu('Astral Drift II') && jeu('Astral Drift II').plateforme === 'ps5' && jeu('Astral Drift II').depuis === 'achats' && h.retirer.length === 1 && h.retirer[0].produit === 'Astral Drift II - PS5' && h.retirer[0].ligne === 7
+      && jeu('Astral Drift II').cases[0].officiel.prix === 79.99 && jeu('Astral Drift II').cases[0].ailleurs.boutique === 'Auchan', J_([oui.body.prixFerme, h.retirer, jeu('Astral Drift II') && jeu('Astral Drift II').cases]));
+  h.suivis = h.suivis.filter((x) => x.ligne !== 7);   /* la ligne fermée n'est plus dans ses suivis */
+  const non = await T('/api/jeux/deplacer', {produit: 'Starfall Odyssey', ligne: 9, oui: false});
+  const g2 = await T('/api/jeux', null, 'GET');
+  ok('son non : rien n’est écrit, et ce produit ne lui est plus proposé', non.status === 200 && h.retirer.length === 1 && !(g2.body.aDeplacer || []).some((x) => x.produit === 'Starfall Odyssey'), J_(g2.body.aDeplacer));
+  h.retirerKo = true; h.suivis.push({produit: 'Orbit Runner PS5', ligne: 12});
+  const ko2 = await T('/api/jeux/deplacer', {produit: 'Orbit Runner PS5', ligne: 12, oui: true, plateforme: 'ps5'}); await J.attendre(); h.retirerKo = false;
+  ok('la ligne de ses prix suivis ne peut pas être fermée : le jeu est quand même dans Jeux, et la réponse le dit', ko2.status === 200 && ko2.body.prixFerme === false && /prix suivis/.test(ko2.body.message || '') && !!jeu('Orbit Runner'), J_(ko2.body)); });
+
+/* garde-fous : le fichier, les images, aucun outil MCP */
+await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) → rien', J.image('../jeux.json') === null && J.image('abc.svg') === null && J.image('0'.repeat(24) + '.png') === null);
+  fs.writeFileSync(FILE, '{pas du json'); const J2 = createJeux({file: FILE, images: IMG, now: () => h.t, sources, claude, push: async () => [], prix});
+  ok('jeux.json abîmé : mis de côté, l’espace repart vide (rien ne plante)', J2.etat().jeux.length === 0 && fs.readdirSync(DIR).some((f) => /^jeux\.json\.abime-/.test(f)));
+  const mcp = fs.readFileSync(path.join(HERE, '..', 'mcp.mjs'), 'utf8'), srv = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
+  ok('aucun outil MCP ne lit ni n’écrit les jeux (mcp.mjs n’en parle pas) ; le serveur les sert derrière un appareil relié', !/jeux/i.test(mcp) && /\/api\/jeux/.test(srv) && srv.indexOf("p.startsWith('/api/jeux')") > srv.indexOf('if (!authed(req))'), ''); });
+
+fs.rmSync(DIR, {recursive: true, force: true});
+console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
+process.exit(ko ? 1 : 0);
