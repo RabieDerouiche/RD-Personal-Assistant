@@ -14090,6 +14090,246 @@ void main(){
     window.__SANS_BOTS = propre;
   }
 
+  /* ================= 0.136.0 — L'ESPACE « JEUX » (sa demande du 2/12/2026 ; ses choix au QCM : une tuile « Jeux » à part dans Espaces ; pour
+     le PC, « ailleurs » comprend les boutiques officielles et les sites de clés). Ses jeux vidéo suivis, à part des autres achats :
+     - une carte par jeu : la jaquette officielle (pleine page, coins arrondis, jamais de cadre blanc ; sans jaquette, un fond du thème avec
+       ses initiales), la plateforme (PS5, PC ou les deux), AU MOINS DEUX PRIX par plateforme (le PlayStation Store ou Steam, et le meilleur
+       d'ailleurs : enseigne en boîte, boutique officielle ou site de clés), le meilleur mis en avant, l'heure de la dernière veille ; le fond
+       de la carte reprend la jaquette, floutée (du vivant, dans le bleu-noir du thème) ; toucher la carte ouvre sa fiche ;
+     - la fiche : toutes les offres, où l'acheter (les liens TELS QUE rendus par les sources), l'historique du meilleur prix, les gestes ;
+     - « Je l'ai acheté » (plateforme, boutique et prix proposés, tout facultatif), « Acheté » sans détail, « Retirer du suivi » ;
+     - « Ajouter un jeu » (son nom, sa plateforme) ; les jeux repérés dans ses achats suivis, proposés au déplacement (son oui).
+     Serveur : jeux.mjs (veille de 18 h, sources). Maquette : window.__JEUX (donnees-fictives.js). Sans serveur à jour : rien ne s'affiche. ================= */
+  {
+    TITLES.jeux = 'Jeux'; NAVLBL.jeux = 'Jeux';
+    ICONS.manette = '<path d="M7.6 8h8.8a4.6 4.6 0 0 1 4.4 3.3l.9 3.3a2.6 2.6 0 0 1-4.4 2.4L15.4 15H8.6l-1.9 2a2.6 2.6 0 0 1-4.4-2.4l.9-3.3A4.6 4.6 0 0 1 7.6 8z"/><path d="M8.2 10.6v3M6.7 12.1h3"/><path d="M15.6 11.2h.01M17.4 13h.01"/>';
+    const JX = {data: null, at: 0, loading: null, f: 'suivis', busy: '', img: new Map(), vise: ''};
+    const jxSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.jeux ? window.JarvisServeur.jeux : null);
+    const jxOn = () => (SRV_OS ? !!jxSrv() : !!window.__JEUX);
+    const copie = (x) => JSON.parse(JSON.stringify(x));
+    /* la maquette : les mêmes gestes, sur window.__JEUX */
+    const MQ = {
+      etat: () => copie(window.__JEUX),
+      maj: (fn) => { const d = window.__JEUX; fn(d); d.jeux.forEach((j) => { if (d.calculer) j.cases = d.calculer(j); }); return Object.assign({ok: true}, copie(d)); },
+      lire: () => Promise.resolve(MQ.etat()),
+      ajouter: (nom, plateforme) => { nom = String(nom || '').trim(); if (nom.length < 2) return Promise.resolve({ok: false, error: 'Donne le nom du jeu.'}); if (!['ps5', 'pc', 'les2'].includes(plateforme)) return Promise.resolve({ok: false, error: 'Choisis PS5, PC ou les deux.'});
+        if (window.__JEUX.jeux.some((j) => j.nom.toLowerCase() === nom.toLowerCase())) return Promise.resolve({ok: false, error: 'Ce jeu est déjà suivi.'});
+        return Promise.resolve(MQ.maj((d) => d.jeux.push({id: 'jx' + Date.now(), nom, plateforme, statut: 'suivi', ajoute: Date.now(), depuis: '', achat: null, jaquette: null, offres: [], meilleur: null, historique: [], maj: {}, erreurs: {}}))); },
+      achete: (b) => Promise.resolve(MQ.maj((d) => { const j = d.jeux.find((x) => x.id === b.id); if (j) { j.statut = 'achete'; j.achat = {plateforme: b.plateforme || '', boutique: b.boutique || '', prix: typeof b.prix === 'number' ? b.prix : null, le: new Date().toISOString().slice(0, 10)}; } })),
+      retirer: (id) => Promise.resolve(MQ.maj((d) => { d.jeux = d.jeux.filter((x) => x.id !== id); })),
+      relire: () => Promise.resolve({ok: true}),
+      deplacer: (b) => { const a = (window.__JEUX.aDeplacer || []).find((x) => x.produit === b.produit); if (!a) return Promise.resolve({ok: false, error: 'Tes prix suivis ont changé depuis la lecture : rouvre Jeux.'});
+        if (b.oui && !['ps5', 'pc', 'les2'].includes(b.plateforme)) return Promise.resolve({ok: false, error: 'Choisis PS5, PC ou les deux.'});
+        return Promise.resolve(Object.assign(MQ.maj((d) => { d.aDeplacer = d.aDeplacer.filter((x) => x !== a); if (b.oui) d.jeux.unshift({id: 'jx' + Date.now(), nom: a.nom, plateforme: b.plateforme, statut: 'suivi', ajoute: Date.now(), depuis: 'achats', achat: null, jaquette: null, offres: [], meilleur: null, historique: [], maj: {}, erreurs: {}}); }), {prixFerme: !!b.oui, message: b.oui ? 'Déplacé dans Jeux ; la ligne de tes prix suivis est fermée.' : ''})); },
+      image: () => Promise.resolve(null)};
+    const api = () => jxSrv() || MQ;
+    const jxPrend = (d) => { if (d && Array.isArray(d.jeux)) { JX.data = d; JX.at = Date.now(); return true; } return false; };
+    function jxLoad(force) {
+      if (!jxOn() || JX.loading || (!force && JX.data && Date.now() - JX.at < 30000)) return JX.loading;
+      JX.loading = Promise.resolve(api().lire()).then(jxPrend).catch(() => {})
+        .finally(() => { JX.at = Date.now(); JX.loading = null; if (TAB === 'jeux' || TAB === 'espaces') renderView(true); });
+      return JX.loading;
+    }
+    const jeux = () => (JX.data && JX.data.jeux) || [];
+    const PF = {ps5: 'PS5', pc: 'PC', les2: 'PS5 et PC'};
+    const SORTE = {boite: 'boîte', cle: 'clé', officielle: 'boutique officielle', boutique: '', officiel: 'officiel'};
+    const prix = (v) => (typeof v === 'number' ? (v === 0 ? 'Gratuit' : eur2(v)) : '—');
+    const hm = (t) => { const d = new Date(t); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+    const quand = (t) => { if (!t) return ''; const d = new Date(t), a = new Date(), j = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+      return (j === 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j === -1 ? 'demain' : 'le ' + d.getDate() + '/' + (d.getMonth() + 1)) + ' à ' + hm(t); };
+    const jour = (ymd) => (/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? +ymd.slice(8) + '/' + +ymd.slice(5, 7) : '');
+    const lienSur2 = (u) => (/^https?:\/\//i.test(String(u || '')) && !/[\s"'<>]/.test(u) ? u : '');
+    const initiales = (n) => String(n || '').split(/[\s:–-]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+    const estMeilleur = (j, o) => !!(o && j.meilleur && typeof o.prix === 'number' && o.prix === j.meilleur.prix && o.boutique === j.meilleur.boutique && o.plateforme === j.meilleur.plateforme);
+    /* la jaquette : celle du serveur (à l'iPhone relié seulement), ou celle de la maquette ; posée dès qu'elle arrive, sans redessiner la page */
+    function jxSrc(j, cb) {
+      const q = j.jaquette; if (!q) return;
+      if (q.url) { cb(q.url); return; }
+      if (JX.img.has(q.f)) { const u = JX.img.get(q.f); if (u) cb(u); return; }
+      Promise.resolve(api().image(q.f)).then((u) => { JX.img.set(q.f, u || ''); if (u) cb(u); }).catch(() => {});
+    }
+    const jaquette = (j, cls) => {
+      const q = j.jaquette, box = h('div', {class: 'jx-jq' + (cls ? ' ' + cls : '') + (q ? '' : ' vide'), style: q && q.w && q.h ? '--ar:' + q.w + '/' + q.h : null, 'aria-hidden': q ? null : 'true'});
+      if (!q) { box.append(h('span', {class: 'jx-ini', text: initiales(j.nom)})); return box; }
+      const im = h('img', {alt: 'Jaquette de ' + j.nom, decoding: 'async'}); box.append(im);
+      jxSrc(j, (u) => { im.src = u; });
+      return box; };
+    const pastilles = (pf) => h('div', {class: 'jx-plats'}, (pf === 'les2' ? ['ps5', 'pc'] : [pf]).map((p) => h('span', {class: 'jx-pf ' + p, text: PF[p]})));
+    document.head.append(h('style', {id: 'jeux-136', text: ''
+      + '.jx-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.jx-tete p{flex:1 1 180px;min-width:0;margin:0;color:var(--muted);font-size:13.5px;line-height:1.4}.jx-tete p b{color:var(--fg);font-weight:600}'
+      + '.jx-card{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;box-sizing:border-box;width:100%;margin:0 0 12px;padding:14px;border-radius:20px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}'
+      + '.jx-card::before{content:"";position:absolute;inset:-40px;z-index:-1;pointer-events:none;background:var(--jq,none) center/cover no-repeat;filter:blur(34px) saturate(1.5);opacity:.34;transform:scale(1.1)}'
+      + '.jx-card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,rgba(5,6,10,.25),rgba(5,6,10,.7) 55%,rgba(5,6,10,.85))}'
+      + '.jx-card:focus-visible{outline:2px solid rgb(var(--c2));outline-offset:2px}.jx-card.vise{box-shadow:0 0 0 2px rgba(var(--c2),.7),0 0 26px rgba(var(--c1),.45)}'
+      + '.jx-jq{position:relative;width:96px;aspect-ratio:var(--ar,2/3);border-radius:14px;overflow:hidden;align-self:start;background:linear-gradient(160deg,#1e1b4b,#0b1020);box-shadow:0 12px 26px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.1),0 0 24px rgba(var(--c1),.28)}'
+      + '.jx-jq img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}'
+      + '.jx-jq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.22),transparent 42%)}'
+      + '.jx-jq.vide{display:grid;place-items:center;aspect-ratio:2/3;background:radial-gradient(70% 50% at 70% 20%,rgba(168,85,247,.55),transparent 70%),radial-gradient(60% 50% at 20% 90%,rgba(34,211,238,.4),transparent 70%),linear-gradient(160deg,#1e1b4b,#070a16)}'
+      + '.jx-ini{font:800 26px var(--display);letter-spacing:.06em;color:rgba(255,255,255,.9);text-shadow:0 0 18px rgba(var(--c1),.9)}'
+      + '.jx-info{min-width:0;display:grid;align-content:start;gap:7px}.jx-info h3{margin:0;font:700 17px/1.25 var(--display);overflow-wrap:anywhere}'
+      + '.jx-plats{display:flex;gap:6px;flex-wrap:wrap}.jx-pf{padding:2px 9px;border-radius:99px;font:700 11px/1.5 var(--display);letter-spacing:.06em;border:1px solid}'
+      + '.jx-pf.ps5{color:#bfdbfe;border-color:rgba(96,165,250,.6);background:rgba(37,99,235,.2)}.jx-pf.pc{color:#e9d5ff;border-color:rgba(192,132,252,.6);background:rgba(147,51,234,.2)}'
+      + '.jx-prix{list-style:none;margin:0;padding:0;display:grid;gap:5px}.jx-prix li{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:13.5px}'
+      + '.jx-prix li>span{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jx-prix li>b{font:700 15px var(--display);white-space:nowrap}'
+      + '.jx-prix li.best>span{color:var(--fg)}.jx-prix li.best>b{color:rgb(var(--c2));text-shadow:0 0 12px rgba(var(--c1),.65)}.jx-prix li.non>b{color:var(--dim);font-weight:500}'
+      + '.jx-best{flex:0 0 auto;display:inline-block;margin-left:0;font-style:normal;padding:1px 7px;border-radius:99px;font:700 10.5px/1.5 var(--display);letter-spacing:.05em;text-transform:uppercase;color:#06121a;background:linear-gradient(90deg,rgb(var(--c2)),#a78bfa);vertical-align:1px}'
+      + '.jx-maj{margin:0;color:var(--muted);font-size:12.5px;line-height:1.35}.jx-maj.ko{color:#fde68a}'
+      + '.jx-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.jx-card .jx-acts .btn.sm,.jx-tete .btn.sm{min-height:42px}'
+      + '.jx-prop{display:grid;gap:10px;min-width:0}.jx-prop p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.jx-prop small{color:var(--muted);font-size:12.5px;line-height:1.4}.jx-prop .row-actions{flex-wrap:wrap}'
+      + 'html.theme-holo .jx-prop.card{--tint:#fbbf24}html.theme-holo :is(.esp-tile,.esp-row)[data-go="jeux"]{--tint:#a78bfa}'
+      + '.jx-chips{display:flex;flex-wrap:wrap;gap:8px}.jx-chips button{min-height:40px;padding:0 14px;border-radius:99px;font:600 14px var(--display);color:var(--fg);background:rgba(255,255,255,.05);border:1px solid rgba(var(--c1),.3);cursor:pointer}'
+      + '.jx-chips button[aria-pressed="true"]{color:#06121a;background:linear-gradient(90deg,rgb(var(--c2)),#a78bfa);border-color:transparent}'
+      + '.jx-form{display:grid;gap:12px;min-width:0}.jx-form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.jx-form .inp{box-sizing:border-box;width:100%;min-height:44px}.jx-form .row-actions{flex-wrap:wrap}.jx-form .btn{min-height:44px}.jx-err{margin:0;color:#fde68a;font-size:13px}'
+      + '.jx-fiche{display:grid;gap:14px;min-width:0}.jx-fiche-tete{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}.jx-fiche-tete .jx-jq{width:120px}'
+      + '.jx-fiche-tete p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.4}.jx-fiche-tete p b{color:rgb(var(--c2));font:700 20px var(--display);display:block}'
+      + '.jx-sec h4{margin:0 0 8px;font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}'
+      + '.jx-offres{list-style:none;margin:0;padding:0;display:grid;gap:8px}.jx-offres li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(var(--c1),.16)}'
+      + '.jx-offres li.best{border-color:rgba(var(--c2),.6);background:rgba(var(--c1),.1)}.jx-offres li>span{min-width:0;overflow-wrap:anywhere;font-weight:600}.jx-offres li>b{font:700 16px var(--display);white-space:nowrap;text-align:right}'
+      + '.jx-offres li.best>b{color:rgb(var(--c2))}.jx-offres small{grid-column:1/-1;color:var(--muted);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}.jx-offres .btn.sm{grid-column:1/-1;justify-self:start;min-height:42px}'
+      + '.jx-sorte{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;font:600 11px/1.6 var(--display);color:var(--muted);border:1px solid rgba(var(--c1),.25);vertical-align:1px}.jx-sorte.cle{color:#e9d5ff;border-color:rgba(192,132,252,.5)}'
+      + '.jx-hist{display:flex;align-items:flex-end;gap:4px;height:64px;padding:6px 2px 0}.jx-hist i{flex:1;min-width:4px;max-width:22px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,rgb(var(--c2)),rgba(var(--c1),.35))}.jx-hist i:last-child{box-shadow:0 0 12px rgba(var(--c1),.7)}'
+      + '.jx-hist-l{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-top:4px}'
+      + '.jx-note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4}.jx-fiche .row-actions{flex-wrap:wrap}.jx-fiche .row-actions .btn.sm{min-height:42px}'
+      + '@media (prefers-reduced-motion:reduce){.jx-card::before{filter:blur(34px)}}'}));
+    async function geste(fn, ok) {
+      if (JX.busy) return null; JX.busy = 'x'; let r = null;
+      try { r = await fn(); } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      JX.busy = '';
+      if (!r || r.ok === false) { toast('Pas fait', (r && r.error) || 'Réessaie.'); return null; }
+      if (!jxPrend(r)) await jxLoad(true);
+      if (ok) ok(r);
+      if (TAB === 'jeux' || TAB === 'espaces') renderView(true);
+      return r;
+    }
+    /* une case de prix : l'officiel, puis le meilleur d'ailleurs ; une case vide le dit */
+    const lignesPrix = (j) => h('ul', {class: 'jx-prix'}, (j.cases || []).flatMap((c) => {
+      const avant = j.plateforme === 'les2' ? PF[c.plateforme] + ' · ' : '', o = c.officiel || {}, a = c.ailleurs;
+      const li = (x, lab, cl) => h('li', {class: cl + (estMeilleur(j, x) ? ' best' : '') + (x && typeof x.prix === 'number' ? '' : ' non'), 'data-src': x ? x.source : 'ailleurs'},
+        h('span', {text: lab}), estMeilleur(j, x) ? h('em', {class: 'jx-best', text: 'Meilleur'}) : null, h('b', {text: x && typeof x.prix === 'number' ? prix(x.prix) : '—'}));   /* l'étiquette hors du texte coupé : toujours visible */
+      return [li(o, avant + o.boutique + (o.remise ? ' −' + o.remise + ' %' : '') + (typeof o.prix === 'number' ? '' : ' : ' + (o.etat === 'introuvable' ? 'introuvable' : o.etat || 'pas encore relu')), 'off'),
+        li(a, avant + 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ' : rien trouvé pour l’instant'), 'ail')];
+    }));
+    const vueMaj = (j) => { const t = (j.maj && (j.maj.officiel || j.maj.ailleurs)) || 0, e = j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs);
+      return h('p', {class: 'jx-maj' + (e ? ' ko' : ''), text: t ? 'Relu ' + quand(t) + (e ? ' · ailleurs : pas relu cette fois' : '') : 'Prix en cours de recherche…'}); };
+    function carte(j) {
+      const achete = j.statut === 'achete', m = j.meilleur, best = m ? (j.offres || []).find((o) => estMeilleur(j, o)) : null;
+      const c = h('article', {class: 'card jx-card' + (JX.vise === j.id ? ' vise' : ''), 'data-jeu': j.id, 'data-statut': j.statut, tabindex: '0', role: 'button', 'aria-label': 'Fiche de ' + j.nom,
+        onclick: (e) => { if (e.target.closest('button, a')) return; fiche(j); }, onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); fiche(j); } }},
+        jaquette(j),
+        h('div', {class: 'jx-info'}, h('h3', {text: j.nom}), pastilles(j.plateforme),
+          achete ? h('p', {class: 'jx-maj', text: 'Acheté' + (j.achat && j.achat.le ? ' le ' + jour(j.achat.le) : '') + [j.achat && j.achat.plateforme ? PF[j.achat.plateforme] : '', j.achat && j.achat.boutique, j.achat && typeof j.achat.prix === 'number' ? prix(j.achat.prix) : ''].filter(Boolean).map((x) => ' · ' + x).join('')})
+            : lignesPrix(j),
+          achete ? null : vueMaj(j)),
+        h('div', {class: 'jx-acts'}, achete ? btn('Retirer', () => retirer(j), 'sm ghost')
+          : [btn('Je l’ai acheté', () => achat(j), 'sm main', 'check'), best && lienSur2(best.lien) ? h('a', {class: 'btn sm', href: best.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Au meilleur prix'}) : null]));
+      jxSrc(j, (u) => c.style.setProperty('--jq', 'url("' + u + '")'));   /* le fond de la carte : sa jaquette, floutée */
+      return c;
+    }
+    function fiche(j) {
+      const pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme], m = j.meilleur, achete = j.statut === 'achete';
+      const offre = (o) => h('li', {class: estMeilleur(j, o) ? 'best' : '', 'data-src': o.source},
+        h('span', {}, o.boutique, o.sorte && SORTE[o.sorte] ? h('em', {class: 'jx-sorte ' + o.sorte, text: SORTE[o.sorte]}) : null), h('b', {text: prix(o.prix)}),
+        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
+        lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
+      const hs = (j.historique || []).slice(-14), mx = Math.max(...hs.map((x) => x.prix), 1), mn = Math.min(...hs.map((x) => x.prix));
+      let confirme = false;
+      openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
+        say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18 h.',
+        extra: () => h('div', {class: 'jx-fiche', 'data-jeu': j.id},
+          h('div', {class: 'jx-fiche-tete'}, jaquette(j, 'grand'), h('div', {}, m && !achete ? h('p', {}, h('b', {text: prix(m.prix)}), 'chez ' + m.boutique) : null, pastilles(j.plateforme), achete ? null : vueMaj(j))),
+          achete ? null : pfs.map((pf) => { const l = (j.offres || []).filter((o) => o.plateforme === pf), off = l.find((o) => o.sorte === 'officiel');
+            return h('section', {class: 'jx-sec', 'data-pf': pf}, h('h4', {text: (pfs.length > 1 ? PF[pf] + ' · ' : '') + 'Où l’acheter (' + l.filter((o) => typeof o.prix === 'number').length + ')'}),
+              h('ul', {class: 'jx-offres'}, l.filter((o) => typeof o.prix === 'number').map(offre), off && typeof off.prix !== 'number' ? h('li', {class: 'non', 'data-src': off.source}, h('span', {text: off.boutique}), h('b', {text: '—'}), h('small', {text: 'Introuvable à la dernière veille.'})) : null,
+                !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18 h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
+          achete || !hs.length ? null : h('section', {class: 'jx-sec'}, h('h4', {text: 'Meilleur prix, jour après jour'}),
+            h('div', {class: 'jx-hist', role: 'img', 'aria-label': 'Du ' + jour(hs[0].j) + ' au ' + jour(hs[hs.length - 1].j) + ' : de ' + prix(hs[0].prix) + ' à ' + prix(hs[hs.length - 1].prix)}, hs.map((x) => h('i', {title: jour(x.j) + ' : ' + prix(x.prix) + ' (' + x.boutique + ')', style: 'height:' + Math.max(12, Math.round(100 * x.prix / mx)) + '%'}))),
+            h('div', {class: 'jx-hist-l'}, h('span', {text: jour(hs[0].j)}), h('span', {text: 'au plus bas : ' + prix(mn)}), h('span', {text: jour(hs[hs.length - 1].j)}))),
+          achete ? null : h('p', {class: 'jx-note', text: 'Prix officiels lus par ton serveur chez ' + pfs.map((p) => (p === 'ps5' ? 'PlayStation Store' : 'Steam')).join(' et ') + '. Ailleurs : trouvés par une recherche sur le web, à vérifier sur le site avant d’acheter' + (pfs.includes('pc') ? ' ; un site de clés revend des clés : regarde la région et le vendeur.' : '.')}),
+          h('div', {class: 'row-actions'},
+            achete ? null : btn('Je l’ai acheté', () => achat(j), 'sm main', 'check'),
+            achete ? null : btn('Acheté', () => { closeSheet(true); geste(() => api().achete({id: j.id}), () => toast('Noté', '« ' + j.nom + ' » est dans tes jeux achetés.')); }, 'sm'),
+            achete ? null : btn('Relire les prix', () => { closeSheet(true); geste(() => api().relire(j.id).then((r) => (r && r.ok ? Object.assign({}, r) : r)), () => { toast('Je relis', 'Les prix de « ' + j.nom + ' » arrivent dans quelques instants.'); setTimeout(() => jxLoad(true), 8000); }); }, 'sm'),
+            h('button', {type: 'button', class: 'btn sm ghost danger', 'data-geste': 'retirer', onclick: (e) => { if (!confirme) { confirme = true; e.currentTarget.textContent = 'Sûr ? Retirer « ' + j.nom + ' »'; return; } closeSheet(true); retirer(j); }}, achete ? 'Retirer' : 'Retirer du suivi')))});
+    }
+    function retirer(j) { geste(() => api().retirer(j.id), () => toast('Retiré', '« ' + j.nom + ' » ne sera plus relu.')); }
+    /* « Je l'ai acheté » : plateforme, boutique et prix proposés à partir de ses offres ; tout facultatif */
+    function achat(j) {
+      const pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme], vus = new Set();
+      const bouts = (j.offres || []).filter((o) => typeof o.prix === 'number').sort((a, b) => a.prix - b.prix).filter((o) => { const k = o.plateforme + '|' + o.boutique; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 6);
+      const F = {pf: pfs.length === 1 ? pfs[0] : ''};
+      const bi = h('input', {class: 'inp', type: 'text', id: 'jx-bout', maxlength: '40', placeholder: 'Ex. Fnac, Steam, Instant Gaming', autocomplete: 'off'});
+      const pi = h('input', {class: 'inp', type: 'text', id: 'jx-prix', inputmode: 'decimal', maxlength: '9', placeholder: 'Ex. 49,99', autocomplete: 'off'});
+      const pfBox = h('div', {class: 'jx-chips', role: 'group', 'aria-label': 'Plateforme'}), boBox = h('div', {class: 'jx-chips jx-bouts', role: 'group', 'aria-label': 'Boutiques'});
+      const peindre = () => { pfBox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pf === F.pf))); boBox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.b === bi.value && x.dataset.pf === F.pf))); };
+      pfs.forEach((p) => pfBox.append(h('button', {type: 'button', 'data-pf': p, onclick: () => { F.pf = F.pf === p && pfs.length > 1 ? '' : p; peindre(); }}, PF[p])));
+      bouts.forEach((o) => boBox.append(h('button', {type: 'button', 'data-b': o.boutique, 'data-pf': o.plateforme, onclick: () => { bi.value = o.boutique; pi.value = String(o.prix).replace('.', ','); F.pf = o.plateforme; peindre(); }}, o.boutique + ' · ' + prix(o.prix))));
+      bi.addEventListener('input', peindre);
+      const envoyer = (tout) => { const v = pi.value.trim().replace(/\s|€/g, '').replace(',', '.'), n = +v, b = {id: j.id};
+        if (tout) { if (F.pf) b.plateforme = F.pf; if (bi.value.trim()) b.boutique = bi.value.trim(); if (v && Number.isFinite(n) && n >= 0) b.prix = Math.round(n * 100) / 100; }
+        closeSheet(true); geste(() => api().achete(b), () => toast('Bien joué', '« ' + j.nom + ' » passe dans tes jeux achetés.')); };
+      openSheet({kicker: 'Jeu acheté', title: j.nom, say: 'Tout est facultatif : garde ce que tu veux, ou dis juste « acheté ».', actions: [],
+        extra: () => h('form', {class: 'jx-form', 'data-jeu': j.id, onsubmit: (e) => { e.preventDefault(); envoyer(true); }},
+          h('label', {}, 'Sur quelle plateforme', pfBox), bouts.length ? h('label', {}, 'Où (ses offres du jour)', boBox) : null,
+          h('label', {for: 'jx-bout'}, 'Boutique', bi), h('label', {for: 'jx-prix'}, 'Prix payé (€)', pi),
+          h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Enregistrer'), h('button', {type: 'button', class: 'btn', 'data-geste': 'juste', onclick: () => envoyer(false)}, 'Juste « acheté »')))});
+      setTimeout(peindre, 0);
+    }
+    /* « Ajouter un jeu » : son nom, sa plateforme */
+    function ajout() {
+      const F = {pf: ''}, ni = h('input', {class: 'inp', type: 'text', id: 'jx-nom', maxlength: '80', placeholder: 'Ex. le nom du jeu', autocomplete: 'off'}), err = h('p', {class: 'jx-err', hidden: true});
+      const box = h('div', {class: 'jx-chips', role: 'group', 'aria-label': 'Plateforme'}, ['ps5', 'pc', 'les2'].map((p) => h('button', {type: 'button', 'data-pf': p, 'aria-pressed': 'false', onclick: () => { F.pf = p; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pf === p))); }}, p === 'les2' ? 'Les deux' : PF[p])));
+      openSheet({kicker: 'Jeux', title: 'Suivre un jeu', say: 'Je relève son prix officiel et ailleurs, puis chaque soir vers 18 h.', actions: [],
+        extra: () => h('form', {class: 'jx-form', onsubmit: async (e) => { e.preventDefault(); err.hidden = true;
+          if (ni.value.trim().length < 2) { err.textContent = 'Donne le nom du jeu.'; err.hidden = false; return; } if (!F.pf) { err.textContent = 'Choisis PS5, PC ou les deux.'; err.hidden = false; return; }
+          const nom = ni.value.trim(), r = await Promise.resolve(api().ajouter(nom, F.pf)).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
+          if (!r || r.ok === false) { err.textContent = (r && r.error) || 'Réessaie.'; err.hidden = false; return; }
+          closeSheet(true); if (!jxPrend(r)) await jxLoad(true); toast('Suivi', '« ' + nom + ' » : je cherche ses prix.'); if (TAB === 'jeux') renderView(true); setTimeout(() => jxLoad(true), 9000); }},
+          h('label', {for: 'jx-nom'}, 'Le jeu', ni), h('label', {}, 'Sa plateforme', box), err, h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce jeu')))});
+    }
+    /* un jeu repéré dans ses achats suivis : il le range dans Jeux (son oui), ou non */
+    function propCarte(a) {
+      const F = {pf: a.plateforme || ''}, box = h('div', {class: 'jx-chips', role: 'group', 'aria-label': 'Plateforme'}, ['ps5', 'pc', 'les2'].map((p) => h('button', {type: 'button', 'data-pf': p, 'aria-pressed': String(F.pf === p), onclick: () => { F.pf = p; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pf === p))); }}, p === 'les2' ? 'Les deux' : PF[p])));
+      return h('article', {class: 'card jx-prop', 'data-produit': a.produit},
+        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Tes achats suivis · un jeu ?'}), h('span', {class: 'ndf-etat', text: 'Attend ton oui'})),
+        h('p', {text: '« ' + a.produit + ' » ressemble à un jeu' + (a.plateforme ? ' ' + PF[a.plateforme] : ' vidéo') + ' : je le range dans Jeux ?'}),
+        box, h('small', {text: 'Oui : il est suivi ici (prix officiel et ailleurs, chaque soir), et son suivi dans Achats est fermé. Non : je ne te le repropose plus.'}),
+        h('div', {class: 'row-actions'}, btn('Oui, dans Jeux', () => { if (!F.pf) { toast('Sa plateforme ?', 'Choisis PS5, PC ou les deux.'); return; } geste(() => api().deplacer({produit: a.produit, ligne: a.ligne, oui: true, plateforme: F.pf}), (r) => toast('Rangé dans Jeux', r.message || '« ' + a.nom + ' » est suivi ici.')); }, 'main'),
+          btn('Ce n’est pas un jeu', () => geste(() => api().deplacer({produit: a.produit, ligne: a.ligne, oui: false}), () => toast('Noté', 'Je ne te le propose plus.')), '')));
+    }
+    VIEWS.jeux = (el) => {
+      jxLoad(); const d = JX.data;
+      if (!jxOn()) { el.append(emptyState('Les jeux arrivent avec la mise à jour de ton serveur.')); return; }
+      if (!d) { el.append(emptyState('Lecture de tes jeux…')); return; }
+      const v = d.veille || {}, suivis = jeux().filter((j) => j.statut === 'suivi'), achetes = jeux().filter((j) => j.statut === 'achete');
+      el.append(h('div', {class: 'jx-tete'}, h('p', {}, 'Veille chaque soir vers 18 h : ', h('b', {text: 'PlayStation Store, Steam et ailleurs'}), ' (enseignes, boutiques officielles, sites de clés). ',
+        v.fin ? 'Dernière : ' + quand(v.fin) + (v.relus ? ', ' + v.relus + (v.relus > 1 ? ' jeux relus' : ' jeu relu') : '') + '.' : 'Pas encore faite : la première ' + (v.prochaine ? quand(v.prochaine) : 'ce soir') + '.'),
+        btn('Ajouter un jeu', ajout, 'sm main', 'plus')));
+      const props = d.aDeplacer || [];
+      if (props.length) el.append(panel('Dans tes achats suivis', h('span', {class: 'aside', text: props.length + ' à ranger'}), props.map(propCarte)));
+      el.append(h('div', {class: 'seg ux-seg jx-seg', role: 'group', 'aria-label': 'Filtre'}, [['suivis', 'Suivis', suivis.length], ['achetes', 'Achetés', achetes.length]].map(([k, l, n]) => h('button', {type: 'button', 'aria-pressed': String(JX.f === k), 'data-f': k, onclick: () => { JX.f = k; renderView(true); }}, l, h('b', {text: String(n)})))));
+      const l = JX.f === 'achetes' ? achetes : suivis;
+      if (!l.length) { el.append(emptyState(JX.f === 'achetes' ? 'Aucun jeu acheté pour l’instant.' : 'Aucun jeu suivi : « Ajouter un jeu », ou range ceux de tes achats suivis.')); return; }
+      el.append(h('div', {class: 'jx-liste'}, l.map(carte)));
+    };
+    /* la tuile d'Espaces, juste après Achats : le nombre suivi, le meilleur prix du moment, la jaquette en fond */
+    { const VE136 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE136(el); jxLoad();
+        const g = el.querySelector('.esp-grid'); if (!g || !jxOn()) return;
+        const d = JX.data, s = d ? jeux().filter((j) => j.statut === 'suivi') : [], props = (d && d.aDeplacer) || [], top = s.filter((j) => j.meilleur).sort((a, b) => a.meilleur.prix - b.meilleur.prix)[0], fond = s.find((j) => j.jaquette);
+        const b = h('button', {type: 'button', class: 'esp-tile' + (props.length ? ' amb' : ''), 'data-go': 'jeux', onclick: () => go('jeux')}, h('span', {class: 'esp-ic', html: icon('manette', 18)}), h('span', {class: 'esp-n', text: 'Jeux'}),
+          h('b', {class: 'esp-v', text: !d ? 'Jeux' : props.length ? props.length + ' à ranger' : s.length + (s.length > 1 ? ' suivis' : ' suivi')}), h('span', {class: 'esp-s', html: props.length ? '<b>' + escH(props[0].nom) + '</b>' : top ? escH(top.nom) + ' · ' + escH(prix(top.meilleur.prix)) : 'PS5 et PC, chaque soir'}));
+        if (fond) jxSrc(fond, (u) => { if (b.querySelector('img')) return; b.classList.add('pic'); b.prepend(h('img', {src: u, alt: '', decoding: 'async'})); });
+        const ach = g.querySelector('[data-go="achats"]'); if (ach) ach.after(b); else g.append(b);
+      }; }
+    (SEL.signaux = SEL.signaux || {}).jeux = () => ({toi: ((JX.data && JX.data.aDeplacer) || []).length, neuf: (JX.data && JX.data.veille && JX.data.veille.fin) || 0});
+    /* la notification de la veille (« /#jeux ») ouvre l'espace à jour */
+    const VU136 = voirUrl;
+    voirUrl = function (hash) { if (String(hash || '') === '#jeux') { jxLoad(true); return VU136(hash); } return VU136(hash); };
+    window.__JX136 = {load: jxLoad, etat: () => JX.data, fiche: (id) => { const j = jeux().find((x) => x.id === id); if (j) fiche(j); }, achat: (id) => { const j = jeux().find((x) => x.id === id); if (j) achat(j); }, ajout};
+    if (jxOn()) setTimeout(() => jxLoad(true), 2300);
+  }
+
   boot();
 })();
 </script>
