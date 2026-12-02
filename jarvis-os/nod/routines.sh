@@ -7,7 +7,7 @@
 #
 # Chaque routine = le texte commun (routines/_commun.md : ce que la routine a le droit de faire, cité par le
 # contrôleur d'actions de Nod) + son texte (routines/<nom>.md). Une routine posée par ce script remplace celle du
-# même titre (rien d'autre n'est touché dans Nod).
+# préfixe « JARVIS : » (rien d'autre n'est touché dans Nod).
 set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo bash $0"; exit 1; }
 ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -40,11 +40,11 @@ case "${1:-}" in
 esac
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# toutes les routines « JARVIS : » partent d'abord (celles d'un ancien titre comprises), puis routines.conf est reposé
+while IFS=$'\t' read -r id _; do [ -n "$id" ] && api DELETE "/api/schedules/$id" >/dev/null; done <<< "$nos"
 grep -v '^\s*#' "$ICI/routines.conf" | grep -v '^\s*$' | while IFS='|' read -r nom cron titre; do
   nom=$(echo "$nom" | xargs); cron=$(echo "$cron" | xargs); titre=$(echo "$titre" | xargs)
   [ -f "$ICI/routines/$nom.md" ] || { echo "Texte absent : routines/$nom.md"; exit 1; }
-  # l'ancienne du même titre part d'abord
-  while IFS=$'\t' read -r id t _; do [ "$t" = "$titre" ] && api DELETE "/api/schedules/$id" >/dev/null; done <<< "$nos"
   node -e '
     const fs=require("fs");const [titre,cron,a,b,out]=process.argv.slice(1);
     const prompt=fs.readFileSync(b,"utf8").trim()+"\n\n"+fs.readFileSync(a,"utf8").trim();

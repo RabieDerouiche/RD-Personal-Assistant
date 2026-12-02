@@ -12,11 +12,13 @@ metadata:
 But : qu'il sache en dix secondes si ses routines d'Hermes ont tourné la semaine passée, ce qui a échoué et où en
 est son forfait Claude. Charge d'abord la skill `pilotage` (règles de chaque passage, modes).
 Tu ne surveilles pas les bots de Grok Bot (sa décision du 24/11/2026) et tu ne cherches pas de revenus (Plutus
-s'arrête) : seulement tes propres routines.
+s'arrête) : seulement tes propres routines, plus les trois routines du web que Nod fait depuis le 2/12/2026 (ses
+lignes du Journal sont signées « Nod Web » : Prix suivis le dimanche, Sorties du week-end le jeudi, Digest IA et .NET
+le lundi).
 
 ## Marche à suivre
 
-1. `pilotage_lire` Journal (`dernieres` 200) : tes lignes (Bot = Hermes) des 7 derniers jours. `pilotage_lire`
+1. `pilotage_lire` Journal (`dernieres` 200) : tes lignes (Bot = Hermes) et celles de Nod (Bot = Nod Web) des 7 derniers jours. `pilotage_lire`
    État : ta ligne. `pilotage_lire` Routines : tes routines (Bot = Hermes) et leur moment.
 2. Pour chaque routine : passages attendus (d'après son moment), passages vus au Journal, échecs (ALERTE, « un
    outil a refusé », « non contrôlé »), dernière date. Une routine attendue et muette est un échec.

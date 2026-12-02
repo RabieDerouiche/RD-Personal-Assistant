@@ -118,3 +118,14 @@ Son choix : **Nod fait le web, Hermes le courrier et les portails.** Le plan :
 | lun. 7/12, 9 h 10 et 9 h 50 | Digest IA et .NET : Hermes en réel, Nod en double |
 | lun. 7/12 après midi | comparaison (Journal « Nod Web » contre « Hermes ») et sa décision de bascule, par QCM |
 | à la bascule | routines de Nod en réel (texte commun « en réel » : Sorties, Relevés, `prix_relever`, notification, `routine_fin`) ; `digest-ia`, `prix-suivis`, `sorties-du-week-end` retirées de `jarvis-os/hermes/routines.conf` ; jeton « Hermes Web » retiré ; le bilan du lundi d'Hermes lit aussi les lignes « Nod Web » ; la vue « routines en direct » de JARVIS ne voit pas Nod (lecture du Journal à ajouter) |
+
+### Plus de doublon (sa demande du 2/12/2026 au soir : « on enlève les doublons »)
+
+Bascule sans attendre la comparaison, à sa demande : **les trois routines du web passent en réel chez Nod**, aux
+heures d'Hermes (Prix suivis dimanche 9 h, Sorties jeudi 19 h, Digest lundi 9 h 10). Texte commun « en réel »
+(`routines/_commun.md`) : Journal, Relevés, Sorties, `prix_relever`, une notification au plus, `pilotage_etat`,
+`routine_fin`. Chez Hermes, les trois sont **en pause** dans `routines.conf` (leurs noms y restent : JARVIS s'en sert
+pour `routine_fin`, qui refuse un nom inconnu) ; le jeton « Hermes Web » est à retirer dans JARVIS ; le bilan du
+lundi d'Hermes compte aussi les lignes « Nod Web ». `routines.sh` de Nod retire désormais toutes les routines
+« JARVIS : » avant de reposer `routines.conf` (les anciennes « (en double) » partent). Banc 24 sur 24.
+
