@@ -105,10 +105,10 @@ if [ "$("$CC/node_modules/.bin/claude" --version 2>/dev/null | cut -d' ' -f1)" !
 fi
 
 # 3. Sources épinglées (root, lecture seule pour les autres)
-clone() {   # dépôt commit dossier
-  if [ ! -d "$3/.git" ]; then git clone -q "$1" "$3"; fi
-  git -C "$3" fetch -q --depth 1 origin "$2" 2>/dev/null || git -C "$3" fetch -q origin
-  git -C "$3" -c advice.detachedHead=false checkout -q --force "$2"
+clone() {   # dépôt commit dossier : seulement ce commit (pas d'historique), vérifié
+  if [ ! -d "$3/.git" ]; then install -d -m 755 "$3"; git -C "$3" init -q; git -C "$3" remote add origin "$1"; fi
+  git -C "$3" fetch -q --depth 1 origin "$2"
+  git -C "$3" -c advice.detachedHead=false checkout -q --force FETCH_HEAD
   [ "$(git -C "$3" rev-parse HEAD)" = "$2" ] || { echo "Commit inattendu dans $3."; exit 1; }
 }
 dire "Sources : Nod $NOD_VERSION, OCP $OCP_VERSION"
