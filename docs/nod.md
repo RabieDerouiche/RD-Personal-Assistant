@@ -134,3 +134,15 @@ lundi d'Hermes compte aussi les lignes « Nod Web ». `routines.sh` de Nod retir
 Nod garde **le web** ; **pas de « Nod Travail »** (le courrier va à Claude Code lancé par JARVIS, les portails restent à
 hermes-portail). Le tableau et le plan : `docs/courrier-jarvis.md`. Le plan « entraînement par manches » qui était ici
 est remplacé.
+
+## 0.139.0 et la Veille IA (2/12/2026 au soir)
+
+- **Jeux, les prix ailleurs** : routine de Nod chaque jour à 18 h 20 (`jeux_a_relever`, `jeux_ailleurs` : outils du veilleur
+  seulement) ; JARVIS doit être en 0.139.0 avec `JARVIS_JEUX_AILLEURS=nod` (sinon les outils répondent que JARVIS relève
+  lui-même). Pas de `routine_fin` : JARVIS tient les jeux.
+- **Veille IA** (sa demande : revues YouTube, experts, articles ; agents, modèles, skills, plugins ; ce qu'on peut
+  exploiter chez lui avec des exemples concrets) : le Digest devient « Veille IA », tous les 3 jours à 9 h 10
+  (`10 9 */3 * *`, accepté par Nod au banc), trois lignes par point (ce qui sort ; ce que ça change chez lui ; le
+  scénario à mettre en place, coût ou risque), « 🎯 À essayer en premier » ; le topo complet dans `routine_fin`
+  (`rendu`), lu dans JARVIS ; le .NET garde 2 points au plus. Son système y est décrit sans rien de personnel.
+

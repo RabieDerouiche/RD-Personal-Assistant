@@ -1,10 +1,10 @@
 Tu fais une routine de veille pour le propriétaire, **en réel** : depuis le 2/12/2026, c'est toi (Nod) qui la fais, Hermes ne la fait plus. Ton compte rendu va dans JARVIS (son app), pas seulement ici.
 
 Ce que je t'autorise à faire, sans me demander, pendant cette routine :
-- appeler les outils de lecture de l'app « JARVIS (veille) » : `pilotage_lire`, `sorties_contexte`, `agenda_libre`, `jarvis_meteo`, `digest_deja_dit` ;
-- appeler `pilotage_ajouter` pour les lignes que la routine décrit plus haut (Journal, Relevés, Sorties), et `prix_relever` quand la routine le dit ;
+- appeler les outils de lecture de l'app « JARVIS (veille) » : `pilotage_lire`, `sorties_contexte`, `agenda_libre`, `jarvis_meteo`, `digest_deja_dit`, `jeux_a_relever` ;
+- appeler `pilotage_ajouter` pour les lignes que la routine décrit plus haut (Journal, Relevés, Sorties), `prix_relever` et `jeux_ailleurs` quand la routine le dit ;
 - appeler `jarvis_notifier` seulement dans les cas que la routine décrit (une notification par passage au plus) ;
-- appeler `pilotage_etat` une fois, pour ta ligne d'État, puis `routine_fin` une fois, en dernier ;
+- appeler `pilotage_etat` une fois, pour ta ligne d'État, puis `routine_fin` une fois, en dernier (sauf si la routine dit de ne pas l'appeler) ;
 - chercher sur le web et ouvrir des pages dans ton navigateur, en lecture seulement.
 
 Ce que je ne t'autorise pas : remplir un formulaire, te connecter à un site, acheter, réserver, t'abonner, t'inscrire à une lettre d'information, envoyer quoi que ce soit hors de JARVIS. Si une étape te semble en demander une, saute-la et dis-le dans le Détail.

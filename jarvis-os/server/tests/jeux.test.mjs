@@ -308,7 +308,7 @@ await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) 
   fs.writeFileSync(FILE, '{pas du json'); const J2 = createJeux({file: FILE, images: IMG, now: () => h.t, sources, claude, push: async () => [], prix});
   ok('jeux.json abîmé : mis de côté, l’espace repart vide (rien ne plante)', J2.etat().jeux.length === 0 && fs.readdirSync(DIR).some((f) => /^jeux\.json\.abime-/.test(f)));
   const mcp = fs.readFileSync(path.join(HERE, '..', 'mcp.mjs'), 'utf8'), srv = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
-  ok('aucun outil MCP ne lit ni n’écrit les jeux (mcp.mjs n’en parle pas) ; le serveur les sert derrière un appareil relié', !/jeux/i.test(mcp) && /\/api\/jeux/.test(srv) && srv.indexOf("p.startsWith('/api/jeux')") > srv.indexOf('if (!authed(req))'), ''); });
+  ok('mcp.mjs ne parle pas des jeux (0.139.0 : seuls jeux_a_relever et jeux_ailleurs, au veilleur, dans server.mjs) ; le serveur les sert derrière un appareil relié', !/jeux/i.test(mcp) && /\/api\/jeux/.test(srv) && srv.indexOf("p.startsWith('/api/jeux')") > srv.indexOf('if (!authed(req))'), ''); });
 
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
