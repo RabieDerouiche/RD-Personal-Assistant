@@ -126,7 +126,7 @@ NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste > "$OUT/liste.txt" 
 sed 's/^/  /' "$OUT/liste.txt"
 vu "relancé : toujours quatre, pas de doublon" '[ "$(grep -c $'"'"'\tJARVIS : '"'"' "$OUT/liste.txt")" = 4 ]'
 vu "l'ancienne routine « (en double) » est partie" '! grep -q "(en double)" "$OUT/liste.txt"'
-vu "horaires de routines.conf, prochain passage calculé" 'grep -q "0 9 \* \* 0" "$OUT/liste.txt" && grep -q "0 19 \* \* 4" "$OUT/liste.txt" && grep -q "10 9 \*/3 \* \*" "$OUT/liste.txt" && grep -q "20 18 \* \* \*" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
+vu "horaires de routines.conf, prochain passage calculé" 'grep -q "0 9 \* \* 0" "$OUT/liste.txt" && grep -q "0 19 \* \* 4" "$OUT/liste.txt" && grep -q "10 9 1,4,7,10,13,16,19,22,25,28 \* \*" "$OUT/liste.txt" && grep -q "20 18 \* \* \*" "$OUT/liste.txt" && ! grep -qP "\t$" "$OUT/liste.txt"'
 NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --retirer > /dev/null 2>&1
 n=$(NOD_BANC=1 NOD_BANC_SH="$SH" bash "$KIT/routines.sh" --liste | grep -c $'\tJARVIS : ')
 vu "--retirer les enlève toutes" '[ "$n" = 0 ]'

@@ -14441,7 +14441,15 @@ void main(){
     const VI = {data: null, at: 0, loading: null, i: 0, f: 'tout'};
     const viSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.veilleIA ? window.JarvisServeur.veilleIA : null);
     const viOn = () => (SRV_OS ? !!viSrv() : !!window.__VEILLE_IA);
-    const api = () => viSrv() || {lire: () => Promise.resolve(JSON.parse(JSON.stringify(window.__VEILLE_IA)))};
+    /* la maquette : « Lancer maintenant » rend un passage « lancé par toi » au bout de quelques secondes (window.__VI_DELAI, 4 s) */
+    const MQV = {lire: () => Promise.resolve(JSON.parse(JSON.stringify(window.__VEILLE_IA))),
+      lancer: () => { const d = window.__VEILLE_IA; if (!d.lancable) return Promise.resolve({ok: false, error: 'Le lancement à la demande n’est pas encore relié à Nod (réglage du serveur).'});
+        if (d.enCours) return Promise.resolve({ok: false, error: 'Une veille est déjà en cours : son résultat arrivera ici.'});
+        d.enCours = {depuis: Date.now()}; d.sansReponse = null;
+        setTimeout(() => { const p = JSON.parse(JSON.stringify((d.dernier && d.dernier.points) || [])).slice(0, 3); const x = {at: Date.now(), par: 'Nod Web', points: p, aEssayer: p.length ? 0 : null, nonControle: [], manuel: true};
+          d.passages.unshift(x); d.dernier = x; d.enCours = null; if (typeof viLoad === 'function') viLoad(true); }, window.__VI_DELAI || 4000);
+        return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); }};
+    const api = () => viSrv() || MQV;
     function viLoad(force) {
       if (!viOn() || VI.loading || (!force && VI.data && Date.now() - VI.at < 60000)) return VI.loading;
       VI.loading = Promise.resolve(api().lire()).then((d) => { if (d && Array.isArray(d.passages)) { const neuf = !VI.data || (VI.data.dernier && VI.data.dernier.at) !== (d.dernier && d.dernier.at); VI.data = d; if (neuf) VI.i = 0; } }).catch(() => {})
@@ -14456,6 +14464,12 @@ void main(){
     const jourCourt = (ymd) => (/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? +ymd.slice(8) + '/' + +ymd.slice(5, 7) : '');
     const quandP = (t) => { const d = new Date(t), a = new Date(), j = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
       return j === 0 ? 'aujourd’hui' : j === 1 ? 'hier' : 'le ' + d.getDate() + '/' + (d.getMonth() + 1); };
+    const hmV = (t) => { const d = new Date(t); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+    function lancer() {
+      if (VI.lance) return; VI.lance = true;
+      Promise.resolve(api().lancer()).then((r) => { if (r && r.ok) { toast('Veille IA lancée', 'Nod cherche ; le résultat s’affichera ici.'); if (Array.isArray(r.passages)) VI.data = r; } else toast('Veille IA', (r && r.error) || 'Nod n’a pas lancé la veille.'); })
+        .catch(() => toast('Veille IA', 'Le serveur de JARVIS ne répond pas.')).finally(() => { VI.lance = false; viLoad(true); renderView(true); });
+    }
     /* « Je veux l'essayer » : la discussion avec Claude s'ouvre, la question prête ; il touche Envoyer s'il le veut */
     function essayer(p) {
       openChat('claude', 'hydra', 'equipe', 'equipe');
@@ -14484,11 +14498,18 @@ void main(){
       if (!VI.data) { el.append(emptyState('Lecture de la Veille IA…')); return; }
       const ps = VI.data.passages || [];
       el.append(h('p', {class: 'vi-intro'}, 'Tous les 3 jours, Nod lit les notes de version, les revues d’experts, Hacker News, Reddit et YouTube, et te dit ', h('b', {text: 'ce que tu peux en faire chez toi'}), '.'));
+      /* 0.141.0 : la lancer à volonté ; pendant qu'elle tourne, « Nod cherche… » (la page se relit seule) ; le résultat remplace le dernier passage */
+      const ec = VI.data.enCours, sr = VI.data.sansReponse;
+      if (VI.data.lancable) el.append(h('div', {class: 'vi-lance' + (ec ? ' on' : '')},
+        h('p', {}, ec ? [h('span', {class: 'vi-pouls', 'aria-hidden': 'true'}), h('b', {text: 'Nod cherche…'}), ' lancée à ' + hmV(ec.depuis) + ' ; le résultat s’affiche ici (10 à 30 min).']
+          : sr ? ['La veille lancée à ' + hmV(sr.depuis) + ' n’a rien rendu. Tu peux la relancer.'] : ['Envie de la refaire tout de suite ? Un passage de Nod sur ton forfait.']),
+        h('button', {type: 'button', class: 'btn sm' + (ec ? '' : ' main'), disabled: ec ? '' : null, onclick: lancer}, h('span', {class: 'ic', html: icon('etincelle', 16)}), ec ? 'En cours…' : 'Lancer maintenant')));
+      if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
       if (!ps.length) { el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
       if (VI.i >= ps.length) VI.i = 0;
       if (ps.length > 1) el.append(h('div', {class: 'seg ux-seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, k === 0 ? 'Dernière' : quandP(x.at)))));
       const pa = ps[VI.i], pts = pa.points || [], ia = Number.isInteger(pa.aEssayer) ? pa.aEssayer : null;
-      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
+      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
       if (ia != null && pts[ia]) el.append(carte(pts[ia], true));
       const reste = pts.filter((_, k) => k !== ia), presentes = FILTRES.filter(([k]) => k === 'tout' || reste.some((p) => dansFiltre(p, k)));
       if (!presentes.some(([k]) => k === VI.f)) VI.f = 'tout';
@@ -14499,6 +14520,11 @@ void main(){
     };
     document.head.append(h('style', {id: 'veille-ia-140', text: ''
       + '.vi-intro{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.45}.vi-intro b{color:var(--fg);font-weight:600}'
+      + '.vi-lance{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(100deg,rgba(167,139,250,.10),rgba(34,211,238,.06));box-shadow:inset 0 0 0 1px rgba(167,139,250,.22)}'
+      + '.vi-lance p{flex:1 1 180px;min-width:0;margin:0;color:var(--muted);font-size:13px;line-height:1.4}.vi-lance p b{color:var(--fg);margin-right:4px}.vi-lance .btn.sm{min-height:42px}'
+      + '.vi-pouls{position:relative;display:inline-block;width:9px;height:9px;margin:0 8px 1px 0;border-radius:50%;background:#22d3ee}'
+      + '.vi-pouls::after{content:"";position:absolute;inset:0;border-radius:50%;background:#22d3ee;animation:vi-pouls 1.6s ease-out infinite;will-change:transform,opacity}'
+      + '@keyframes vi-pouls{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}@media (prefers-reduced-motion:reduce){.vi-pouls::after{animation:none;opacity:0}}'
       + '.vi-dates{margin:0 0 10px;flex-wrap:wrap}.vi-quand{margin:0 0 12px;color:var(--dim);font-size:12.5px}'
       + '.vi-card{position:relative;overflow:hidden;isolation:isolate;box-sizing:border-box;width:100%;margin:0 0 12px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}'
       + '.vi-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--vc);box-shadow:0 0 14px var(--vc)}'
@@ -14529,7 +14555,7 @@ void main(){
         const g = el.querySelector('.esp-grid'); if (!g || !viOn()) return;
         const d = VI.data && VI.data.dernier, pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'veille-ia', onclick: () => go('veille-ia')}, h('span', {class: 'esp-ic', html: icon('etincelle', 18)}), h('span', {class: 'esp-n', text: 'Veille IA'}),
-          h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : d ? pts.length + (pts.length > 1 ? ' points' : ' point') : 'Bientôt'}), h('span', {class: 'esp-s', text: top ? '🎯 ' + top.titre : 'Tous les 3 jours'}));
+          h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : d ? pts.length + (pts.length > 1 ? ' points' : ' point') : 'Bientôt'}), h('span', {class: 'esp-s', text: VI.data && VI.data.enCours ? 'Nod cherche…' : top ? '🎯 ' + top.titre : 'Tous les 3 jours'}));
         const ap = g.querySelector('[data-go="jeux"]') || g.querySelector('[data-go="achats"]'); if (ap) ap.after(b); else g.append(b);
         /* le point bleu d'un nouveau passage : la tuile arrive après la pose des signaux (0.120.0), elle se signale donc elle-même */
         try { const sg = window.__SIG120 && window.__SIG120.lire('veille-ia'); if (sg && sg.neuf) b.append(h('span', {class: 'esp-sig neuf', role: 'img', 'aria-label': 'du nouveau'})); } catch (e) { /* rien */ }
@@ -14537,7 +14563,7 @@ void main(){
     (SEL.signaux = SEL.signaux || {})['veille-ia'] = () => ({toi: 0, neuf: (VI.data && VI.data.dernier && VI.data.dernier.at) || 0});
     const VU140 = voirUrl;
     voirUrl = function (hash) { if (String(hash || '') === '#veille-ia') viLoad(true); return VU140(hash); };
-    window.__VI140 = {load: viLoad, etat: () => VI.data};
+    window.__VI140 = {load: viLoad, etat: () => VI.data, lancer};
     if (viOn()) setTimeout(() => viLoad(true), 2600);
   }
 

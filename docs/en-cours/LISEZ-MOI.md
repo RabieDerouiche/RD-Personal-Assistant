@@ -34,7 +34,9 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 ### 0.140.0, la Veille IA bien affichée (même session, soir du 2/12)
 
 - **Dans `main`** : serveur `veille-ia.mjs` + outil `veille_ia_rendre` (veilleur) + `GET /api/veille-ia` ; app : vue « Veille IA » et sa tuile ; Nod : `digest-ia.md` rend la veille structurée. Bancs verts (serveur 458, veille-ia 12, app segments 140, 86, 90, 91).
-- **Reste** : sur le serveur, la 0.140.0 (« Mettre à jour ») puis `routines.sh` de Nod relancé (dans la demande unique avec le réglage des jeux, `jeux.conf`) ; ensuite voix « fine » et écoute toujours prête (tâche 8), changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
+- **0.141.0** (sa demande : la lancer à volonté, garder le dernier résultat manuel ou auto) : « Lancer maintenant » (serveur `nod.mjs`, `relier.sh lancement`), `digest_deja_dit` relit la Veille IA (défaut trouvé), cron `1,4,…,28`.
+- **La session du serveur s'est arrêtée au point 0 à 22 h 53** : JARVIS y servait la 0.138.0 (il n'avait pas fait « Mettre à jour »). Rien n'a été modifié. Nouvelle demande unique envoyée pour la 0.141.0 : il fait « Mettre à jour », puis dit oui là-bas.
+- **Reste ensuite** : voix « fine » et écoute toujours prête (tâche 8), changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 

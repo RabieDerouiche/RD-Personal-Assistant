@@ -4,6 +4,10 @@
 #   sudo bash /root/rd/jarvis-os/nod/relier.sh claude     Claude Code du pont (nod-ocp) sur ton abonnement
 #   sudo bash /root/rd/jarvis-os/nod/relier.sh telegram   le bot Telegram de Nod (jeton de BotFather)
 #   sudo bash /root/rd/jarvis-os/nod/relier.sh jarvis     le jeton « Nod Web » de JARVIS (profil Veilleur)
+#   sudo bash /root/rd/jarvis-os/nod/relier.sh lancement  (0.141.0, sans saisie) JARVIS peut lancer la Veille IA de Nod à la demande :
+#        l'adresse et le jeton de l'API de Nod dans /etc/jarvis/nod-lancement.env (600, root), lu par systemd pour jarvis.service
+#        (jarvis.service.d/nod.conf) ; JARVIS le retire de son environnement au démarrage. Puis : systemctl restart jarvis
+#   sudo bash /root/rd/jarvis-os/nod/relier.sh lancement-retirer   le retour arrière
 set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo bash $0 ${1:-}"; exit 1; }
 ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -13,6 +17,23 @@ CLAUDE=$H/.local/lib/claude-code/node_modules/.bin/claude
 BANC=${NOD_BANC:-0}
 [ "$BANC" = 1 ] && SH=${NOD_BANC_SH:?}
 [ -f "$SH/.env" ] || { echo "Nod n'est pas installé : sudo bash $ICI/install.sh"; exit 1; }
+ENVF=/etc/jarvis/nod-lancement.env; DROP=/etc/systemd/system/jarvis.service.d/nod.conf
+[ "$BANC" = 1 ] && { ENVF=${NOD_BANC_LANCEMENT:?}/nod-lancement.env; DROP=${NOD_BANC_LANCEMENT}/jarvis.service.d/nod.conf; }
+case "${1:-}" in
+lancement)
+  port=$(sed -n 's/^PORT=//p' "$SH/.env" | tail -1); cle=$(sed -n 's/^NOD_AUTH_TOKEN=//p' "$SH/.env" | tail -1)
+  [[ "$port" =~ ^[0-9]{2,5}$ ]] && [ -n "$cle" ] || { echo "PORT ou NOD_AUTH_TOKEN absent de la configuration de Nod. Rien n'a été changé."; exit 1; }
+  install -d -m 700 "$(dirname "$ENVF")"; install -d -m 755 "$(dirname "$DROP")"
+  ( umask 077; printf 'JARVIS_NOD_URL=http://127.0.0.1:%s\nJARVIS_NOD_TOKEN=%s\n' "$port" "$cle" > "$ENVF.nouveau" ); chmod 600 "$ENVF.nouveau"; mv "$ENVF.nouveau" "$ENVF"
+  printf '# 0.141.0 : « Lancer maintenant » de la Veille IA (jarvis-os/nod/relier.sh lancement)\n[Service]\nEnvironmentFile=%s\n' "$ENVF" > "$DROP"; chmod 644 "$DROP"
+  [ "$BANC" = 1 ] || systemctl daemon-reload
+  echo "JARVIS peut lancer la Veille IA de Nod (réglage posé, jeton dans un fichier 600). Il le prend au redémarrage : systemctl restart jarvis"
+  exit 0 ;;
+lancement-retirer)
+  rm -f "$DROP" "$ENVF"; [ "$BANC" = 1 ] || systemctl daemon-reload
+  echo "Lancement à la demande retiré. Au redémarrage de JARVIS, le bouton disparaît (la veille automatique continue)."
+  exit 0 ;;
+esac
 [ "$BANC" = 1 ] || [ -t 0 ] || { echo "Il faut un vrai terminal (Termius) : ce script demande une saisie."; exit 1; }
 DC=(docker compose --project-directory "$SH" --file "$SH/compose.yaml" --file "$ICI/compose.jarvis.yaml" --env-file "$SH/.env")
 poser() {
