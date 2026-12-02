@@ -19,7 +19,7 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - **T3 Code éteint, pas désinstallé** (≈ 576 Mo de mémoire vive rendus) : le rallumer = `systemctl --user enable --now t3code.service` sous `agents`.
 - **Mises à jour de sécurité et redémarrage du serveur** (en attente depuis le 24/11).
 - **Bascule de l'app derrière Tailscale : code seulement** (0.132.0, sans effet tant que `JARVIS_APP_URL` n'est pas posé) ; le plan serveur reste en réserve dans `docs/demandes-serveur-en-attente.md`.
-- La demande au serveur (rangement A à G, puis redémarrage) est partie le 2/12 à 12 h 40 vers « Serveur JARVIS 2 » : **attend son oui là-bas**, puis les contrôles d'après le redémarrage (en lecture seule). Une session neuve n'a pas pu être ouverte : ma session n'était pas en mode auto, la neuve aurait demandé un accord par commande.
+- **Rangement fait sur le serveur le 2/12 à 12 h 36** (« Serveur JARVIS 2 », avec son oui) : Gemini effacé (agy 280 Mo, connexions, copie, caches), T3 Code arrêté, quatre sauvegardes de /root effacées, cache apt et journaux (≈ 1,5 Go de disque rendus), mémoire disponible 1 677 → 2 002 Mo, 7 paquets mis à jour, routage déjà à 0, puis redémarrage programmé (noyau 7.0.0-44). Détail : `docs/demandes-serveur-en-attente.md`. **Contrôles d'après le redémarrage confiés à « Serveur JARVIS 3 »** (créée à 12 h 38 à sa demande ; la 2 les avait lancés 4 s trop tôt) : à relire dans son fil.
 
 **Repris de Gemini et fusionné** (relu par Claude ; tests ciblés verts : `hindsight` 19, `verrou` 52, `commandes` 52, `fiab-a5` 38, `server` 451, kit `agents` 58, kit `memoire` 24 ; la CI passe le reste) :
 - 0.130.0 (déjà dans `main`) : commandes triées par date de livraison puis statut, « livrée » aussitôt dans les passées.
