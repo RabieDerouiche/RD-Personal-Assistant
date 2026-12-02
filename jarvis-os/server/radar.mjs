@@ -1205,7 +1205,24 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     try { await lire(REQUETE + ' newer_than:3d', 60, o); await lire(REQUETE_CORPS + ' newer_than:3d', 30, o); const fq = fournisseurs(); if (fq) await lire(fq + ' newer_than:3d', 30, o); }
     catch (e) { if (run && run.abandon) return; log('radar : lecture du matin impossible (' + (e.message || e) + ')'); }
     if (run && run.abandon) return;
-    ranger(); sauver();
+    ranger(); prevenir(); sauver();
+  }
+  /* 0.134.0 (sa demande du 2/12/2026 : plus réactif, plus proactif ; son choix au QCM : « carte et notification ») : une lecture de ses mails qui
+     trouve une dépense nouvelle à valider (un abonnement, un contrat) ou une alerte (résiliation, hausse, fin d'essai, montants d'un contrat) le
+     prévient, une seule notification pour tout ce qui est nouveau, en journée seulement (8 h à 21 h ; la nuit, elle attend le matin). Chaque chose
+     n'est annoncée qu'une fois (`R.prevenus`). Le premier passage après la mise à jour n'annonce rien de ce qui existait déjà. Un paiement échoué
+     et un remboursement ont déjà leur propre notification. Réglage : `R.notif.mails` (vrai d'origine). */
+  function prevenir() {
+    if (R.notif && R.notif.mails === false) return;
+    const P = (R.propositions || []).filter((x) => x && x.id), A = (R.alertes || []).filter((x) => x && x.id && !['silence', 'echec'].includes(x.type));
+    if (!R.prevenusDepuis) { R.prevenus = [...P, ...A].map((x) => x.id).slice(-400); R.prevenusDepuis = ymd(auj()); return; }
+    const vus = new Set(R.prevenus || []);
+    const neufs = [...P.filter((x) => !vus.has(x.id)).map((x) => ({id: x.id, t: 'À valider : ' + x.service + (x.montant ? ', ' + eur(x.montant) + (x.rythme === 'annuel' ? ' par an' : ' par mois') : '')})),
+      ...A.filter((x) => !vus.has(x.id)).map((x) => ({id: x.id, t: (x.titre || 'À voir') + ' : ' + (x.service || '')}))];
+    if (!neufs.length) return;
+    const h = paris(new Date(now())).hm; if (h < '08:00' || h >= '21:00') return;
+    R.prevenus = [...(R.prevenus || []), ...neufs.map((x) => x.id)].slice(-400);
+    push({title: neufs.length === 1 ? 'Vu dans tes mails : ' + neufs[0].t : 'Vu dans tes mails : ' + neufs.length + ' choses à voir', body: TXT(neufs.map((x) => x.t).join('\n'), 230), url: '/#argent', tag: 'radar-mails'}).catch(() => {});
   }
   /* 0.119.0 : la réparation, une seule fois (`R.reparPlans`), des paiements en plusieurs fois enregistrés avant cette version (nom coupé au point,
      deux plans fondus en un, plan « partiel » aux dates estimées, remboursement ignoré) : leurs mails sont marqués « déjà lus », corriger les
