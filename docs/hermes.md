@@ -501,3 +501,18 @@ partage d'usage allumé par défaut.
   suivis, Sorties, Digest : pas de mails, pas de portail) sur un VPS à part, en double avec Hermes deux semaines ;
   portails jamais migrés avant un cycle mensuel complet en double (pas en décembre). Plan complet et durées dans la
   conversation du 2/12. **Son choix (QCM du 2/12) : « Rien pour l'instant »** : ni pilote, ni commande de VPS, ni allègement d'Hermes. Ne pas relancer le sujet de soi-même.
+
+### Pas de VPS-2 à commander (2/12/2026, son constat) : les autres voies
+
+- (certain, doc OVH « Comment faire évoluer les ressources d'un VPS ») : un VPS existant se fait **évoluer depuis
+  l'espace client** (Accueil › « Votre configuration »), effet immédiat, données et adresse IP gardées ; les options
+  dépendent du modèle. Engagement annuel et prorata : non documentés. (Likely, traqueur non officiel vps-in-stock.ovh,
+  2/12 13 h 37 UTC) VPS-2, 3 et 4 « 2027 » disponibles à Gravelines seulement en Europe ; aucune date officielle de
+  retour (une rumeur de forum : « prochainement »). Alertes de retour en stock : notifications du navigateur sur le
+  traqueur.
+- **Autre approche, sans serveur** : la partie web (Prix suivis, Sorties, Digest) en **tâches planifiées de Claude**
+  (sessions dans le cloud d'Anthropic, Claude Code complet avec Chromium et la recherche web, sur l'abonnement,
+  réseau « unrestricted » dans l'environnement « Personal Assistant »). Manque côté JARVIS : un connecteur au profil
+  « Veilleur » (le connecteur JARVIS de claude.ai n'a pas `prix_relever`, `sorties_contexte`, `digest_deja_dit`).
+- Écartés : faire de la place sur le VPS-1 (déjà plein) ; Oracle Always Free réduit à 2 cœurs et 12 Go Arm depuis le
+  15/06/2026 (Likely), possible pour Nod seul mais nouveau fournisseur.
