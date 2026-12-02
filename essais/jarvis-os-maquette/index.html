@@ -14144,6 +14144,8 @@ void main(){
     /* Achats › Commandes : la même question en tête de la liste */
     const CB135 = SEL.cmdBox;
     if (typeof CB135 === 'function') SEL.cmdBox = function () { const r = CB135.apply(this, arguments); if (r && r.box) { const l = doublons(); if (l.length) r.box.prepend(...l.map(memeCard)); } return r; };
+  }
+
   /* ================= 0.136.0 — L'ESPACE « JEUX » (sa demande du 2/12/2026 ; ses choix au QCM : une tuile « Jeux » à part dans Espaces ; pour
      le PC, « ailleurs » comprend les boutiques officielles et les sites de clés). Ses jeux vidéo suivis, à part des autres achats :
      - une carte par jeu : la jaquette officielle (pleine page, coins arrondis, jamais de cadre blanc ; sans jaquette, un fond du thème avec
