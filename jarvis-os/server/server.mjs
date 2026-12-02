@@ -42,12 +42,13 @@ import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from 
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
 import {createCommandes} from './commandes.mjs';
 import {createInitiatives} from './initiatives.mjs';
+import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau réveille le Radar, les commandes et les initiatives */
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.133.0';
+const VERSION = '0.134.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -2021,6 +2022,11 @@ const INITIATIVES = createInitiatives({file: path.join(DATA, 'initiatives.json')
       const t = clip(String(texte || '').replace(/[\u0000-\u001f<>]/g, ' ').trim(), 200); if (!t) return {ok: false, error: 'Tâche vide.'};
       await GG.tool('Google Sheets', 'append_values', {spreadsheetId: PILOTAGE, range: 'Tâches!A1', values: [[frJour(paris(new Date(now())).ymd), enTexte(t), /^\d{4}-\d{2}-\d{2}$/.test(String(pour || '')) ? frJour(pour) : '', 'À faire', 'De JARVIS (lu dans un mail)']]});
       tachesCache.at = 0; return {ok: true}; }}});
+/* 0.134.0 : le guetteur des mails (guetteur.mjs) : une recherche d'identifiants toutes les 5 minutes ; un fil nouveau ou modifié réveille le Radar
+   (sa lecture légère des 3 derniers jours ; avant : une fois par jour), les commandes et les initiatives (avant : toutes les 15 minutes) */
+const GUETTEUR = createGuetteur({now, log: (t) => console.log(t),
+  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true})},
+  modules: [{nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
 /* 0.94.0 : une ligne de JARVIS dans le Journal de Pilotage quand une réponse à un mail du mois arrive (jours.mjs) : les colonnes de
    pilotage_ajouter (Date et heure, Bot, Type, Sujet, Détail), Bot « JARVIS », Type « ETAT » ; ni nom ni adresse, jamais un extrait du mail */
 const journalJarvis = async ({sujet, detail}) => {
@@ -3018,6 +3024,9 @@ server.listen(PORT, HOST, () => {
   ROUT.demarrer(+process.env.JARVIS_ROUTINES_MS || 30000);   /* 0.41.0 : l'horloge des routines */
   RADAR.demarrer(+process.env.JARVIS_RADAR_TICK_MS || 60000);
   setInterval(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { INITIATIVES.tic(); } catch { /* rien */ } }, 75000).unref();   /* 0.121.0 : toutes les 15 minutes, décalé des commandes */
+  /* 0.134.0 (sa demande du 2/12/2026 : « si on check les emails toutes les 5 minutes, il faut que les mises à jour soient toutes les 5 minutes ») :
+     le guetteur cherche les fils récents toutes les 5 minutes et réveille les trois lecteurs de mails dès que l'un bouge (guetteur.mjs) */
+  setInterval(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 120000).unref();
   setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
