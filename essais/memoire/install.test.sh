@@ -39,6 +39,11 @@ verif "le modèle et l'effort se changent sans toucher au script (MEMOIRE_MODELE
 lancer sans-ia
 verif "aucun fichier temporaire de réglages ne traîne" bash -c "! ls -A '$T/r/etc/memoire' | grep -q '^\.env\.'"
 
+lancer profil
+verif "« profil » : crée ou rafraîchit le modèle mental « Profil » (id profil, sans rafraîchissement automatique ni cron, jamais la clé)" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'Profil' '$T/sortie' && ! grep -q '$CLE' '$T/sortie' && grep -q '\"id\":\"profil\"' '$S' && grep -q '\"refresh_after_consolidation\":false' '$S' && grep -q '\"refresh_cron\":null' '$S'"
+lancer profil-retirer
+verif "« profil-retirer » : retire le modèle mental « Profil » (retour arrière), jamais la clé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'retiré' '$T/sortie' && ! grep -q '$CLE' '$T/sortie' && grep -q '/mental-models/profil' '$S'"
+
 mkdir -p "$T/r/var/lib/memoire" && echo souvenir > "$T/r/var/lib/memoire/temoin"
 lancer retirer
 verif "« retirer » : service, programme et réglages retirés, souvenirs gardés" bash -c "[ ! -e '$T/r/etc/memoire' ] && [ ! -e '$T/r/opt/memoire' ] && [ ! -e '$T/r/etc/systemd/system/memoire.service' ] && [ -f '$T/r/var/lib/memoire/temoin' ] && grep -q 'SIMULÉ : systemctl disable --now memoire.service' '$T/sortie'"

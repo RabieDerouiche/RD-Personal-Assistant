@@ -1,0 +1,40 @@
+#!/bin/bash
+# Pose le jeton fixe JARVIS (profil « lecture ») pour le hook de rappel automatique de Claude Code dans T3 Code.
+# Le jeton se tape ICI, au clavier, par le propriétaire : refusé par un tube, donc par une session.
+# Il n'est jamais affiché ; le fichier est en 600 (~/.config/jarvis/rappel-jeton).
+#   claude-rappel-jeton            pose ou remplace le jeton
+#   claude-rappel-jeton --retirer  le retire
+# Posé par jarvis-os/agents/install.sh. Banc : essais/agents/kit.test.sh (CLAUDE_BANC_ENTREE=1 : entrée lue sans clavier).
+set -euo pipefail
+if [ -z "${CLAUDE_BANC_ENTREE:-}" ] && [ "${1:-}" != "--retirer" ] && ! [ -t 0 ]; then
+  echo "Refus : le jeton se tape au clavier, par toi, dans Termius (ni tube, ni session). Rien n'a été écrit."; exit 1
+fi
+if [ -z "${CLAUDE_BANC_ENTREE:-}" ] && [ "$(id -un)" != agents ]; then exec sudo -u agents -H "$0" "$@"; fi
+F=${JARVIS_RAPPEL_JETON:-$HOME/.config/jarvis/rappel-jeton}
+
+if [ "${1:-}" = "--retirer" ]; then
+  rm -f "$F"
+  echo "Jeton de rappel retiré."
+  exit 0
+fi
+
+echo "Jeton fixe JARVIS (profil « lecture », créé dans JARVIS : Réglages › Connexions › Assistants reliés)."
+if [ -t 0 ]; then
+  read -r -s -p "Jeton (il ne s'affiche pas) : " J; echo
+else
+  read -r J
+fi
+if ! printf '%s' "$J" | grep -Eq '^jvf_[0-9A-Za-z_-]{20,200}$'; then
+  unset J
+  echo "Refus : le jeton n'a pas la forme attendue (jvf_…). Rien n'a été écrit."; exit 1
+fi
+(
+  umask 077
+  mkdir -p "$(dirname "$F")"
+  chmod 700 "$(dirname "$F")"
+  printf '%s\n' "$J" > "$F.tmp"
+  chmod 600 "$F.tmp"
+  mv "$F.tmp" "$F"
+)
+unset J
+echo "Posé (fichier en 600). Le hook de rappel mémoire de Claude Code s'en servira au premier message de chaque nouvelle session."

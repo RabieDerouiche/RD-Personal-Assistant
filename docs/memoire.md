@@ -61,3 +61,9 @@ Détail : `docs/jarvis-os.md`, 0.125.0. En bref : `hindsight.mjs` (client local,
 3. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` (le connecteur les offre depuis sa 0.125.0) ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
 4. Suivre quelques jours l'échange et la pression mémoire ; si ça gêne : l'offre au-dessus (VPS-2), pas un réglage.
 5. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
+
+## Suites du 2/12/2026 (0.131.0, Gemini)
+
+- **Étiquette et `context` par assistant** (`server.mjs`, `hindsight.mjs`, `index.html`) : `memoire_retenir` note `claude`, `gemini` (Antigravity / Gemini) ou `assistant:<nom>` avec le contexte correspondant et un horodatage ISO garanti sur chaque appel `retenir()`. Réglages › Mémoire affiche « Retenu par Gemini le … » / « Retenu par Claude le … » / « Retenu par <nom> le … ».
+- **Modèle mental « Profil »** (`jarvis-os/memoire/install.sh`) : sous-commandes `profil` (crée ou rafraîchit le modèle mental `id: "profil"`, `name: "Profil"`, sur la banque `proprio`, `mode: "full"`, `refresh_after_consolidation: false`, `refresh_cron: null` — aucun appel IA en tâche de fond) et `profil-retirer` (suppression propre en retour arrière). `hindsight.mjs` ajoute `modeleMental('profil')` (lecture directe sans appel IA), joignable par `memoire_rappeler` avec `avec_profil: true`.
+- **Rappel automatique pour Claude dans T3 Code** (`jarvis-os/agents/install.sh`) : hook `UserPromptSubmit` (`~/.claude/hooks/memoire-rappel.py`, 700) qui appelle `memoire_rappeler` (`avec_profil: true`) sur `http://127.0.0.1:8787/mcp` au **premier message seulement** de chaque session (jamais de hook `Stop`/`SessionEnd`, jamais de retenue automatique). Jeton fixe « lecture » posé au clavier par `claude-rappel-jeton` dans `~/.config/jarvis/rappel-jeton` (600, interdit en lecture aux agents).

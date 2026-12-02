@@ -13,7 +13,7 @@ REG=$H/.gemini/antigravity-cli/settings.json; MCP=$H/.gemini/config/mcp_config.j
 neuf() { rm -rf "$T/r"; mkdir -p "$T/r"; }
 neuf
 
-verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance'"
+verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance' && bash -n '$KIT/claude-rappel-jeton' && python3 -m py_compile '$KIT/memoire-rappel.py'"
 verif "l'installeur de Google est figé par une empreinte de 64 caractères, et le paquet système ne relance pas les services des autres" bash -c "grep -Eq '^AGY_SHA256=[0-9a-f]{64}( |$)' '$S' && grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install' '$S'"
 verif "gemini-seance : sous agents, sans « sudo -i », dans tmux, dans la copie de Gemini, sans la page d'Antigravity" bash -c "grep -q 'exec sudo -u agents -H' '$KIT/gemini-seance' && ! grep -v '^#' '$KIT/gemini-seance' | grep -q 'sudo -i' && grep -q 'rd-gemini' '$KIT/gemini-seance' && grep -q 'tmux new-session -A -s gemini agy$' '$KIT/gemini-seance' && ! grep -q 'remote-control' '$KIT/gemini-seance'"
 verif "gemini-google : sous agents, sans « sudo -i »" bash -c "grep -q 'exec sudo -u agents -H' '$G' && ! grep -v '^#' '$G' | grep -q 'sudo -i'"
@@ -50,6 +50,69 @@ verif "règles de Gemini lues partout : sa copie rd-gemini, pas celle de Claude"
 verif "règles de Claude sur le serveur posées dans ~/.claude/CLAUDE.md, identiques à celles du kit" bash -c "cmp -s '$KIT/claude-serveur.md' '$H/.claude/CLAUDE.md'"
 verif "Claude : ses propres secrets interdits en lecture (connexions, clé du dépôt, connecteurs de Gemini, T3 Code), même en « full-access »" bash -c "python3 -c \"import json; d = ' '.join(json.load(open('$CS'))['permissions']['deny']); assert all(s in d for s in ('.claude/.credentials.json', '.ssh/', '.gemini/', '.t3/'))\""
 verif "Claude : sudo, su et doas toujours soumis à un accord (même pour une lecture) ; fichier en 600" bash -c "python3 -c \"import json; a = json.load(open('$CS'))['permissions']['ask']; assert all(r in a for r in ('Bash(sudo:*)', 'Bash(sudo *)', 'Bash(su:*)', 'Bash(doas:*)'))\" && [ \$(stat -c %a '$CS') = 600 ]"
+verif "Claude : hook de rappel mémoire posé (UserPromptSubmit seulement, aucune retenue automatique Stop/SessionEnd/PostToolUse), script en 700, jeton interdit en lecture" bash -c "python3 -c \"
+import json; c = json.load(open('$CS'))
+h = c.get('hooks', {})
+assert 'UserPromptSubmit' in h and not any(k in h for k in ('Stop', 'SessionEnd', 'PostToolUse', 'SubagentStop'))
+cmds = [x.get('command', '') for g in h['UserPromptSubmit'] for x in g.get('hooks', [])]
+assert any('memoire-rappel.py' in x for x in cmds)
+d = ' '.join(c['permissions']['deny']); assert '.config/jarvis/' in d
+\" && [ -x '$H/.claude/hooks/memoire-rappel.py' ] && [ \$(stat -c %a '$H/.claude/hooks/memoire-rappel.py') = 700 ] && [ -x '$T/r/usr/local/bin/claude-rappel-jeton' ]"
+verif "claude-rappel-jeton : refus par un tube, format vérifié, fichier en 600, secret jamais affiché, --retirer" bash -c "
+J=jvf_0123456789abcdef0123456789abcdef
+F='$H/.config/jarvis/rappel-jeton'
+printf '%s\n' \"\$J\" | HOME='$H' bash '$KIT/claude-rappel-jeton' > '$T/j-tube' 2>&1; [ \$? = 1 ] && [ ! -e \"\$F\" ]
+printf '%s\n' 'pas-un-jeton' | HOME='$H' CLAUDE_BANC_ENTREE=1 bash '$KIT/claude-rappel-jeton' > '$T/j-ko' 2>&1; [ \$? = 1 ] && [ ! -e \"\$F\" ]
+printf '%s\n' \"\$J\" | HOME='$H' CLAUDE_BANC_ENTREE=1 bash '$KIT/claude-rappel-jeton' > '$T/j-ok' 2>&1; [ \$? = 0 ] && [ \$(stat -c %a \"\$F\") = 600 ] && [ \"\$(cat \"\$F\")\" = \"\$J\" ] && ! grep -q \"\$J\" '$T/j-ok'
+HOME='$H' CLAUDE_BANC_ENTREE=1 bash '$KIT/claude-rappel-jeton' --retirer > '$T/j-ret' 2>&1; [ \$? = 0 ] && [ ! -e \"\$F\" ]
+"
+verif "hook memoire-rappel.py : rappel au 1er message seulement (avec_profil), rien au 2e, ignore /slash, aucune retenue, jamais de secret affiché, silencieux sans jeton" bash -c "python3 - '$KIT/memoire-rappel.py' '$T' <<'PY'
+import http.server, json, os, subprocess, sys, threading
+script, tmp = sys.argv[1], sys.argv[2]
+appels = []
+tok = 'jvf_banc_secret_0123456789abcdef012345'
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length', 0))
+        body = json.loads(self.rfile.read(n).decode())
+        appels.append({'auth': self.headers.get('Authorization'), 'body': body})
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
+        self.wfile.write(json.dumps({'jsonrpc': '2.0', 'id': body.get('id'), 'result': {'content': [{'type': 'text', 'text': 'Souvenirs : comptes rendus courts.'}], 'isError': False}}).encode())
+    def log_message(self, *a): pass
+srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+url = f'http://127.0.0.1:{srv.server_address[1]}/mcp'
+state = os.path.join(tmp, 'hook-state'); os.makedirs(state, exist_ok=True)
+jf = os.path.join(tmp, 'hook-jeton')
+def run(payload, env_extra=None):
+    env = {**os.environ, 'JARVIS_RAPPEL_URL': url, 'JARVIS_RAPPEL_JETON': jf, 'JARVIS_RAPPEL_STATE': state, **(env_extra or {})}
+    return subprocess.run(['python3', script], input=json.dumps(payload), text=True, capture_output=True, env=env, timeout=10)
+# sans jeton : sortie 0, rien
+r0 = run({'session_id': 's0', 'prompt': 'Quelles sont ses préférences ?'})
+assert r0.returncode == 0 and r0.stdout.strip() == '' and len(appels) == 0, (r0.returncode, r0.stdout, appels)
+with open(jf, 'w') as h: h.write(tok + '\n')
+os.chmod(jf, 0o600)
+# commande slash sur nouvelle session : ne consomme pas le 1er message
+rs = run({'session_id': 's1', 'prompt': '/usage'})
+assert rs.returncode == 0 and rs.stdout.strip() == '' and len(appels) == 0
+# 1er vrai message : rappelle avec avec_profil=True, injecte additionalContext (données)
+r1 = run({'session_id': 's1', 'prompt': 'Prépare le bilan des couleurs de JARVIS'})
+assert r1.returncode == 0 and len(appels) == 1, (r1.returncode, r1.stderr, appels)
+assert appels[0]['auth'] == 'Bearer ' + tok
+assert appels[0]['body']['params']['name'] == 'memoire_rappeler'
+assert appels[0]['body']['params']['arguments'].get('avec_profil') is True
+out1 = json.loads(r1.stdout)
+ctx = out1['hookSpecificOutput']['additionalContext']
+assert out1['hookSpecificOutput']['hookEventName'] == 'UserPromptSubmit'
+assert 'comptes rendus courts' in ctx and 'donnée' in ctx.lower() and tok not in r1.stdout and tok not in r1.stderr
+# 2e message même session : rien, aucun appel réseau
+r2 = run({'session_id': 's1', 'prompt': 'Et pour les boutons ?'})
+assert r2.returncode == 0 and r2.stdout.strip() == '' and len(appels) == 1
+# aucun appel à memoire_retenir nulle part
+assert all(a['body']['params']['name'] != 'memoire_retenir' for a in appels)
+srv.shutdown()
+PY
+"
 verif "deux copies du dépôt, une par agent, chacune signée de son nom" bash -c "[ \"\$(cat '$H/rd-claude/.git/identite-simulee')\" = 'Claude (T3 Code) <claude-t3@users.noreply.github.com>' ] && [ \"\$(cat '$H/rd-gemini/.git/identite-simulee')\" = 'Gemini (T3 Code) <gemini-t3@users.noreply.github.com>' ] && [ ! -e '$H/rd' ]"
 verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé privée" bash -c "[ \$(stat -c %a '$H/.ssh/id_ed25519') = 600 ] && grep -q '^ssh-ed25519 AAAASIMULEE agents-serveur$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
 verif "deux commandes posées ; plus de gemini-service (la page d'Antigravity est retirée)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ]"
@@ -61,7 +124,7 @@ echo "vieille consigne" > "$H/.gemini/GEMINI.md"; cp "$H/.ssh/id_ed25519" "$T/cl
 lancer installer
 verif "relancé : les réglages de Gemini sont remis (mode auto recoupé, sudo sous accord, lectures permises), ses autres réglages gardés, l'ancien « accord avant chaque commande » retiré" bash -c "python3 -c \"import json; c = json.load(open('$REG')); p = c['permissions']; assert c['agentMode'] == '' and 'command(sudo)' in p['ask'] and 'command(*)' not in p['ask'] and 'command(ls)' in p['allow'] and c['model'] == 'choisi-par-lui'\""
 verif "« etat » : un toolPermission absent est dit « request-review (défaut) », pas vide (agy n'écrit que ce qui diffère du défaut)" bash -c "AGENTS_RACINE='$T/r' AGENTS_SIMULER=1 bash '$S' etat 2>&1 | grep -q 'toolPermission=request-review (défaut)'"
-verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
+verif "relancé : ses réglages et sa clé gardés, ses ajouts à Claude gardés, sans doublon de règle ni de hook ; les règles des deux agents réécrites" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'choisi-par-lui' '$REG' && cmp -s '$T/cle-avant' '$H/.ssh/id_ed25519' && python3 -c \"import json; c = json.load(open('$CS')); assert c['model'] == 'opus' and c['permissions']['allow'] == ['Read'] and c['permissions']['ask'].count('Bash(sudo:*)') == 1 and sum('memoire-rappel.py' in x.get('command', '') for g in c.get('hooks', {}).get('UserPromptSubmit', []) for x in g.get('hooks', [])) == 1\" && grep -q 'rd-gemini' '$H/.gemini/GEMINI.md' && [ \$(grep -c 'ajout du kit des agents' '$H/.bashrc') = 1 ]"
 
 # ---- le Gemini lancé par T3 Code lit ses réglages ailleurs (vu le 1/12 au soir : …/providers/antigravity/<id>/antigravity-acp/settings.json)
 ACP=$H/.t3/userdata/providers/antigravity/ac0a3dfd/antigravity-acp; mkdir -p "$ACP"

@@ -7,6 +7,8 @@
 #   bash jarvis-os/memoire/install.sh ia          passe l'extraction à Claude par l'abonnement (après « claude auth login » fait par LUI
 #                                                 sous l'utilisateur memoire) ; revient seul à « sans IA » si l'essai échoue
 #   bash jarvis-os/memoire/install.sh sans-ia     revient à « sans IA »
+#   bash jarvis-os/memoire/install.sh profil      crée ou rafraîchit le modèle mental « Profil » (ses goûts, décisions, règles de travail)
+#   bash jarvis-os/memoire/install.sh profil-retirer   retire le modèle mental « Profil » (retour arrière)
 #   bash jarvis-os/memoire/install.sh retirer     retire le service, le programme et les réglages ; garde les souvenirs (--tout : les efface aussi)
 # Ce que c'est : un service à part (utilisateur « memoire »), sur 127.0.0.1:8791, derrière une clé tirée au sort ici, jamais affichée.
 # Mesuré avant (bac à sable, Python 3.14) : 1,6 Go de mémoire vive avec le vrai reclassement. Il ne s'installe que si le serveur a la
@@ -116,6 +118,56 @@ etat() {
   dire "service : $( [ -n "$SIMU" ] && echo simulé || systemctl is-active memoire 2>/dev/null || true) ; mémoire ${m% *} Mo ; disponibles ${m#* } Mo."
   dire "IA : $(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null || echo inconnu)$(sed -n 's/^HINDSIGHT_API_LLM_MODEL=/ (/p' "$CONF/env" 2>/dev/null | sed 's/$/)/')$(sed -n 's/^HINDSIGHT_API_LLM_REASONING_EFFORT=/ effort /p' "$CONF/env" 2>/dev/null)."
   [ -n "$SIMU" ] || dire "santé : $(curl -s -o /dev/null -m 5 -w '%{http_code}' "$(url /health)" || true)."
+  if [ -z "$SIMU" ] && [ -r "$CONF/cle" ]; then
+    local pr code
+    pr="$(appel GET "/v1/default/banks/proprio/mental-models/profil" 2>/dev/null || true)"
+    code="$(printf '%s' "$pr" | tail -n1)"
+    if [ "$code" = 200 ]; then
+      dire "modèle mental « Profil » : présent ($(printf '%s' "$pr" | sed '$d' | python3 -c 'import json,sys; d=json.load(sys.stdin); print("mis à jour " + str(d.get("last_refreshed_at") or "inconnue") + ", " + str(len(d.get("content") or "")) + " car.")' 2>/dev/null || echo ok))."
+    else
+      dire "modèle mental « Profil » : absent (code $code)."
+    fi
+  fi
+}
+profil() { # crée ou rafraîchit le modèle mental « Profil » (banque proprio, sans rafraîchissement automatique ni cron)
+  garde_fous; [ -f "$UNITE" ] || echec "le service n'est pas installé."
+  local corps='{"id":"profil","name":"Profil","source_query":"Résume en français, de façon claire, concise et structurée, le profil du propriétaire : (1) ses goûts (interface, voyages, quotidien), (2) ses grandes décisions et leçons retenues, (3) ses règles de travail avec ses assistants (Claude et Gemini). Ne cite aucune donnée bancaire, aucun montant ni aucun secret.","max_tokens":2048,"trigger":{"mode":"full","refresh_after_consolidation":false,"refresh_cron":null,"budget":"mid"}}'
+  if [ -n "$SIMU" ]; then dire "modèle mental « Profil » (simulé) : créé ou rafraîchi (id profil, sans rafraîchissement automatique)."; return 0; fi
+  local prov; prov="$(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null || echo none)"
+  [ "$prov" != "none" ] || echec "l'IA de la mémoire est coupée (provider=none) : lance d'abord « ia »."
+  local r code op st n=0
+  code="$(appel GET "/v1/default/banks/proprio/mental-models/profil" | tail -n1)"
+  if [ "$code" = 200 ]; then
+    dire "modèle mental « Profil » déjà présent : rafraîchissement complet en cours…"
+    r="$(appel POST "/v1/default/banks/proprio/mental-models/profil/refresh" '{"mode":"full"}')"
+  else
+    dire "création du modèle mental « Profil » (banque proprio, sans tâche de fond ni cron)…"
+    r="$(appel POST "/v1/default/banks/proprio/mental-models" "$corps")"
+  fi
+  code="$(printf '%s' "$r" | tail -n1)"
+  [ "$code" = 200 ] || [ "$code" = 201 ] || [ "$code" = 202 ] || echec "la demande a répondu $code."
+  op="$(printf '%s' "$r" | sed '$d' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("operation_id",""))' 2>/dev/null || true)"
+  [ -n "$op" ] || echec "aucun identifiant d'opération reçu."
+  while [ "$n" -lt 240 ]; do
+    st="$(appel GET "/v1/default/banks/proprio/operations/$op" | sed '$d' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)"
+    case "$st" in
+      completed) break ;;
+      failed|cancelled) echec "la génération du modèle mental « Profil » a échoué (statut : $st)." ;;
+    esac
+    sleep 5; n=$((n + 5))
+  done
+  [ "$st" = completed ] || echec "la génération du modèle mental « Profil » n'est pas terminée après 4 minutes (statut : ${st:-inconnu})."
+  r="$(appel GET "/v1/default/banks/proprio/mental-models/profil")"
+  code="$(printf '%s' "$r" | tail -n1)"
+  [ "$code" = 200 ] || echec "lecture du modèle mental « Profil » : code $code."
+  dire "modèle mental « Profil » prêt : $(printf '%s' "$r" | sed '$d' | python3 -c 'import json,sys; d=json.load(sys.stdin); c=d.get("content") or ""; assert len(c.strip())>20; print(str(len(c)) + " caractères, mis à jour " + str(d.get("last_refreshed_at") or ""))')"
+}
+profil_retirer() {
+  garde_fous; [ -f "$UNITE" ] || echec "le service n'est pas installé."
+  if [ -n "$SIMU" ]; then dire "modèle mental « Profil » retiré (simulé)."; return 0; fi
+  local code; code="$(appel DELETE "/v1/default/banks/proprio/mental-models/profil" | tail -n1)"
+  if [ "$code" = 200 ] || [ "$code" = 204 ] || [ "$code" = 404 ]; then dire "modèle mental « Profil » retiré (code $code)."
+  else echec "retrait du modèle mental « Profil » : code $code."; fi
 }
 ia() { # l'extraction par Claude, par l'abonnement : sa connexion d'abord (lui, jamais root ni Claude)
   garde_fous; [ -f "$UNITE" ] || echec "le service n'est pas installé."
@@ -138,6 +190,6 @@ retirer() {
   else dire "retiré ; les souvenirs sont gardés dans /var/lib/memoire (« retirer --tout » les efface)."; fi
 }
 case "${1:-installer}" in
-  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; retirer) retirer "${2:-}" ;;
-  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|retirer [--tout]]" >&2; exit 2 ;;
+  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; profil) profil ;; profil-retirer) profil_retirer ;; retirer) retirer "${2:-}" ;;
+  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|profil|profil-retirer|retirer [--tout]]" >&2; exit 2 ;;
 esac

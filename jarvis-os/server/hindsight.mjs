@@ -54,9 +54,9 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     const t = TXT(texte, 4000); if (!t) return {ok: false, error: 'Rien à retenir.'};
     if (interdit(t) || (contexte && interdit(contexte))) { C.refuses++; return {ok: false, error: 'Rien de bancaire, aucun mot de passe ni code : la mémoire ne retient pas cela.'}; }
     if (!pret()) return {ok: false, error: 'La mémoire n’est pas installée sur le serveur.'};
-    const doc = TXT(document, 200) || 'auto:' + new Date(now()).toISOString();
+    const iso = new Date(now()).toISOString(), doc = TXT(document, 200) || 'auto:' + iso, ts = TXT(quand, 40) || iso;
     try {
-      const r = await appel('POST', '/memories', {async: !attendre, items: [{content: t, document_id: doc, tags: (Array.isArray(tags) ? tags : []).map((x) => TXT(x, 40)).filter(Boolean).slice(0, 8), ...(contexte ? {context: TXT(contexte, 300)} : {}), ...(quand ? {timestamp: String(quand).slice(0, 40)} : {})}]}, {ms: attendre ? Math.max(delaiMs, 60000) : delaiMs});
+      const r = await appel('POST', '/memories', {async: !attendre, items: [{content: t, document_id: doc, tags: (Array.isArray(tags) ? tags : []).map((x) => TXT(x, 40)).filter(Boolean).slice(0, 8), timestamp: ts, ...(contexte ? {context: TXT(contexte, 300)} : {})}]}, {ms: attendre ? Math.max(delaiMs, 60000) : delaiMs});
       if (r.status !== 200 || !r.body || r.body.success !== true) { noter('retenir', {message: 'réponse ' + r.status}); return {ok: false, error: 'La mémoire n’a pas pris ce souvenir.'}; }
       C.retenus++; return {ok: true, document: doc};
     } catch (e) { noter('retenir', e); return {ok: false, error: 'La mémoire ne répond pas.'}; }
@@ -81,9 +81,18 @@ export function createHindsight({url = 'http://127.0.0.1:8791', cleFile = '/etc/
     try { const r = await appel('DELETE', '/documents/' + encodeURIComponent(d)); if (r.status !== 200) return {ok: false, n: 0}; return {ok: true, n: +(r.body && r.body.memory_units_deleted) || 0}; }
     catch (e) { noter('oublier un document', e); return {ok: false, n: 0}; }
   }
+  /* 0.131.0 : lire un modèle mental pré-calculé (ex. « profil ») : lecture directe sans appel IA, null si absent ou en panne */
+  async function modeleMental(id, {delai = delaiMs} = {}) {
+    const i = TXT(id, 100); if (!i || !/^[\w.-]+$/.test(i) || !pret()) return null;
+    try {
+      const r = await appel('GET', '/mental-models/' + encodeURIComponent(i), undefined, {ms: delai});
+      if (r.status !== 200 || !r.body || typeof r.body.content !== 'string' || !r.body.content.trim()) return null;
+      return {id: String(r.body.id || i), nom: TXT(r.body.name || i, 120), contenu: TXT(r.body.content, 6000), maj: String(r.body.last_refreshed_at || '')};
+    } catch (e) { noter('modèle mental', e); return null; }
+  }
   /* 0.128.0 : ce que la santé du serveur dit de la mémoire. Le 1/12/2026, un rappel prenait 8 s sur son serveur, JARVIS abandonnait à 4 s, et rien ne le montrait. */
   const diagnostic = () => (!pret() ? null : C.abandons >= 3 ? {ok: false, detail: C.abandons + ' rappels de suite abandonnés (pas de réponse en ' + Math.round(delaiMs / 1000) + ' s) : la mémoire est en service mais ne sert à rien tant que ça dure.'}
     : santeOk === false ? {ok: false, detail: 'installée, mais elle ne répond pas.'} : {ok: true, detail: typeof C.dernierMs === 'number' ? 'répond en ' + (C.dernierMs / 1000).toFixed(1).replace('.', ',') + ' s' : 'en service'});
   const etat = () => ({pret: pret(), sante: santeOk, abandons: C.abandons, dernierMs: C.dernierMs, rappels: C.rappels, rendus: C.rendus, retenus: C.retenus, refuses: C.refuses, oublies: C.oublies, erreur: C.erreur, erreurLe: C.erreurLe, seuil});
-  return {pret, sante, rappeler, retenir, liste, tout, oublier, oublierDocument, etat, diagnostic};
+  return {pret, sante, rappeler, retenir, liste, tout, oublier, oublierDocument, modeleMental, etat, diagnostic};
 }

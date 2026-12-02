@@ -17,8 +17,8 @@ if (M) try {
   const r1 = await H.retenir({texte: 'Il garde l’interface actuelle : pas de refonte complète.', document: 'coffre:Décisions/Pas de refonte complète.md', tags: ['coffre'], contexte: 'note du coffre', attendre: true});
   const r2 = await H.retenir({texte: 'Il veut des vols directs, sans escale, pour voyager à trois.', tags: ['discussion'], quand: '2026-11-30T21:00:00+01:00'});
   const a1 = F.appels.filter((x) => x.p.endsWith('/memories') && x.m === 'POST').map((x) => JSON.parse(x.corps));
-  ok('retenir : le texte part avec la clé, dans la banque, avec son document, ses étiquettes, son contexte ; « attendre » = écriture immédiate, sinon en tâche de fond ; un document par défaut est daté',
-    r1.ok === true && r2.ok === true && a1.length === 2 && a1[0].async === false && a1[0].items[0].document_id === 'coffre:Décisions/Pas de refonte complète.md' && a1[0].items[0].tags.join() === 'coffre' && a1[0].items[0].context === 'note du coffre' && a1[1].async === true && /^auto:\d{4}-\d\d-\d\dT/.test(a1[1].items[0].document_id) && a1[1].items[0].timestamp === '2026-11-30T21:00:00+01:00' && F.appels.every((x) => x.p === '/health' || x.cle === 'Bearer ' + CLE) && F.appels.some((x) => /^\/v1\/default\/banks\/essai\//.test(x.p)), JSON.stringify(a1));
+  ok('retenir : le texte part avec la clé, dans la banque, avec son document, ses étiquettes, son contexte et un horodatage ISO ; « attendre » = écriture immédiate, sinon en tâche de fond ; un document par défaut est daté',
+    r1.ok === true && r2.ok === true && a1.length === 2 && a1[0].async === false && a1[0].items[0].document_id === 'coffre:Décisions/Pas de refonte complète.md' && a1[0].items[0].tags.join() === 'coffre' && a1[0].items[0].context === 'note du coffre' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(a1[0].items[0].timestamp || '')) && a1[1].async === true && /^auto:\d{4}-\d\d-\d\dT/.test(a1[1].items[0].document_id) && a1[1].items[0].timestamp === '2026-11-30T21:00:00+01:00' && F.appels.every((x) => x.p === '/health' || x.cle === 'Bearer ' + CLE) && F.appels.some((x) => /^\/v1\/default\/banks\/essai\//.test(x.p)), JSON.stringify(a1));
   const n0 = F.appels.length, r3 = await H.retenir({texte: 'Mon IBAN est FR76 0000 0000 0000'}), r4 = await H.retenir({texte: '   '}), r5 = await H.retenir({texte: 'x'.repeat(9000)});
   ok('retenir : un texte bancaire ou un mot de passe est refusé AVANT tout appel (et le refus est dit) ; un texte vide aussi ; un texte démesuré est coupé à 4 000 signes', r3.ok === false && /bancaire|mot de passe/i.test(r3.error) && r4.ok === false && F.appels.length === n0 + 1 && r5.ok === true && JSON.parse(F.appels[F.appels.length - 1].corps).items[0].content.length === 4000, JSON.stringify([r3, r4, F.appels.length - n0]));
   /* ---------- rappeler ---------- */
@@ -58,6 +58,14 @@ if (M) try {
     await HB.retenir({texte: 'Quand un chantier est fini et testé, il veut la fusion tout de suite.', tags: ['claude'], attendre: true}); await HB.retenir({texte: 'Son assurance habitation couvre le chantier de la cuisine.', tags: ['retenu'], attendre: true});
     const b1 = await HB.rappeler('Comment livrer un chantier fini ?'), b2 = await HB.rappeler('Parle-moi de son assurance');
     ok('bruit : derrière un souvenir très pertinent (0,5), un souvenir deux fois moins pertinent (0,2) n’est pas rendu ; quand il est seul à recouper la question, il l’est', b1.length === 1 && /fusion tout de suite/.test(b1[0].texte) && b2.length === 1 && /assurance/.test(b2[0].texte) && b2[0].score === 0.2, JSON.stringify([b1.map((x) => [x.score, x.texte.slice(0, 30)]), b2.map((x) => [x.score, x.texte.slice(0, 30)])])); }
+  /* 0.131.0 : modèle mental (Profil) : lecture directe sans appel IA, null si absent ou en panne */
+  { const mm0 = typeof H.modeleMental === 'function' ? await H.modeleMental('profil') : 'absent';
+    F.modeles.profil = {name: 'Profil', content: 'Goûts : pas de refonte complète, comptes rendus courts.', last_refreshed_at: '2026-12-02T09:00:00+00:00'};
+    const mm1 = typeof H.modeleMental === 'function' ? await H.modeleMental('profil') : 'absent';
+    F.panne = true; const mm2 = typeof H.modeleMental === 'function' ? await H.modeleMental('profil') : 'absent'; F.panne = false;
+    delete F.modeles.profil;
+    ok('modèle mental : absent -> null ; présent -> id, nom, contenu, date ; en panne -> null sans exception',
+      mm0 === null && !!mm1 && mm1.id === 'profil' && mm1.nom === 'Profil' && /comptes rendus courts/.test(mm1.contenu) && mm1.maj === '2026-12-02T09:00:00+00:00' && mm2 === null, JSON.stringify([mm0, mm1, mm2])); }
   const e = H.etat();
   ok('état : prête, compteurs de rappels, de souvenirs retenus et refusés, dernière erreur ; jamais la clé', e.pret === true && e.rappels > 5 && e.retenus >= 8 && e.refuses >= 1 && typeof e.erreur === 'string' && !JSON.stringify(e).includes(CLE), JSON.stringify(e));
   const src = fs.readFileSync(new URL('../hindsight.mjs', import.meta.url), 'utf8');
