@@ -9,7 +9,7 @@ un gagnant définitif pour chaque catégorie ». Verdict (Claude, par analyse, p
 | Traitements IA de JARVIS (discussion, missions, « ailleurs » des jeux, papiers, commandes, initiatives) | **Claude Code lancé par JARVIS** | déjà en place, outils choisis à chaque passage, garde-fou et plafond |
 | Courrier : Veille du matin, mail urgent (Réveil), Bilan du lundi, ordres de JARVIS | **Claude Code lancé par JARVIS** | réveil natif ; mails sans web par construction (outils par passage) ; harnais de Claude Code (Hermes le lance sans outils) ; aucune instance de plus ; skills d'Hermes réutilisées |
 | Web : Prix suivis, Sorties, Digest | **Nod (« Nod Web »)** | vrai navigateur en conteneur (pages en JavaScript), aucun mail ; en place depuis le 2/12 |
-| Travail : portails (CRA de la semaine et du mois, CRA signé, notes de frais, télétravail) | **hermes-portail** | prouvé sur ses portails ; utilisateur à part, relais limité aux hôtes du portail, clé du coffre en mémoire ; ne tourne que le temps d'un passage. Nod n'a pas de liste d'hôtes pour son navigateur (certain, code 0.10.6) |
+| Travail : portails (CRA de la semaine et du mois, CRA signé, notes de frais, télétravail) | **hermes-portail** | prouvé sur ses portails, **codes compris** : code d'application (TOTP, clé dans son coffre) pour l'intranet du CRA, code reçu par mail (`--code-mail`) pour l'espace client de la box, téléchargement des factures ; utilisateur à part, relais limité aux hôtes du portail, clé du coffre en mémoire ; ne tourne que le temps d'un passage. Nod n'apporterait rien de plus ici et n'a pas de liste d'hôtes pour son navigateur (certain, code 0.10.6). Correction du 2/12 au soir : Claude avait d'abord écrit que Nod serait meilleur pour les codes, c'était faux |
 | Calculs (montant du télétravail, facture) | **les scripts du kit** | exacts, sans forfait |
 
 Écartés : Nod pour le courrier (mails et Internet ouvert dans le même agent ; une seconde instance « Nod Travail » sans
@@ -32,3 +32,12 @@ demande, JARVIS. **L'agent Hermes principal est retiré** une fois le courrier p
    en réel ; la première exécution réelle lui est notifiée (0.138.0 : une fois par routine et par exécutant) ; il valide
    toujours ce qui part.
 5. Retrait de l'agent Hermes (`jarvis-os/hermes/desinstaller.sh`), en gardant hermes-portail ; jeton « Hermes Web » retiré.
+
+## Nouveaux usages choisis (son QCM du 2/12/2026 au soir)
+
+- **Pages surveillées** (Nod Web) : créneaux de rendez-vous qui se libèrent, vrai statut des colis, alertes de baisse
+  (Dealabs, Keepa, Idealo) ; il prévient, il ne réserve ni n'achète jamais.
+- **Photo des commandes** (Nod Web) : la page publique du produit, l'image de l'article dans Achats › Commandes.
+- Factures et démarches : **déjà faites par hermes-portail** (sa remarque : « on faisait déjà ça ») ; rien à déplacer.
+- À faire d'abord : finir le passage de « ailleurs » des jeux à Nod (0.139.0, outils MCP `jeux_a_relever`, `jeux_ailleurs`).
+
