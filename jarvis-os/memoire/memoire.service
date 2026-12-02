@@ -16,8 +16,9 @@ ExecStart=/opt/memoire/venv/bin/hindsight-api --host 127.0.0.1 --port 8791
 Restart=on-failure
 RestartSec=30
 TimeoutStartSec=600
-MemoryHigh=1700M
-MemoryMax=1900M
+# 2/12/2026, VPS-2 (7,7 Go) : 3 Go au plus (1,7 Go sur le VPS-1 : le service vivait à sa limite et passait sur le disque)
+MemoryHigh=3000M
+MemoryMax=3500M
 OOMScoreAdjust=700
 CPUWeight=20
 UMask=0077

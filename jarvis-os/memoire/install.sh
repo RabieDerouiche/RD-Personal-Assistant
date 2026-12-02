@@ -20,7 +20,8 @@ R="${MEMOIRE_RACINE:-}"; SIMU="${MEMOIRE_SIMULER:-}"
 UTIL=memoire; PORT="${MEMOIRE_PORT:-8791}";   # le port ne change qu'au banc (l'unité écoute sur 8791)
  BASE="$R/opt/memoire"; DONNEES="$R/var/lib/memoire"; CONF="$R/etc/memoire"; UNITE="$R/etc/systemd/system/memoire.service"
 MARGE_MIN="${MEMOIRE_MARGE_MIN:-2200}"   # Mo disponibles exigés AVANT d'installer (l'écoute déchargée : environ 2 600)
-RESTE_MIN="${MEMOIRE_RESTE_MIN:-300}"    # Mo qui doivent rester APRÈS le démarrage, sinon le service est arrêté et retiré
+RESTE_MIN="${MEMOIRE_RESTE_MIN:-300}"
+FILS="${MEMOIRE_FILS:-4}"                  # 2/12/2026, VPS-2 : 4 cœurs (2 sur le VPS-1)    # Mo qui doivent rester APRÈS le démarrage, sinon le service est arrêté et retiré
 MODELE="${MEMOIRE_MODELE:-claude-sonnet-5-5}"   # son choix du 30/11/2026, après comparaison avec Haiku (docs/memoire.md)
 EFFORT="${MEMOIRE_EFFORT:-medium}"              # effort de réflexion : low, medium, high, xhigh, max (sa question du 30/11 : « quel effort tu mets ? »)
 dire() { printf '[memoire] %s\n' "$*"; }
@@ -46,7 +47,7 @@ ecrire_env() { # $1 : fournisseur d'IA (none ou claude-code)
     echo "HINDSIGHT_API_LLM_MAX_CONCURRENT=1"            # un seul appel à l'IA à la fois : le forfait est partagé
     echo "HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx"         # multilingual-e5-small, sans PyTorch
     echo "HINDSIGHT_API_RERANKER_PROVIDER=onnx"           # hs-rerank-1 (le vrai reclassement), sans PyTorch
-    echo "HINDSIGHT_API_RERANKER_ONNX_THREADS=2"
+    echo "HINDSIGHT_API_RERANKER_ONNX_THREADS=$FILS"
     echo "HINDSIGHT_API_RERANKER_ONNX_MAX_TOKENS=128"     # 1/12/2026 : reclasser 48 notes entières prenait 7,5 s sur son serveur (JARVIS abandonne à 4 s) ; 128 jetons par candidat : 1,4 s, mêmes résultats
     echo "HINDSIGHT_API_RERANKER_MAX_CANDIDATES=60"       # plafond large pour quand la banque grossira (un plafond serré perd la bonne note)
     echo "HINDSIGHT_API_ENABLE_OBSERVATIONS=false"        # pas de synthèse en tâche de fond : l'IA ne travaille que sur demande
@@ -54,7 +55,7 @@ ecrire_env() { # $1 : fournisseur d'IA (none ou claude-code)
     echo "HINDSIGHT_API_MCP_ENABLED=false"                # une seule porte : JARVIS
     echo "HINDSIGHT_API_TENANT_EXTENSION=hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension"
     echo "HINDSIGHT_API_TENANT_API_KEY=$(cle)"
-    echo "MALLOC_ARENA_MAX=2"; echo "OMP_NUM_THREADS=2"
+    echo "MALLOC_ARENA_MAX=2"; echo "OMP_NUM_THREADS=$FILS"
   } > "$tmp"
   chmod 640 "$tmp"; faire chown "root:$UTIL" "$tmp"; mv "$tmp" "$f"
 }
@@ -189,7 +190,20 @@ retirer() {
   if [ "${1:-}" = --tout ]; then rm -rf "$DONNEES"; if id "$UTIL" >/dev/null 2>&1; then faire userdel "$UTIL" || true; fi; dire "retiré, souvenirs effacés."
   else dire "retiré ; les souvenirs sont gardés dans /var/lib/memoire (« retirer --tout » les efface)."; fi
 }
+# « regler » (2/12/2026, VPS-2) : reprend l'unité et les réglages du kit sans rien réinstaller, en gardant l'IA, son modèle, son effort et la
+# clé ; l'unité et les réglages d'avant restent à côté (.avant-regler) ; « regler-retour » les remet.
+regler() { garde_fous; [ -f "$UNITE" ] && [ -s "$CONF/cle" ] || echec "le service n'est pas installé."
+  local env="$CONF/env" four; four="$(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$env" 2>/dev/null | head -1)"; [ -n "$four" ] || four=none
+  if [ "$four" = claude-code ]; then MODELE="$(sed -n 's/^HINDSIGHT_API_LLM_MODEL=//p' "$env" | head -1)"; MODELE="${MODELE:-${MEMOIRE_MODELE:-claude-sonnet-5-5}}"; EFFORT="$(sed -n 's/^HINDSIGHT_API_LLM_REASONING_EFFORT=//p' "$env" | head -1)"; EFFORT="${EFFORT:-${MEMOIRE_EFFORT:-medium}}"; fi
+  cp -p "$env" "$env.avant-regler"; cp -p "$UNITE" "$UNITE.avant-regler"
+  install -m 644 "$ICI/memoire.service" "$UNITE"; ecrire_env "$four"
+  faire systemctl daemon-reload; faire systemctl restart memoire.service
+  if attendre_sante 300; then dire "réglé : $(sed -n 's/^MemoryHigh=//p' "$UNITE") au plus, $FILS cœurs, IA : $four."
+  else dire "le service ne répond pas : retour aux réglages d'avant."; regler_retour; exit 1; fi; }
+regler_retour() { garde_fous; [ -f "$CONF/env.avant-regler" ] && [ -f "$UNITE.avant-regler" ] || echec "aucun réglage d'avant à remettre."
+  cp -p "$CONF/env.avant-regler" "$CONF/env"; cp -p "$UNITE.avant-regler" "$UNITE"
+  faire systemctl daemon-reload; faire systemctl restart memoire.service; attendre_sante 300 || true; dire "réglages d'avant remis."; }
 case "${1:-installer}" in
-  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; profil) profil ;; profil-retirer) profil_retirer ;; retirer) retirer "${2:-}" ;;
-  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|profil|profil-retirer|retirer [--tout]]" >&2; exit 2 ;;
+  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; profil) profil ;; profil-retirer) profil_retirer ;; regler) regler ;; regler-retour) regler_retour ;; retirer) retirer "${2:-}" ;;
+  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|regler|regler-retour|profil|profil-retirer|retirer [--tout]]" >&2; exit 2 ;;
 esac
