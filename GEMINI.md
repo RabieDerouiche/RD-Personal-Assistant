@@ -45,7 +45,7 @@ Tout ce que fait Claude : le code de JARVIS (app et serveur), les bancs, la docu
 - Ta copie : `/home/agents/rd-gemini` (tes commits signent « Gemini (T3 Code) »). Travaille sur une branche `gemini/<sujet>`, poussée à chaque étape finie avec la note de reprise à jour. Jamais de push forcé.
 - **Tu fais tout de A à Z** (sa décision du 2/12/2026) : branche, contrôles, correctifs, bancs, fusion dans `main`, note de reprise. La relecture de Claude n'est **pas** systématique : il la demande lui-même s'il trouve quelque chose de bizarre. `main` : la documentation, les règles et les bancs se fusionnent sans redemander ; l'app et le serveur dès que le passage complet des bancs est vert (relu dans la même séance). Ce serveur ne porte pas les bancs de l'app : tant qu'ils ne tournent pas ailleurs (intégration continue sur GitHub, par exemple), dis-le-lui au lieu de fusionner. Après une fusion de l'app ou du serveur, c'est lui qui prend la version par « Mettre à jour » dans JARVIS : dis-le-lui.
 - Corriger : d'abord le contrôle qui montre le défaut, vu rouge, puis le correctif. « Fait », « corrigé », « vert » ne s'écrivent qu'après avoir relu la sortie qui le prouve ; sinon dis ce qui n'est pas vérifié.
-- Toute modification de l'app se note dans `docs/journal-jarvis.md`. Il garde l'interface actuelle : pas de refonte complète, jamais de recoloriage.
+- Toute modification de l'app se note dans `docs/journal-jarvis.md`. À chaque fusion qui touche l'app ou le serveur, incrémente `VERSION` dans `jarvis-os/server/server.mjs` et ajoute l'entrée correspondante dans `docs/jarvis-os.md`. Il garde l'interface actuelle : pas de refonte complète, jamais de recoloriage.
 
 ## Avec lui
 
