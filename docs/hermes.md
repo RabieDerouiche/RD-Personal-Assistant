@@ -516,3 +516,4 @@ partage d'usage allumé par défaut.
   « Veilleur » (le connecteur JARVIS de claude.ai n'a pas `prix_relever`, `sorties_contexte`, `digest_deja_dit`).
 - Écartés : faire de la place sur le VPS-1 (déjà plein) ; Oracle Always Free réduit à 2 cœurs et 12 Go Arm depuis le
   15/06/2026 (Likely), possible pour Nod seul mais nouveau fournisseur.
+- **Son choix (QCM du 2/12) : « Évoluer le VPS d'abord »** : il regarde le bouton d'évolution dans son espace client OVH ; si un VPS-2 est proposé, on reprend le pilote de Nod limité au web sur ce serveur. Rien d'autre en attendant (pas de tâches planifiées de Claude).
