@@ -418,3 +418,27 @@ retirer : `sudo bash /opt/rd/jarvis-os/hermes/desinstaller.sh` (`--tout` efface 
 - 24/11/2026 : Supervision retirée d'Hermes à sa demande ; scénario des couches à l'étude (`docs/hermes-deroule.md`).
 - 24/11/2026 : essai du web prêt (JARVIS 0.72.0, second jeton « Veilleur », routine `digest-ia` seule à avoir l'outil web) ; banc 84 sur 84. Le groupe d'outils « safe » contient le web : le couper coupe le web. Détail : `docs/hermes-deroule.md`.
 - 24/11/2026 (nuit) : **le catalogue des plugins a avancé** (plugin de l'abonnement Claude : `610da68` au lieu de `72eb3b8`, huit correctifs du jour même, dont le partage de la connexion entre profils). Vu par le banc depuis zéro (une vérification en échec). Le serveur n'est pas touché (plugin déjà installé), mais une installation neuve suivait le catalogue : `install.sh` impose maintenant `--ref` (`PLUGIN_COMMIT`). Changer de version du plugin = changer cette ligne, après lecture des correctifs et banc.
+
+## Étude comparative du 2/12/2026 (sa demande : « Hermes est un poids mort »)
+
+Rapport rendu dans la conversation (sa demande : « ici même »), pas de Google Doc. Comparés sur les versions du jour :
+Hermes Agent 0.23.6 (1/12/2026 ; nous sommes en 0.23.3), NanoClaw 2026.10.0 (« Node » dans sa demande, interprété
+comme NanoClaw), OpenClaw 2026.11.13, n8n 2.49.x, Grok Bot (offre Premium à 30 $). Critères pondérés : apport réel,
+sécurité, adéquation (Claude, JARVIS) ×2 ; économie, iPhone, entretien ×1.
+
+| Rang | Outil | Note /45 |
+|---|---|---|
+| 1 | NanoClaw | 37 |
+| 2 | Hermes (gardé, allégé) | 26 |
+| 3 | OpenClaw | 23 |
+| 4 | Grok Bot | 23 |
+| 5 | n8n | 20 |
+
+- Ce qui décide : chez Hermes, Claude n'est qu'un modèle sans outils (`claude -p --tools ''`) piloté par la boucle
+  d'Hermes, et ses atouts (mémoire, skills qu'il écrit, terminal, web) sont coupés par nos règles (0.102.0) ;
+  NanoClaw fait tourner Claude Code lui-même (Agent SDK), un conteneur par groupe, la mémoire et les skills par groupe
+  (le problème de la 0.102.0 réglé par construction), MCP distant par groupe (`ncl groups config add-mcp-server`),
+  abonnement ou clé d'API.
+- Constat du Journal (24/11 au 2/12) : environ la moitié des passages d'Hermes sont des filets du Réveil qui ne
+  trouvent rien ; la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan.
+- Ses choix : voir le QCM qui a suivi l'étude (à noter ici quand il aura répondu).
