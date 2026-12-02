@@ -20,8 +20,9 @@ Environment=CLAUDE_AUTH_MODE=multi
 Environment=OCP_TRUST_LOOPBACK=0
 Environment=CLAUDE_NO_CONTEXT=true
 Environment=OCP_TOOL_CALLING=1
-# cache écrit pour 5 minutes, pas une heure : chez Hermes, le cache écrit faisait 83 % du coût (2/12/2026)
-Environment=OCP_CACHE_BREAKPOINT=5m
+# cache d'une heure, comme les blocs que Claude Code pose lui-même : avec 5m, l'API a refusé une requête (400 :
+# un bloc d'une heure ne peut pas suivre un bloc de 5 minutes ; vu sur le serveur le 2/12/2026 à 17 h 23)
+Environment=OCP_CACHE_BREAKPOINT=1h
 Environment=CLAUDE_MAX_CONCURRENT=2
 Environment=CLAUDE_MAX_QUEUE=8
 Environment=OCP_SKIP_AUTH_TEST=1
