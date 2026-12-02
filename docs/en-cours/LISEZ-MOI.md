@@ -31,6 +31,11 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 - Pas commencé depuis le 28/11 : `CLAUDE.md` ou `.claude/` étranger avant chaque lancement de Claude Code ; trois points de la relecture de sécurité ; relecture de Panier ; son avis sur l'iPad (`/maquettes/ipad/`).
 - À surveiller : la première veille de Jeux à 18 h avec les prix PSN ; décembre, premier dépôt du CRA signé par Hermes.
 
+### 0.140.0, la Veille IA bien affichée (même session, soir du 2/12)
+
+- **Dans `main`** : serveur `veille-ia.mjs` + outil `veille_ia_rendre` (veilleur) + `GET /api/veille-ia` ; app : vue « Veille IA » et sa tuile ; Nod : `digest-ia.md` rend la veille structurée. Bancs verts (serveur 458, veille-ia 12, app segments 140, 86, 90, 91).
+- **Reste** : sur le serveur, la 0.140.0 (« Mettre à jour ») puis `routines.sh` de Nod relancé (dans la demande unique avec le réglage des jeux, `jeux.conf`) ; ensuite voix « fine » et écoute toujours prête (tâche 8), changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
+
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 
 - **Nod installé et relié** (Claude, Telegram, JARVIS « Nod Web » Veilleur). **Plus de doublon** (sa demande) : Prix suivis (dim. 9 h), Sorties (jeu. 19 h), Digest (lun. 9 h 10) **en réel chez Nod**, en pause chez Hermes ; bilan du lundi d'Hermes compte « Nod Web ». Premier vrai passage : **jeudi 3/12 à 19 h** (Sorties). Jeton « Hermes Web » à retirer par lui (après jeudi conseillé). Détail : `docs/nod.md`.

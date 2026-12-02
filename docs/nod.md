@@ -145,4 +145,8 @@ est remplacé.
   (`10 9 */3 * *`, accepté par Nod au banc), trois lignes par point (ce qui sort ; ce que ça change chez lui ; le
   scénario à mettre en place, coût ou risque), « 🎯 À essayer en premier » ; le topo complet dans `routine_fin`
   (`rendu`), lu dans JARVIS ; le .NET garde 2 points au plus. Son système y est décrit sans rien de personnel.
+- **0.140.0 : la Veille IA rendue structurée** : avant le Journal, Nod appelle `veille_ia_rendre` (outil du veilleur)
+  avec ses points (titre, sortie, lien, quoi, chez_toi, scenario, cout, risque, categorie, source), `a_essayer` et
+  `non_controle` ; JARVIS l'affiche en cartes (vue « Veille IA », tuile d'Espaces). `_commun.md` l'autorise. Il faut
+  JARVIS 0.140.0 et relancer `routines.sh` pour que Nod reçoive le nouveau texte.
 

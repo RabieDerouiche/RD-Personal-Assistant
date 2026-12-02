@@ -705,6 +705,8 @@
     initiatives: {lire: () => req('/api/initiatives').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       repondre: (id, oui) => req('/api/initiatives/repondre', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       relire: () => req('/api/initiatives/lire', {}).then((r) => r.status === 202).catch(() => false)},
+    /* 0.140.0 : la Veille IA rendue par Nod (lecture seule) */
+    veilleIA: {lire: () => req('/api/veille-ia').then((r) => (r.status === 200 ? r.j : null)).catch(() => null)},
     /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) ; un refus revient avec sa phrase ; la jaquette, servie à l'iPhone relié seulement */
     jeux: (() => { const ecrit = (p, b) => req(p, b).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
       return {lire: () => req('/api/jeux').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
