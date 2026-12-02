@@ -54,6 +54,13 @@ Après sa connexion (`claude auth login` sous `memoire`, faite par lui), `instal
 
 Détail : `docs/jarvis-os.md`, 0.125.0. En bref : `hindsight.mjs` (client local, seuil 0,1, filtre `interdit`, jamais d'exception) ; la discussion de JARVIS joint les souvenirs (repli sur le coffre si le service manque) ; le coffre est versé dans la mémoire (`coffre:<chemin>`, sens unique) ; « retenir seul ce qu'il dit » est un réglage **éteint d'origine** ; récapitulatif dans Réglages › Mémoire (« Effacer ») ; mes sessions : `memoire_rappeler`, `memoire_retenir`. Trois mémoires vivent côte à côte pendant l'essai (la liste « Ce que JARVIS retient » de la 0.37.0, le coffre, Hindsight) : à simplifier avec lui quand l'essai aura parlé.
 
+## VPS-2 (2/12/2026) : plus de mémoire, même version allégée
+
+Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 h 19) : 4 cœurs, 7 745 Mo de mémoire vive (5 287 Mo disponibles), échange 618 Mo, disque 75 Go déjà agrandi, aucun service en échec. La mémoire vivait toujours aux réglages du VPS-1 : 1 697 Mo pour un plafond doux de 1 700 Mo (99,8 %), 2 fils de reclassement ; rappels mesurés 2,7 à 3,0 s (bons résultats : 0,99 et 0,98 ; « couleurs d'un écran » 0,39).
+- **Version allégée gardée** (`hindsight-api-slim`) : le paquet complet apporte PyTorch et CUDA (3,2 Go de disque, 1,5 à 2 Go de mémoire vive) pour les mêmes fonctions et un modèle de recherche anglais : rien à y gagner.
+- **Son choix (QCM du 2/12)** : 3 Go au plus (`MemoryHigh=3000M`, `MemoryMax=3500M`) et 4 fils (`MEMOIRE_FILS`, 4 par défaut) ; sous-commande `install.sh regler` (reprend l'unité et les réglages du kit, garde l'IA, son modèle, son effort et la clé ; l'ancien reste en `.avant-regler`) et `install.sh regler-retour`. Attendu (pas mesuré) : un rappel vers 1 à 1,5 s, comme dans le bac à sable sans échange. Les plafonds du reclassement (128 jetons, 60 candidats) ne changent pas : à 128 jetons les résultats sont les mêmes.
+- L'écoute vocale reste « à la demande » (son choix).
+
 ## Ce qui reste
 
 1. Sa décision sur l'avertissement de Hindsight (garder l'abonnement, passer à une clé d'API, revenir à « sans IA »).

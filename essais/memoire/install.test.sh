@@ -10,7 +10,7 @@ verif() { local nom=$1; shift; if "$@"; then ok=$((ok + 1)); echo "  ✓ $nom"; 
 lancer() { MEMOIRE_RACINE="$T/r" MEMOIRE_SIMULER=1 MEMOIRE_DISPO="${DISPO:-2600}" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
 
 verif "le script et l'unité sont lisibles (syntaxe)" bash -c "bash -n '$S' && grep -q '^ExecStart=/opt/memoire/venv/bin/hindsight-api --host 127.0.0.1 --port 8791$' '$KIT/memoire.service'"
-verif "l'unité : utilisateur à part, plafonds de mémoire, coupée avant Hermes, écriture limitée à son dossier" bash -c "grep -q '^User=memoire$' '$KIT/memoire.service' && grep -q '^MemoryMax=1900M$' '$KIT/memoire.service' && grep -q '^OOMScoreAdjust=700$' '$KIT/memoire.service' && grep -q '^ProtectSystem=strict$' '$KIT/memoire.service' && grep -q '^ReadWritePaths=/var/lib/memoire$' '$KIT/memoire.service'"
+verif "l'unité : utilisateur à part, plafonds de mémoire, coupée avant Hermes, écriture limitée à son dossier" bash -c "grep -q '^User=memoire$' '$KIT/memoire.service' && grep -q '^MemoryHigh=3000M$' '$KIT/memoire.service' && grep -q '^MemoryMax=3500M$' '$KIT/memoire.service' && grep -q '^OOMScoreAdjust=700$' '$KIT/memoire.service' && grep -q '^ProtectSystem=strict$' '$KIT/memoire.service' && grep -q '^ReadWritePaths=/var/lib/memoire$' '$KIT/memoire.service'"
 verif "le paquet système s'installe sans relancer les services des autres (needrestart suspendu : le 1/12/2026 il avait relancé le relais du portail)" bash -c "grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y python3-venv' '$S'"
 verif "le reclassement est borné (128 jetons par candidat, 60 candidats au plus) : sans cela un rappel prenait 8 s sur son serveur" bash -c "grep -q 'HINDSIGHT_API_RERANKER_ONNX_MAX_TOKENS=128' '$S' && grep -q 'HINDSIGHT_API_RERANKER_MAX_CANDIDATES=60' '$S'"
 verif "la liste des paquets est figée avec empreintes (aucune ligne sans version exacte)" bash -c "grep -q '^hindsight-api-slim==1.3.0' '$KIT/exigences.txt' && grep -c -- '--hash=sha256:' '$KIT/exigences.txt' | awk '{exit !(\$1 > 180)}' && ! grep -E '^[a-zA-Z0-9_.-]+(>=|~=|<)' '$KIT/exigences.txt'"
@@ -36,6 +36,13 @@ lancer sans-ia
 verif "« sans-ia » : retour à la recherche seule" bash -c "grep -q '^HINDSIGHT_API_LLM_PROVIDER=none$' '$T/r/etc/memoire/env' && ! grep -q 'LLM_MODEL' '$T/r/etc/memoire/env' && ! grep -q 'REASONING_EFFORT' '$T/r/etc/memoire/env'"
 MEMOIRE_MODELE=claude-haiku-5-5 MEMOIRE_EFFORT=low lancer ia
 verif "le modèle et l'effort se changent sans toucher au script (MEMOIRE_MODELE, MEMOIRE_EFFORT)" bash -c "grep -q '^HINDSIGHT_API_LLM_MODEL=claude-haiku-5-5$' '$T/r/etc/memoire/env' && grep -q '^HINDSIGHT_API_LLM_REASONING_EFFORT=low$' '$T/r/etc/memoire/env'"
+lancer ia
+verif "VPS-2 (2/12/2026) : le reclassement prend les 4 cœurs" bash -c "grep -q '^HINDSIGHT_API_RERANKER_ONNX_THREADS=4$' '$T/r/etc/memoire/env' && grep -q '^OMP_NUM_THREADS=4$' '$T/r/etc/memoire/env'"
+sed -i 's/^HINDSIGHT_API_RERANKER_ONNX_THREADS=4$/HINDSIGHT_API_RERANKER_ONNX_THREADS=2/' "$T/r/etc/memoire/env"; printf 'MemoryHigh=1700M\n' > "$T/r/etc/systemd/system/memoire.service"; cp "$T/r/etc/memoire/cle" "$T/cle0"
+lancer regler
+verif "« regler » : reprend l'unité et les réglages du kit (3 Go, 4 cœurs), garde l'IA, son modèle et la clé ; l'ancien est gardé à côté (.avant-regler)" bash -c "[ \$(cat '$T/code') = 0 ] && cmp -s '$KIT/memoire.service' '$T/r/etc/systemd/system/memoire.service' && grep -q '^HINDSIGHT_API_RERANKER_ONNX_THREADS=4$' '$T/r/etc/memoire/env' && grep -q '^HINDSIGHT_API_LLM_PROVIDER=claude-code$' '$T/r/etc/memoire/env' && cmp -s '$T/cle0' '$T/r/etc/memoire/cle' && grep -q 'ONNX_THREADS=2' '$T/r/etc/memoire/env.avant-regler' && grep -q '1700M' '$T/r/etc/systemd/system/memoire.service.avant-regler'"
+lancer regler-retour
+verif "« regler-retour » : remet l'unité et les réglages d'avant" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'ONNX_THREADS=2' '$T/r/etc/memoire/env' && grep -q '^MemoryHigh=1700M$' '$T/r/etc/systemd/system/memoire.service'"
 lancer sans-ia
 verif "aucun fichier temporaire de réglages ne traîne" bash -c "! ls -A '$T/r/etc/memoire' | grep -q '^\.env\.'"
 

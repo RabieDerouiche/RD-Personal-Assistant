@@ -13741,6 +13741,9 @@ void main(){
     const ST = {commandee: 'Commandée', preparee: 'En préparation', expediee: 'Expédiée', en_livraison: 'En livraison', a_retirer: 'À retirer', non_remise: 'Non remise', livree: 'Livrée', annulee: 'Annulée', retournee: 'Retournée', remboursee: 'Remboursée'};
     const RANG = {commandee: 1, preparee: 1, expediee: 2, en_livraison: 3, a_retirer: 3, non_remise: 3, livree: 4};
     const aLui = (c) => c.statut === 'a_retirer' || c.statut === 'non_remise';   /* ce qui lui revient : en ambre */
+    /* 0.137.0 (sa demande du 2/12/2026) : un colis à retirer (point relais, consigne) se dit « C'est retiré », pas « C'est livré » */
+    const enRelais = (c) => c.statut === 'a_retirer' || /mondial ?-?relay|relais ?colis|point (relais|retrait)|consigne|locker|pickup|shop ?2 ?shop/i.test(String(c.transporteur || '') + ' ' + ((c.colis && c.colis.transporteur) || ''));
+    const motLivre = (c) => (enRelais(c) ? 'C’est retiré' : 'C’est livré');
     /* 0.126.0 (ses retours du 1/12/2026 : « à la base je devrais avoir le nom du produit », « il indique les échantillons mais pas le parfum qui est le
        produit principal ») : le titre est le produit principal (le serveur le choisit : le plus cher) ; les autres articles sont comptés à part */
     const arts = (c) => (c.articles || []).filter((x) => x && x.nom), princ = (c) => arts(c).find((x) => x.principal) || arts(c)[0] || null;
@@ -13810,7 +13813,7 @@ void main(){
           c.facture && c.facture.nom ? sec('facture', 'Facture', h('p', {class: 'muted', style: 'margin:0;overflow-wrap:anywhere', text: c.facture.nom + ' : jointe au mail de la commande.'}), lien(c.facture.mail, 'Ouvrir le mail de la facture', 'btn sm')) : null,
           c.main ? h('p', {class: 'muted', text: 'Statut dit par toi : tes mails plus anciens ne le changent pas.'}) : null,
           h('div', {class: 'row-actions'},
-            c.statut !== 'livree' && !fini ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
+            c.statut !== 'livree' && !fini ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
             !fini ? btn('Annulée', () => cmdGeste(c, 'statut', 'annulee'), 'sm') : null,
             c.statut !== 'retournee' ? btn('Retournée', () => cmdGeste(c, 'statut', 'retournee'), 'sm') : null,
             c.main ? btn('Rendre la main à mes mails', () => cmdGeste(c, 'statut', 'auto'), 'sm') : null,
@@ -13837,7 +13840,7 @@ void main(){
           der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
         h('div', {class: 'cmd-acts'},
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
-          RANG[c.statut] && c.statut !== 'livree' ? btn('C’est livré', () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
+          RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
       /* 0.135.0 (« quand tu cliques sur la commande ça fait rien ; le bouton Détail sert à rien ») : toucher la carte ouvre la fiche ; un bouton ou un lien de la carte garde son geste */
       const ouvrir = (e) => { if (e.target.closest('a, button, .btn, summary')) return; cmdSheet(c); };
       carte.addEventListener('click', ouvrir);
@@ -14190,7 +14193,7 @@ void main(){
     const PF = {ps5: 'PS5', pc: 'PC', les2: 'PS5 et PC'};
     const SORTE = {boite: 'boîte', cle: 'clé', officielle: 'boutique officielle', boutique: '', officiel: 'officiel'};
     const prix = (v) => (typeof v === 'number' ? (v === 0 ? 'Gratuit' : eur2(v)) : '—');
-    const hm = (t) => { const d = new Date(t); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+    const hm = (t) => { const d = new Date(t); return d.getHours() + ' h' + (d.getMinutes() ? ' ' + String(d.getMinutes()).padStart(2, '0') : ''); };
     const quand = (t) => { if (!t) return ''; const d = new Date(t), a = new Date(), j = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
       return (j === 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j === -1 ? 'demain' : 'le ' + d.getDate() + '/' + (d.getMonth() + 1)) + ' à ' + hm(t); };
     const jour = (ymd) => (/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? +ymd.slice(8) + '/' + +ymd.slice(5, 7) : '');
@@ -14210,7 +14213,8 @@ void main(){
       const im = h('img', {alt: 'Jaquette de ' + j.nom, decoding: 'async'}); box.append(im);
       jxSrc(j, (u) => { im.src = u; });
       return box; };
-    const pastilles = (pf) => h('div', {class: 'jx-plats'}, (pf === 'les2' ? ['ps5', 'pc'] : [pf]).map((p) => h('span', {class: 'jx-pf ' + p, text: PF[p]})));
+    const pastille = (p) => h('span', {class: 'jx-pf', 'data-pf': p, text: PF[p]});   /* 0.137.0 : par data-pf ; la classe « pc » est celle de la courbe d'un autre écran (hauteur, marge) */
+    const pastilles = (pf) => h('div', {class: 'jx-plats'}, (pf === 'les2' ? ['ps5', 'pc'] : [pf]).map(pastille));
     document.head.append(h('style', {id: 'jeux-136', text: ''
       + '.jx-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.jx-tete p{flex:1 1 180px;min-width:0;margin:0;color:var(--muted);font-size:13.5px;line-height:1.4}.jx-tete p b{color:var(--fg);font-weight:600}'
       + '.jx-card{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;box-sizing:border-box;width:100%;margin:0 0 12px;padding:14px;border-radius:20px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}'
@@ -14224,7 +14228,7 @@ void main(){
       + '.jx-ini{font:800 26px var(--display);letter-spacing:.06em;color:rgba(255,255,255,.9);text-shadow:0 0 18px rgba(var(--c1),.9)}'
       + '.jx-info{min-width:0;display:grid;align-content:start;gap:7px}.jx-info h3{margin:0;font:700 17px/1.25 var(--display);overflow-wrap:anywhere}'
       + '.jx-plats{display:flex;gap:6px;flex-wrap:wrap}.jx-pf{padding:2px 9px;border-radius:99px;font:700 11px/1.5 var(--display);letter-spacing:.06em;border:1px solid}'
-      + '.jx-pf.ps5{color:#bfdbfe;border-color:rgba(96,165,250,.6);background:rgba(37,99,235,.2)}.jx-pf.pc{color:#e9d5ff;border-color:rgba(192,132,252,.6);background:rgba(147,51,234,.2)}'
+      + '.jx-pf[data-pf="ps5"]{color:#bfdbfe;border-color:rgba(96,165,250,.6);background:rgba(37,99,235,.2)}.jx-pf[data-pf="pc"]{color:#e9d5ff;border-color:rgba(192,132,252,.6);background:rgba(147,51,234,.2)}'
       + '.jx-prix{list-style:none;margin:0;padding:0;display:grid;gap:5px}.jx-prix li{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:13.5px}'
       + '.jx-prix li>span{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jx-prix li>b{font:700 15px var(--display);white-space:nowrap}'
       + '.jx-prix li.best>span{color:var(--fg)}.jx-prix li.best>b{color:rgb(var(--c2));text-shadow:0 0 12px rgba(var(--c1),.65)}.jx-prix li.non>b{color:var(--dim);font-weight:500}'
@@ -14246,7 +14250,21 @@ void main(){
       + '.jx-hist{display:flex;align-items:flex-end;gap:4px;height:64px;padding:6px 2px 0}.jx-hist i{flex:1;min-width:4px;max-width:22px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,rgb(var(--c2)),rgba(var(--c1),.35))}.jx-hist i:last-child{box-shadow:0 0 12px rgba(var(--c1),.7)}'
       + '.jx-hist-l{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-top:4px}'
       + '.jx-note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4}.jx-fiche .row-actions{flex-wrap:wrap}.jx-fiche .row-actions .btn.sm{min-height:42px}'
-      + '@media (prefers-reduced-motion:reduce){.jx-card::before{filter:blur(34px)}}'}));
+      + '@media (prefers-reduced-motion:reduce){.jx-card::before{filter:blur(34px)}}'
+      /* 0.137.0 (ses captures du 2/12/2026) : l'en-tête sur toute la largeur ; la carte « à ranger » avec sa marge ; les prix sous la jaquette, sur
+         toute la largeur de la carte, une partie par plateforme (sa pastille en tête), libellés entiers (plus d'ellipse) ; les historiques par source */
+      + '.jx-tete p{flex:1 1 100%}'
+      + '.jx-prop.card{padding:14px 16px;margin:0 0 10px}'
+      + '.jx-top{margin:0;font-size:13.5px;color:var(--muted);line-height:1.35}.jx-top b{display:block;font:700 22px/1.2 var(--display);color:rgb(var(--c2));text-shadow:0 0 14px rgba(var(--c1),.55)}'
+      + '.jx-grps{grid-column:1/-1;display:grid;gap:10px;min-width:0}'
+      + '.jx-grp{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;min-width:0}.jx-grp>.jx-pf{text-align:center;margin-top:1px}'
+      + '.jx-prix li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:8px}'
+      + '.jx-prix li>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}'
+      + '.jx-prix li.non>b{font:500 12.5px var(--sans);color:var(--dim)}.jx-prix li .jx-best{align-self:center}'
+      + '.jx-courbes{display:grid;gap:12px}.jx-courbe{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(var(--c1),.14)}'
+      + '.jx-c-h{display:flex;align-items:baseline;gap:8px;min-width:0}.jx-c-h>span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.jx-c-der{font:700 15px var(--display);white-space:nowrap;color:var(--k)}'
+      + '.jx-courbe svg{display:block;width:100%;height:46px;margin:6px 0 2px;overflow:visible}.jx-courbe polyline{fill:none;stroke:var(--k);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.jx-courbe circle{fill:var(--k)}'
+      + '.jx-c-b{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}'}));
     async function geste(fn, ok) {
       if (JX.busy) return null; JX.busy = 'x'; let r = null;
       try { r = await fn(); } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
@@ -14258,12 +14276,15 @@ void main(){
       return r;
     }
     /* une case de prix : l'officiel, puis le meilleur d'ailleurs ; une case vide le dit */
-    const lignesPrix = (j) => h('ul', {class: 'jx-prix'}, (j.cases || []).flatMap((c) => {
-      const avant = j.plateforme === 'les2' ? PF[c.plateforme] + ' · ' : '', o = c.officiel || {}, a = c.ailleurs;
-      const li = (x, lab, cl) => h('li', {class: cl + (estMeilleur(j, x) ? ' best' : '') + (x && typeof x.prix === 'number' ? '' : ' non'), 'data-src': x ? x.source : 'ailleurs'},
-        h('span', {text: lab}), estMeilleur(j, x) ? h('em', {class: 'jx-best', text: 'Meilleur'}) : null, h('b', {text: x && typeof x.prix === 'number' ? prix(x.prix) : '—'}));   /* l'étiquette hors du texte coupé : toujours visible */
-      return [li(o, avant + o.boutique + (o.remise ? ' −' + o.remise + ' %' : '') + (typeof o.prix === 'number' ? '' : ' : ' + (o.etat === 'introuvable' ? 'introuvable' : o.etat || 'pas encore relu')), 'off'),
-        li(a, avant + 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ' : rien trouvé pour l’instant'), 'ail')];
+    /* 0.137.0 : une partie par plateforme (sa pastille en tête), le libellé entier ; sans prix, la colonne du prix dit pourquoi */
+    const etatOff = (o) => (o.etat === 'introuvable' || o.etat === 'sans prix' ? o.etat : o.etat === 'pas encore relu' || !o.etat ? 'recherche…' : 'à relire');
+    const lignesPrix = (j) => h('div', {class: 'jx-grps'}, (j.cases || []).map((c) => {
+      const o = c.officiel || {}, a = c.ailleurs, ailLu = !!(j.maj && j.maj.ailleurs);
+      const li = (x, lab, vide, cl) => h('li', {class: cl + (estMeilleur(j, x) ? ' best' : '') + (x && typeof x.prix === 'number' ? '' : ' non'), 'data-src': x ? x.source : 'ailleurs'},
+        h('span', {text: lab}), estMeilleur(j, x) ? h('em', {class: 'jx-best', text: 'Meilleur'}) : null, h('b', {text: x && typeof x.prix === 'number' ? prix(x.prix) : vide}));
+      return h('div', {class: 'jx-grp', 'data-pf': c.plateforme}, pastille(c.plateforme), h('ul', {class: 'jx-prix'},
+        li(o, o.boutique + (o.remise ? ' −' + o.remise + ' %' : ''), etatOff(o), 'off'),
+        li(a, 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ''), ailLu ? 'aucune offre' : 'recherche…', 'ail')));
     }));
     const vueMaj = (j) => { const t = (j.maj && (j.maj.officiel || j.maj.ailleurs)) || 0, e = j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs);
       return h('p', {class: 'jx-maj' + (e ? ' ko' : ''), text: t ? 'Relu ' + quand(t) + (e ? ' · ailleurs : pas relu cette fois' : '') : 'Prix en cours de recherche…'}); };
@@ -14272,10 +14293,11 @@ void main(){
       const c = h('article', {class: 'card jx-card' + (JX.vise === j.id ? ' vise' : ''), 'data-jeu': j.id, 'data-statut': j.statut, tabindex: '0', role: 'button', 'aria-label': 'Fiche de ' + j.nom,
         onclick: (e) => { if (e.target.closest('button, a')) return; fiche(j); }, onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); fiche(j); } }},
         jaquette(j),
-        h('div', {class: 'jx-info'}, h('h3', {text: j.nom}), pastilles(j.plateforme),
+        h('div', {class: 'jx-info'}, h('h3', {text: j.nom}), achete ? pastilles(j.plateforme) : null,
           achete ? h('p', {class: 'jx-maj', text: 'Acheté' + (j.achat && j.achat.le ? ' le ' + jour(j.achat.le) : '') + [j.achat && j.achat.plateforme ? PF[j.achat.plateforme] : '', j.achat && j.achat.boutique, j.achat && typeof j.achat.prix === 'number' ? prix(j.achat.prix) : ''].filter(Boolean).map((x) => ' · ' + x).join('')})
-            : lignesPrix(j),
+            : m ? h('p', {class: 'jx-top'}, h('b', {text: prix(m.prix)}), 'au mieux, chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '')) : null,
           achete ? null : vueMaj(j)),
+        achete ? null : lignesPrix(j),
         h('div', {class: 'jx-acts'}, achete ? btn('Retirer', () => retirer(j), 'sm ghost')
           : [btn('Je l’ai acheté', () => achat(j), 'sm main', 'check'), best && lienSur2(best.lien) ? h('a', {class: 'btn sm', href: best.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Au meilleur prix'}) : null]));
       jxSrc(j, (u) => c.style.setProperty('--jq', 'url("' + u + '")'));   /* le fond de la carte : sa jaquette, floutée */
@@ -14287,7 +14309,6 @@ void main(){
         h('span', {}, o.boutique, o.sorte && SORTE[o.sorte] ? h('em', {class: 'jx-sorte ' + o.sorte, text: SORTE[o.sorte]}) : null), h('b', {text: prix(o.prix)}),
         h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
-      const hs = (j.historique || []).slice(-14), mx = Math.max(...hs.map((x) => x.prix), 1), mn = Math.min(...hs.map((x) => x.prix));
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
         say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18 h.',
@@ -14297,15 +14318,29 @@ void main(){
             return h('section', {class: 'jx-sec', 'data-pf': pf}, h('h4', {text: (pfs.length > 1 ? PF[pf] + ' · ' : '') + 'Où l’acheter (' + l.filter((o) => typeof o.prix === 'number').length + ')'}),
               h('ul', {class: 'jx-offres'}, l.filter((o) => typeof o.prix === 'number').map(offre), off && typeof off.prix !== 'number' ? h('li', {class: 'non', 'data-src': off.source}, h('span', {text: off.boutique}), h('b', {text: '—'}), h('small', {text: 'Introuvable à la dernière veille.'})) : null,
                 !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18 h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
-          achete || !hs.length ? null : h('section', {class: 'jx-sec'}, h('h4', {text: 'Meilleur prix, jour après jour'}),
-            h('div', {class: 'jx-hist', role: 'img', 'aria-label': 'Du ' + jour(hs[0].j) + ' au ' + jour(hs[hs.length - 1].j) + ' : de ' + prix(hs[0].prix) + ' à ' + prix(hs[hs.length - 1].prix)}, hs.map((x) => h('i', {title: jour(x.j) + ' : ' + prix(x.prix) + ' (' + x.boutique + ')', style: 'height:' + Math.max(12, Math.round(100 * x.prix / mx)) + '%'}))),
-            h('div', {class: 'jx-hist-l'}, h('span', {text: jour(hs[0].j)}), h('span', {text: 'au plus bas : ' + prix(mn)}), h('span', {text: jour(hs[hs.length - 1].j)}))),
+          achete ? null : courbes(j),
           achete ? null : h('p', {class: 'jx-note', text: 'Prix officiels lus par ton serveur chez ' + pfs.map((p) => (p === 'ps5' ? 'PlayStation Store' : 'Steam')).join(' et ') + '. Ailleurs : trouvés par une recherche sur le web, à vérifier sur le site avant d’acheter' + (pfs.includes('pc') ? ' ; un site de clés revend des clés : regarde la région et le vendeur.' : '.')}),
           h('div', {class: 'row-actions'},
             achete ? null : btn('Je l’ai acheté', () => achat(j), 'sm main', 'check'),
-            achete ? null : btn('Acheté', () => { closeSheet(true); geste(() => api().achete({id: j.id}), () => toast('Noté', '« ' + j.nom + ' » est dans tes jeux achetés.')); }, 'sm'),
             achete ? null : btn('Relire les prix', () => { closeSheet(true); geste(() => api().relire(j.id).then((r) => (r && r.ok ? Object.assign({}, r) : r)), () => { toast('Je relis', 'Les prix de « ' + j.nom + ' » arrivent dans quelques instants.'); setTimeout(() => jxLoad(true), 8000); }); }, 'sm'),
             h('button', {type: 'button', class: 'btn sm ghost danger', 'data-geste': 'retirer', onclick: (e) => { if (!confirme) { confirme = true; e.currentTarget.textContent = 'Sûr ? Retirer « ' + j.nom + ' »'; return; } closeSheet(true); retirer(j); }}, achete ? 'Retirer' : 'Retirer du suivi')))});
+    }
+    /* 0.137.0 (sa demande du 2/12/2026) : un historique par source, tant que le jeu est suivi : PlayStation Store, Steam, le moins cher
+       d'ailleurs pour la PS5, le moins cher d'ailleurs pour le PC ; chacun sa courbe (un point par jour), son dernier prix et son plus bas */
+    const SERIES = [['psn', 'ps5', 'PlayStation Store', '#60a5fa'], ['ps5', 'ps5', 'Ailleurs · PS5', '#22d3ee'], ['steam', 'pc', 'Steam', '#c084fc'], ['pc', 'pc', 'Ailleurs · PC', '#f0abfc']];
+    function courbes(j) {
+      const H = j.histo || {}, pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme];
+      const l = SERIES.filter(([k, pf]) => pfs.includes(pf) && Array.isArray(H[k]) && H[k].length).map(([k, pf, nom, coul]) => {
+        const pts = H[k].slice(-180), mx = Math.max(...pts.map((x) => x.prix)), mn = Math.min(...pts.map((x) => x.prix)), bas = pts.find((x) => x.prix === mn), der = pts[pts.length - 1], n = pts.length;
+        const X = (i) => (n === 1 ? 50 : (i / (n - 1)) * 100), Y = (v) => (mx === mn ? 15 : 3 + (1 - (v - mn) / (mx - mn)) * 24);
+        const svg = '<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">' + (n > 1 ? '<polyline points="' + pts.map((x, i) => X(i).toFixed(2) + ',' + Y(x.prix).toFixed(2)).join(' ') + '"/>' : '')
+          + pts.map((x, i) => (i === n - 1 || n <= 14 ? '<circle cx="' + X(i).toFixed(2) + '" cy="' + Y(x.prix).toFixed(2) + '" r="' + (i === n - 1 ? 1.6 : 1.1) + '"/>' : '')).join('') + '</svg>';
+        return h('div', {class: 'jx-courbe', 'data-serie': k, style: '--k:' + coul, role: 'img', 'aria-label': nom + ' : ' + prix(der.prix) + ' le ' + jour(der.j) + ', au plus bas ' + prix(mn) + ' le ' + jour(bas.j)},
+          h('div', {class: 'jx-c-h'}, h('span', {text: nom + (der.b ? ' (' + der.b + ')' : '')}), h('b', {class: 'jx-c-der', text: prix(der.prix)})),
+          h('div', {html: svg}),
+          h('div', {class: 'jx-c-b'}, h('span', {text: n > 1 ? 'depuis le ' + jour(pts[0].j) + ' · ' + n + ' relevés' : 'premier relevé le ' + jour(der.j)}), h('span', {text: 'au plus bas : ' + prix(mn) + (n > 1 ? ' (' + jour(bas.j) + ')' : '')})));
+      });
+      return l.length ? h('section', {class: 'jx-sec'}, h('h4', {text: 'Historique des prix, par source'}), h('div', {class: 'jx-courbes'}, l)) : null;
     }
     function retirer(j) { geste(() => api().retirer(j.id), () => toast('Retiré', '« ' + j.nom + ' » ne sera plus relu.')); }
     /* « Je l'ai acheté » : plateforme, boutique et prix proposés à partir de ses offres ; tout facultatif */
@@ -14361,7 +14396,9 @@ void main(){
         v.fin ? 'Dernière : ' + quand(v.fin) + (v.relus ? ', ' + v.relus + (v.relus > 1 ? ' jeux relus' : ' jeu relu') : '') + '.' : 'Pas encore faite : la première ' + (v.prochaine ? quand(v.prochaine) : 'ce soir') + '.'),
         btn('Ajouter un jeu', ajout, 'sm main', 'plus')));
       const props = d.aDeplacer || [];
-      if (props.length) el.append(panel('Dans tes achats suivis', h('span', {class: 'aside', text: props.length + ' à ranger'}), props.map(propCarte)));
+      if (props.length) el.append(panel('À ranger', h('span', {class: 'aside', text: props.length + (props.length > 1 ? ' repérés' : ' repéré') + ' dans tes achats'}), props.map(propCarte)));
+      /* 0.137.0 : tant qu'un jeu attend ses premiers prix, la page se relit seule toutes les 5 s (la jaquette et les prix officiels arrivent en quelques secondes) */
+      if (!JX.poll && (d.enCours || jeux().some((j) => j.statut === 'suivi' && !(j.maj && j.maj.officiel)))) JX.poll = setTimeout(() => { JX.poll = 0; if (TAB === 'jeux') jxLoad(true); }, 5000);
       el.append(h('div', {class: 'seg ux-seg jx-seg', role: 'group', 'aria-label': 'Filtre'}, [['suivis', 'Suivis', suivis.length], ['achetes', 'Achetés', achetes.length]].map(([k, l, n]) => h('button', {type: 'button', 'aria-pressed': String(JX.f === k), 'data-f': k, onclick: () => { JX.f = k; renderView(true); }}, l, h('b', {text: String(n)})))));
       const l = JX.f === 'achetes' ? achetes : suivis;
       if (!l.length) { el.append(emptyState(JX.f === 'achetes' ? 'Aucun jeu acheté pour l’instant.' : 'Aucun jeu suivi : « Ajouter un jeu », ou range ceux de tes achats suivis.')); return; }
