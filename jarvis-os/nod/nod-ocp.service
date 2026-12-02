@@ -1,0 +1,51 @@
+# JARVIS OS — le pont OCP de Nod (docs/nod.md). Posé par install.sh (@...@ remplacés).
+[Unit]
+Description=OCP, pont entre Nod et Claude Code connecté à l'abonnement (JARVIS OS)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=nod-ocp
+Group=nod-ocp
+WorkingDirectory=@H@
+Environment=HOME=@H@
+Environment=PATH=@CC@/node_modules/.bin:/usr/bin:/bin
+Environment=CLAUDE_BIN=@CC@/node_modules/.bin/claude
+Environment=DISABLE_AUTOUPDATER=1
+# n'écoute que sur le pont Docker de Nod ; clé par client ; outils de Claude Code vidés (--tools "")
+Environment=CLAUDE_BIND=@IP@
+Environment=CLAUDE_PROXY_PORT=@PORT@
+Environment=CLAUDE_AUTH_MODE=multi
+Environment=OCP_TRUST_LOOPBACK=0
+Environment=CLAUDE_NO_CONTEXT=true
+Environment=OCP_TOOL_CALLING=1
+# cache écrit pour 5 minutes, pas une heure : chez Hermes, le cache écrit faisait 83 % du coût (2/12/2026)
+Environment=OCP_CACHE_BREAKPOINT=5m
+Environment=CLAUDE_MAX_CONCURRENT=2
+Environment=CLAUDE_MAX_QUEUE=8
+Environment=OCP_SKIP_AUTH_TEST=1
+EnvironmentFile=/etc/nod/ocp.env
+# attendre que le pont de Nod existe (créé par docker compose)
+ExecStartPre=/bin/sh -c 'for i in $(seq 60); do ip -4 addr show br-nod-ocp 2>/dev/null | grep -q "@IP@" && exit 0; sleep 2; done; exit 1'
+ExecStart=/usr/bin/node @OCP@/server.mjs
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=@H@
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryHigh=1200M
+MemoryMax=1500M
+OOMScoreAdjust=600
+CPUWeight=30
+
+[Install]
+WantedBy=multi-user.target
