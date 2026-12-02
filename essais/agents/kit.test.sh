@@ -4,7 +4,7 @@
 # Le contrôle réel (renommage, connexions gardées, deux copies) se fait sur le serveur : « etat », puis lui dans T3 Code.
 set -uo pipefail
 ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); KIT=$ICI/../../jarvis-os/agents; S=$KIT/install.sh; G=$KIT/gemini-google
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+T=${BANC_T:-$(mktemp -d)}; [ -n "${BANC_T:-}" ] || trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
 verif() { local nom=$1; shift; if "$@"; then ok=$((ok + 1)); echo "  ✓ $nom"; else ko=$((ko + 1)); echo "  ✗ $nom"; fi; }
 lancer() { AGENTS_RACINE="$T/r" AGENTS_SIMULER=1 AGENTS_DISPO="${DISPO:-1400}" AGENTS_JARVIS_URL="${URL-https://exemple.test}" bash "$S" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
@@ -135,6 +135,20 @@ import json; c = json.load(open('$ACP/settings.json')); p = c['permissions']
 assert c['theme'] == 'sombre' and c['agentMode'] == '' and 'command(*)' not in p['ask'] and 'command(sudo)' in p['ask'] and 'command(ls)' in p['allow'] and len(p['deny']) == 1
 \" && [ \$(stat -c %a '$ACP/settings.json') = 600 ]"
 verif "aucun fichier n'est créé là où T3 Code n'en a pas" bash -c "[ ! -e '$H/.t3/userdata/providers/antigravity/ac0a3dfd/antigravity-cli' ]"
+
+# ---- les connecteurs de Gemini dans T3 Code (son choix du 3/12/2026) : T3 donne à Gemini un dossier à part dont config/mcp_config.json
+# est vide (ticket #42608 de T3 Code, « Not planned ») ; le lien de la communauté vers ~/.gemini/config/mcp_config.json
+PROF=$H/.t3/userdata/providers/antigravity/ac0a3dfd; P2=$H/.t3/userdata/providers/antigravity/autre42
+mkdir -p "$PROF/config" "$P2/config"; : > "$PROF/config/mcp_config.json"; printf '{"mcpServers": {"a-lui": {}}}' > "$P2/config/mcp_config.json"
+mkdir -p "$H/.t3/userdata/providers/antigravity/sansconfig"
+python3 -c "import json; f = '$H/.gemini/config/mcp_config.json'; c = json.load(open(f)); c['mcpServers']['gmail'] = {'serverUrl': 'https://gmail.test/mcp'}; json.dump(c, open(f, 'w'))"
+lancer installer
+verif "connecteurs : le fichier vide du dossier de T3 devient un lien vers ceux de Gemini" bash -c "[ -L '$PROF/config/mcp_config.json' ] && [ \"\$(readlink '$PROF/config/mcp_config.json')\" = '$H/.gemini/config/mcp_config.json' ] && grep -q jarvis '$PROF/config/mcp_config.json'"
+verif "connecteurs : un fichier non vide déjà là est mis de côté (600) avant le lien" bash -c "[ -L '$P2/config/mcp_config.json' ] && grep -q a-lui '$P2/config/mcp_config.json.avant-lien' && [ \$(stat -c %a '$P2/config/mcp_config.json.avant-lien') = 600 ]"
+verif "connecteurs : une copie de secours des vrais (600), au cas où T3 viderait le fichier par le lien" bash -c "cmp -s '$H/.gemini/config/mcp_config.json' '$H/.gemini/config/mcp_config.json.sauve' && [ \$(stat -c %a '$H/.gemini/config/mcp_config.json.sauve') = 600 ]"
+verif "connecteurs : rien n'est créé dans un dossier de T3 sans config" bash -c "[ ! -e '$H/.t3/userdata/providers/antigravity/sansconfig/config' ]"
+printf '{"mcpServers": {}}' > "$H/.gemini/config/mcp_config.json"; lancer installer
+verif "connecteurs : relancé, le lien reste, pas de nouvelle mise de côté ; des connecteurs vidés (JARVIS seul remis) n'écrasent pas la copie de secours" bash -c "[ \$(cat '$T/code') = 0 ] && [ -L '$PROF/config/mcp_config.json' ] && [ ! -e '$PROF/config/mcp_config.json.avant-lien' ] && grep -q gmail '$H/.gemini/config/mcp_config.json.sauve' && grep -q 'moins de connecteurs' '$T/sortie'"
 
 # ---- renommer : gemini devient agents, ses connexions gardées
 neuf; mkdir -p "$HA/rd/.git" "$HA/.gemini/config" "$HA/.claude" "$HA/.t3/userdata" "$HA/.ssh" "$HA/.local/bin" "$T/r/etc/sudoers.d" "$T/r/usr/local/bin"

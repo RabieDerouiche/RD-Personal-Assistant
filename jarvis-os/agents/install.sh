@@ -239,6 +239,34 @@ REGLES
   if [ -n "$url" ]; then echo "posé (accord à donner dans l'app JARVIS à la première connexion)"
   else echo "adresse publique de JARVIS introuvable : relance avec AGENTS_JARVIS_URL=https://<serveur> devant la commande"; fi
 
+  dire "Connecteurs de Gemini dans T3 Code : un lien depuis le dossier que T3 lui donne (son choix du 3/12/2026)"
+  # T3 Code lance agy avec son propre dossier (--gemini-dir …/providers/antigravity/<id>) dont config/mcp_config.json est vide :
+  # ticket #42608 de T3 Code, fermé « Not planned » ; contournement de la communauté : un lien vers ~/.gemini/config/mcp_config.json.
+  # Coût connu : T3 ne génère plus les titres des discussions par Antigravity. Les accords (/mcp) sont peut-être à refaire une fois.
+  sous python3 -c '
+import glob, json, os, shutil
+vrai = os.path.expanduser("~/.gemini/config/mcp_config.json")
+def serveurs(f):
+    try: return len(json.load(open(f)).get("mcpServers") or {})
+    except Exception: return 0
+ok, avant = serveurs(vrai), serveurs(vrai + ".sauve")
+if ok and ok >= avant:   # copie de secours, jamais remplacée par un fichier moins rempli (si T3 vidait le fichier par le lien)
+    t = vrai + ".sauve.tmp"; shutil.copyfile(vrai, t); os.chmod(t, 0o600); os.replace(t, vrai + ".sauve")
+elif avant > ok:
+    print("ATTENTION : moins de connecteurs que dans la copie de secours (%d contre %d) : copie gardée, ~/.gemini/config/mcp_config.json.sauve" % (ok, avant))
+n = 0
+for c in sorted(glob.glob(os.path.expanduser("~/.t3/userdata/providers/antigravity/*/config"))):
+    f = os.path.join(c, "mcp_config.json")
+    if os.path.islink(f) and os.readlink(f) == vrai: n += 1; continue
+    if os.path.lexists(f):
+        if os.path.isfile(f) and not os.path.islink(f) and os.path.getsize(f) > 0:
+            os.replace(f, f + ".avant-lien"); os.chmod(f + ".avant-lien", 0o600)
+        else:
+            os.remove(f)
+    os.symlink(vrai, f); n += 1
+print("lien posé dans %d dossier(s) de T3 Code" % n)
+'
+
   dire "Claude sur ce serveur : ses règles (réécrites à chaque passage), sudo sous accord et hook de rappel mémoire (premier message seulement)"
   ecrire_sous "$H/.claude/CLAUDE.md" 644 < "$KIT/claude-serveur.md"
   ecrire_sous "$H/.claude/hooks/memoire-rappel.py" 700 < "$KIT/memoire-rappel.py"
