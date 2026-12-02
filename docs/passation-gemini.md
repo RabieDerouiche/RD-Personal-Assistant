@@ -16,6 +16,7 @@
 | Les bancs : `node essais/bancs.mjs` dans la session du cloud | **À établir à la première séance.** Le serveur (3,8 Go, 2 cœurs) ne porte pas le banc de l'app (plusieurs navigateurs). Pistes : un agent distant d'Antigravity (`agy --remote-agent`, dépôt GitHub relié ; ni Node ni Chromium ne sont documentés, et son préréglage d'origine laisse tout passer sans accord : à régler sur « request review ») ; ou, avec son oui et hors des heures de routine, les seuls bancs du serveur concernés. | Non |
 | `send_later` (reprise seule après une levée du forfait) | Sans objet : ton quota est celui de Google (fenêtre de 5 heures et semaine, selon son offre). Dis-lui quand tu es coupé. | — |
 | Mémoire entre les sessions : aucune, tout est dans le dépôt | Pareil : ce qui doit survivre va dans `docs/en-cours/LISEZ-MOI.md` et dans le dépôt, pas dans une mémoire d'Antigravity | — |
+| Sa mémoire (Hindsight) : `memoire_rappeler` au début de chaque tâche, `memoire_retenir` sans lui demander, récapitulatif en fin de séance (règle de `CLAUDE.md`) | La même, par son connecteur `jarvis` ; même règle dans `GEMINI.md` depuis le 2/12/2026 ; jamais la mémoire propre d'Antigravity | Oui : ses rappels marchent (ses comptes rendus du 1/12) ; à savoir : le serveur note pour l'instant tout souvenir retenu par un assistant comme « retenu par Claude » (`server.mjs`, `memoire_retenir`) |
 
 ## Ce qui ne change pas
 
