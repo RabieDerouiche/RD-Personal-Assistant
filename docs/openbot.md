@@ -203,3 +203,18 @@ l'abonnement est commun à JARVIS, Hermes et Claude Code).
 **Ses choix (QCM du 3/12/2026, 17 h 40)** : compte OpenBot **à part + invitation de son compte principal comme admin** ; Claude
 par **son abonnement, risque accepté** (un particulier peut ouvrir la console Anthropic à son nom et plafonner par 10 USD prépayés
 sans recharge : proposé, écarté). Installation du serveur web suspendue le 3/12 à 17 h 20, en attendant la mesure de la mémoire.
+
+### Installé sur le serveur (3/12/2026, 17 h 33) et deux défauts corrigés
+
+Par « Serveur JARVIS 3 », avec son oui : échange porté à 4 Go (`/swapfile2`), 909 Mo du premier kit effacés, second OpenBot installé
+(kit `cbddb7c`, 38 s), **gardé** : pare-feu, réseau et disque ✓ ; sonde lancée à la main : machine 50/50 coupés, privé et
+métadonnées 9/9 coupés, Internet et DNS bons, aucune IPv6 globale ; pas de « cannot make a user namespace » ; aucun compte connecté.
+Mémoire disponible 3 799 → 3 143 Mo, échange 1 692 → 1 894 / 4 095 Mo, disque `/` 76 %.
+- **`etat` disait « pas de conteneur » alors qu'il tournait** (cause exacte non trouvée là-bas : chaque champ du gabarit Go passait
+  seul) ; et le faux `docker` du banc rendait déjà les lignes toutes faites, donc le banc ne pouvait pas le voir. Corrigé : l'inspection
+  est lue en JSON (python), l'erreur de Docker est dite telle quelle, et le profil seccomp appliqué est **comparé à celui de la
+  version** (Docker en garde le texte entier ; avant, la présence du mot « seccomp= » suffisait). Le faux `docker` rend désormais du
+  JSON comme le vrai ; vérifié aussi avec Docker 29.9.3 dans le bac à sable (profil de la version reconnu, conteneur absent : « No
+  such container » affiché). Banc 54.
+- **1 Go trop juste** : le processus d'affichage d'OpenBot a été tué par manque de mémoire au démarrage (un `oom_kill`), l'app dit
+  « low » (340 Mio libres) sans compte ni agent. Plafond par défaut porté à **1536m**.

@@ -18,8 +18,11 @@ case "$n" in
           create) : > "$E/reseau";;
           rm) rm -f "$E/reseau";;
         esac; exit 0;;
-      container) [ -e "$E/conteneur" ] || exit 1
-        if [ -n "${FAUX_INSPECT:-}" ]; then cat "$FAUX_INSPECT"; else cat <<FIN
+      container) [ -e "$E/conteneur" ] || { echo "Error: No such container: openbot-web" >&2; exit 1; }
+        # 3/12/2026 : le vrai « docker container inspect » rend du JSON (le kit ne passe plus de gabarit Go) ; on le fabrique ici à
+        # partir des lignes clé=valeur (défaut ci-dessous ou $FAUX_INSPECT). « seccomp=@ » = le texte du profil posé par le kit
+        # (Docker garde le profil entier dans SecurityOpt) ; « seccomp=@autre » = un autre profil.
+        { if [ -n "${FAUX_INSPECT:-}" ]; then cat "$FAUX_INSPECT"; else cat <<FIN
 etat=running
 image=ghcr.io/nightly-labs/openbot@sha256:3426c43c1effb7058a262f4dbb099ad2ccc1148454df2cb0494158915703994c
 reseau=openbot-web
@@ -30,11 +33,28 @@ echange=1073741824
 cpus=1000000000
 lecture_seule=true
 privilegie=false
-securite=seccomp=/etc/openbot-web/seccomp.json no-new-privileges:true
+securite=seccomp=@ no-new-privileges:true
 montages=/srv/openbot-web/data:/data
 env=PATH=/usr/bin:/data/.local/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/openbot
 FIN
-        fi; exit 0;;
+        fi; } | python3 -I -c '
+import json, sys
+v = dict(l.rstrip("\n").split("=", 1) for l in sys.stdin if "=" in l)
+def sec(o):
+    if o == "seccomp=@":
+        try: return "seccomp=" + json.dumps(json.load(open(sys.argv[1])), separators=(",", ":"))
+        except (OSError, ValueError): return "seccomp={}"
+    if o == "seccomp=@autre": return "seccomp=" + json.dumps({"defaultAction": "SCMP_ACT_ALLOW"})
+    return o
+ports = int(v.get("ports", "0") or 0)
+print(json.dumps([{"State": {"Status": v.get("etat", "")},
+  "Config": {"Image": v.get("image", ""), "Env": v.get("env", "").split()},
+  "HostConfig": {"NetworkMode": v.get("reseau", ""), "PortBindings": {str(8000 + i) + "/tcp": [{"HostPort": str(8000 + i)}] for i in range(ports)},
+    "RestartPolicy": {"Name": v.get("redemarrage", "")}, "Memory": int(v.get("memoire", "0") or 0), "MemorySwap": int(v.get("echange", "0") or 0),
+    "NanoCpus": int(v.get("cpus", "0") or 0), "ReadonlyRootfs": v.get("lecture_seule") == "true", "Privileged": v.get("privilegie") == "true",
+    "SecurityOpt": [sec(o) for o in v.get("securite", "").split()]},
+  "Mounts": [{"Source": m.split(":", 1)[0], "Destination": m.split(":", 1)[1]} for m in v.get("montages", "").split() if ":" in m]}]))
+' "${OBW_RACINE:-}/etc/openbot-web/seccomp.json"; exit 0;;
       inspect) case "$*" in *openbot-web*) echo "172.29.250.2 ";; *) echo "172.17.0.2 ";; esac; exit 0;;
       ps) [ -e "$E/conteneur" ] && printf 'aaaa\nbbbb\n'; exit 0;;
       run) case "$*" in *" -d "*) : > "$E/conteneur";; esac; exit 0;;

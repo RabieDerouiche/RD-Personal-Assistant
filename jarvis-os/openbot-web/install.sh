@@ -34,7 +34,7 @@ OBW_SECCOMP_SHA256=665289e6a1c41045f55166d0b01993c929f71df78e3a3b264f3252bb8e0b3
 NOM=openbot-web                          # le conteneur
 RESEAU=openbot-web; PONT=br-obweb        # le réseau Docker et son pont (15 caractères au plus)
 SOUS_RESEAU=${OBW_SOUS_RESEAU:-172.29.250.0/24}
-MEMOIRE=${OBW_MEMOIRE:-1g}               # plafond (tmpfs et /dev/shm compris), sans échange
+MEMOIRE=${OBW_MEMOIRE:-1536m}            # plafond (tmpfs et /dev/shm compris), sans échange ; 1g trop juste (manque de mémoire au démarrage, serveur, 3/12/2026)
 CPUS=${OBW_CPUS:-1}
 DISQUE=${OBW_DISQUE:-8G}                 # taille de l'image ext4 de /data (réservée d'un coup sur le disque)
 SHM=${OBW_SHM:-256m}                     # /dev/shm (sous 1 Gio, Chromium passe par /tmp : plus lent, mais tenu par le plafond)
@@ -321,19 +321,30 @@ etat() {
   [ "$w" = "$PONT false false" ] && bon "réseau $RESEAU : pont $PONT, sans trafic entre conteneurs, sans IPv6" || mal "réseau $RESEAU : « ${w:-absent} »"
   if mountpoint -q "$DATA"; then bon "/data monté depuis $IMG ($(du -h --apparent-size "$IMG" 2> /dev/null | cut -f1 || echo ?))"; else mal "$DATA n'est pas monté"; fi
   dire "Conteneur $NOM"
-  if ! ins=$(docker container inspect -f 'etat={{.State.Status}}
-image={{.Config.Image}}
-reseau={{.HostConfig.NetworkMode}}
-ports={{len .HostConfig.PortBindings}}
-redemarrage={{.HostConfig.RestartPolicy.Name}}
-memoire={{.HostConfig.Memory}}
-echange={{.HostConfig.MemorySwap}}
-cpus={{.HostConfig.NanoCpus}}
-lecture_seule={{.HostConfig.ReadonlyRootfs}}
-privilegie={{.HostConfig.Privileged}}
-securite={{join .HostConfig.SecurityOpt " "}}
-montages={{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}
-env={{join .Config.Env " "}}' "$NOM" 2> /dev/null); then mal "pas de conteneur $NOM"; echo; echo "État : à revoir."; exit 1; fi
+  # 3/12/2026 : lu en JSON, sans gabarit Go (sur le serveur, le gabarit échouait : « pas de conteneur » alors qu'il tournait) ;
+  # l'erreur de Docker est dite, et le profil seccomp appliqué est comparé à celui de la version (Docker en garde le texte entier)
+  local brut err; err=$(mktemp)
+  if ! brut=$(docker container inspect "$NOM" 2> "$err"); then
+    mal "conteneur $NOM illisible : $(tr '\n' ' ' < "$err" | cut -c1-200)"; rm -f "$err"; echo; echo "État : à revoir."; exit 1; fi
+  rm -f "$err"
+  if ! ins=$(printf '%s' "$brut" | python3 -I -c '
+import json, sys
+c = json.load(sys.stdin)[0]; h = c.get("HostConfig") or {}; k = c.get("Config") or {}
+try: ref = json.load(open(sys.argv[1]))
+except (OSError, ValueError): ref = None
+def sec(o):
+    if not o.startswith("seccomp="): return o
+    try: return "seccomp=" + ("version" if ref is not None and json.loads(o[8:]) == ref else "autre")
+    except ValueError: return "seccomp=autre"
+v = [("etat", (c.get("State") or {}).get("Status", "")), ("image", k.get("Image", "")), ("reseau", h.get("NetworkMode", "")),
+     ("ports", len(h.get("PortBindings") or {})), ("redemarrage", (h.get("RestartPolicy") or {}).get("Name", "")),
+     ("memoire", h.get("Memory") or 0), ("echange", h.get("MemorySwap") or 0), ("cpus", h.get("NanoCpus") or 0),
+     ("lecture_seule", "true" if h.get("ReadonlyRootfs") else "false"), ("privilegie", "true" if h.get("Privileged") else "false"),
+     ("securite", " ".join(sec(o) for o in h.get("SecurityOpt") or [])),
+     ("montages", "".join(str(m.get("Source", "")) + ":" + str(m.get("Destination", "")) + " " for m in c.get("Mounts") or [])),
+     ("env", " ".join(k.get("Env") or []))]
+for a, b in v: print(a + "=" + " ".join(str(b).split()))
+' "$SECCOMP"); then mal "inspection de $NOM illisible (JSON)"; echo; echo "État : à revoir."; exit 1; fi
   val() { printf '%s\n' "$ins" | sed -n "s/^$1=//p"; }
   [ "$(val etat)" = running ] && bon "en marche" || mal "état : $(val etat)"
   [ "$(val image)" = "$OBW_IMAGE" ] && bon "image épinglée ($OBW_VERSION, ${OBW_IMAGE##*@})" || mal "image : $(val image) (attendu : $OBW_IMAGE)"
@@ -343,7 +354,8 @@ env={{join .Config.Env " "}}' "$NOM" 2> /dev/null); then mal "pas de conteneur $
   if [ "$(val memoire)" -gt 0 ] 2> /dev/null && [ "$(val echange)" = "$(val memoire)" ]; then bon "mémoire : $(( $(val memoire) / 1048576 )) Mio, sans échange"; else mal "mémoire : $(val memoire), échange : $(val echange)"; fi
   [ "$(val cpus)" -gt 0 ] 2> /dev/null && bon "CPU : $(awk -v n="$(val cpus)" 'BEGIN {print n / 1e9}')" || mal "CPU sans limite"
   [ "$(val lecture_seule)" = true ] && [ "$(val privilegie)" = false ] && bon "système en lecture seule, non privilégié" || mal "lecture seule : $(val lecture_seule), privilégié : $(val privilegie)"
-  case " $(val securite) " in *" no-new-privileges:true "*seccomp=*|*seccomp=*" no-new-privileges:true "*) bon "seccomp de la version, no-new-privileges";; *) mal "options de sécurité : $(val securite)";; esac
+  case " $(val securite) " in *" seccomp=version "*) ;; *) false;; esac && case " $(val securite) " in *" no-new-privileges:true "*) ;; *) false;; esac \
+    && bon "seccomp de la version, no-new-privileges" || mal "options de sécurité : $(val securite) (attendu : seccomp=version et no-new-privileges:true)"
   [ "$(val montages | sed 's/ *$//')" = "${DATA#$R}:/data" ] && bon "un seul montage : /data" || mal "montages : $(val montages)"
   case " $(val env) " in *JARVIS*|*TOKEN*|*_KEY=*|*SECRET*) mal "une variable qui ressemble à une clé est passée au conteneur";; *) bon "aucune clé ni jeton dans son environnement";; esac
   if [ "$(val etat)" = running ]; then

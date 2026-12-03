@@ -170,3 +170,8 @@ Lancé par « Serveur JARVIS 3 » avec son oui (six passages prévus, un de chaq
 « passage lancé » alors qu'Hermes ne fait pas passer une routine en pause (`last_run_at` resté vide). Corrigé : `--lancer` refuse
 désormais une routine en pause chez Hermes et dit la marche à suivre pour un passage unique (`--reprendre`, `--lancer`, puis
 `--pause` une fois le passage fini) ; banc `essais/hermes/lancer.test.sh` (vu rouge sur l'ancien code). La comparaison est à refaire.
+Côté Nod (passages réels) : **Veille IA** 17 h 19 → 17 h 22, 20 appels, « succeeded » mais **aucun texte rendu** (`messageText`
+vide) : à comprendre ; **Prix suivis** 26 s, rien à suivre (aucun produit « Suivi »), Journal et État écrits ; **Sorties**
+17 h 22 → 17 h 30, 40 appels, 3 idées écrites dans Sorties, prix et horaires non vérifiés ; il note que la recherche web de JARVIS
+refuse faute de SearXNG installé. Les routines d'Hermes sont restées en mode « double », en pause : à remettre en réel (retour
+arrière déjà accordé). 55 appels à Claude de Nod en 2 h, l'alerte du forfait sur presque chacun.
