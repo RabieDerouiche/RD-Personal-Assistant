@@ -2542,7 +2542,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2554,7 +2554,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Trafic, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -3478,12 +3478,145 @@ srv.listen(0, async () => {
         tne.amb && tne.s === 'en erreur : Prix suivis' && await ne.evaluate(() => /TimeoutError/.test(document.querySelector('#nd-sheet [data-nd-sec="erreur"]').textContent)), JSON.stringify(tne));
       await ne.context().close();
     });
+    await seg(150, async () => {
+      /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) — tuile Espaces, vue #trafic, vérification manuelle,
+         perturbation majeure + sonde XSS + info mineure + historique, télétravail, clé PRIM absente, mesures 390 px & zéro vert */
+      const q = await pageWith({grokOff: true}, '#espaces');
+      try {
+        await calme(q);
+        await jusqua(q, () => {
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"]');
+          return !!b && b.querySelector('.esp-v') && b.querySelector('.esp-v').textContent === 'Fluide';
+        }, null, 6000);
+        const t = await q.evaluate(() => {
+          const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go);
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"]');
+          return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent, sig: !!b.querySelector('.esp-sig')} : null;
+        });
+        ok('0.150 Espaces : tuile « Trafic » insérée juste avant Veille IA (travail=0, sorties=5, nod=equipe+1, veille-ia=dernier), état Fluide',
+          !!t && t.ordre.indexOf('travail') === 0 && t.ordre.indexOf('sorties') === 5 && t.ordre.indexOf('nod') === t.ordre.indexOf('equipe') + 1
+          && t.ordre.indexOf('trafic') === t.ordre.indexOf('veille-ia') - 1 && t.ordre.indexOf('veille-ia') === t.ordre.length - 1
+          && t.n === 'Trafic' && t.v === 'Fluide' && /T13/.test(t.s) && /RER A/.test(t.s), JSON.stringify(t));
+
+        await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="trafic"]').click());
+        await calme(q);
+        await jusqua(q, () => document.querySelectorAll('#tr-lignes .tr-line').length === 2 && !!document.querySelector('[data-tr="verifier"]'), null, 6000);
+        const avant = await q.evaluate(() => ({
+          titre: document.getElementById('view-title').textContent,
+          hash: location.hash,
+          presence: (document.querySelector('[data-tr="presence"]') || {}).textContent || '',
+          horaires: (document.querySelector('[data-tr="horaires"]') || {}).textContent || '',
+          dernier: (document.querySelector('[data-tr="dernier"]') || {}).textContent || '',
+          lignes: [...document.querySelectorAll('#tr-lignes .tr-line')].map((x) => ({code: x.dataset.trLigne, nom: (x.querySelector('.tr-nom') || {}).textContent || '', etat: (x.querySelector('[data-tr-etat]') || {}).textContent || ''}))
+        }));
+        ok('0.150 vue #trafic (défaut) : titre Trafic, présence sur site, horaires PRIM sans IA, cartes Tram T13 et RER A fluides',
+          avant.titre === 'Trafic' && avant.hash === '#trafic' && /Sur site aujourd’hui/.test(avant.presence) && /sans IA, API PRIM/.test(avant.horaires)
+          && /automatique/.test(avant.dernier) && avant.lignes.length === 2
+          && avant.lignes[0].code === 'T13' && avant.lignes[0].nom === 'Tram T13' && avant.lignes[0].etat === 'Fluide'
+          && avant.lignes[1].code === 'RERA' && avant.lignes[1].nom === 'RER A' && avant.lignes[1].etat === 'Fluide', JSON.stringify(avant));
+
+        await q.click('[data-tr="verifier"]');
+        await jusqua(q, (prev) => {
+          const el = document.querySelector('[data-tr="dernier"]');
+          return !!el && el.textContent !== prev && /manuel/.test(el.textContent);
+        }, avant.dernier, 6000);
+        const apres = await q.evaluate(() => (document.querySelector('[data-tr="dernier"]') || {}).textContent || '');
+        ok('0.150 « Vérifier maintenant » : met à jour l’heure du dernier contrôle en mode manuel',
+          apres !== avant.dernier && /manuel/.test(apres), JSON.stringify([avant.dernier, apres]));
+
+        await q.evaluate(() => { location.hash = '#voir-trafic-alerte'; });
+        await calme(q);
+        await jusqua(q, () => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2, null, 6000);
+        ok('0.150 lien profond #voir-trafic-... : ouvre proprement #trafic', await q.evaluate(() => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2));
+      } finally { await q.context().close(); }
+
+      const m = await pageWith({grokOff: true, trafic: 'majeure'}, '#espaces');
+      try {
+        await calme(m);
+        await jusqua(m, () => !!document.querySelector('#view .esp-tile[data-go="trafic"] .esp-sig.lui'), null, 6000);
+        const tm = await m.evaluate(() => {
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"]');
+          const sig = b && b.querySelector('.esp-sig.lui');
+          return b ? {amb: b.classList.contains('amb'), sig: sig ? sig.textContent : '', v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null;
+        });
+        ok('0.150 scénario majeure (Espaces) : tuile ambre avec pastille .esp-sig.lui et compteur de perturbations majeures',
+          !!tm && tm.amb && tm.sig === '2' && /2 alertes/.test(tm.v) && /2 perturbations majeures/.test(tm.s), JSON.stringify(tm));
+
+        await m.evaluate(() => document.querySelector('#view .esp-tile[data-go="trafic"]').click());
+        await calme(m);
+        await jusqua(m, () => document.querySelectorAll('#tr-lignes [data-tr-inc="majeure"]').length === 2 && !!document.querySelector('#tr-historique'), null, 6000);
+        await m.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}#view .ux-rv{opacity:1!important;transform:none!important}'});
+        const vm = await m.evaluate(() => {
+          const W = document.documentElement.clientWidth, v = document.getElementById('view');
+          const vert = (x) => { const mm = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +mm[2] > +mm[1] + 40 && +mm[2] > +mm[3] + 40; };
+          let verts = 0; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) if (n.parentElement && n.parentElement.offsetParent && n.nodeValue.trim().length > 1 && vert(getComputedStyle(n.parentElement).color)) verts++;
+          const btns = [...v.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.offsetHeight);
+          const majMsgs = [...v.querySelectorAll('[data-tr-inc="majeure"] .tr-imsg')].map((x) => x.textContent);
+          const notifs = [...v.querySelectorAll('.tr-pill-notif')].map((x) => x.textContent);
+          const mineurs = [...v.querySelectorAll('[data-tr-inc="mineure"] .tr-pill-info')].map((x) => x.textContent);
+          const hist = v.querySelectorAll('#tr-historique .tr-hitem').length;
+          const imgs = v.querySelectorAll('img').length;
+          return {overflow: document.documentElement.scrollWidth > window.innerWidth, W, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, btns, verts, majMsgs, notifs, mineurs, hist, imgs};
+        });
+        ok('0.150 scénario majeure (#trafic) : perturbations T13/RER A, « Alerte envoyée », sonde XSS rendue en texte pur (zéro <img>), info mineure non notifiée, historique visible',
+          vm.majMsgs.length === 2 && vm.majMsgs.some((x) => x.includes('<img src=x onerror=alert(1)>')) && vm.imgs === 0
+          && vm.notifs.length === 2 && vm.notifs.every((x) => x === 'Alerte envoyée')
+          && vm.mineurs.length === 1 && vm.mineurs[0] === 'Info · non notifiée' && vm.hist === 2, JSON.stringify(vm));
+        ok('0.150 charte & layout à 390 px : zéro débordement horizontal, boutons ≥ 42 px, zéro texte vert',
+          !vm.overflow && vm.btns.length >= 1 && vm.btns.every((hh) => hh >= 42) && vm.verts === 0, JSON.stringify({overflow: vm.overflow, scrollW: vm.scrollW, innerW: vm.innerW, btns: vm.btns, verts: vm.verts}));
+      } finally { await m.context().close(); }
+
+      const tt = await pageWith({grokOff: true, trafic: 'teletravail'}, '#espaces');
+      try {
+        await calme(tt);
+        await jusqua(tt, () => {
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"] .esp-v');
+          return !!b && b.textContent === 'En veille';
+        }, null, 6000);
+        const ts = await tt.evaluate(() => document.querySelector('#view .esp-tile[data-go="trafic"] .esp-s').textContent);
+        await tt.evaluate(() => { location.hash = '#trafic'; });
+        await calme(tt);
+        await jusqua(tt, () => !!document.querySelector('[data-tr="veille"]'), null, 6000);
+        const vt = await tt.evaluate(() => ({
+          presence: (document.querySelector('[data-tr="presence"]') || {}).textContent || '',
+          veille: (document.querySelector('[data-tr="veille"]') || {}).textContent || '',
+          btn: !!document.querySelector('[data-tr="verifier"]')
+        }));
+        ok('0.150 scénario télétravail : tuile « En veille · télétravail », message clair de veille et bouton manuel disponible',
+          /télétravail/i.test(ts) && /Télétravail aujourd’hui/.test(vt.presence) && /en veille/i.test(vt.veille) && vt.btn, JSON.stringify([ts, vt]));
+      } finally { await tt.context().close(); }
+
+      const sc = await pageWith({grokOff: true, trafic: 'sansCle'}, '#espaces');
+      try {
+        await calme(sc);
+        await jusqua(sc, () => {
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"] .esp-s');
+          return !!b && /Clé PRIM/.test(b.textContent);
+        }, null, 6000);
+        const tsc = await sc.evaluate(() => {
+          const b = document.querySelector('#view .esp-tile[data-go="trafic"]');
+          return b ? {amb: b.classList.contains('amb'), v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null;
+        });
+        await sc.evaluate(() => { location.hash = '#trafic'; });
+        await calme(sc);
+        await jusqua(sc, () => !!document.querySelector('[data-tr="sans-cle"]'), null, 6000);
+        const vs = await sc.evaluate(() => ({
+          cfg: (document.querySelector('[data-tr="sans-cle"]') || {}).textContent || '',
+          err: !!document.querySelector('[data-tr="erreur"]'),
+          btn: !!document.querySelector('[data-tr="verifier"]'),
+          overflow: document.documentElement.scrollWidth > window.innerWidth
+        }));
+        ok('0.150 scénario sansCle : tuile calme (non ambre), carte expliquant JARVIS_PRIM_CLE_FICHIER (mode 600), aucune bannière erreur, pas de bouton Vérifier, zéro débordement',
+          !!tsc && !tsc.amb && tsc.v === 'À configurer' && /JARVIS_PRIM_CLE_FICHIER/.test(vs.cfg) && /600/.test(vs.cfg) && !vs.err && !vs.btn && !vs.overflow, JSON.stringify([tsc, vs]));
+      } finally { await sc.context().close(); }
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */

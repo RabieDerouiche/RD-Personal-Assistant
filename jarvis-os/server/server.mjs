@@ -20,6 +20,7 @@ import {createJeux, sourcesJeux, AILLEURS_SYSTEM} from './jeux.mjs';
 import {createVeilleIA} from './veille-ia.mjs';   /* 0.141.0 : « Lancer maintenant » réveille la routine de Nod */
 import {createNod} from './nod.mjs';   /* 0.140.0 : la Veille IA rendue structurée par Nod, affichée par l'app */   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
 import {createNodEspace, lireRoutinesNod} from './nod-espace.mjs';   /* 0.145.0 : espace Nod (routines web, tâches, activité) */
+import {createTrafic} from './trafic.mjs';   /* 0.150.0 : alertes trafic Île-de-France (T13 + RER A, PRIM IDFM, zéro IA) */
 import {BOT_IDS, BOT_NOMS, BOT_LISTE} from './bots.mjs';
 import {createEcoute, createTour, wavOk, intention, quand, meteoPhrase, meteoUrl, heurePhrase, datePhrase, nrm, diction} from './voix.mjs';
 import {profilTexte, interdit} from './memoire.mjs';   /* 0.129.0 : il n'en reste que le Profil (sans finances) et le filtre du bancaire */
@@ -52,7 +53,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.147.0';
+const VERSION = '0.150.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1295,6 +1296,8 @@ const SANTE = createSante({S, save, push: PUSH, checks: {
   hermesRoutines: async () => HERMES_ROUT.sante(),
   /* 0.145.0 : les routines de Nod en direct (information seule, rien si Nod n'est pas relié) */
   nodRoutines: async () => NOD_ESPACE.sante(),
+  /* 0.150.0 : alertes trafic Île-de-France (information seule, rien si la clé PRIM n'est pas posée) */
+  trafic: async () => TRAFIC.sante(),
   notifications: async () => { const l = S.push && S.push.last; if (!l || !l.total) return null; return {nom: 'Notifications', ok: l.ok > 0, detail: l.ok > 0 ? 'reçues' : 'refusées par le service (' + (l.detail || '?') + ') : Réglages, Notifications.', pousser: false}; }
 }});
 { const ms = +process.env.JARVIS_SANTE_TICK_MS || 600000; setTimeout(() => { SANTE.tick().catch(() => {}); setInterval(() => { SANTE.tick().catch(() => {}); }, ms).unref(); }, Math.min(ms, 120000)).unref(); }
@@ -2164,6 +2167,27 @@ const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(D
       if (iP < 0 || iS < 0) return {ok: false, error: 'Onglet Prix : en-têtes inattendus.'};
       if (exeCle(row[iP]) !== exeCle(produit)) return {ok: false, error: 'La ligne de Prix a changé depuis la lecture.'};
       await exeEcrireCell('Prix', colL(iS) + l, 'Plus suivi'); return {ok: true}; }}});
+/* 0.150.0 : alertes trafic Île-de-France (Tram T13 et RER A) via PRIM IDFM, zéro IA, derrière authed uniquement, aucun outil MCP */
+const TRAFIC = createTrafic({
+  file: path.join(DATA, 'trafic.json'),
+  cleFile: process.env.JARVIS_PRIM_CLE_FICHIER || '',
+  baseUrl: process.env.JARVIS_PRIM_URL || undefined,
+  now,
+  log: (t) => console.log(t),
+  presence: async (ymd) => {
+    const ym = String(ymd || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return {ymd, matin: null, apresMidi: null, source: 'indisponible', erreur: 'date invalide'};
+    let e = JOURS.etat(ym);
+    if (GG.status('').linked && (!e.bilan || now() - (e.lu || 0) > 15 * 60000)) {
+      await JOURS.lire(ym);
+      e = JOURS.etat(ym);
+    }
+    const d = e.bilan && Array.isArray(e.bilan.jours) ? e.bilan.jours.find((x) => x.date === ymd) : null;
+    if (!d) return {ymd, matin: null, apresMidi: null, source: 'indisponible', erreur: e.erreur || (GG.status('').linked ? 'bilan indisponible' : 'Google non relié')};
+    return {ymd, matin: d.M || null, apresMidi: d.A || null, source: 'agenda_presence', erreur: null};
+  },
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'high'}) : Promise.resolve([]))
+});
 function installEcoute() {
   if (ECOUTE_INSTALL.state === 'running') return ECOUTE_INSTALL;
   const log = path.join(DATA, 'ecoute-install.log');
@@ -2721,6 +2745,7 @@ const server = http.createServer(async (req, res) => {
       if (p.startsWith('/api/initiatives')) { const r = await INITIATIVES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.121.0 : mêmes gardes que le Radar */
       if (p === '/api/veille-ia' || p === '/api/veille-ia/lancer') { const r = await VEILLE_IA.traiter(req.method, p); if (r) return json(res, r.status, r.body); }   /* 0.140.0 : mêmes gardes que les Jeux */
       if (p === '/api/nod' || p.startsWith('/api/nod/')) { const r = await NOD_ESPACE.traiter(req, p, url, {readBody}); if (r) return json(res, r.status, r.body); }   /* 0.145.0 : espace Nod (appareil relié, verrou passé) */
+      if (p === '/api/trafic' || p === '/api/trafic/verifier') { const r = await TRAFIC.traiter(req.method, p); if (r) return json(res, r.status, r.body); }   /* 0.150.0 : trafic T13 + RER A (appareil relié, verrou passé) */
       if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
         if (r) return json(res, r.status, r.body); }
@@ -3119,6 +3144,7 @@ server.listen(PORT, HOST, () => {
   setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
   setInterval(() => { try { JEUX.tic(); } catch { /* rien */ } }, +process.env.JARVIS_JEUX_TICK_MS || 60000).unref();   /* 0.136.0 : la veille des jeux, vers 18 h (heure de Paris) */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
+  setInterval(() => { TRAFIC.tic().catch(() => {}); }, +process.env.JARVIS_TRAFIC_TICK_MS || 60000).unref();   /* 0.150.0 : trafic T13 + RER A, matin et soir des jours sur site */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
   setTimeout(() => { profilLire().catch(() => {}); }, 5000);   /* 0.37.0 : le Profil, lu une première fois */
   if (!S.tokens.length && !fs.existsSync(PAIR)) console.log('Aucun appareil relié. Code d\'appairage : ' + newPairing() + ' (30 minutes)');

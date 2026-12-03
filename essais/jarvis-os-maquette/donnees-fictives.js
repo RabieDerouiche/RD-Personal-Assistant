@@ -940,6 +940,94 @@
         return Promise.resolve({ok: true, nom, active: r.active, at: Date.now()});
       }};
   }
+  /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, données inventées, même forme que GET /api/trafic et POST /api/trafic/verifier).
+     Scénarios `SCEN.trafic` : défaut (fluide, sur site), 'majeure' (perturbations T13 & RER A + sonde XSS + info mineure + historique),
+     'teletravail', 'sansCle', 'erreur'. */
+  {
+    const mode = SCEN.trafic || 'normal';
+    const ymd = isoD(D(0));
+    const navDate = (h, m) => ymd.replace(/-/g, '') + 'T' + p2(h) + p2(m) + '00';
+    const baseT13 = {code: 'T13', nom: 'Tram T13', id: 'line:IDFM:C02344', etat: 'normal', majeures: 0, mineures: 0, erreur: '', incidents: []};
+    const baseRerA = {code: 'RERA', nom: 'RER A', id: 'line:IDFM:C01742', etat: 'normal', majeures: 0, mineures: 0, erreur: '', incidents: []};
+    const debutCtrl = +now - 8 * 60000;
+    const surSite = mode !== 'teletravail';
+    const configure = mode !== 'sansCle';
+    const jour = surSite
+      ? {ymd, surSite: true, matin: 'S', apresMidi: 'S', libelle: 'Sur site aujourd’hui', source: 'agenda_presence'}
+      : {ymd, surSite: false, matin: 'T', apresMidi: 'T', libelle: 'Télétravail aujourd’hui', source: 'agenda_presence'};
+    let lignes = [Object.assign({}, baseT13), Object.assign({}, baseRerA)];
+    let historique = [];
+    let erreur = '';
+    let dernierControle = configure && surSite ? debutCtrl : null;
+    let dernierMode = configure && surSite ? 'auto' : null;
+    if (mode === 'majeure') {
+      const notifT13 = +now - 14 * 60000;
+      const notifRerA = +now - 9 * 60000;
+      lignes = [
+        {code: 'T13', nom: 'Tram T13', id: 'line:IDFM:C02344', etat: 'majeure', majeures: 1, mineures: 1, erreur: '', incidents: [
+          {cle: 'prim:T13:inc-t13-maj', id: 'inc-t13-maj', titre: 'Trafic interrompu entre Saint-Germain-en-Laye et Mareil-Marly',
+            message: 'Incident technique (exemple inventé) : circulation interrompue sur ce tronçon, reprise estimée vers 9 h 30. <img src=x onerror=alert(1)>',
+            majeure: true, severite: 'bloquante', effet: 'NO_SERVICE', debut: navDate(7, 30), fin: navDate(9, 30), notifie: true, notifieA: notifT13},
+          {cle: 'prim:T13:inc-t13-info', id: 'inc-t13-info', titre: 'Travaux de soirée annoncés jeudi prochain',
+            message: 'Information voyageurs (exemple inventé) : circulation adaptée à partir de 22 h jeudi prochain.',
+            majeure: false, severite: 'information', effet: 'INFORMATION', debut: navDate(22, 0), fin: navDate(23, 55), notifie: false, notifieA: null}
+        ]},
+        {code: 'RERA', nom: 'RER A', id: 'line:IDFM:C01742', etat: 'majeure', majeures: 1, mineures: 0, erreur: '', incidents: [
+          {cle: 'prim:RERA:inc-rera-maj', id: 'inc-rera-maj', titre: 'Trafic très perturbé sur l’ensemble de la ligne',
+            message: 'Retards importants et trains supprimés suite à un incident d’exploitation (exemple inventé).',
+            majeure: true, severite: 'perturbation', effet: 'SIGNIFICANT_DELAYS', debut: navDate(7, 45), fin: navDate(10, 0), notifie: true, notifieA: notifRerA}
+        ]}
+      ];
+      historique = [
+        {cle: 'prim:RERA:inc-rera-maj', ligne: 'RER A', code: 'RERA', titre: 'Trafic très perturbé sur l’ensemble de la ligne',
+          message: 'Retards importants et trains supprimés suite à un incident d’exploitation (exemple inventé).', severite: 'perturbation', notifieA: notifRerA},
+        {cle: 'prim:T13:inc-t13-maj', ligne: 'Tram T13', code: 'T13', titre: 'Trafic interrompu entre Saint-Germain-en-Laye et Mareil-Marly',
+          message: 'Incident technique (exemple inventé) : circulation interrompue sur ce tronçon.', severite: 'bloquante', notifieA: notifT13}
+      ];
+    } else if (mode === 'teletravail' || mode === 'sansCle') {
+      lignes = [Object.assign({}, baseT13, {etat: 'inconnu'}), Object.assign({}, baseRerA, {etat: 'inconnu'})];
+    } else if (mode === 'erreur') {
+      erreur = 'API PRIM temporairement indisponible (HTTP 503).';
+      lignes = [
+        Object.assign({}, baseT13, {etat: 'erreur', erreur: 'Service PRIM momentanément indisponible.'}),
+        Object.assign({}, baseRerA, {etat: 'erreur', erreur: 'Service PRIM momentanément indisponible.'})
+      ];
+    }
+    const etatTrafic = {
+      ok: mode !== 'erreur',
+      configure,
+      cleEtat: configure ? 'ok' : 'absente',
+      jour,
+      creneau: surSite && configure ? 'matin' : null,
+      creneaux: {matin: ['06:30', '09:30'], soir: ['16:30', '20:00']},
+      enCours: false,
+      dernierControle,
+      dernierMode,
+      erreur,
+      lignes,
+      historique
+    };
+    const cloneTrafic = () => JSON.parse(JSON.stringify(etatTrafic));
+    window.__TRAFIC = cloneTrafic();
+    window.__TRAFIC_ADMIN = {
+      lire: () => Promise.resolve(cloneTrafic()),
+      verifier: () => {
+        if (!etatTrafic.configure) return Promise.resolve({ok: false, error: 'Clé API PRIM absente sur le serveur.'});
+        const delai = window.__TR_DELAI != null ? window.__TR_DELAI : 40;
+        return new Promise((res) => setTimeout(() => {
+          const t = Math.max(Date.now(), (etatTrafic.dernierControle || 0) + 60000);
+          etatTrafic.dernierControle = t;
+          etatTrafic.dernierMode = 'manuel';
+          etatTrafic.enCours = false;
+          if (mode === 'teletravail') {
+            etatTrafic.lignes.forEach((l) => { if (l.etat === 'inconnu') l.etat = 'normal'; });
+          }
+          window.__TRAFIC = cloneTrafic();
+          res(cloneTrafic());
+        }, delai));
+      }
+    };
+  }
   if (SCEN.initiatives) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     window.__INITIATIVES = {maj: now, lecture: {enCours: false, erreur: ''}, propositions: [
       {id: 'i1', genre: 'reponse', titre: 'Fuite au plafond', de: 'Claire Exemple', date: '', heure: '', le: new Date(now - 1800000).toISOString(), texte: 'Claire Exemple t’a répondu : « Fuite au plafond ».', url: 'https://mail.google.com/mail/u/0/#all/fi1'},
