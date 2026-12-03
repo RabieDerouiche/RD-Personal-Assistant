@@ -42,9 +42,11 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     const x = R(nom), p = {at: now(), par, fin: null, echec: null, notifie: false};
     x.passages = [...x.passages, p].slice(-PASSAGES_MAX); save();
     Promise.resolve().then(() => declencher(nom, par)).catch(() => ({ok: false, code: 'erreur'})).then((r) => {
-      if (r && r.ok) return;
+      if (r && r.ok) { if (x.sansReglage) { delete x.sansReglage; save(); } return; }
       p.echec = (r && r.code) || 'erreur'; p.notifie = true; save();
       log('[openbot] ' + nom + ' : le passage n’est pas parti (' + p.echec + ')');
+      /* webhook pas encore posé : dit une fois par routine (pas à chaque horaire), sauf quand il la lance lui-même */
+      if (p.echec === 'reglage' && par !== 'jarvis') { if (x.sansReglage) return; x.sansReglage = now(); save(); }
       return notifier('OpenBot : « ' + libelle(nom) + ' » n’est pas partie', (par === 'jarvis' ? 'Lancée depuis JARVIS ' : 'Prévue ') + h(p.at) + ' : le webhook d’OpenBot ' + (p.echec === 'reglage' ? 'n’est pas posé sur le serveur (openbot/webhook.sh).' : 'a refusé ou n’a pas répondu.'), nom);
     });
     return p;

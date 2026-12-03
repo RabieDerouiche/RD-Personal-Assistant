@@ -54,6 +54,14 @@ try {
   reponse = {ok: false, code: 'reglage'}; const nr = notes.length;
   T += 10 * 60e3; o.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre(); await attendre();
   ok('webhook pas posé : « n’est pas partie » notifié, avec la commande à lancer ; le passage n’attend pas de compte rendu', notes.length === nr + 1 && /n’est pas partie/.test(notes[nr].title) && /webhook\.sh/.test(notes[nr].body) && o.etat('veille-du-matin').enCours === false, JSON.stringify(notes.slice(nr)));
+  T += 6 * 60e3; o.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre(); await attendre();
+  ok('webhook pas posé, qu’il lance lui-même : redit à chaque fois', notes.length === nr + 2, JSON.stringify(notes.slice(nr)));
+  /* l'horaire, webhook pas posé : dit une seule fois (pas à chaque passage), jusqu'à ce qu'un passage parte */
+  const nh = notes.length; o.poser({nom: 'reveil', action: 'reprendre'});
+  for (const hh of [8, 12, 17]) { T = Date.UTC(2026, 11, 5, hh, 15, 0); await o.tick(); await attendre(); await attendre(); }
+  const nh2 = notes.length; reponse = {ok: true}; T = Date.UTC(2026, 11, 6, 8, 15, 0); await o.tick(); await attendre(); await o.fin('reveil', 'Rien à traiter.'); reponse = {ok: false, code: 'reglage'};
+  T = Date.UTC(2026, 11, 6, 12, 15, 0); await o.tick(); await attendre(); await attendre();
+  ok('horaire sans webhook : « n’est pas partie » une seule fois pour trois passages ; redit après un passage réussi', nh2 === nh + 1 && notes.length === nh2 + 1, JSON.stringify(notes.slice(nh)));
   reponse = {ok: true};
 
   /* l'horaire : forme fermée, puis l'origine */

@@ -152,7 +152,7 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question : « pourq
   (une fois), sauf en pause ; « Lancer », « Pause », « Reprendre », « Horaire » (forme fermée, comme pour Hermes ; « Horaire
   d'origine »), « Tout mettre en pause » et « en pause jusqu'à la remise à zéro » passent par lui, sans ordre pour root. Un
   passage lancé depuis JARVIS est notifié à sa fin (« OpenBot : « … » terminée », avec le résumé) ; un passage sans compte rendu
-  au bout d'une heure est notifié une fois ; un webhook absent ou refusé est notifié tout de suite. Plafonds : 5 minutes entre
+  au bout d'une heure est notifié une fois ; un webhook refusé est notifié tout de suite ; un webhook pas encore posé, une fois par routine (à chaque fois s’il la lance lui-même). Plafonds : 5 minutes entre
   deux lancements, 12 par jour ; le réveil (courrier, Canal) au plus une fois par minute. État : `S.openbotRoutines`.
 - **Ce que l'app voit** : la liste `openbot` de `/api/hermes/routines` (comptes rendus, rang à l'accueil, pause, horaire,
   passage en cours ; présente même Hermes arrêté) et la feuille `/api/hermes/routine?nom=` (`reprisePar: 'openbot'`).
@@ -163,6 +163,6 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question : « pourq
   `/etc/jarvis-openbot/<routine>.json`, 640 root:jarvis ; `etat`, `retirer <routine>`). Risque accepté : (Likely) l'adresse passe
   par le relais du service de comptes d'OpenBot ; s'il tombe, la routine ne part pas, et JARVIS le dit.
 - **Dans l'autre sens**, OpenBot écrit à JARVIS par ses outils (Canal, notifications, `routine_fin`).
-- **Bancs** : `openbot-routines.test.mjs` 15 ; `hermes-admin.test.mjs` 71 (liste, feuille, gestes, tout en pause, jusqu'à la
+- **Bancs** : `openbot-routines.test.mjs` 17 ; `hermes-admin.test.mjs` 71 (liste, feuille, gestes, tout en pause, jusqu'à la
   remise) ; `server.test.mjs` 472 (bloc « local » : Canal, `routine_fin`, liste, Lancer et Horaire) ; `courrier.test.mjs` 16
   (signature, résultat du déclenchement) ; `essais/openbot/kit.test.sh` 30 (`webhook.sh`, outils nommés par `routines.md`).
