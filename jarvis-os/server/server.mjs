@@ -45,6 +45,7 @@ import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {createRecherche} from './recherche.mjs';
 import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */
+import {createLaPoste} from './laposte.mjs';   /* 0.153.0 : le suivi officiel des colis La Poste (Suivi v2) */
 import {createPages} from './pages.mjs';   /* 0.152.0 : les pages surveillées (changedetection.io du serveur) */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
@@ -56,7 +57,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.152.0';
+const VERSION = '0.153.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2049,6 +2050,8 @@ const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now,
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true})},
   /* 0.151.0 : la photo de l'article, prise dans le mail (domaines vérifiés, images-mail.mjs), téléchargée par le serveur, gardée sous commandes-photos/ */
   photo: createTelechargeur(), photos: path.join(DATA, 'commandes-photos'),
+  /* 0.153.0 : l'état des colis Colissimo, Chronopost et La Poste lu chez La Poste (clé tapée par lui : jarvis-os/laposte/cle.sh) ; sans clé, rien */
+  laposte: createLaPoste({cle: process.env.JARVIS_LAPOSTE_CLE || ''}),
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
   /* 0.135.0 : un achat sans article lisible : Claude (modèle rapide, sans aucun outil, comme les factures du Radar) donne l'article ou sa
      catégorie ; 12 mails au plus par jour, chacun une seule fois (commandes.mjs, `nommer`) */

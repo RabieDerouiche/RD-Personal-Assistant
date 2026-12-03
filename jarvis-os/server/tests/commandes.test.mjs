@@ -36,7 +36,7 @@ if (M) try {
     const gmail = {lie: () => true, chercher: async () => { appels++; if (quota > 0) { quota--; throw new Error('Quota exceeded for quota metric'); } const v = visibles(), fils = [...new Set(v.map((m) => m.threadId))]; return {threads: fils.map((f) => ({id: f, historyId: String(v.filter((m) => m.threadId === f).length)}))}; },
       fil: async (id) => ({id, messages: visibles().filter((m) => m.threadId === id)})};
     const fichier = plus.fichier || path.join(DIR, 'c' + Math.random().toString(36).slice(2) + '.json');
-    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}), ...(plus.photo ? {photo: plus.photo, photos: plus.photos} : {}),
+    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}), ...(plus.photo ? {photo: plus.photo, photos: plus.photos} : {}), ...(plus.laposte ? {laposte: plus.laposte} : {}),
       prix: {suivis: async () => plus.suivis || [], acheter: async (x) => { ecrits.push(x); return plus.refusEcriture ? {ok: false, error: 'Pilotage indisponible.'} : {ok: true}; }}});
     return {C, pushs, ecrits, fichier, appels: () => appels}; };
   const CYCLE = () => [msg('a1', 'fa', 'Confirmation de commande #EX12345', '| Lecteur audio pour enfant × 1 |\n| Total | 120,01 € |', '2026-11-28T10:00:00Z'),
@@ -298,6 +298,32 @@ if (M) try {
     T -= 8 * 864e5;
     const sans = banc([msg('p5', 'ft', 'Confirmation de commande #EX7002', '| Lampe inventée × 1 |', '2026-11-29T10:00:00Z', {images: [{src: IMA, alt: 'Lampe inventée'}]})]); await sans.C.lire();
     ok('0.151 photo : sans téléchargeur (option absente) : aucune photo, comme avant', sans.C.etat().commandes[0].articles[0].photo === ''); }
+
+  /* ---------- 0.153.0 : le suivi officiel de La Poste (laposte.mjs, injecté) remplit l'état d'un colis Colissimo entre deux mails ---------- */
+  { T = Date.parse('2026-12-03T10:00:00Z'); const demandes = []; let evs = {};
+    const lp = {pret: () => true, suivre: async (n) => { demandes.push(n); return evs[n] ? {ok: true, numero: n, final: false, produit: 'colissimo', evenements: evs[n]} : {ok: false, status: 404, raison: 'Numéro inconnu de La Poste.'}; }};
+    const E = (code, libelle, iso) => ({code, libelle, date: Date.parse(iso)});
+    evs['8A00000000077'] = [E('DR1', 'Votre colis est prêt chez l’expéditeur.', '2026-12-01T18:00:00+01:00'), E('PC1', 'Votre colis est pris en charge par La Poste.', '2026-12-02T09:00:00+01:00'),
+      E('ZZ9', 'Code inconnu', '2026-12-02T10:00:00+01:00'), E('MD2', 'Votre colis est en cours de livraison.', '2026-12-03T08:10:00+01:00')];
+    const mails = [msg('l1', 'gl1', 'Confirmation de commande #EX8800', '| Lampe inventée × 1 |\n| Total | 30,00 € |', '2026-12-01T10:00:00Z'),
+      msg('l2', 'gl2', 'Votre commande EX8800 a été expédiée', 'Remise à Colissimo. Numéro de suivi : 8A00000000077', '2026-12-02T07:00:00Z'),
+      msg('l3', 'gl3', 'Confirmation de commande #EX8801', '| Tasse inventée × 1 |', '2026-12-01T11:00:00Z'),
+      msg('l4', 'gl4', 'Votre commande EX8801 a été expédiée', 'Remise à DHL. Numéro de suivi : 1234567890123', '2026-12-02T08:00:00Z')];
+    const b = banc(mails, {laposte: lp}); await b.C.lire();
+    const c = b.C.etat().commandes.find((x) => x.numero === 'EX8800') || {}, d = b.C.etat().commandes.find((x) => x.numero === 'EX8801') || {};
+    ok('0.153 La Poste : un colis Colissimo encore en route est demandé à La Poste ; son état suit le dernier événement connu (« en cours de livraison »), ses étapes disent le libellé de La Poste ; un code inconnu est ignoré',
+      demandes.join() === '8A00000000077' && c.statut === 'en_livraison' && c.etapes.some((e) => e.texte === 'Votre colis est en cours de livraison.' && e.de === 'Colissimo') && !c.etapes.some((e) => /Code inconnu/.test(e.texte)), JSON.stringify([demandes, c.statut, c.etapes]));
+    ok('0.153 La Poste : un colis d’un autre transporteur (DHL) n’est pas demandé à La Poste ; aucune commande n’est créée par La Poste seule', d.statut === 'expediee' && b.C.etat().commandes.length === 2, JSON.stringify([d.statut, b.C.etat().commandes.length]));
+    const p0 = b.pushs.length; T += 30 * 60000; await b.C.lire();
+    ok('0.153 La Poste : pas redemandé avant 2 heures', demandes.length === 1, demandes.join());
+    evs['8A00000000077'] = evs['8A00000000077'].concat([E('DI1', 'Votre colis est livré.', '2026-12-03T11:40:00+01:00')]); T += 2 * 3600000; await b.C.lire();
+    const c2 = b.C.etat().commandes.find((x) => x.numero === 'EX8800') || {};
+    ok('0.153 La Poste : 2 heures après, redemandé ; « livré » chez La Poste : la commande passe livrée et il est prévenu une fois',
+      demandes.length === 2 && c2.statut === 'livree' && b.pushs.slice(p0).filter((m) => /livrée/.test(m.title)).length === 1, JSON.stringify([demandes, c2.statut, b.pushs.slice(p0)]));
+    T += 3 * 3600000; await b.C.lire();
+    ok('0.153 La Poste : une commande livrée n’est plus demandée', demandes.length === 2, demandes.join());
+    const sansLP = banc(mails.map((m) => ({...m, _cache: false}))); await sansLP.C.lire();
+    ok('0.153 La Poste : sans l’option (pas de clé), comme avant : l’état vient des mails seuls', (sansLP.C.etat().commandes.find((x) => x.numero === 'EX8800') || {}).statut === 'expediee'); }
 
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
   ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));

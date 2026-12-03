@@ -51,7 +51,8 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 - **0.151.0 fait** (photo de l'article, prise dans le mail de commande et non par Nod ; `docs/jarvis-os.md`) : bancs `images-mail` 11, `commandes` 72, `server` 467, app segment 151. Rien à installer sur le serveur (« Mettre à jour » suffit) ; à joindre à la demande groupée : lire `hotesImages` de `commandes.json` dans quelques jours (hôtes seulement).
 - **0.152.0 fait** (pages surveillées, `docs/pages-surveillees.md`) : bancs `pages` 13, `server` 468, app segments 152 et 86. Installation (kit `jarvis-os/changedetection/`) et redémarrage de jarvis à joindre à la demande groupée.
 - Passage complet des bancs (code de la 0.151) : tout vert sauf `portail` (rouge connu, installeur d'Hermes, sans rapport).
-- **Suivant** : colis La Poste (API officielle ; clé créée par lui, tapée dans Termius).
+- **0.153.0 fait** (colis La Poste, `docs/jarvis-os.md`) : bancs `laposte` 8, `commandes` 78, `server` 468. Rien à installer : sa clé (developer.laposte.fr), tapée par lui (`sudo bash /root/rd/jarvis-os/laposte/cle.sh poser`), puis redémarrage de jarvis.
+- **Suivant** : passage complet des bancs, fusion dans main, puis la demande groupée au serveur (« Serveur JARVIS 3 »). Plus tard : Voyages, Miniflux.
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 

@@ -14,6 +14,7 @@
    le serveur par l'option injectée `photo` (ce module n'ouvre aucune adresse), gardée sous photos/ (600), servie par /api/commandes/photo/. */
 import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path';
 import {choisirPhotos, hoteImageOk, hoteDe} from './images-mail.mjs';
+import {NUMERO_LP} from './laposte.mjs';
 /* Rien n'est importé du Radar (son banc l'interdit : aucun module ne doit pouvoir lire ses montants) : les deux petites aides sont recopiées ici. */
 const INTERMEDIAIRES = /^(paypal\.(fr|com)|stripe\.com|link\.com|wise\.com|lydia-app\.com|sumup\.com|paddle\.com|klarna\.com|alma\.eu|oney\.fr|cofidis\.fr|floa\.fr|floabank\.fr|younited-credit\.com|scalapay\.com)$/;
 const montantDe = (v) => { let t = String(v == null ? '' : v).replace(/[\s\u00a0\u202f]/g, ''); if (!/^\d[\d.,]*$/.test(t)) return null;
@@ -217,11 +218,16 @@ export function marchandPropre(x) {
 }
 const cleDe = (x) => plat(x).replace(/[^a-z0-9]/g, '');
 const HM = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hour12: false}), heureParis = (ms) => HM.format(new Date(ms)).replace(/\u202f|\s/g, '').replace('h', ':');
+/* 0.153.0 : les codes d'événement de La Poste (Suivi v2) traduits dans les genres d'un mail ; un code absent d'ici est ignoré (l'état reste
+   celui des mails). Liste lue dans une bibliothèque publique de l'API (la documentation officielle n'a pas pu être lue, voir laposte.mjs). */
+const CODES_LP = {DR1: 'preparation', PC1: 'expedition', PC2: 'expedition', ET1: 'expedition', ET2: 'expedition', ET3: 'expedition', ET4: 'expedition', EP1: 'expedition',
+  DO1: 'expedition', DO2: 'expedition', DO3: 'expedition', MD2: 'livraison', AG1: 'retrait', ND1: 'echec', DI1: 'livree', DI2: 'retour', RE1: 'retour'};
+const PORTEURS_LP = ['Colissimo', 'Chronopost', 'La Poste'];
 const filUrl = (fil) => (fil ? 'https://mail.google.com/mail/u/0/#all/' + fil : '');
 const REQUETE = '{subject:commande subject:order subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:"point de retrait" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
-export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, photos = '', maxIA = 12, parLotIA = 6}) {
-  const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}});
+export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
+  const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});
   let C = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.recs)) throw new Error('forme'); C = {...VIDE(), ...j};
       /* 0.126.0 : les relevés d'avant ont été lus avec les anciennes règles (un transporteur pris pour le marchand, pas de prix par article) : tout est
@@ -247,7 +253,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       if (!c && et) c = cmds.slice().reverse().find((x) => !x.clos && !x.livree && proche(x, r, 30) && (x.cle ? memeVendeur(x.marchand, r.expediteur) : x.etiquette === et));
       if (!c && r.cle) { const col = cmds.find((x) => !x.cle && x.etiquetteDite && !x.clos && proche(x, r, 30) && memeVendeur(r.marchand, x.etiquetteDite)); if (col) { c = col; c.cle = r.cle; c.marchand = r.marchand; } }
       if (!c && r.cle && !r.numero) c = cmds.slice().reverse().find((x) => x.cle === r.cle && !x.clos && proche(x, r, 45));
-      if (!c) { if (['info', 'retour', 'remboursement'].includes(r.genre) || (!r.cle && !r.transporteur)) continue;   /* rien à quoi le rattacher : pas une commande à lui seul */
+      if (!c) { if (r.lp || ['info', 'retour', 'remboursement'].includes(r.genre) || (!r.cle && !r.transporteur)) continue;   /* 0.153.0 : La Poste seule ne crée pas de commande */   /* rien à quoi le rattacher : pas une commande à lui seul */
         c = {recs: [], cle: r.cle, marchand: r.marchand || (r.expediteur ? joli(r.expediteur) : ''), etiquette: et, etiquetteDite: et ? r.expediteur : '', numero: '', suivis: new Set(), clos: false, livree: false}; cmds.push(c); }
       if (r.suivi && r.cle) { const col = cmds.find((x) => x !== c && !x.cle && x.suivis.has(r.suivi)); if (col) { c.recs.push(...col.recs); cmds.splice(cmds.indexOf(col), 1); } }   /* le colis d'un transporteur rejoint sa commande */
       c.recs.push(r); if (r.numero && !c.numero) c.numero = r.numero; if (r.cle && !c.cle) { c.cle = r.cle; c.marchand = r.marchand; } if (r.suivi) c.suivis.add(r.suivi);
@@ -303,7 +309,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (main) statut = main.statut;
     const fr = (d) => d.slice(8) + '/' + d.slice(5, 7);
     /* 0.126.0 : une vraie chronologie : chaque mail compris, à la minute, qui l'a écrit, le mail à ouvrir (deux mails du même état le même jour : un seul) */
-    const texteDe = (r, st) => (st === 'expediee' ? (r.transit ? 'En transit' + (r.transporteur ? ' chez ' + r.transporteur : '') : DIT[st] + (dernier('transporteur') ? ' par ' + dernier('transporteur') : '')) : st === 'non_remise' && r.bientot ? 'Livraison manquée : le colis part en point de retrait' : st === 'a_retirer' && r.retraitJusqua ? 'Disponible en point de retrait jusqu’au ' + fr(r.retraitJusqua) : DIT[st]);
+    const texteDe = (r, st) => (r.lp && r.libelle ? r.libelle : st === 'expediee' ? (r.transit ? 'En transit' + (r.transporteur ? ' chez ' + r.transporteur : '') : DIT[st] + (dernier('transporteur') ? ' par ' + dernier('transporteur') : '')) : st === 'non_remise' && r.bientot ? 'Livraison manquée : le colis part en point de retrait' : st === 'a_retirer' && r.retraitJusqua ? 'Disponible en point de retrait jusqu’au ' + fr(r.retraitJusqua) : DIT[st]);
     const etapes = []; for (const r of recs) { const st = STATUT[r.genre]; if (!st) continue; const le = ymdParis(Date.parse(r.le)), d = etapes[etapes.length - 1]; if (d && d.statut === st && (d.le === le || d.texte === texteDe(r, st))) continue;
       etapes.push({le, heure: heureParis(Date.parse(r.le)), statut: st, texte: texteDe(r, st), de: r.par === 't' ? r.transporteur || 'Transporteur' : r.marchand || c.marchand || '', mail: filUrl(r.fil)}); }
     function dernier(k) { for (let i = recs.length - 1; i >= 0; i--) if (recs[i][k]) return recs[i][k]; return ''; }
@@ -391,6 +397,24 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     for (const i of im) { if (hoteImageOk(i.src) || i.w < 60 || i.h < 60) continue; const h = hoteDe(i.src); if (h) C.hotesImages[h] = (C.hotesImages[h] || 0) + 1; }
     const k = Object.keys(C.hotesImages); if (k.length > 50) for (const z of k.sort((a, b) => C.hotesImages[a] - C.hotesImages[b]).slice(0, k.length - 50)) delete C.hotesImages[z];
   }
+  /* 0.153.0 : le suivi officiel de La Poste pour les colis Colissimo, Chronopost ou La Poste encore en route (10 par lecture au plus, chacun
+     redemandé après 2 heures, un numéro inconnu après 12) : chaque événement devient un relevé (genre, date, libellé), rattaché par le numéro */
+  async function colisLaPoste() {
+    if (!laposte || !laposte.pret()) return;
+    const t = now(); let n = 0;
+    for (const c of construire()) {
+      const num = c.colis && c.colis.numero; if (c.finie || !num || !NUMERO_LP.test(num) || !PORTEURS_LP.includes(c.transporteur)) continue;
+      const d = C.lp[num]; if (d && t - d.at < (d.inconnu ? 6 * attenteLP : attenteLP)) continue;
+      if (n++ >= 10) break;
+      let r = null; try { r = await laposte.suivre(num); } catch { r = null; }
+      C.lp[num] = {at: t, inconnu: !!(r && r.status === 404)};
+      if (!r || !r.ok) continue;
+      for (const e of r.evenements) { const genre = CODES_LP[e.code]; if (!genre) continue;
+        const id = 'lp' + hash(num + '|' + e.code + '|' + e.date); if (C.recs.some((x) => x.id === id)) continue;
+        C.recs.push({id, lp: true, le: new Date(e.date).toISOString(), genre, par: 't', transporteur: c.transporteur, suivi: num, libelle: TXT(e.libelle, 120), transit: /^(ET|EP|DO)/.test(e.code), articles: []}); }
+    }
+    const k = Object.keys(C.lp); if (k.length > 200) for (const z of k.sort((a, b) => C.lp[a].at - C.lp[b].at).slice(0, k.length - 200)) delete C.lp[z];
+  }
   /* 0.151.0 : télécharger les photos choisies (15 par lecture au plus) ; un échec n'est réessayé qu'après 7 jours ; 800 adresses gardées au plus */
   async function garderPhotos() {
     if (!photo || !photos) return;
@@ -426,7 +450,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       for (const [id, h] of marques.fils) C.fils[id] = h; const cles = Object.keys(C.fils); if (cles.length > 3000) for (const k of cles.slice(0, cles.length - 3000)) delete C.fils[k];
       C.vus = C.vus.concat(marques.vus).slice(-4000);
       if (extraits.size) await nommer(recs, extraits);
-      await suite(depart); await garderPhotos(); C.depart = true; C.lu = now(); erreur = ''; sauver();
+      await colisLaPoste(); await suite(depart); await garderPhotos(); C.depart = true; C.lu = now(); erreur = ''; sauver();
     })().catch((e) => { erreur = estQuota(e) ? 'Google limite la lecture de tes mails : nouvel essai dans un quart d’heure.' : 'Lecture de tes mails de commande interrompue.'; log('commandes : lecture impossible (' + TXT((e && e.message) || e, 160) + ')'); }).finally(() => { occupe = null; });
     return occupe;
   }
