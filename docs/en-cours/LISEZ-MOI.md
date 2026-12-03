@@ -52,7 +52,11 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 - **0.152.0 fait** (pages surveillées, `docs/pages-surveillees.md`) : bancs `pages` 13, `server` 468, app segments 152 et 86. Installation (kit `jarvis-os/changedetection/`) et redémarrage de jarvis à joindre à la demande groupée.
 - Passage complet des bancs (code de la 0.151) : tout vert sauf `portail` (rouge connu, installeur d'Hermes, sans rapport).
 - **0.153.0 fait** (colis La Poste, `docs/jarvis-os.md`) : bancs `laposte` 8, `commandes` 78, `server` 468. Rien à installer : sa clé (developer.laposte.fr), tapée par lui (`sudo bash /root/rd/jarvis-os/laposte/cle.sh poser`), puis redémarrage de jarvis.
-- **Suivant** : passage complet des bancs, fusion dans main, puis la demande groupée au serveur (« Serveur JARVIS 3 »). Plus tard : Voyages, Miniflux.
+- **0.154.0 fait** (Veille IA en texte rangée en cartes ; segment 146).
+- **0.155.0 fait** (espace Nod : compte rendu complet, frise, horaire réglable, outils et limites ; « sans compte rendu » et heures cohérentes ; `docs/jarvis-os.md`) : bancs `nod-espace` 18, `nod` 14, `nod-routines` 4 (nouveau), app segments 155, 145, 86 (159). Rien à installer de plus : la demande groupée relance `routines.sh` de Nod (qui garde désormais les horaires choisis dans JARVIS et les pauses).
+- **`bout`** : rouge deux fois pendant des passages chargés ; vert seul sur main et sur la 0.152 (143/143 chacun). Un serveur orphelin d'un ancien passage (/tmp/bancs-UxbMl7) tournait encore : arrêté avant le passage complet de la 0.155.
+- **Clés** (son QCM : « Je pose les clés d'abord ») : il pose la clé PRIM (`/home/jarvis/.jarvis/prim.cle`, 600) et la clé La Poste (`cle.sh poser`) dans Termius, dit « fait », puis **une seule** demande à « Serveur JARVIS 3 » (OCR, ménage, SearXNG + `routines.sh`, changedetection, drop-ins PRIM et La Poste vérifiés, lecture de `hotesImages`, un seul redémarrage de jarvis).
+- **Suivant** : passage complet des bancs de la 0.155, fusion dans main, attendre son « fait », puis la demande groupée. Plus tard : Voyages, Miniflux.
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 
