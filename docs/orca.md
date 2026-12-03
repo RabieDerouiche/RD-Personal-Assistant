@@ -46,6 +46,13 @@ and easier for new users. Orca gives power users full control, including termina
   d'Orca ne peut plus sauter les confirmations), `sudo`/`su`/`doas` refusés, les commandes Google d'Orca qui envoient, partagent,
   touchent l'agenda ou se connectent refusées, `orca pair` et `orca auth login` refusés à l'agent.
 - Réseau : `--bind` sur l'adresse Tailscale du serveur, port 6768, `--refuse-public` ; une règle ufw depuis l'iPhone seulement.
+- **Services locaux coupés pour `orca`** (demande de la session du serveur, 4/12 : « aucun isolement réseau ») : table nft
+  `inet orca_jarvis` (`/etc/orca-jarvis/boucle.nft`, unité `orca-boucle.service`, chargée avant le service d'Orca et à chaque
+  démarrage) : l'utilisateur `orca` ne joint ni 127.0.0.1 ni ::1 en ports 1 à 32767 (JARVIS, la mémoire Hindsight, SearXNG,
+  Nod…), ni les autres ports du serveur sur Tailscale (T3 Code) ; DNS local permis ; ports hauts laissés à Orca. Essayé en
+  réel dans le conteneur de Claude (4/12) : refusé sur 127.0.0.1:8791, permis sur un port haut, DNS permis, root non touché.
+  À savoir : `openbot` et `agents` joignent toujours ces services (pas de règle pour eux).
+- apt : `--no-remove` (aucun paquet retiré). Le paquet pose un `chrome-sandbox` setuid root (Electron).
 - Mémoire : `MemoryMax=1500M` sur le service ; refus d'installer sous 1200 Mo disponibles.
 - Paquet : dernière version stable, empreinte SHA-256 publiée par GitHub vérifiée avant `apt-get install`. Pas de mise à jour
   seule (le `.deb` n'en installe pas).
@@ -57,7 +64,7 @@ and easier for new users. Orca gives power users full control, including termina
 ce que fait Orca quand Claude refuse « Full access » (`disableBypassPermissionsMode`) : un bot qui ne démarre pas se règle en
 mettant la permission par défaut sur « Auto » ou « Ask » dans l'app ; la mémoire prise.
 
-## Le kit : `jarvis-os/orca/` (banc `orca`, 43 vérifications, contrôles vus rouges en cassant le kit exprès)
+## Le kit : `jarvis-os/orca/` (banc `orca`, 46 vérifications, contrôles vus rouges en cassant le kit exprès)
 
 ```
 sudo bash /root/rd/jarvis-os/orca/install.sh installer <adresse Tailscale du serveur> <adresse Tailscale de l'iPhone>
@@ -92,6 +99,14 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 0 h 25 : premier passage sur le serveur, échec du kit, tout retiré.** Orca 1.4.287 téléchargé, empreinte
+  conforme, 8 paquets (610 Mo), puis arrêt dans `reglages_claude` : `mktemp` crée un fichier vide, lu comme du JSON
+  (`JSONDecodeError`). Le banc ne passait pas par ce chemin (simulation). Retrait fait (paquet purgé, `orca` effacé) ; restent
+  7 dépendances (`libnotify4`, `xdg-utils`, `xdotool`…) qu'un `apt autoremove` enlèverait avec 5 paquets sans rapport : laissées.
+  Mémoire disponible 4 163 Mo. Adresses Tailscale relevées (serveur, iPhone : identiques dans `regle-ufw` et `tailscale status`).
+  **Corrigé** : un seul chemin en simulation comme en réel (contrôle vu rouge), fichier vide = `{}`, fichier illisible = arrêt
+  sans l'écraser (contrôle vu rouge) ; `--no-remove` ; services locaux coupés (contrôles vus rouges, essai réel). Banc : 46.
 
 - 3/12/2026, soir : étude, kit et banc (Claude, branche `claude/charming-cannon-iknppu`). Demande au serveur : voir
   `docs/demandes-serveur-en-attente.md`.
