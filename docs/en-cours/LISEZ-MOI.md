@@ -12,23 +12,27 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 3/12/2026 (Claude ; branche `claude/nifty-shannon-6be589`)
+## État au 3/12/2026, 18 h 30 (Claude ; branche `claude/nifty-shannon-6be589`)
 
 L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.md`.
 
-**Sa demande du 3/12** : ses mails « comme Grok Bot » (il dit à qui et pourquoi, l'assistant trouve l'adresse, écrit dans son ton, il lit et envoie). Outil : **OpenBot de nightly-labs** (pas OpenClaw, pas celui de CopilotKit). Ses choix et l'étude : `docs/openbot.md`. Sa règle pour la répartition des rôles : chacun fait ce sur quoi il est le meilleur ; regrouper si rien n'est perdu (qualité, efficacité, fluidité, sécurité).
+**Sa demande** : ses mails et ses recherches web « comme Grok Bot », avec **un seul assistant, une seule app, un seul compte**
+(il ne veut plus jongler ; il accepte le risque de Grok Bot, réduit au minimum). Étude et décision finale : `docs/openbot.md`.
 
-**Ordre choisi (QCM) : OpenBot d'abord**, puis les essais comparés. **Risque à lui faire trancher avant la connexion de Claude** : l'abonnement Claude dans OpenBot (sa propre doc le classe « pas clair », Anthropic demande une clé d'API aux produits de l'Agent SDK ; `docs/openbot.md`, dernière partie).
-1. **0.156.0, profil « Courrier »** (fait, bancs verts ; `docs/jarvis-os.md`, 0.156.0) : les outils et les bornes d'envoi côté JARVIS.
-2. **Kit `jarvis-os/openbot/`** (fait, banc 21/21 ; `docs/openbot.md`, « Le kit ») : installation `--user openbot`, `MemoryMax` vers 1500M, mises à jour automatiques et statistiques coupées, agent « Courrier » en « Ask first » (en « Full access », OpenBot répond lui-même aux accords), connecteur JARVIS par un jeton au profil courrier, retrait. Lui ensuite : `openbot login`, l'app iPhone.
-3. **Essai web : Nod contre Hermes** (préparé) : les trois routines du web existent des deux côtés (Hermes en pause, outils `web` sans navigateur ; Nod en réel, navigateur). Un passage de chaque côté : Hermes en « en double » (`routines.sh --double` puis `--lancer`, n'écrit que le Journal), Nod par son API ; leurs textes relus par la session du serveur et notés ici (exactitude, sources, prix TTC datés, oublis). Hermes avec navigateur exige l'outil terminal (Hermes 0.23.3) : une cage à part comme hermes-portail, pas faite tant que l'essai ne le justifie pas ; puis Veille, Réveil et Bilan (Claude Code de JARVIS contre OpenBot contre Hermes). Il veut le meilleur résultat, mesuré.
-4. **Une seule demande au serveur** pour tout (avec celle de la 0.150.0 dans `docs/demandes-serveur-en-attente.md`), après le passage complet des bancs et la fusion.
+**Fait (dans main, PR #379 à #381 ; JARVIS servi en 0.157.0)** : profil « Courrier » de JARVIS (bornes d'envoi tenues par JARVIS) ;
+lecture de Dossiers et Échéances pour les relances ; OpenBot 0.82.0 installé sur le serveur (`openbot`, plafond 1,5 Go), **pas encore
+connecté** ; consigne de l'assistant unique (mails + web) ; échange porté à 4 Go ; second OpenBot essayé puis retiré et effacé ;
+correctifs : `routines.sh --lancer` (routine en pause), kit `openbot-web` (`etat` en JSON, seccomp comparé) ; skills sans Hydra ni
+Unicorn. Web en coulisse : **Nod** (verdict confirmé sans nouvel essai : navigateur, jeton Veilleur ; Hermes web en pause, mode réel).
 
-**Ses choix du QCM de fin d'après-midi** (`docs/openbot.md`, « Répartition ») : abonnement pour OpenBot ; Courrier + relances et démarches ; Nod + pages JS, voyages, flux, colis ; essai web iPhone Nod contre 2e OpenBot Docker. **0.156.0 fusionnée (PR #379).**
+**Lui (une fois)** : `sudo openbot login` (Termius) ; app OpenBot : même compte, Claude « Connect », couper « Share product
+analytics » ; JARVIS › Réglages › Assistants reliés : jeton « OpenBot » au profil Courrier ; OpenBot : connecteur MCP « JARVIS »
+(`https://<serveur>/mcp`, `Authorization: Bearer <jeton>`) ; un agent, « Ask first », consigne collée ; « always allow » pour la
+recherche web à la première demande, jamais pour l'envoi.
 
-**0.157.0** (fait, banc serveur 471 vert) : l'agent Courrier lit Dossiers et Échéances (relances, démarches crédit/assurance). **Demande au serveur envoyée le 3/12** (installation d'OpenBot + essai web Nod contre Hermes ; texte : le bloc « installation d'OpenBot » de `docs/demandes-serveur-en-attente.md`) : attend son oui dans « Serveur JARVIS 3 », puis le retour. **Fusionné (PR #380)** : 0.157.0, correctif du kit OpenBot, kit du 2e OpenBot en Docker (`jarvis-os/openbot-web/`, 51 contrôles, pas installé), skills sans Hydra ni Unicorn. **Serveur (3/12, 16 h 33)** : OpenBot 0.82.0 installé et borné, pas connecté ; JARVIS servi en 0.150.0 (son « Mettre à jour » attendu) ; échange à 1 698/2 047 Mo ; 909 Mo à effacer dans `/var/tmp/openbot-kit.*` (prochaine demande). Essai web en cours là-bas (six passages) ; lecture programmée à 18 h 10. **Mesure du 3/12, 17 h 11** : 3,9 Go disponibles, pression nulle, échange 1,7/2 Go inactif (Hindsight 1 Go d'échange ; Antigravity ~800 Mo, gardé allumé à sa demande ; aucun conteneur inutile chez Nod). **Ses choix (QCM 17 h 45)** : échange porté à 4 Go ; 2e OpenBot installé maintenant, compte OpenBot à part + son compte principal invité admin, Claude par son abonnement (risque accepté) ; Antigravity gardé. **Demande envoyée à 17 h 50** (échange + 2e OpenBot + effacement des 909 Mo) : attend son oui là-bas. **Défaut vu par le serveur** : `jarvis-os/hermes/routines.sh --lancer` ne lève pas la pause d'une routine → aucun passage d'Hermes dans l'essai web : à corriger, puis refaire la comparaison.
-
-**Mes numéros de version : 0.156.0, 0.157.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
+**Reste, plus tard (rien pour lui)** : Veille IA de Nod rend un passage sans texte (à comprendre) ; Nod en plus (pages JavaScript,
+voyages, flux, colis), non commencé ; essai Veille, Réveil, Bilan (Claude Code de JARVIS contre Hermes) ; unité de montage
+`srv-openbot\x2dweb-data.mount` inactive (un `daemon-reload` la retire, à joindre à la prochaine demande).
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
