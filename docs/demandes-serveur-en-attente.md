@@ -1,5 +1,31 @@
 # Demandes au serveur en attente
 
+**EN ATTENTE (Gemini, 3/12/2026 — à grouper avec la demande de Claude, NE PAS ENVOYER SEULE) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
+- **Prérequis côté propriétaire** (hors conversation, jamais dans un mail ni dans le dépôt) :
+  1. Créer ou ouvrir un compte gratuit sur `prim.iledefrance-mobilites.fr` (quota gratuit 1 000 req/jour, largement suffisant pour deux lignes sur les créneaux trajet).
+  2. Menu personnel › *Mes jetons d'authentification* › onglet *API* › *Générer un jeton* (vérifier l'accès à l'API *Messages Info Trafic* / `idfm-navitia-line_reports-v2`).
+  3. Poser la clé dans `/home/jarvis/.jarvis/prim.cle` (par ex. via Termius), en droits `600`, propriétaire `jarvis:jarvis`.
+- **Lectures préalables** :
+  - Vérifier que JARVIS est bien en `0.150.0`+ (après « Mettre à jour » dans l'app).
+  - Vérifier `/etc/systemd/system/jarvis.service.d/` (`hardening.conf`, `pilotage.conf`, `sources.conf` : ne jamais les écraser).
+  - Vérifier la présence, le type (fichier ordinaire, non lien symbolique) et les droits `600` (`jarvis:jarvis`) de `/home/jarvis/.jarvis/prim.cle` — **sans jamais afficher ni journaliser son contenu**.
+- **Modification (un seul oui, groupé avec la demande de Claude)** :
+  1. Vérifier les droits du fichier de clé posé par le propriétaire : `chown jarvis:jarvis /home/jarvis/.jarvis/prim.cle && chmod 600 /home/jarvis/.jarvis/prim.cle` (dans `/home/jarvis`, déjà accessible en lecture par `hardening.conf`, aucun `ReadWritePaths` à ajouter).
+  2. Créer `/etc/systemd/system/jarvis.service.d/trafic.conf` (`root:root`, `644`) contenant :
+     ```ini
+     [Service]
+     Environment=JARVIS_PRIM_CLE_FICHIER=/home/jarvis/.jarvis/prim.cle
+     ```
+  3. Recharger et redémarrer : `systemctl daemon-reload && systemctl restart jarvis`.
+- **Contrôles attendus** :
+  - `ls -la /home/jarvis/.jarvis/prim.cle` (`-rw-------`, `jarvis:jarvis`, pas de lien symbolique) ;
+  - `systemctl show -p Environment jarvis | grep JARVIS_PRIM_CLE_FICHIER` (chemin seulement, jamais la clé) ;
+  - `systemctl is-active jarvis` (`active`) ;
+  - `journalctl -u jarvis -n 30` sans erreur trafic ni clé affichée ;
+  - depuis l'app JARVIS : ouvrir Espaces › Trafic et cliquer « Vérifier maintenant ».
+- **Retour arrière** : `rm -f /etc/systemd/system/jarvis.service.d/trafic.conf && systemctl daemon-reload && systemctl restart jarvis` (et supprimer `/home/jarvis/.jarvis/prim.cle` si souhaité).
+- **Note** : ne pas envoyer cette demande seule à la session serveur ; Claude la groupera avec sa demande serveur.
+
 **ENVOYÉE (Claude, 2/12/2026, 23 h 45, à « Serveur JARVIS 3 ») : remise en place de l'essai Antigravity / T3 Code / Tailscale** (sa demande ; détail : `docs/antigravity.md`, « Remise en place »). **FAIT le 3/12 à 0 h 43** (compte rendu : `docs/antigravity.md`, « Remise en place »).
 
 **ENVOYÉE (Claude, 2/12/2026, 12 h 40, à « Serveur JARVIS 2 ») : rangement de fin de l'essai Gemini, puis mises à jour de sécurité et redémarrage** (ses choix du QCM de 12 h 30) : A Gemini retiré (`~/.gemini`, `~/rd-gemini`, agy, caches, `gemini-seance`, `gemini-google`), B T3 Code éteint (`disable --now`, fichiers gardés), C restes de /root (`essai-14.out`, `mesure/`, `t3code.service.ancien`, `sudoers-agents.avant`, les trois `*settings.avant*.json`), D `apt-get clean`, journaux, cache npm d'`agents`, E `ip_forward` à 0 si rien ne le demande, F `apt-get upgrade`, G compte rendu puis redémarrage dans 60 s. **FAIT le 2/12 à 12 h 36, avec son oui** (et trois restes d'Antigravity en plus : `~/.config/antigravity`, `~/.t3/caches/antigravity.json`, `~/.t3/userdata/antigravity-tmp`) : aucun agy ne tournait ; agy était un seul fichier de 280 Mo ; T3 Code `inactive`, port 3773 fermé ; effacés dans /root : `sudoers-agents.avant` et les trois `*settings.avant*.json` (les trois autres n'existaient plus) ; apt 321 Mo → 32 Ko, journaux 1,1 Go → 282 Mo, cache npm (23 Mo) gardé ; `ip_forward` déjà à 0, Tailscale sans route ; 7 paquets (`distro-info`, `python3-distro-info`, `fwupd`, `libfwupd3`, `snapd`, `software-properties-common`, `python3-software-properties`), aucun retenu. Mémoire disponible 1 677 → 2 002 Mo, échange 1,7 → 1,6 Go ; disque 21 → 19 Go sur 38. Redémarrage programmé à 12 h 37 pour le noyau 7.0.0-44. Gardés dans /root, listés sans être effacés : des `.avant*` et `.bak` des kits d'Hermes et du portail ; `/root/jarvis-code.txt` est en 644, mais `/root` est en 700 (personne d'autre n'y entre). **Contrôles d'après le redémarrage : confiés à « Serveur JARVIS 3 »** (la 2 les avait lancés 4 s avant le redémarrage).

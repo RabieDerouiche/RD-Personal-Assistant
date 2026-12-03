@@ -716,6 +716,11 @@
       lancer: (nom) => req('/api/nod/routine/lancer', {nom}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       etat: (nom, action) => req('/api/nod/routine/etat', {nom, action}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },
+    /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) */
+    trafic: {
+      lire: () => req('/api/trafic').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {ok: false, configure: false, cleEtat: null, erreur: 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).', lignes: [], historique: []} : null)).catch(() => null),
+      verifier: () => req('/api/trafic/verifier', {}).then((r) => (r.j && typeof r.j === 'object' ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
+    },
     /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) ; un refus revient avec sa phrase ; la jaquette, servie à l'iPhone relié seulement */
     jeux: (() => { const ecrit = (p, b) => req(p, b).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
       return {lire: () => req('/api/jeux').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

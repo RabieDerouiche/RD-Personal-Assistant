@@ -62,7 +62,26 @@ const NODF = {vus: [], enabled: true}; const NODSRV = http.createServer(async (q
   r.writeHead(/\/run$/.test(q.url) ? 200 : 404, {'content-type': 'application/json'});
   r.end('{}'); });
 await new Promise((z) => NODSRV.listen(0, '127.0.0.1', z));
-const env = {...process.env, JARVIS_HUMOUR: '0' /* réponses exactes : la pique a son propre banc (humour.test.mjs) */, JARVIS_ESSAIS: ESSAIS_BANC, JARVIS_MAQUETTES: JSON.stringify({banc: {dossier: 'maquette-banc', titre: 'Maquette du banc'}, 'pas bon': {dossier: '../..', titre: 'x'}}), JARVIS_PUSH_ALLOW_HTTP: '1', JARVIS_NOTIFY_TICK_MS: '3600000', JARVIS_SANTE_TICK_MS: '3600000', JARVIS_PAUSE_CACHE_MS: '0', JARVIS_PAPIERS_ID: 'pap', JARVIS_BELL_DEDUP_MS: '0', JARVIS_GOOGLE_FAKE: FG.url, JARVIS_GOOGLE_REESSAI_MS: '40', PORT: String(PORT), JARVIS_DATA: DATA, JARVIS_RETOURS_CRA: path.join(DATA, 'retours-cra'), JARVIS_REVEIL: path.join(DATA, 'reveil-hermes'), JARVIS_HERMES_USAGE: path.join(DATA, 'usage-hermes.json'), JARVIS_COURRIER: '0', JARVIS_GROK_ARRET_MS: '0', CLAUDE_BIN: path.join(HERE, 'fake-claude.mjs'), ANTHROPIC_API_KEY: 'sk-ant-faux-pour-le-test', ANTHROPIC_BASE_URL: 'https://exemple.invalid', JARVIS_ORIGINS: 'https://rabiederouiche.github.io', JARVIS_REPO: os.tmpdir(), JARVIS_OS_DIR: path.join(HERE, '..', '..', '..', 'essais', 'jarvis-os-maquette'), JARVIS_TTS_HELPER: path.join(HERE, 'fake-tts.mjs'), JARVIS_VOICE_MODEL: path.join(HERE, 'fake-tts.mjs'), JARVIS_VOICE_SCRIPT: path.join(DATA, 'fausse-install.sh'), JARVIS_NOD_URL: 'http://127.0.0.1:' + NODSRV.address().port, JARVIS_NOD_TOKEN: 'jeton-nod-du-banc'};
+/* 0.150.0 : un faux PRIM IDFM (T13 + RER A) : vérifié par le bloc 0.150.0 (prim.cle posée seulement dans ce bloc) */
+const PRIM_F = {vus: []};
+const PRIM_SRV = http.createServer((q, r) => {
+  PRIM_F.vus.push({m: q.method, u: q.url, k: q.headers['apikey'] || ''});
+  const estT13 = /C02344/.test(q.url || '');
+  const disruptions = estT13 ? [{
+    id: 'prim-banc-t13-1', disruption_id: 'prim-banc-t13-1', status: 'active',
+    severity: {name: 'bloquante', effect: 'NO_SERVICE', priority: 0},
+    application_periods: [{begin: '20261203T073000', end: '20261203T100000'}],
+    messages: [{text: 'Trafic interrompu sur le T13 (banc)', channel: {types: ['title']}}, {text: '<p>Incident technique en cours.</p>', channel: {types: ['web']}}]
+  }, {
+    id: 'prim-banc-futur', disruption_id: 'prim-banc-futur', status: 'future',
+    severity: {name: 'bloquante', effect: 'NO_SERVICE', priority: 0},
+    messages: [{text: 'Travaux futurs', channel: {types: ['title']}}]
+  }] : [];
+  r.writeHead(200, {'content-type': 'application/json'});
+  r.end(JSON.stringify({disruptions, line_reports: []}));
+});
+await new Promise((z) => PRIM_SRV.listen(0, '127.0.0.1', z));
+const env = {...process.env, JARVIS_HUMOUR: '0' /* réponses exactes : la pique a son propre banc (humour.test.mjs) */, JARVIS_ESSAIS: ESSAIS_BANC, JARVIS_MAQUETTES: JSON.stringify({banc: {dossier: 'maquette-banc', titre: 'Maquette du banc'}, 'pas bon': {dossier: '../..', titre: 'x'}}), JARVIS_PUSH_ALLOW_HTTP: '1', JARVIS_NOTIFY_TICK_MS: '3600000', JARVIS_SANTE_TICK_MS: '3600000', JARVIS_PAUSE_CACHE_MS: '0', JARVIS_PAPIERS_ID: 'pap', JARVIS_BELL_DEDUP_MS: '0', JARVIS_GOOGLE_FAKE: FG.url, JARVIS_GOOGLE_REESSAI_MS: '40', PORT: String(PORT), JARVIS_DATA: DATA, JARVIS_RETOURS_CRA: path.join(DATA, 'retours-cra'), JARVIS_REVEIL: path.join(DATA, 'reveil-hermes'), JARVIS_HERMES_USAGE: path.join(DATA, 'usage-hermes.json'), JARVIS_COURRIER: '0', JARVIS_GROK_ARRET_MS: '0', CLAUDE_BIN: path.join(HERE, 'fake-claude.mjs'), ANTHROPIC_API_KEY: 'sk-ant-faux-pour-le-test', ANTHROPIC_BASE_URL: 'https://exemple.invalid', JARVIS_ORIGINS: 'https://rabiederouiche.github.io', JARVIS_REPO: os.tmpdir(), JARVIS_OS_DIR: path.join(HERE, '..', '..', '..', 'essais', 'jarvis-os-maquette'), JARVIS_TTS_HELPER: path.join(HERE, 'fake-tts.mjs'), JARVIS_VOICE_MODEL: path.join(HERE, 'fake-tts.mjs'), JARVIS_VOICE_SCRIPT: path.join(DATA, 'fausse-install.sh'), JARVIS_NOD_URL: 'http://127.0.0.1:' + NODSRV.address().port, JARVIS_NOD_TOKEN: 'jeton-nod-du-banc', JARVIS_PRIM_URL: 'http://127.0.0.1:' + PRIM_SRV.address().port, JARVIS_PRIM_CLE_FICHIER: path.join(DATA, 'prim.cle'), JARVIS_TRAFIC_TICK_MS: '3600000'};
 Object.assign(env, {JARVIS_MEMOIRE_URL: FHS.url, JARVIS_MEMOIRE_CLE: MEM_CLE_FILE, JARVIS_MEMOIRE_SYNC_MS: '500', JARVIS_MEMOIRE_SYNC_APRES_MS: '300', JARVIS_MEMOIRE_SANTE_MS: '150', JARVIS_STEAM_URL: VB, JARVIS_PSN_URL: VB /* 0.136.0 : le faux PlayStation Store */, JARVIS_STT_HELPER: path.join(HERE, 'fake-stt.mjs'), JARVIS_TOUR_HELPER: path.join(HERE, 'fake-tour.mjs'), JARVIS_PREP_MEM: '1', JARVIS_RD_RACINE: 'rda', JARVIS_VOIX_GOOGLE_URL: GURL, JARVIS_VOIX_GOOGLE_PLAFOND: '220', JARVIS_ROUTINES_MS: '400', JARVIS_METEO_URL: 'http://127.0.0.1:' + MET.address().port + '/v1/forecast', JARVIS_ECOUTE_SCRIPT: path.join(DATA, 'fausse-install.sh'),
   /* 0.64.0 : message vocal (faux convertisseur à la place de PyAV, pas de ffmpeg) et rappels toutes les 0,7 s au lieu de 5 min */
   JARVIS_AUDIO_PY: process.execPath, JARVIS_AUDIO_HELPER: path.join(HERE, 'fake-audio.mjs'), JARVIS_FFMPEG: '', JARVIS_RAPPEL_MS: '700', JARVIS_RAPPEL_TICK_MS: '150', JARVIS_TACHES_CACHE_MS: '0', JARVIS_CERVEAU_CALME_MS: '1500' /* 0.116.0 : la rafale du coffre se calme en 1,5 s au banc */,
@@ -1277,6 +1296,40 @@ try {
           /* 0.146.0 : le compte rendu de routine_fin (routine digest-ia) plus récent que la dernière veille structurée est servi en secours */
           await ov('routine_fin', {routine: 'digest-ia', resume: 'Veille IA : 7 points.', rendu: 'Veille IA du banc\n\n1. Un outil inventé'}); const vs = (await call('/api/veille-ia', {headers: A})).body;
           ok('0.146.0 : le compte rendu de la routine digest-ia (routine_fin), plus récent que la dernière veille en cartes, est servi en secours par GET /api/veille-ia', vs.secours && vs.secours.texte === 'Veille IA du banc\n\n1. Un outil inventé' && vs.dernier && vs.secours.at >= vs.dernier.at, JSON.stringify(vs.secours));
+          /* 0.150.0 : alertes trafic T13 + RER A (PRIM IDFM) — routes derrière authed (refus sans auth, invité, MCP), clé 600 jamais exposée */
+          { const invT = await call('/api/invites', {method: 'POST', headers: A, body: JSON.stringify({nom: 'TraficInv'})}), IT = {authorization: 'Bearer ' + (invT.body && invT.body.cle)};
+            const refusT = [
+              (await call('/api/trafic')).status,
+              (await call('/api/trafic/verifier', {method: 'POST', body: '{}'})).status,
+              (await call('/api/trafic', {headers: IT})).status,
+              (await call('/api/trafic/verifier', {method: 'POST', headers: IT, body: '{}'})).status,
+              (await call('/api/trafic', {headers: {authorization: 'Bearer ' + TH}})).status,
+              (await call('/api/trafic/verifier', {method: 'POST', headers: {authorization: 'Bearer ' + TG}, body: '{}'})).status
+            ];
+            if (invT.body && invT.body.id) await call('/api/invites/' + invT.body.id, {method: 'DELETE', headers: A});
+            const tr0 = await call('/api/trafic', {headers: A});
+            const PRIM_CLE_BANC = 'prim-cle-serveur-banc-0150';
+            const fClePrim = path.join(DATA, 'prim.cle');
+            fs.writeFileSync(fClePrim, PRIM_CLE_BANC + '\n', {mode: 0o600}); fs.chmodSync(fClePrim, 0o600);
+            const np0 = PRIM_F.vus.length;
+            const trV = await call('/api/trafic/verifier', {method: 'POST', headers: A, body: '{}'});
+            const tr1 = await call('/api/trafic', {headers: A});
+            const santT = await call('/api/sante/maintenant', {method: 'POST', headers: A, body: '{}'});
+            const itemT = (santT.body && santT.body.items || []).find((x) => x.cle === 'trafic');
+            const fTr = path.join(DATA, 'trafic.json'), rawTr = fs.existsSync(fTr) ? fs.readFileSync(fTr, 'utf8') : '';
+            const appelsP = PRIM_F.vus.slice(np0);
+            fs.rmSync(fClePrim, {force: true});
+            ok('0.150.0 trafic : /api/trafic et /api/trafic/verifier refusés (401) sans appareil relié, invité ou jeton MCP ; authed + faux PRIM (clé 0600) lit T13/RER A, classe majeure/ignore future, persiste trafic.json (0600), santé OK et zéro fuite de clé',
+              refusT.every((s) => s === 401) && tr0.status === 200 && tr0.body.configure === false && tr0.body.cleEtat === 'absente' && tr0.body.erreur === null
+              && trV.status === 200 && trV.body.ok === true && trV.body.configure === true && trV.body.dernierMode === 'manuel'
+              && trV.body.lignes.length === 2 && trV.body.lignes[0].code === 'T13' && trV.body.lignes[0].etat === 'majeure' && trV.body.lignes[0].majeures === 1 && trV.body.lignes[0].incidents.length === 1
+              && trV.body.lignes[1].code === 'RERA' && trV.body.lignes[1].etat === 'normal'
+              && tr1.status === 200 && tr1.body.dernierMode === 'manuel'
+              && appelsP.length === 2 && appelsP.every((x) => x.k === PRIM_CLE_BANC)
+              && fs.existsSync(fTr) && (fs.statSync(fTr).mode & 0o777) === 0o600
+              && itemT && itemT.ok === true && /Trafic/.test(itemT.nom)
+              && !JSON.stringify([trV.body, tr1.body, santT.body, rawTr]).includes(PRIM_CLE_BANC),
+              JSON.stringify([refusT, tr0.body && tr0.body.cleEtat, trV.status, trV.body && trV.body.lignes && trV.body.lignes.map((l) => [l.code, l.etat, l.majeures]), itemT])); }
           const appels0 = FG.calls.length, inconnus = []; for (const n of ['gmail_chercher', 'gmail_lire', 'gmail_brouillon', 'agenda_lire', 'canal_repondre', 'jarvis_maintenant', 'jarvis_agenda', 'jarvis_missions', 'jarvis_memoire', 'jarvis_proposer_mission', 'jarvis_proposer_ordre']) inconnus.push(await rpc(TV, 'tools/call', {name: n, arguments: {requete: 'in:inbox', fil: 'th1', ligne: 3, reponse: 'Essai du banc', texte: 'Essai du banc', bot: 'Iris', message: 'Essai du banc'}}));
           const met = await rpc(TV, 'tools/call', {name: 'jarvis_meteo', arguments: {}}); nv++;
           const iv = (await rpc(TV, 'initialize', {protocolVersion: '2025-06-18'})).body.result.instructions;
@@ -1679,6 +1732,6 @@ try {
     ok('local : magasin disparu après avoir servi → plus rien n’est lu ni écrit (« indisponible »), jamais de retour muet vers le classeur Google', r4.status === 502 && /indisponible/.test(r4.body.error.message) && l4.err && /indisponible/.test(l4.txt) && sheets0() === n0, JSON.stringify([r4.body, l4.txt.slice(0, 160)]));
     await arrete4(); fs.rmSync(D4, {recursive: true, force: true}); }
 } catch (e) { ok('exception', false, e.stack); }
-srv.kill(); FG.close(); fs.rmSync(DATA, {recursive: true, force: true});
+srv.kill(); FG.close(); PRIM_SRV.close(); fs.rmSync(DATA, {recursive: true, force: true});
 console.log(results.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + results.length + ' vérifications).');
 process.exit(fails ? 1 : 0);
