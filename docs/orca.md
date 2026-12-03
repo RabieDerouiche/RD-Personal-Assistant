@@ -1,0 +1,97 @@
+# Orca (Stably AI) : essai à côté d'OpenBot (3/12/2026)
+
+Sa demande du 3/12/2026 au soir. Il a vu la vidéo « Orca Review: Everything for Free » (Superbash / BoxminingAI) : une équipe
+qui remplace Grok Bot par Orca, des bots avec une mémoire, un bot qui dirige les autres. Il demande si ce n'est pas mieux que ce
+qu'on a.
+
+## Ses choix (QCM du 3/12/2026)
+
+1. « Envoyer le lien de la vidéo » ; puis, après la vidéo, « Essai pour coder seulement ».
+2. Il a interrompu : « si c'est similaire à T3 Code on arrête, car dans la vidéo il peut ajouter des bots qui se parlent entre
+   eux ». Vérifié dans le code d'Orca : ce n'est pas T3 Code (voir plus bas).
+3. **« Essai à côté d'OpenBot »** : Orca sur le serveur, ouvert seulement à l'iPhone par Tailscale, sans le relais. Deux bots qui
+   se parlent, lecture des mails et brouillons seulement, comparés à OpenBot pendant une semaine. **OpenBot reste en place.**
+
+## Ce qu'est Orca (code lu au commit `fbe64c01` du 3/12/2026, `package.json` 1.4.214 ; dernière étiquette v1.4.288)
+
+| Point | Constat (certain sauf mention) |
+|---|---|
+| Ce que c'est | Une app de bureau Electron (MIT) qui lance 30 agents en ligne de commande (Claude Code, Codex, Antigravity, Hermes Agent, OpenClaw…), chacun dans sa copie git. Elle lance le `claude` installé, avec sa connexion : même forfait. |
+| Sans écran | `orca serve` (serveur Node `orcad`), service systemd de l'utilisateur (`orca serve service install`, unité `~/.config/systemd/user/orca-serve.service`). Linux : la commande s'appelle `orca-ide`. « Remote Orca Servers are beta. » |
+| Bots | `SOUL.md` et `MEMORY.md` (fichiers texte), tâches planifiées (heure fixe, mail reçu, webhook), « look around ». Atteints depuis l'app, Slack, GitHub, Linear. |
+| Bots qui se parlent | `orca orchestration send --to bot:<nom>` : passer une tâche (`handoff`), poser une question, donner un état ; `bot items --for bot:<nom>` : créer une tâche dans la liste d'un autre bot. Un bot lance aussi des « workers » (orchestration, dite expérimentale dans la doc). |
+| Google | `orca gmail search/read/draft/send/archive/label`, `calendar`, `contacts`, `drive`, `docs`, `sheets`, par une app Google à son nom que le bot aide à créer. **Pas utilisé dans l'essai** (voir « Sécurité »). |
+| Reprise | `orca bot import sources` liste les bots d'OpenClaw, Hermes et OpenBot de la machine pour les faire passer dans Orca. |
+| Outils d'un bot | `orca bot tools add <url|commande>` (sans en-tête) ; le bot garde aussi tous les outils du Claude Code de l'utilisateur. |
+| iPhone | App « Orca IDE » (App Store, bêta). Liée par `orca pair --mobile --address <adresse Tailscale>` (QR ou lien, un jeton par appareil, révocable : `orca pair devices`, `orca pair revoke`). Le relais (`--relay`) exige `orca auth login` : **jamais dans l'essai**. |
+| Mesures d'usage | Coupées par `ORCA_TELEMETRY_DISABLED=1` ; sans contenu des messages d'après leur doc. |
+| Permissions | **Par défaut « Full access »** (`agentPermissionDefault`, `nativeChatPermissionMode`) = `--dangerously-skip-permissions` pour Claude. Autres choix : `ask`, `accept-edits`, `auto`, `own` (le réglage de Claude). |
+| Écoute | `orca pair --mobile` fait écouter sur toutes les adresses un Orca lancé sur 127.0.0.1 ; un Orca lancé sur une adresse fixe (`--bind`) la garde. D'où `--bind <adresse Tailscale>` dans le kit. |
+
+**Différence avec T3 Code (Likely)** : T3 Code ne fait que piloter des agents qui codent (`docs/antigravity.md`) ; ni bots, ni
+mémoire, ni tâches planifiées, ni bots qui se parlent.
+
+**Ce que dit la vidéo (description et chapitres ; la transcription demande une connexion à YouTube)** : leur équipe remplaçait
+Grok Bot (100 $ par personne et par mois) ; deux bots (un qui répartit le travail, un qui met en ligne sur YouTube) ; Orca 24 h/24
+sur une machine Linux ; téléphone par le relais (« gratuit pour l'instant ») ou Tailscale ; « Orca vs OpenBot : OpenBot is cleaner
+and easier for new users. Orca gives power users full control, including terminal access. »
+
+## Sécurité de l'essai (même logique qu'OpenBot, `docs/openbot.md`, « Le point qui décide »)
+
+- **Utilisateur `orca` à part, sans sudo**, dossier en 700. Ses bots ne voient ni JARVIS, ni Hermes, ni `agents`, ni `openbot`.
+- **Pas le Google d'Orca** : son app Google aurait l'envoi, et un refus de règle ne tient que pour un agent honnête (un mail piégé
+  peut faire appeler l'API avec le jeton gardé sur le disque). Les bots passent par **JARVIS avec un jeton fixe au profil
+  « exécutant »** : lire le courrier, écrire des brouillons, jamais d'envoi. Le bouton « Envoyer » reste dans Gmail ou JARVIS.
+- Claude pour `orca` (`~/.claude/settings.json`, posé par le kit) : `disableBypassPermissionsMode: "disable"` (le « Full access »
+  d'Orca ne peut plus sauter les confirmations), `sudo`/`su`/`doas` refusés, les commandes Google d'Orca qui envoient, partagent,
+  touchent l'agenda ou se connectent refusées, `orca pair` et `orca auth login` refusés à l'agent.
+- Réseau : `--bind` sur l'adresse Tailscale du serveur, port 6768, `--refuse-public` ; une règle ufw depuis l'iPhone seulement.
+- Mémoire : `MemoryMax=1500M` sur le service ; refus d'installer sous 1200 Mo disponibles.
+- Paquet : dernière version stable, empreinte SHA-256 publiée par GitHub vérifiée avant `apt-get install`. Pas de mise à jour
+  seule (le `.deb` n'en installe pas).
+- Forfait : les bots consomment le même forfait Claude que JARVIS, OpenBot, Hermes et tes sessions. Deux bots qui se parlent
+  consomment plus : à surveiller (consommation dans JARVIS).
+
+**À vérifier au premier passage (rien d'Orca n'a tourné devant Claude)** : que `orca serve service install` accepte
+`--bind` et `--refuse-public` comme le dit son aide ; que `orca pair --mobile --address` marche avec un Orca lancé sur `--bind` ;
+ce que fait Orca quand Claude refuse « Full access » (`disableBypassPermissionsMode`) : un bot qui ne démarre pas se règle en
+mettant la permission par défaut sur « Auto » ou « Ask » dans l'app ; la mémoire prise.
+
+## Le kit : `jarvis-os/orca/` (banc `orca`, 43 vérifications, contrôles vus rouges en cassant le kit exprès)
+
+```
+sudo bash /root/rd/jarvis-os/orca/install.sh installer <adresse Tailscale du serveur> <adresse Tailscale de l'iPhone>
+sudo bash /root/rd/jarvis-os/orca/install.sh etat
+sudo bash /root/rd/jarvis-os/orca/install.sh retirer --oui [--compte]
+orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de liaison de l'iPhone, un mot de passe)
+```
+
+## L'essai (une semaine, jusqu'au 10/12/2026)
+
+**Lui, une fois la demande au serveur faite** :
+1. Termius : `sudo -u orca -H orca-ide account add --agent claude` (sa connexion Claude ; ou `sudo -u orca -H claude auth login`).
+2. JARVIS › Réglages : un jeton fixe « Orca », profil « exécutant » (nom du menu deviné). Puis Termius :
+   `sudo -u orca -H claude mcp add --scope user --transport http jarvis https://<serveur>/mcp --header "Authorization: Bearer <jeton>"`.
+3. Tailscale allumé sur l'iPhone ; app « Orca IDE » (App Store) ; Termius : `orca-relier`, puis « Pair » dans l'app, coller le lien.
+4. Dans l'app : permission par défaut « Auto » (ou « Ask ») ; deux bots : **« Courrier »** (lit le courrier par JARVIS, prépare les
+   brouillons) et **« Chef »** (reçoit ses demandes et passe le travail à Courrier, qui lui répond).
+
+**Ce qu'on compare à OpenBot** (une note par ligne à la fin) :
+
+| Besoin | OpenBot | Orca |
+|---|---|---|
+| Brouillon dans son ton, bonne adresse, pièce de Papiers | | |
+| Bots qui se passent le travail (Chef → Courrier) | (rien d'équivalent) | |
+| App iPhone : fluidité, voix, notifications | | |
+| Routines (Veille, Réveil, Bilan) | tenues par JARVIS | à essayer à blanc |
+| Mémoire | Hindsight par JARVIS | `MEMORY.md` |
+| Forfait et mémoire du serveur | | |
+| Sécurité (ce que l'agent peut faire sans lui) | | |
+
+À la fin : QCM (garder OpenBot, passer à Orca, ou garder les deux pour des besoins différents) ; si Orca n'est pas retenu :
+`retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
+
+## Journal
+
+- 3/12/2026, soir : étude, kit et banc (Claude, branche `claude/charming-cannon-iknppu`). Demande au serveur : voir
+  `docs/demandes-serveur-en-attente.md`.

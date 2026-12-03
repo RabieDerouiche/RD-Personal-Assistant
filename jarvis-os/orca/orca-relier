@@ -1,0 +1,13 @@
+#!/bin/bash
+# Relie l'app Orca de l'iPhone à Orca sur le serveur : affiche un QR code et un lien, par Tailscale seulement (jamais le relais).
+# Ce lien est un mot de passe : à lancer par le propriétaire, dans Termius ; jamais dans une capture ni dans une conversation.
+# Posé par jarvis-os/orca/install.sh. « orca-relier --nouveau » remplace un lien pas encore utilisé.
+set -euo pipefail
+if [ -z "${ORCA_BANC:-}" ] && [ "$(id -un)" != orca ]; then exec sudo -u orca -H "$0" "$@"; fi
+if [ -z "${ORCA_BANC:-}" ] && ! [ -t 1 ]; then echo "Refus : le lien de liaison s'affiche pour toi, dans Termius (ni tube, ni session)."; exit 1; fi
+ADR=$(cat "${ORCA_CONF:-/etc/orca-jarvis}/adresse")
+export XDG_RUNTIME_DIR="/run/user/$(id -u)" ORCA_TELEMETRY_DISABLED=1
+cd "$HOME"
+EN_PLUS=()
+[ "${1:-}" = --nouveau ] && EN_PLUS=(--rotate)
+exec "${ORCA_PROG:-/usr/bin/orca-ide}" pair --mobile --address "$ADR" "${EN_PLUS[@]}"

@@ -1,5 +1,17 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 3/12/2026, 23 h, à « Serveur JARVIS 3 ») : essai d'Orca** (sa demande ; `docs/orca.md`). Seule, pas groupée :
+c'est son chantier du soir, la partie B d'OpenBot est finie (22 h 29) et aucune question n'attend là-bas.
+- Lectures : `/root/rd` mis au commit de main (fusion de l'essai) ; `tailscale ip -4` ; l'adresse Tailscale de l'iPhone
+  (`/etc/t3code/regle-ufw`, ou la ligne iOS de `tailscale status`) ; `free -m`, `df -h /` ; `ufw status verbose` ; port 6768 libre ;
+  `id orca` (absent attendu).
+- Modification (une question à lui) : `sudo bash /root/rd/jarvis-os/orca/install.sh installer <Tailscale serveur> <Tailscale iPhone>`.
+- Contrôles : `install.sh etat` (écoute sur l'adresse Tailscale seulement, service actif, sans sudo, Claude bridé) ;
+  `sudo -u orca -H orca-ide serve service status`.
+- Arrêt et retour arrière : écoute sur 0.0.0.0 ou une adresse publique, apt qui veut retirer un paquet, ou toute sortie
+  imprévue : `install.sh retirer --oui --compte`.
+- Jamais par ce canal : `orca-relier`, sa connexion Claude, le jeton JARVIS (lui, dans Termius).
+
 **EN PRÉPARATION (Claude, 3/12/2026 ; à envoyer en UNE fois à « Serveur JARVIS 3 » quand le plan « Nod + outils » est fini) : demande groupée**
 - Prérequis : main à jour sur le serveur (« Mettre à jour » dans JARVIS ou `git pull` de `/opt/rd` par le chemin habituel), JARVIS en 0.155.0 (`routines.sh` de Nod garde depuis la 0.155 les horaires choisis dans JARVIS et les pauses : à lancer avec le dépôt à jour).
 - **OCR des papiers (0.148.0)** : `sudo -iu jarvis bash /opt/rd/jarvis-os/server/install/ocr.sh` ; attendu en dernière ligne « OCR prêt : {"ok": true, "texte": "QUITTANCE DE LOYER"} » et le fichier `~jarvis/ocr/ok`. Rien à redémarrer (JARVIS voit l'OCR à la lecture suivante). Retour arrière : `rm -rf ~jarvis/ocr`. Lecture : `free -m` avant et après, `du -sh ~jarvis/ocr`.
