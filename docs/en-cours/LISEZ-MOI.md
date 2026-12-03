@@ -26,7 +26,9 @@ L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.
 
 **Ses choix du QCM de fin d'après-midi** (`docs/openbot.md`, « Répartition ») : abonnement pour OpenBot ; Courrier + relances et démarches ; Nod + pages JS, voyages, flux, colis ; essai web iPhone Nod contre 2e OpenBot Docker. **0.156.0 fusionnée (PR #379).**
 
-**Mon numéro de version : 0.156.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
+**0.157.0** (fait, banc serveur 471 vert) : l'agent Courrier lit Dossiers et Échéances (relances, démarches crédit/assurance). **Demande au serveur envoyée le 3/12** (installation d'OpenBot + essai web Nod contre Hermes ; texte : le bloc « installation d'OpenBot » de `docs/demandes-serveur-en-attente.md`) : attend son oui dans « Serveur JARVIS 3 », puis le retour. **En cours** : kit du 2e OpenBot en Docker (essai web iPhone contre Nod).
+
+**Mes numéros de version : 0.156.0, 0.157.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

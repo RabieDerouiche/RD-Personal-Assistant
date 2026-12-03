@@ -103,6 +103,7 @@ Ses choix (QCM du 3/12) :
 - Claude dans OpenBot : **son abonnement**, risque accepté.
 - OpenBot « Courrier » prend aussi : **relances de dossiers** et **démarches crédit/assurance** (les chiffres restent dans ses
   conversations, sur le serveur ; jamais dans JARVIS, Pilotage ou la mémoire). Pas le mail de candidature (pièces : Papiers seulement).
+  **Fait en 0.157.0** : `pilotage_lire` lui ouvre Dossiers et Échéances (lecture seule) ; consigne complétée (relance dans le fil).
 - Nod prend en plus : **pages en JavaScript**, **projets de voyage** (prévenir, jamais réserver), **flux d'actualités** (Miniflux),
   **colis des autres transporteurs** (JARVIS lui passe le numéro et le transporteur, jamais le mail).
 - Recherche web à la demande depuis l'iPhone : **essai comparé** Nod (Telegram) contre un second OpenBot en Docker, sans JARVIS.
