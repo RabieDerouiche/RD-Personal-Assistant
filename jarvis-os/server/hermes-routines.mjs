@@ -104,7 +104,8 @@ function routine(x) {
   };
 }
 
-export function createHermesRoutines({fichier, now = () => Date.now()}) {
+export function createHermesRoutines({fichier, now = () => Date.now(), transferees = () => []}) {
+  const trSet = () => { const v = typeof transferees === 'function' ? transferees() : transferees; return new Set(Array.isArray(v) || v instanceof Set ? v : []); };
   const non = (code, raison, plus = {}) => ({disponible: false, code, raison: raison || RAISONS[code] || RAISONS.illisible, ...plus});
   /* ce que l'app affiche : {disponible: true, at (ms), passerelle, garde, routines} ou {disponible: false, code, raison} */
   function lire() {
@@ -129,7 +130,8 @@ export function createHermesRoutines({fichier, now = () => Date.now()}) {
     const r = lire();
     if (!r.disponible && r.code === 'dossier') return null;
     if (!r.disponible) return {nom: 'Routines d’Hermes', ok: false, detail: 'résumé indisponible : ' + r.raison + '.', pousser: false};
-    const n = r.routines.length, err = r.routines.filter((x) => x.resultat === 'erreur'), pause = r.routines.filter((x) => !x.active).length;   /* la santé ne dit que la catégorie d'une erreur, jamais son détail (0.96.0) */
+    const tr = trSet(), propres = r.routines.filter((x) => x.active || !tr.has(x.nom));
+    const n = propres.length, err = propres.filter((x) => x.resultat === 'erreur'), pause = propres.filter((x) => !x.active).length;   /* la santé ne dit que la catégorie d'une erreur, jamais son détail (0.96.0) */
     const d = [n + ' routine' + (n > 1 ? 's' : '') + ' en direct' + (pause ? ' (' + pause + ' pas active' + (pause > 1 ? 's' : '') + ')' : ''), 'dernière écriture ' + heureParis(r.at, now()).replace(/^(\d)/, 'à $1'),
       err.length ? 'en erreur au dernier passage : ' + err.slice(0, 4).map((x) => x.libelle + ' (' + x.cause + ')').join(', ') : '',
       r.passerelle !== 'active' ? 'passerelle ' + r.passerelle : '', r.garde.etat === 'a arrêté Hermes' ? 'le garde du forfait a arrêté Hermes' : ''].filter(Boolean);

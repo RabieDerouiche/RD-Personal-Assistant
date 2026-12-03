@@ -213,6 +213,11 @@
     [stamp(at(-1, 0, 15)), 'Kairos', 'ETAT', 'Relevé', 'Jeu Gamma relevé.'],
     [stamp(SCEN.active ? lastSign : at(-1, 0, 20)), 'Argus', 'ETAT', 'Skill', 'À jour.']
   ];
+  if (SCEN.grokOff) {
+    G['Journal'].push(
+      [stamp(at(0, 9, 14)), 'Nod Web', 'PASSAGE', 'Veille IA', '5 points rendus dans Veille IA ; « Agent Exemple 2.0 » à essayer en premier.'],
+      [stamp(at(-1, 18, 24)), 'Nod Web', 'PASSAGE', 'Jeux, les prix ailleurs', '3 jeux relevés chez les enseignes PS5 et boutiques PC ; aucune baisse sous le seuil.']);
+  }
   /* 0.26.0 : scénario « newBots » — Plutus s'est inscrit dans Pilotage, et un bot que la page ne connaît pas (« Midas ») y a aussi ses lignes ;
      un nom qui n'est que dans le Canal (« Pegasus », bot supprimé) ne doit pas devenir un bot */
   if (SCEN.newBots) {
@@ -623,15 +628,17 @@
       ? {disponible: false, code: 'vieux', raison: 'dernière écriture du résumé à 07 h 52 : plus de 30 minutes (la relance d’Hermes, hermes-relance, ne passe plus)'}
       : {disponible: true, at: +now - 4 * 60000, passerelle: 'active', garde: {etat: 'coupé', jusqua: '2026-12-03'}, routines: [
         hr('veille-du-matin', 'Veille du matin', 'du lundi au vendredi à 7 h 40', 'réel', [1, 2, 3, 4, 5], [[7, 40]]),
-        hr('bilan-hebdo', 'Bilan de la semaine', 'le lundi à 8 h 50', 'réel', [1], [[8, 50]]),
-        hr('reveil', 'Réveil', 'chaque jour à 9 h 15, 13 h 15 et 18 h 15', 'réel', null, [[9, 15], [13, 15], [18, 15]]),
-        hr('digest-ia', 'Digest IA et .NET', 'le lundi à 9 h 10', 'double', [1], [[9, 10]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 20).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),   /* hier à 18 h 20, à toute heure (01/12/2026 : « maintenant moins 26 heures » tombait l'avant-veille entre minuit et 2 h, et le banc attend « hier ») */
-        hr('prix-suivis', 'Prix suivis', 'chaque jour à 9 h', 'réel', null, [[9, 0]], {resultat: 'erreur', cause: 'limite du forfait'}),
-        hr('sorties-du-week-end', 'Sorties du week-end', 'le jeudi à 19 h', 'réel', [4], [[19, 0]])]};
-    /* 0.110.0 : SCEN.veilles : la veille du matin a passé aujourd'hui et les prix annoncent une baisse (ce qui remonte à l'accueil) */
+        hr('bilan-hebdo', 'Bilan de la semaine', 'le lundi à 8 h 50', 'double', [1], [[8, 50]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 20).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),   /* hier à 18 h 20, à toute heure */
+        hr('reveil', 'Réveil', 'chaque jour à 9 h 15, 13 h 15 et 18 h 15', 'réel', null, [[9, 15], [13, 15], [18, 15]], {resultat: 'erreur', cause: 'limite du forfait'})],
+        /* 0.145.0 : les trois routines du web sont reprises par Nod (jarvis-os/nod/routines.conf) */
+        transferees: [
+          {nom: 'digest-ia', libelle: 'Veille IA', vers: 'nod'},
+          {nom: 'prix-suivis', libelle: 'Prix suivis', vers: 'nod'},
+          {nom: 'sorties-du-week-end', libelle: 'Sorties du week-end', vers: 'nod'}]};
+    /* 0.110.0 : SCEN.veilles : la veille du matin a passé aujourd'hui et le réveil signale un courrier (ce qui remonte à l'accueil) */
     if (SCEN.veilles && window.__HERMES_ROUTINES.disponible) { const Rv = window.__HERMES_ROUTINES.routines, de = (n) => Rv.find((x) => x.nom === n);
       Object.assign(de('veille-du-matin'), {points: ['Répondre au syndic (réponse préparée en brouillon)', 'Valider les jours du mois dans JARVIS'], renduAt: +now - 3600e3, signal: false, une: 1});
-      Object.assign(de('prix-suivis'), {resultat: 'ok', cause: null, points: ['Robot Alpha X7 : baisse de 60 €, sous ton seuil'], renduAt: +now - 1800e3, signal: true, une: 2}); }
+      Object.assign(de('reveil'), {resultat: 'ok', cause: null, points: ['Courrier prioritaire : relance du syndic reçue'], renduAt: +now - 1800e3, signal: true, une: 2}); }
     /* 0.96.0 : l'administration des routines dans la maquette (données inventées, mêmes formes que GET /api/hermes/routine et les deux
        routes d'ordre). Elle joue JARVIS et root : un ordre est « posé », root répond 0,7 s plus tard ; un passage lancé dure 3,4 s.
        SCEN.hermesRefus : root refuse le lancement (limite du forfait, avec l'heure de reprise). */
@@ -796,10 +803,139 @@
         chezToi: 'Sorties du week-end pourrait proposer un créneau déjà libre dans ton agenda, au lieu d’une liste à recouper.', scenario: 'Le brancher en lecture seule sur l’app « JARVIS (veille) » de Nod.', cout: 'Aucun forfait en plus', risque: 'Un serveur tiers : à relire avant de l’installer.'}),
       P({titre: '.NET 11 aperçu 1 : AOT plus léger pour ASP.NET Core', categorie: 'dotnet', source: 'Blog .NET', sortie: ci(-3), quoi: 'Les applications compilées en avance démarrent 30 % plus vite.', chezToi: 'Utile côté travail (API de tes clients), rien à changer chez JARVIS.', scenario: 'Le noter pour la prochaine mise à jour d’un projet.', cout: '', risque: ''})];
     const p0 = [P({titre: 'Abonnement Exemple : limites hebdomadaires revues', categorie: 'abonnement', source: 'Page d’aide officielle', sortie: ci(-4), quoi: 'Les limites de la semaine sont comptées autrement pour les outils lancés en arrière-plan.', chezToi: 'Hermes, Nod et JARVIS partagent la même semaine : les routines de nuit pèseraient moins.', scenario: 'Rien à faire, à surveiller sur la jauge d’usage.', cout: '', risque: ''})];
-    const at1 = Date.now() - 5 * 3600e3;
+    const debutJour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0).getTime();
+    const at1 = Math.max(debutJour, Date.now() - 5 * 3600e3);   /* reste aujourd'hui même entre 0 h et 5 h (seg 140) */
     window.__VEILLE_IA = SCEN.veilleIA === 'vide' ? {dernier: null, passages: []} : (() => { const passages = [{at: at1, par: 'Nod Web', points: p1, aEssayer: 1, nonControle: ['Un fil de forum sur Modèle Exemple 7 (rumeur, page officielle muette)'], manuel: false}, {at: at1 - 3 * 864e5, par: 'Nod Web', points: p0, aEssayer: 0, nonControle: [], manuel: true}]; return {dernier: passages[0], passages}; })();
     /* 0.141.0 : « Lancer maintenant » ; `veilleIA: 'enCours'` : une veille lancée il y a 3 min ; `veilleIA: 'nonRelie'` : pas de lancement à la demande */
     Object.assign(window.__VEILLE_IA, {lancable: SCEN.veilleIA !== 'nonRelie', enCours: SCEN.veilleIA === 'enCours' ? {depuis: Date.now() - 180000} : null, sansReponse: null}); }
+  /* 0.145.0 : l'espace « Nod » (données inventées, même forme que GET /api/nod, GET /api/nod/routine, POST /api/nod/routine/lancer et /etat).
+     Scénarios : `nodNonRelie`, `nodIndispo`, `nodEnCours`, `nodErreur`. */
+  {
+    const iso = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
+    const occ = (jours, hh, mi, sens) => { for (let k = 0; k < 9; k++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + sens * k, hh, mi);
+      if ((!jours || jours.includes(d.getDay())) && (sens < 0 ? d <= now : d > now)) return iso(+d); } return null; };
+    const relie = !SCEN.nodNonRelie, joignable = relie && !SCEN.nodIndispo, disponible = relie && joignable;
+    const R = [
+      {nom: 'digest-ia', titre: 'JARVIS : Veille IA (tous les 3 jours)', libelle: 'Veille IA',
+        quoi: 'Lit les notes de version et l’actualité IA/.NET avec son navigateur et prépare des exemples concrets chez toi.',
+        cron: '10 9 1,4,7,10,13,16,19,22,25,28 * *', moment: 'tous les 3 jours à 9 h 10', timeZone: 'Europe/Paris',
+        posee: disponible, active: disponible, enCours: disponible && (SCEN.nodEnCours === true || SCEN.nodEnCours === 'digest-ia'),
+        dernier: iso(+now - 5 * 3600e3), resultat: 'ok', prochain: disponible ? occ(null, 9, 10, 1) : null,
+        dit: '5 points rendus dans Veille IA ; « Agent Exemple 2.0 » à essayer en premier.', ditAt: +now - 5 * 3600e3,
+        points: ['Agent Exemple 2.0 : déclencheurs par webhook', 'Modèle Exemple 6 Mini : deux fois plus rapide'],
+        renduAt: +now - 5 * 3600e3, signal: true, lienEspace: 'veille-ia', lancable: disponible, erreurApercu: ''},
+      {nom: 'jeux-ailleurs', titre: 'JARVIS : Jeux, les prix ailleurs', libelle: 'Jeux : les prix ailleurs',
+        quoi: 'Relève chaque soir les prix PS5 en boîte et boutiques PC (officielles et clés) sur les fiches en JavaScript.',
+        cron: '20 18 * * *', moment: 'chaque jour à 18 h 20', timeZone: 'Europe/Paris',
+        posee: disponible, active: disponible, enCours: disponible && SCEN.nodEnCours === 'jeux-ailleurs',
+        dernier: occ(null, 18, 20, -1), resultat: 'ok', prochain: disponible ? occ(null, 18, 20, 1) : null,
+        dit: '3 jeux relevés chez les enseignes PS5 et boutiques PC ; Phantom Blade Zero à 54,99 €.', ditAt: Date.parse(occ(null, 18, 20, -1) || iso(+now - 3600e3)),
+        points: ['Phantom Blade Zero : 54,99 € en boîte PS5'], renduAt: Date.parse(occ(null, 18, 20, -1) || iso(+now - 3600e3)),
+        signal: false, lienEspace: 'jeux', lancable: disponible, erreurApercu: ''},
+      {nom: 'prix-suivis', titre: 'JARVIS : Prix suivis', libelle: 'Prix suivis',
+        quoi: 'Ouvre les pages marchandes des produits suivis et prévient dès qu’un prix passe sous ton seuil.',
+        cron: '0 9 * * 0', moment: 'le dimanche à 9 h', timeZone: 'Europe/Paris',
+        posee: disponible, active: disponible, enCours: false,
+        dernier: occ([0], 9, 0, -1), resultat: SCEN.nodErreur ? 'erreur' : 'ok', prochain: disponible ? occ([0], 9, 0, 1) : null,
+        dit: SCEN.nodErreur ? '' : 'Quatre produits vérifiés : Robot Alpha X7 repéré sous ton seuil.', ditAt: Date.parse(occ([0], 9, 0, -1) || iso(+now - 864e5)),
+        points: SCEN.nodErreur ? [] : ['Robot Alpha X7 : 389 €, sous ton seuil'], renduAt: Date.parse(occ([0], 9, 0, -1) || iso(+now - 864e5)),
+        signal: !SCEN.nodErreur, lienEspace: 'achats', lancable: disponible,
+        erreurApercu: SCEN.nodErreur ? 'Page marchande lente : délai dépassé après 45 s.' : ''},
+      {nom: 'sorties-du-week-end', titre: 'JARVIS : Sorties du week-end', libelle: 'Sorties du week-end',
+        quoi: 'Cherche 3 à 5 idées de sorties vérifiées pour le week-end selon la météo et tes créneaux libres.',
+        cron: '0 19 * * 4', moment: 'le jeudi à 19 h', timeZone: 'Europe/Paris',
+        posee: disponible, active: disponible, enCours: false,
+        dernier: occ([4], 19, 0, -1), resultat: 'ok', prochain: disponible ? occ([4], 19, 0, 1) : null,
+        dit: 'Quatre idées de sortie proposées pour ce week-end, météo contrôlée.', ditAt: Date.parse(occ([4], 19, 0, -1) || iso(+now - 2 * 864e5)),
+        points: ['Exposition Lumière (samedi matin)', 'Balade au parc floral (dimanche après-midi)'], renduAt: Date.parse(occ([4], 19, 0, -1) || iso(+now - 2 * 864e5)),
+        signal: false, lienEspace: 'sorties', lancable: disponible, erreurApercu: ''}];
+    const RENDUS_ND = {
+      'digest-ia': 'Veille IA\n\nÀ essayer en premier :\n- Agent Exemple 2.0 : déclencheurs par webhook et mémoire par tâche.\n\nAutres points retenus :\n- Modèle Exemple 6 Mini : deux fois plus rapide, même prix.\n- Skill PDF scanné pour Papiers › Déposer.\n- Serveur MCP Exemple pour agendas partagés.\n- .NET 11 aperçu 1 : AOT plus léger.',
+      'jeux-ailleurs': 'Relevé des jeux suivis\n\n- Phantom Blade Zero (PS5) : 54,99 € en boîte.\n- Starfall Odyssey (PC) : 42,50 € en boutique officielle.\n- Lumen Quest (PS5/PC) : aucune baisse sous le seuil.',
+      'prix-suivis': 'Prix suivis\n\n- Robot Alpha X7 : 389 € chez Vendeur Exemple (seuil : 400 €).\n- Trois autres produits stables cette semaine.',
+      'sorties-du-week-end': 'Sorties du week-end\n\n- Samedi matin : Exposition Lumière (météo couverte).\n- Samedi après-midi : Marché des artisans.\n- Dimanche après-midi : Balade au parc floral (éclaircies).'};
+    const H_ND = {};
+    R.forEach((r, k) => {
+      H_ND[r.nom] = [];
+      const base = Date.parse(r.dernier || iso(+now - 3600e3));
+      for (let i = 0; i < 4; i++) {
+        const ko = i === 0 && r.resultat === 'erreur';
+        H_ND[r.nom].push({at: base - i * (k === 1 ? 864e5 : 3 * 864e5), ok: !ko, dureeMs: (75 + k * 25 + i * 19) * 1000,
+          apercu: ko ? 'Page marchande lente : délai dépassé après 45 s.' : (r.dit || 'Passage terminé.'),
+          detail: ko ? 'TimeoutError: navigation exceeded 45000ms on exemple-marchand.test' : (RENDUS_ND[r.nom] || r.dit || '')});
+      }
+    });
+    const TACHES_ND = disponible ? [
+      {id: 'nd-t1', titre: 'Surveiller une baisse sur Casque Exemple Pro', statut: 'en cours', ouvert: true,
+        maintenant: 'Vérification des fiches marchandes en cours dans le navigateur.', attente: [], resultat: '',
+        etapes: ['Lecture des prix suivis dans Pilotage', 'Ouverture des 3 fiches marchandes', 'Comparaison au seuil'],
+        prochainControle: iso(+now + 2 * 3600e3), majAt: iso(+now - 12 * 60000), creeAt: iso(+now - 3600e3), closAt: null},
+      {id: 'nd-t2', titre: 'Relevé des sorties du week-end prochain', statut: 'en attente', ouvert: true,
+        maintenant: 'En attente de la météo fiable à J-2.', attente: ['Réveil prévu jeudi à 19 h.'], resultat: '',
+        etapes: ['Créneaux libres de l’agenda lus', 'Météo à recontrôler jeudi'],
+        prochainControle: occ([4], 19, 0, 1), majAt: iso(+now - 4 * 3600e3), creeAt: iso(+now - 864e5), closAt: null},
+      {id: 'nd-t3', titre: 'Veille IA du jour', statut: 'terminée', ouvert: false,
+        maintenant: '', attente: [], resultat: '5 points publiés dans Veille IA et notifiés dans JARVIS.',
+        etapes: ['Sources lues', 'Exemples chez toi rédigés', 'Publié dans JARVIS'],
+        prochainControle: null, majAt: iso(+now - 5 * 3600e3), creeAt: iso(+now - 5.5 * 3600e3), closAt: iso(+now - 5 * 3600e3)}] : [];
+    const ACTES_ND = [
+      {at: +now - 5 * 3600e3, quoi: 'Veille IA rendue (5 points, à essayer : Agent Exemple 2.0)', outil: 'veille_ia_rendre', ok: true},
+      {at: +now - 5 * 3600e3 + 2000, quoi: 'Fin de routine « digest-ia » enregistrée', outil: 'routine_fin', ok: true},
+      {at: +now - 14 * 3600e3, quoi: 'Prix ailleurs mis à jour pour 3 jeux suivis', outil: 'jeux_ailleurs', ok: true},
+      {at: +now - 26 * 3600e3, quoi: 'Relevé enregistré : Robot Alpha X7 à 389 €', outil: 'prix_relever', ok: true}];
+    const etatObj = () => ({
+      relie, joignable, disponible,
+      raison: !relie ? 'Le serveur n’est pas encore relié à Nod (lancer « relier.sh lancement » sur le serveur).' : !joignable ? 'Nod est injoignable sur la machine (127.0.0.1:4310).' : null,
+      at: Date.now(), jeuxParNod: true,
+      compteurs: {actives: disponible ? R.filter((x) => x.active).length : 0, total: R.length, enCours: disponible ? R.filter((x) => x.enCours).length : 0, erreurs: R.filter((x) => x.resultat === 'erreur').length, tachesOuvertes: TACHES_ND.filter((t) => t.ouvert).length},
+      routines: R.map((x) => Object.assign({}, x, {lancable: disponible && x.posee && x.active && !x.enCours})),
+      taches: TACHES_ND, actes: ACTES_ND,
+      pilotageNote: 'Veille IA publiée (5 points) · 3 jeux relevés.'});
+    window.__NOD = etatObj();
+    window.__NOD_ADMIN = {
+      lire: () => { window.__NOD = etatObj(); return Promise.resolve(JSON.parse(JSON.stringify(window.__NOD))); },
+      routine: (nom) => {
+        const r = R.find((x) => x.nom === nom);
+        if (!r) return Promise.resolve({disponible: false, raison: 'routine Nod inconnue'});
+        const hist = H_ND[nom] || [], reussis = hist.filter((p) => p.ok).length;
+        const etat = !disponible ? 'inconnu' : !r.posee ? 'pas posée' : !r.active ? 'en pause' : r.enCours ? 'en cours' : r.resultat === 'erreur' ? 'en erreur' : 'active';
+        const raisonLancer = !disponible ? (etatObj().raison || 'Nod indisponible.') : !r.active ? 'la routine est en pause : reprends-la d’abord.' : r.enCours ? 'un passage de cette routine est déjà en cours.' : null;
+        return Promise.resolve(JSON.parse(JSON.stringify({
+          disponible, raison: etatObj().raison, routine: Object.assign({}, r, {lancable: !raisonLancer}), etat,
+          peut: {lancer: !raisonLancer, pause: disponible && r.posee && r.active && !r.enCours, reprendre: disponible && r.posee && !r.active, raison: raisonLancer},
+          resume: r.dit ? {at: r.ditAt || Date.now(), texte: r.dit} : null,
+          rendu: RENDUS_ND[nom] ? {at: r.renduAt || Date.now(), texte: RENDUS_ND[nom]} : null,
+          historique: hist, stats: {passages: hist.length, reussis, taux: hist.length ? Math.round(reussis / hist.length * 100) : null},
+          erreur: r.resultat === 'erreur' ? {quand: r.dernier, detail: (hist.find((p) => !p.ok) || {}).detail || r.erreurApercu, relancer: true} : null,
+          lienEspace: r.lienEspace})));
+      },
+      lancer: (nom) => {
+        const r = R.find((x) => x.nom === nom);
+        if (!r) return Promise.resolve({ok: false, error: 'Routine Nod inconnue.'});
+        if (!disponible) return Promise.resolve({ok: false, error: etatObj().raison || 'Nod est indisponible.'});
+        if (!r.active) return Promise.resolve({ok: false, error: 'La routine est en pause : reprends-la d’abord.'});
+        if (r.enCours) return Promise.resolve({ok: false, error: 'Un passage de cette routine est déjà en cours.'});
+        r.enCours = true; const debut = Date.now();
+        setTimeout(() => {
+          const fin = Date.now(); r.enCours = false; r.dernier = iso(fin); r.resultat = 'ok'; r.erreurApercu = '';
+          r.dit = 'Passage lancé à la main : ' + (r.nom === 'digest-ia' ? 'Veille IA actualisée.' : r.nom === 'jeux-ailleurs' ? 'Prix ailleurs des jeux actualisés.' : r.nom === 'prix-suivis' ? 'Prix suivis vérifiés.' : 'Sorties du week-end mises à jour.');
+          r.ditAt = fin; r.renduAt = fin;
+          H_ND[r.nom].unshift({at: fin, ok: true, dureeMs: Math.max(1000, fin - debut), apercu: r.dit, detail: r.dit});
+          window.__NOD = etatObj();
+        }, window.__ND_DELAI || 1800);
+        window.__NOD = etatObj();
+        return Promise.resolve({ok: true, nom, lance: true, at: debut});
+      },
+      etat: (nom, action) => {
+        const r = R.find((x) => x.nom === nom);
+        if (!r || !['pause', 'reprendre'].includes(action)) return Promise.resolve({ok: false, error: 'Routine ou action inconnue.'});
+        if (!disponible) return Promise.resolve({ok: false, error: etatObj().raison || 'Nod est indisponible.'});
+        r.active = action === 'reprendre';
+        r.prochain = r.active ? occ(null, 18, 20, 1) : null;
+        window.__NOD = etatObj();
+        return Promise.resolve({ok: true, nom, active: r.active, at: Date.now()});
+      }};
+  }
   if (SCEN.initiatives) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     window.__INITIATIVES = {maj: now, lecture: {enCours: false, erreur: ''}, propositions: [
       {id: 'i1', genre: 'reponse', titre: 'Fuite au plafond', de: 'Claire Exemple', date: '', heure: '', le: new Date(now - 1800000).toISOString(), texte: 'Claire Exemple t’a répondu : « Fuite au plafond ».', url: 'https://mail.google.com/mail/u/0/#all/fi1'},

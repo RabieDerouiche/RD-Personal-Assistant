@@ -263,6 +263,35 @@ try {
     const t1 = a.tout('pause', 'remise');
     ok('0.120 « Tout mettre en pause jusqu’à la remise à zéro » : un ordre « pause » par routine active, une reprise prévue pour chacune', t1.status === 200 && t1.body.faits.length === 6 && poses().length === 6 && Object.keys(S.hermesAdmin.reprises).length === 6, JSON.stringify(t1.body));
     T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); }
+  /* ---------- 0.145.0 : routines transférées à Nod ---------- */
+  { T = Date.UTC(2026, 11, 3, 9, 0, 0); vider();
+    const TR = ['digest-ia', 'prix-suivis', 'sorties-du-week-end'];
+    ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, TR.includes(nm) ? {active: false, pause: {depuis: iso(T - 864e5), par: 'hermes'}} : {}));
+    resume();
+    const hrTr = createHermesRoutines({fichier: path.join(HD, 'routines.json'), now, transferees: () => TR});
+    const S2 = {push: {subs: [1]}};
+    const admTr = createHermesAdmin({routines: hrTr, dossierEtat: HD, dossierOrdres: HO, S: S2, save: () => {}, now, push: {send: async () => [{ok: true}]}, connues: () => NOMS, sain: () => true, attente: () => null, transferees: () => TR});
+    admTr.noterRendu('prix-suivis', 'Prix suivis\n- Robot : baisse de 60 euros sous ton seuil');
+    const li = admTr.liste(), sa = hrTr.sante(), vb = admTr.veilles();
+    ok('0.145 transférées : routines en pause reprises par Nod retirées de liste.routines et exposées dans liste.transferees ; santé ne les compte plus comme pas actives ; veilles() garde leur rendu routine_fin',
+      li.routines.length === 3 && li.routines.every((x) => !TR.includes(x.nom))
+      && Array.isArray(li.transferees) && li.transferees.length === 3 && li.transferees.every((x) => x.vers === 'nod')
+      && sa && sa.ok === true && /3 routines en direct/.test(sa.detail) && !/pas active/.test(sa.detail)
+      && /Prix suivis/.test(vb),
+      JSON.stringify([li.routines.map((x) => x.nom), li.transferees, sa, vb]));
+    /* si une routine transférée est encore active par erreur chez Hermes : elle reste visible avec reprisePar: 'nod' */
+    ROUT = ROUT.map((x) => (x.nom === 'digest-ia' ? {...x, active: true, pause: null} : x)); resume();
+    const liDup = admTr.liste(), dup = liDup.routines.find((x) => x.nom === 'digest-ia');
+    ok('0.145 transférées : une routine transférée restée active par erreur chez Hermes reste visible dans routines avec reprisePar="nod"',
+      liDup.routines.length === 4 && dup && dup.reprisePar === 'nod' && liDup.transferees.length === 2,
+      JSON.stringify([liDup.routines.map((x) => [x.nom, x.reprisePar]), liDup.transferees]));
+    /* tout('reprendre') ne reprend pas les routines transférées à Nod */
+    ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, {active: false, pause: {depuis: iso(T - 864e5), par: 'hermes'}})); resume(); vider();
+    const trRep = admTr.tout('reprendre');
+    ok('0.145 transférées : « Tout reprendre » chez Hermes ignore les routines reprises par Nod',
+      trRep.status === 200 && trRep.body.faits.length === 3 && trRep.body.faits.every((x) => !TR.includes(x.nom)),
+      JSON.stringify(trRep.body));
+    T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);
   ok('dossier des ordres remplacé par un lien : rien n’est posé (503)', neuf().adm.poser({nom: 'reveil', action: 'pause'}).status === 503 && !fs.readdirSync(DIR).some((x) => /^ordre-/.test(x)));

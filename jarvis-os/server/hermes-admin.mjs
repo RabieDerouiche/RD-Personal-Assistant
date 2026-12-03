@@ -119,7 +119,8 @@ export function remiseDe(u, t) {
   return null;
 }
 const MARGE_REPRISE = 5 * 60000;   /* la reprise part cinq minutes après la remise à zéro */
-export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, log = () => {}}) {
+export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, transferees = () => [], log = () => {}}) {
+  const trSet = () => { const v = typeof transferees === 'function' ? transferees() : transferees; return new Set(Array.isArray(v) || v instanceof Set ? v : []); };
   const A = () => { if (!S.hermesAdmin || typeof S.hermesAdmin !== 'object') S.hermesAdmin = {}; const a = S.hermesAdmin; if (!Array.isArray(a.ordres)) a.ordres = []; if (!a.resumes || typeof a.resumes !== 'object') a.resumes = {}; if (!a.reprises || typeof a.reprises !== 'object' || Array.isArray(a.reprises)) a.reprises = {}; return a; };
   const remiseA = () => { let r = null; try { r = remise(); } catch { r = null; } return Number.isFinite(r) && r > now() ? r : null; };
   const repriseDe = (nom) => { const x = A().reprises[nom]; return x && Number.isFinite(x.le) ? x.le : null; };
@@ -276,7 +277,8 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (jusqua && !remiseA()) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
     const r = routines.lire();
     if (!r.disponible) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
-    const cibles = r.routines.filter((x) => x.posee && (action === 'pause' ? !x.pause && x.active : !!x.pause || !x.active)), faits = [], refus = [];
+    const tr = trSet();
+    const cibles = r.routines.filter((x) => x.posee && (action === 'pause' ? !x.pause && x.active : (!tr.has(x.nom) && (!!x.pause || !x.active)))), faits = [], refus = [];
     for (const x of cibles) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
     return {status: 200, body: {ok: true, action, faits, refus, ...(jusqua ? {reprise: remiseA() + MARGE_REPRISE} : {})}};
   }
@@ -316,20 +318,29 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
       resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null, rendu: renduDe(nom),
       historique: passages, stats: {passages: finis, reussis, taux: finis ? Math.round((reussis / finis) * 100) : null, dureeMoyenne: durees.length ? Math.round(durees.reduce((s, d) => s + d, 0) / durees.length) : null},
       erreur, plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR},
-      remise: remiseA(), reprisePrevue: repriseDe(nom)}};
+      remise: remiseA(), reprisePrevue: repriseDe(nom), ...(trSet().has(nom) ? {reprisePar: 'nod'} : {})}};
   }
 
   /* la liste (GET /api/hermes/routines) : le résumé de 0.92.0, avec pour chaque routine son dernier ordre encore en route */
-  function liste() {
-    const r = routines.lire();
-    if (!r.disponible) return r;
+  function enrichies(r) {
     const root = A().ordres.length ? ordresRoot() : null;
     /* 0.109.0 : « dit » = ce qu'elle a fait à son dernier passage, en une phrase (le résumé de routine_fin), pour la carte de la liste */
     /* 0.110.0 : pour l'accueil, les points du dernier rendu (`points`, `renduAt`, `signal`) ; à défaut la phrase et son heure (`ditAt`) */
-    const rs = r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
+    return r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
       return {...x, ...(repriseDe(x.nom) ? {reprisePrevue: repriseDe(x.nom)} : {}), ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
+  }
+  function liste() {
+    const r = routines.lire();
+    if (!r.disponible) return r;
+    const rs = enrichies(r), tr = trSet();
     const une = aLaUne(rs, now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
-    return {...r, ...(remiseA() ? {remise: remiseA()} : {}), routines: rs.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x))};
+    const propres = [], transf = [];
+    for (const x of rs) {
+      const y = une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x;
+      if (tr.has(x.nom) && !x.active) transf.push({nom: x.nom, libelle: x.libelle, vers: 'nod'});
+      else propres.push(tr.has(x.nom) ? {...y, reprisePar: 'nod'} : y);
+    }
+    return {...r, ...(remiseA() ? {remise: remiseA()} : {}), routines: propres, ...(transf.length ? {transferees: transf} : {})};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
@@ -367,6 +378,6 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     return null;
   }
   /* 0.110.0 : la phrase des veilles pour le brief du matin (rien d'autre de la liste n'en sort) */
-  const veilles = () => { const r = liste(); return r && r.disponible ? veillesBrief(r.routines, now()) : ''; };
+  const veilles = () => { const r = routines.lire(); return r && r.disponible ? veillesBrief(enrichies(r), now()) : ''; };
   return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu, veilles};
 }
