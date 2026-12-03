@@ -3269,7 +3269,7 @@ srv.listen(0, async () => {
           cartes: [...vue.querySelectorAll('.vi-card')].map(carte), nc: [...vue.querySelectorAll('.vi-nc li')].map((x) => x.textContent), dehors}; });
       const v = await lireVue(), c0 = v.cartes[0] || {};
       ok('0.140 Veille IA : la vue (titre, adresse #veille-ia) dit d’où vient la veille et quand (dernière, heure, automatique ou lancée par toi, 5 points, par Nod Web) ; deux passages en haut',
-        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille aujourd’hui à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
+        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
       ok('0.140 Veille IA : « 🎯 À essayer en premier » en tête, en grand : le point choisi par Nod (Agent Exemple 2.0), sa catégorie, son exemple « Chez toi », son scénario, son coût et son risque',
         c0.top && c0.bandeau === '🎯 À essayer en premier' && /^Agent Exemple 2\.0/.test(c0.titre) && c0.cat === 'Agent' && /^Nod pourrait être réveillé/.test(c0.chez) && /webhook/.test(c0.scen) && c0.tags.length === 2 && /^cout:⏱/.test(c0.tags[0]) && /^risque:⚠/.test(c0.tags[1]) && v.cartes.filter((x) => x.top).length === 1, JSON.stringify(c0));
       ok('0.140 Veille IA : sur chaque carte, l’exemple « Chez toi » est le bloc mis en avant (son libellé, un fond, un texte plus grand que « ce qui sort »)',
@@ -3338,6 +3338,25 @@ srv.listen(0, async () => {
       const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 5);
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
+    });
+    await seg(145, async () => {
+      /* 0.145.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore l'outil des cartes, ses 7 points sont restés en texte) : sa
+         demande du 2/12 (« garder le résultat de la dernière exécution ») vaut aussi sans cartes : le texte du dernier passage, en tête, tel quel */
+      const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, s = document.querySelector('#view .vi-secours'), t = s && s.querySelector('.vi-texte'), r = s && s.getBoundingClientRect(), c = document.querySelector('#view .vi-card');
+        return {sec: !!s, quand: s ? (s.querySelector('.vi-quand') || {}).textContent || '' : '', texte: t ? t.textContent : '', balise: !!(t && t.querySelector('b')), ws: t ? getComputedStyle(t).whiteSpace : '',
+          dedans: !!r && r.left >= 8 && r.right <= W - 8, deborde: document.documentElement.scrollWidth > W, avant: !!(s && c && (s.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)),
+          quandCartes: [...document.querySelectorAll('#view .vi-quand')].filter((x) => !x.closest('.vi-secours')).map((x) => x.textContent)[0] || '', cartes: document.querySelectorAll('#view .vi-card').length,
+          vide: /Pas encore de Veille IA/.test(document.querySelector('#view').textContent)}; });
+      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vi-secours') || document.querySelectorAll('#view .vi-card').length >= 5, null, 6000);
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const a = await vue(q);
+      ok('0.145 Veille IA sans cartes : le texte du dernier passage s’affiche en tête (« Dernière veille … en texte »), tel quel (une balise reste du texte, lignes gardées), dans l’écran ; les cartes d’avant suivent, datées « Veille … »',
+        a.sec && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · en texte/.test(a.quand) && /Claude Code 2\.1\.999 \(exemple inventé\)/.test(a.texte) && /<b>pas une balise<\/b>/.test(a.texte) && !a.balise && a.ws === 'pre-wrap' && a.dedans && !a.deborde && a.avant && /^Veille /.test(a.quandCartes) && a.cartes >= 5, JSON.stringify(a));
+      await q.context().close();
+      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => !!document.querySelector('#view .vi-secours') || /Pas encore/.test(document.querySelector('#view').textContent), null, 6000);
+      const b = await vue(v);
+      ok('0.145 : aucune veille en cartes, seulement le texte : il s’affiche (plus de « Pas encore de Veille IA »)', b.sec && !b.vide && b.cartes === 0 && !b.deborde, JSON.stringify(b));
+      await v.context().close();
     });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.

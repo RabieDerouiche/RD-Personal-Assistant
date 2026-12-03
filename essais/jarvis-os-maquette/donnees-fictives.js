@@ -799,7 +799,11 @@
     const at1 = Date.now() - 5 * 3600e3;
     window.__VEILLE_IA = SCEN.veilleIA === 'vide' ? {dernier: null, passages: []} : (() => { const passages = [{at: at1, par: 'Nod Web', points: p1, aEssayer: 1, nonControle: ['Un fil de forum sur Modèle Exemple 7 (rumeur, page officielle muette)'], manuel: false}, {at: at1 - 3 * 864e5, par: 'Nod Web', points: p0, aEssayer: 0, nonControle: [], manuel: true}]; return {dernier: passages[0], passages}; })();
     /* 0.141.0 : « Lancer maintenant » ; `veilleIA: 'enCours'` : une veille lancée il y a 3 min ; `veilleIA: 'nonRelie'` : pas de lancement à la demande */
-    Object.assign(window.__VEILLE_IA, {lancable: SCEN.veilleIA !== 'nonRelie', enCours: SCEN.veilleIA === 'enCours' ? {depuis: Date.now() - 180000} : null, sansReponse: null}); }
+    Object.assign(window.__VEILLE_IA, {lancable: SCEN.veilleIA !== 'nonRelie', enCours: SCEN.veilleIA === 'enCours' ? {depuis: Date.now() - 180000} : null, sansReponse: null});
+    /* 0.145.0 : `veilleIA: 'secours'` : le dernier passage n'a rendu que du texte (compte rendu de routine_fin), plus récent que les cartes ;
+       `veilleIA: 'secoursSeul'` : aucune veille en cartes, seulement ce texte. Contenu inventé. */
+    if (/^secours/.test(SCEN.veilleIA || '')) { if (SCEN.veilleIA === 'secoursSeul') Object.assign(window.__VEILLE_IA, {dernier: null, passages: []});
+      window.__VEILLE_IA.secours = {at: Date.now() - 20 * 60000, texte: 'Veille IA (exemple)\n\n🎯 À essayer en premier : Claude Code 2.1.999 (exemple inventé), un serveur MCP qui fournit ses propres skills.\n\n1. Modèle Exemple 8 : sorti hier, plus rapide.\n2. Un outil qui écrit <b>pas une balise</b> dans sa note.\n\nNon contrôlé : un forum fermé.'}; } }
   if (SCEN.initiatives) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     window.__INITIATIVES = {maj: now, lecture: {enCours: false, erreur: ''}, propositions: [
       {id: 'i1', genre: 'reponse', titre: 'Fuite au plafond', de: 'Claire Exemple', date: '', heure: '', le: new Date(now - 1800000).toISOString(), texte: 'Claire Exemple t’a répondu : « Fuite au plafond ».', url: 'https://mail.google.com/mail/u/0/#all/fi1'},

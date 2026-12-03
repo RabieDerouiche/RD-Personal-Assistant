@@ -56,6 +56,24 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   ok('0.141 : l’état « en cours » survit au redémarrage de JARVIS', !!L2.etat().enCours, J_(L2.etat().enCours));
   const r = await L2.traiter('POST', '/api/veille-ia/lancer');
   ok('0.141 : Nod pas relié (réglage absent) : pas lançable, 503 et la phrase le dit', L2.etat().lancable === false && r.status === 503 && /pas encore relié/.test(r.body.error), J_(r)); }
+/* 0.145.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore veille_ia_rendre, ses 7 points sont restés dans routine_fin) :
+   sa demande du 2/12 (« garder le résultat de la dernière exécution ») vaut aussi sans cartes : le dernier compte rendu de la routine, s'il est
+   plus récent que la dernière veille structurée, est donné en secours ; une veille lancée qui rend ce compte rendu n'est plus « en cours ». */
+{ let tt = Date.parse('2026-12-03T00:10:00Z'), sec = null;
+  const S = createVeilleIA({file: path.join(DIR, 'v-secours.json'), now: () => tt, push: async () => [], lancer: async () => ({ok: true}), secours: () => sec});
+  sec = {at: tt - 1000, texte: 'Veille IA en texte\n- Un point'};
+  ok('0.145 : sans veille structurée, le dernier compte rendu de la routine est donné en secours (date et texte)', S.etat().secours && S.etat().secours.at === tt - 1000 && S.etat().secours.texte === 'Veille IA en texte\n- Un point', J_(S.etat().secours));
+  S.recevoir({points: [{titre: 'Une carte'}]}, 'Nod Web');
+  ok('0.145 : une veille structurée plus récente que le compte rendu : pas de secours', S.etat().secours === null, J_(S.etat().secours));
+  tt += 60000; await S.traiter('POST', '/api/veille-ia/lancer'); tt += 60000; sec = {at: tt, texte: 'Rendu sans cartes'};
+  const e = S.etat();
+  ok('0.145 : lancée, puis un compte rendu sans cartes arrive : il est donné en secours, la veille n’est plus « en cours »', e.secours && e.secours.texte === 'Rendu sans cartes' && !e.enCours && !e.sansReponse, J_(e));
+  tt += 46 * 60000;
+  ok('0.145 : 45 min plus tard, pas de « sans réponse » : elle a répondu (en texte)', !S.etat().sansReponse && !!S.etat().secours, J_(S.etat()));
+  sec = {at: 'hier', texte: 3}; const e2 = S.etat();
+  const S2 = createVeilleIA({file: path.join(DIR, 'v-secours2.json'), now: () => tt, secours: () => { throw new Error('x'); }});
+  ok('0.145 : un compte rendu illisible ou une erreur en le lisant : pas de secours, l’état reste servi', e2.secours === null && S2.etat().secours === null && Array.isArray(S2.etat().passages), J_([e2.secours]));
+}
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);

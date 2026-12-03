@@ -51,7 +51,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.144.0';
+const VERSION = '0.145.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2127,7 +2127,8 @@ const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, mod
    jour vers 18 h. Aucun outil MCP, rien pour Hermes ni dans la mémoire ; seule écriture hors du module : « Plus suivi » sur la ligne de ses prix
    suivis d'un jeu qu'il déplace dans Jeux (son oui), la ligne relue et vérifiée par son nom avant d'écrire. */
 const VEILLE_IA = createVeilleIA({file: path.join(DATA, 'veille-ia.json'), now, log: (t) => console.log(t), interdit, lancer: NOD.relie ? () => NOD.lancer(process.env.JARVIS_NOD_VEILLE || 'JARVIS : Veille IA (tous les 3 jours)') : null,
-  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([]))});
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  secours: () => HERMES_ADMIN.renduDe('digest-ia')   /* 0.145.0 : le compte rendu de routine_fin quand les cartes manquent */});
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});

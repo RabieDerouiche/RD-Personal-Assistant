@@ -368,5 +368,5 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   }
   /* 0.110.0 : la phrase des veilles pour le brief du matin (rien d'autre de la liste n'en sort) */
   const veilles = () => { const r = liste(); return r && r.disponible ? veillesBrief(r.routines, now()) : ''; };
-  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu, veilles};
+  return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu, renduDe, veilles};
 }
