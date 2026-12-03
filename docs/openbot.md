@@ -25,7 +25,7 @@ l'OpenBot de CopilotKit (il l'a redit). Rien de personnel ici.
 | iPhone | App OpenBot, « Continue with email » ou `openbot mobile-connect` (QR) ; « The phone connects through the account server and Signal » (leur service de mise en relation), directement ou par TURN. Pas de réglage Tailscale documenté pour un serveur. |
 | Telegram | `docs/messaging.md` : un bot OpenBot commun à tous, son jeton chez leur service « Signal » qui relaie les messages ; **« An approval appears with Approve and Deny »** dans Telegram. Les messages passent donc par leur service. |
 | Modèle | Claude Code par la connexion du CLI (abonnement), sans clé d'API (`docs/provider-terms.md` à lire avant). |
-| Connecteurs | Serveurs MCP ajoutés par l'app (Marketplace, Apps) ou par l'agent avec son accord ; en-tête `Authorization: Bearer` accepté. |
+| Connecteurs | Serveurs MCP ajoutés par l'app (iPhone, depuis la 1.4.11 : menu du serveur › Marketplace › Apps › Tout afficher › Ajout personnalisé ; Transport « URL (HTTP) », En-têtes) ou par l'agent avec son accord ; en-tête `Authorization: Bearer` accepté. |
 | Mail intégré | Page « Email » expérimentale IMAP/SMTP (Gmail par mot de passe d'application = toute la boîte, envoi compris) : **écartée** (pas borné). |
 | Droits des agents | README : « danger-full-access » et « approvalPolicy: never » ; les agents tournent sous l'utilisateur de service et **ont accès à ses fichiers, son trousseau et sa base** (dit par la doc du socket de contrôle). |
 | Statistiques | Activées par défaut (OpenPanel), à couper dans General settings. |

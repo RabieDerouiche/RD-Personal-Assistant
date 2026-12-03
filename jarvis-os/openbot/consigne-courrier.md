@@ -3,10 +3,12 @@
 Son choix du 3/12/2026 : **un seul OpenBot, un seul compte, un seul assistant** pour ses mails et ses recherches web, comme Grok Bot
 (le second OpenBot cloisonné est retiré : trop de comptes et d'apps). Il pourra ajouter d'autres agents plus tard dans la même app.
 
-À coller dans OpenBot, dans les instructions de l'agent. Niveau : **« Ask first »** ; à la première recherche web, répondre « always
-allow » pour les outils de recherche et de lecture de pages (Likely : le nom exact du bouton est à voir dans l'app), **jamais pour
-`courrier_envoyer`** : la carte « Approve » reste avant chaque envoi. Pas « Full access » (OpenBot accepterait lui-même chaque
-appel d'outil). Connecteur : « JARVIS » (jeton au profil « Courrier »). Pas de mail intégré (page « Email » d'OpenBot laissée vide).
+À coller dans OpenBot (app iPhone, libellés vérifiés dans son code le 3/12/2026) : l'agent › **Infos** › **Connaissances** ›
+**Fichier d'instructions** (32 000 caractères ; le champ Description s'arrête à 2 000, trop court). Accès : **Infos › Règles ›
+Autorisations › Demander d'abord** (pas « Accès complet », qui accepterait lui-même chaque appel d'outil). Sur iPhone, la carte
+d'un outil n'a que « Autoriser » et « Refuser » (pas de « toujours ») : chaque appel se valide ; **jamais d'accord d'avance pour
+`courrier_envoyer`**. Connecteur : « JARVIS » (Marketplace › Apps › Tout afficher › Ajout personnalisé ; jeton au profil
+« Courrier »). Pas de mail intégré (page « Email » d'OpenBot laissée vide).
 
 Risque accepté (le même que Grok Bot, qui lisait mails et web) : une page piégée pourrait détourner l'agent. Ce qui le borne :
 JARVIS n'envoie qu'un brouillon créé par ce jeton depuis moins de 24 h, vers une adresse à qui il a déjà écrit, 10 par jour, avec une
