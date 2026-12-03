@@ -47,3 +47,10 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 - **0.138.0 dans `main`** (Jeux : « rien trouvé » par plateforme pour « ailleurs », relecture après 1 h s'il manque une plateforme ; son constat sur Phantom Blade Zero, PS5 vide) : il la prend par « Mettre à jour ».
 - **Sa demande** : ne pas garder Hermes « juste pour le réveil », un seul agent résident et sécurisé. Proposé par QCM : le courrier (Veille, Réveil, Bilan) fait par JARVIS lui-même (Claude Code lancé par JARVIS, outils du courrier sans web), Nod pour le web, hermes-portail gardé comme outil à la demande (rien au repos) ; puis retrait d'Hermes.
 - Bancs du soir, hors app : 3 rouges sans lien avec ces changements (écoute vocale `fiab-a6`, canvas `bout`, installeur d'Hermes au banc `portail`) ; la CI repasse tout.
+
+### 0.145.0, espace Hermes allégé et espace Nod complet (3/12/2026, Gemini ; branche `gemini/espace-nod-hermes`)
+
+- **En attente de la CI GitHub Actions et de la fusion** (serveur, app et bancs prêts sur la branche) :
+  - **Espace Hermes allégé** : 3 routines actives restantes (`veille-du-matin`, `bilan-hebdo`, `reveil`), les 3 routines web transférées à Nod (`digest-ia`, `prix-suivis`, `sorties-du-week-end`) sorties de la liste active et signalées par un renvoi discret vers Nod ; `routine_fin` conservé pour le brief et santé ajustée.
+  - **Espace Nod (`#nod`)** : tuile dans Espaces, vue à 3 onglets (routines web, tâches, activité « Nod Web »), feuille routine (dernier résultat, lancement manuel, pause/reprise, erreur nettoyée, historique), routes `/api/nod*` derrière `authed` uniquement (aucun outil MCP), dégradation gracieuse.
+  - **Contrôles locaux verts (Node seul, sans navigateur)** : `nod` (11/11), `nod-espace` (9/9), `hermes-admin` (65/65), `veille-ia` (21/21), `server` (462/462), `fiab-b1` (13/13), `fiab-b3` (24/24), `node --check` et `vm.Script` sur l'app ; `banc.cjs` (dont `seg(145)`) confié à la CI GitHub Actions.

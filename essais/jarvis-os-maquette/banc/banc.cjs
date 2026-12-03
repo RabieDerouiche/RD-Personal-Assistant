@@ -1897,22 +1897,22 @@ srv.listen(0, async () => {
         const p = await q.evaluate(() => { const dl = {}; document.querySelectorAll('.hm-hermes .hmh-l div').forEach((d) => { dl[d.querySelector('dt').textContent] = d.querySelector('dd').textContent; });
           const li = (n) => { const x = document.querySelector('#hr-routines li[data-hr="' + n + '"]'); return x ? {ko: x.classList.contains('ko'), t: [...x.querySelectorAll('b, .pill, small')].map((y) => y.textContent).join(' | ')} : null; };
           return {dl, n: document.querySelectorAll('#hr-routines li.hr-li').length, modes: [...document.querySelectorAll('#hr-routines .hr-mode')].map((x) => x.textContent).join(), aside: document.querySelector('#hr-routines .panel-h .aside').textContent,
-            veille: li('veille-du-matin'), prix: li('prix-suivis'), digest: li('digest-ia'), vue: document.getElementById('view').innerText}; });
+            veille: li('veille-du-matin'), reveil: li('reveil'), bilan: li('bilan-hebdo'), mig: (document.querySelector('#hr-routines .hr9-mig') || {}).textContent || '', vue: document.getElementById('view').innerText}; });
         ok('0.92 : page Hermes en direct : sa carte dit la passerelle, le garde du forfait, le dernier et le prochain passage ; de Pilotage il ne reste que sa dernière note, datée',
           p.dl['Passerelle'] === 'en marche' && p.dl['Garde du forfait'] === 'coupé jusqu’au 3 décembre' && /^(aujourd’hui|hier) à \d\d:\d\d · [^·]+ · (réussi|en erreur : limite du forfait)$/.test(p.dl['Dernier passage'] || '') && /^(aujourd’hui|demain) à \d\d:\d\d · [^·]+$/.test(p.dl['Prochain'] || '') && /^Veille du matin faite \(Pilotage, /.test(p.dl['Sa dernière note'] || '') && Object.keys(p.dl).length === 5, JSON.stringify(p.dl));
-        ok('0.92 : page Hermes en direct : six routines (libellé, moment, mode réel ou en double, dernier passage et résultat, prochain passage), l’heure du résumé',
-          p.n === 6 && p.modes === 'réel,réel,réel,en double,réel,réel' && /^6 · à jour à \d\d:\d\d$/.test(p.aside) && !!p.veille && !p.veille.ko && /^Veille du matin \| réel \| Du lundi au vendredi à 7 h 40 \| Dernier passage : .+ à 07:40 · réussi \| Prochain passage : .+ à 07:40$/.test(p.veille.t), JSON.stringify([p.n, p.modes, p.aside, p.veille]));
+        ok('0.92 : page Hermes en direct : les trois routines restantes (libellé, moment, mode réel ou en double, dernier passage et résultat, prochain passage), l’heure du résumé, et renvoi discret des routines reprises par Nod',
+          p.n === 3 && p.modes === 'réel,en double,réel' && /^3 · à jour à \d\d:\d\d$/.test(p.aside) && !!p.veille && !p.veille.ko && /^Veille du matin \| réel \| Du lundi au vendredi à 7 h 40 \| Dernier passage : .+ à 07:40 · réussi \| Prochain passage : .+ à 07:40$/.test(p.veille.t) && /Reprises par Nod : Veille IA, Prix suivis, Sorties du week-end/.test(p.mig), JSON.stringify([p.n, p.modes, p.aside, p.veille, p.mig]));
         ok('0.92 : une routine en erreur dit sa catégorie (« limite du forfait »), jamais un texte d’erreur ; une routine en pause le dit ; plus aucune ligne de l’onglet Routines de Pilotage',
-          !!p.prix && p.prix.ko && /Dernier passage : .+ à 09:00 · en erreur : limite du forfait \|/.test(p.prix.t) && !!p.digest && /\| en double \|/.test(p.digest.t) && /Dernier passage : jamais passée \| Prochain passage : en pause$/.test(p.digest.t) && !/Semaine à venir|Dim 18h10|Lun-ven 7h40/.test(p.vue), JSON.stringify([p.prix, p.digest]));
+          !!p.reveil && p.reveil.ko && /Dernier passage : .+ à (09|13|18):15 · en erreur : limite du forfait \|/.test(p.reveil.t) && !!p.bilan && /\| en double \|/.test(p.bilan.t) && /Dernier passage : jamais passée \| Prochain passage : en pause$/.test(p.bilan.t) && !/Semaine à venir|Dim 18h10|Lun-ven 7h40/.test(p.vue), JSON.stringify([p.reveil, p.bilan]));
         await q.evaluate(() => { location.hash = '#espaces'; }); await q.waitForTimeout(1200);
         const tu = await q.evaluate(() => [...document.querySelectorAll('.esp-tile[data-go="equipe"] .esp-n, .esp-tile[data-go="equipe"] .esp-v, .esp-tile[data-go="equipe"] .esp-s')].map((x) => x.textContent).join(' | '));
-        ok('0.92 : la tuile d’Espaces : le nombre de routines en direct et ce qui cloche d’abord', tu === 'Hermes | 6 routines | en erreur : Prix suivis', tu);
+        ok('0.92 : la tuile d’Espaces : le nombre de routines en direct et ce qui cloche d’abord', tu === 'Hermes | 3 routines | en erreur : Réveil', tu);
         await q.evaluate(() => { location.hash = '#automatisations'; }); await q.waitForTimeout(1500);
         const ro = await q.evaluate(() => ({aj: [...document.querySelectorAll('.auto-jump .aj')].map((x) => x.innerText.replace(/\s+/g, ' ')), cartes: [...document.querySelectorAll('#auto-hermes li.hr-li.hr9')].map((x) => x.dataset.hr), pills: [...document.querySelectorAll('#auto-hermes li.hr-li')].map((x) => (x.classList.contains('pause') ? 'pause' : x.querySelector('.hr-mode').textContent) + (x.querySelector('.hr9-quoi') && x.querySelector('.hr9-orb circle.p') ? '' : ' (sans anneau)')).join(), vieux: document.querySelectorAll('#auto-hermes article.auto, #auto-hermes .track').length,
-          aside: document.querySelector('#auto-hermes .panel-h .aside').textContent, prix: [...document.querySelectorAll('#auto-hermes li[data-hr="prix-suivis"] .hr-m, #auto-hermes li[data-hr="prix-suivis"] .hr-d, #auto-hermes li[data-hr="prix-suivis"] .hr-p')].map((x) => x.textContent).join(' | '), vue: document.getElementById('view').innerText}));
+          aside: document.querySelector('#auto-hermes .panel-h .aside').textContent, reveil: [...document.querySelectorAll('#auto-hermes li[data-hr="reveil"] .hr-m, #auto-hermes li[data-hr="reveil"] .hr-d, #auto-hermes li[data-hr="reveil"] .hr-p')].map((x) => x.textContent).join(' | '), vue: document.getElementById('view').innerText}));
         ok('0.92 : Équipe › Routines : les lignes d’Hermes viennent du direct (panneau « Hermes ») ; depuis la 0.111.0, les mêmes cartes que la page d’Hermes (ce que fait la routine, anneau), plus de frise ; plus de Pilotage',
-          ro.aj.length === 1 && /^Hermes\s+6 routines · (aujourd’hui|demain) à \d\d:\d\d$/.test(ro.aj[0]) && ro.cartes.join() === 'veille-du-matin,bilan-hebdo,reveil,digest-ia,prix-suivis,sorties-du-week-end' && ro.pills === 'réel,réel,réel,pause,réel,réel' && ro.vieux === 0 && /^en direct · à jour à \d\d:\d\d$/.test(ro.aside)
-          && /^Chaque jour à 9 h \| Dernier passage : .+ à 09:00 · en erreur : limite du forfait \| Prochain passage : .+ à 09:00$/.test(ro.prix) && !/Semaine à venir|Dim 18h10|Aucune routine lue dans Pilotage/.test(ro.vue), JSON.stringify({...ro, vue: ro.vue.length}));
+          ro.aj.length === 1 && /^Hermes\s+3 routines · (aujourd’hui|demain) à \d\d:\d\d$/.test(ro.aj[0]) && ro.cartes.join() === 'veille-du-matin,bilan-hebdo,reveil' && ro.pills === 'réel,pause,réel' && ro.vieux === 0 && /^en direct · à jour à \d\d:\d\d$/.test(ro.aside)
+          && /^Chaque jour à 9 h 15, 13 h 15 et 18 h 15 \| Dernier passage : .+ à (09|13|18):15 · en erreur : limite du forfait \| Prochain passage : .+ à (09|13|18):15$/.test(ro.reveil) && !/Semaine à venir|Dim 18h10|Aucune routine lue dans Pilotage/.test(ro.vue), JSON.stringify({...ro, vue: ro.vue.length}));
         await q.context().close(); }
       { const q = await pageWith({grokOff: true, hermesIndispo: true}, '#equipe');
         const p = await q.evaluate(() => { const dl = {}; document.querySelectorAll('.hm-hermes .hmh-l div').forEach((d) => { dl[d.querySelector('dt').textContent] = d.querySelector('dd').textContent; });
@@ -1939,7 +1939,7 @@ srv.listen(0, async () => {
         const appui = async (cle) => { await q.click('#sheet .ra [data-ra="' + cle + '"]'); await q.waitForTimeout(250); };
         const li = await q.evaluate(() => [...document.querySelectorAll('#hr-routines li[data-hr]')].map((x) => x.dataset.hr + ':' + (x.getAttribute('role') || '') + ':' + (x.getAttribute('tabindex') || '') + ':' + ((x.querySelector('.ra-pst') || {}).textContent || '')).join(' ; '));
         ok('0.96 : dans la liste, chaque routine s’ouvre d’un appui (bouton accessible au clavier) et porte une pastille quand elle est en pause ou en erreur (« En pause », « En erreur »), rien quand elle est simplement active',
-          li === 'veille-du-matin:button:0: ; bilan-hebdo:button:0: ; reveil:button:0: ; digest-ia:button:0:En pause ; prix-suivis:button:0:En erreur ; sorties-du-week-end:button:0:', li);
+          li === 'veille-du-matin:button:0: ; bilan-hebdo:button:0:En pause ; reveil:button:0:En erreur', li);
         await ouvrir('veille-du-matin'); let f = await feuille();
         ok('0.96 : toucher une routine ouvre SA feuille (la feuille du bas) : son nom, son état en clair, son moment, son mode, dernier et prochain passage',
           f.ouverte && f.titre === 'Veille du matin' && f.kicker === 'Routine d’Hermes' && f.etat === 'Active' && f.codeEtat === 'active' && f.faits['Quand'] === 'Du lundi au vendredi à 7 h 40' && f.faits['Mode'] === 'en réel' && /à 07:40 · réussi$/.test(f.faits['Dernier']) && /à 07:40$/.test(f.faits['Prochain']), JSON.stringify(f));
@@ -1989,18 +1989,18 @@ srv.listen(0, async () => {
         await q.evaluate(() => { const d = document.querySelector('#sheet .ra-hor'); if (!d.open) d.querySelector('summary').click(); }); await q.waitForTimeout(250); const h5 = await feuille();
         await appui('origine'); await appui('origine-oui'); await q.waitForTimeout(1900); const h6 = await feuille();
         ok('0.96 : … « Revenir à l’horaire d’origine » (confirmé) : l’horaire d’origine est remis', h5.boutons.includes('origine') && /^Horaire d’origine remis — pris en compte à \d\d h \d\d\.$/.test(h6.ordre) && h6.faits['Quand'] === 'Du lundi au vendredi à 7 h 40', JSON.stringify([h5.boutons, h6.ordre, h6.faits]));
-        /* une routine en erreur : l'erreur en détail ; le réveil : lancé aussi sur un événement */
-        await ouvrir('prix-suivis'); const e1 = await feuille();
+        /* une routine en erreur + lancée aussi sur un événement : le réveil */
+        await ouvrir('reveil'); const e1 = await feuille();
         ok('0.96 : une routine en erreur : « L’erreur en détail » avec la cause en clair, ce qu’il peut faire (« reprise vers 17 h 40, elle repartira seule ») et le texte de l’erreur',
-          e1.titre === 'Prix suivis' && /^En erreur au dernier passage : limite du forfait$/.test(e1.etat) && e1.sections === 'resultat,erreur,fait,horaire,historique' && /^L’ERREUR EN DÉTAIL\n+Limite du forfait · .+ à 09:0\d\n+La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule\.\n+RuntimeError: You've hit your 5-hour limit/i.test(e1.erreur || '')
+          e1.titre === 'Réveil' && /^En erreur au dernier passage : limite du forfait$/.test(e1.etat) && e1.sections === 'resultat,erreur,fait,horaire,historique' && /^L’ERREUR EN DÉTAIL\n+Limite du forfait · .+ à (09|13|18):1\d\n+La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule\.\n+RuntimeError: You've hit your 5-hour limit/i.test(e1.erreur || '')
           && /en erreur : limite du forfait/.test(e1.passages[0]) && /83 % réussis/.test(e1.stats), JSON.stringify([e1.etat, e1.sections, e1.erreur, e1.passages[0], e1.stats]));
         await q.click('#sheet .ra-hist .ra-p:first-child .ra-pb'); await q.waitForTimeout(250); const e2 = await feuille();
         ok('0.96 : … toucher le passage en erreur dans l’historique montre aussi son erreur', /RuntimeError: You've hit your 5-hour limit/.test(e2.detailPassage), e2.detailPassage);
-        await ouvrir('reveil'); const v1 = await feuille(); await q.click('#sheet .ra-hor > summary'); await q.waitForTimeout(250);
+        await q.click('#sheet .ra-hor > summary'); await q.waitForTimeout(250);
         const v2 = await q.evaluate(() => [...document.querySelectorAll('#sheet .ra-hor .ra-note')].map((x) => x.textContent).join(' '));
         ok('0.96 : le réveil : la feuille dit qu’il se lance aussi sur un événement, et « Changer l’horaire » que l’horaire ne change que ses passages programmés ; un passage « réveil par JARVIS » est dans son historique',
-          /^Se lance aussi sur un événement : un courrier qui arrive, une ligne du Canal\.$/.test(v1.evenement || '') && /l’horaire ne change que ses passages programmés/.test(v2) && v1.passages.some((x) => /réveil par JARVIS \(courrier, Canal\)$/.test(x)), JSON.stringify([v1.evenement, v2, v1.passages]));
-        await ouvrir('digest-ia'); const g1 = await feuille();
+          /^Se lance aussi sur un événement : un courrier qui arrive, une ligne du Canal\.$/.test(e1.evenement || '') && /l’horaire ne change que ses passages programmés/.test(v2) && e1.passages.some((x) => /réveil par JARVIS \(courrier, Canal\)$/.test(x)), JSON.stringify([e1.evenement, v2, e1.passages]));
+        await ouvrir('bilan-hebdo'); const g1 = await feuille();
         ok('0.96 : une routine en pause et en double : « En pause depuis hier …, depuis JARVIS », « Reprendre », et pas de compte rendu attendu en double', /^En pause depuis hier à \d\d:\d\d, depuis JARVIS — jusqu’à nouvel ordre$/.test(g1.etat) && g1.boutons.slice(0, 2).join() === 'lancer (inactif),reprendre' && /En double, la routine ne rend pas compte ici/.test(g1.fait) && g1.faits['Mode'] === 'en double (à blanc : rien n’est envoyé)', JSON.stringify([g1.etat, g1.boutons, g1.fait, g1.faits]));
         /* la carte d'Hermes : tout mettre en pause, tout reprendre */
         await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(500);
@@ -2008,8 +2008,8 @@ srv.listen(0, async () => {
         await q.click('.hm-hermes [data-ra="tout-pause"]'); await q.waitForTimeout(200); const t1 = await q.evaluate(() => [...document.querySelectorAll('.hm-hermes .ra-tout button')].map((x) => x.textContent).join());
         await q.click('.hm-hermes [data-ra="tout-pause-oui"]'); await q.waitForTimeout(6500);
         const t2 = await q.evaluate(() => ({msg: (document.querySelector('.hm-hermes [data-ra="tout-msg"]') || {}).textContent, pst: [...document.querySelectorAll('#hr-routines li[data-hr]')].map((x) => (x.querySelector('.ra-pst') || {}).textContent || '-').join(), boutons: [...document.querySelectorAll('.hm-hermes .ra-tout button')].map((x) => x.textContent).join()}));
-        ok('0.96 : la carte d’Hermes : « Tout mettre en pause » et « Tout reprendre » ; un appui demande confirmation avec le nombre de routines (« Confirmer : 5 routines »)', t0 === 'Tout mettre en pause,Tout reprendre' && /^Confirmer : 5 routines,Annuler/.test(t1), JSON.stringify([t0, t1]));
-        ok('0.96 : … confirmé : « Pause demandée pour 5 routines. », les six routines portent la pastille « En pause », il ne reste que « Tout reprendre »', t2.msg === 'Pause demandée pour 5 routines.' && t2.pst === 'En pause,En pause,En pause,En pause,En pause,En pause' && t2.boutons === 'Tout reprendre', JSON.stringify(t2));
+        ok('0.96 : la carte d’Hermes : « Tout mettre en pause » et « Tout reprendre » ; un appui demande confirmation avec le nombre de routines (« Confirmer : 2 routines »)', t0 === 'Tout mettre en pause,Tout reprendre' && /^Confirmer : 2 routines,Annuler/.test(t1), JSON.stringify([t0, t1]));
+        ok('0.96 : … confirmé : « Pause demandée pour 2 routines. », les trois routines portent la pastille « En pause », il ne reste que « Tout reprendre »', t2.msg === 'Pause demandée pour 2 routines.' && t2.pst === 'En pause,En pause,En pause' && t2.boutons === 'Tout reprendre', JSON.stringify(t2));
         /* Équipe › Routines : les cartes d'Hermes s'ouvrent aussi ; une notification « #voir-routine-<nom> » ouvre la feuille */
         await q.evaluate(() => { location.hash = '#automatisations'; }); await q.waitForTimeout(1500);
         await q.click('#auto-hermes li[data-hr="bilan-hebdo"]'); await q.waitForTimeout(700); const a1 = await feuille();
@@ -2134,9 +2134,9 @@ srv.listen(0, async () => {
     await seg(76, async () => {
       { const q = await pageWith({grokOff: true}, '#equipe');
         const g = await q.evaluate(() => ({titre: document.querySelector('.view-title').textContent, seg: [...document.querySelectorAll('#view .ux-seg button')].map((x) => x.firstChild.textContent), routines: [...document.querySelectorAll('.hmh-r li b')].map((x) => x.textContent), pause: /Grok en pause/.test(document.getElementById('status') ? document.getElementById('status').textContent : '')}));
-        ok('0.86 : Grok arrêté : Équipe devient « Hermes et ses routines » (sa carte, ses routines ; depuis 0.92.0 en direct, plus celles de Pilotage), plus de coût de Grok, plus de « Grok en pause »', g.titre === 'Hermes et ses routines' && g.seg.join() === 'Hermes,Demandes,Routines' && g.routines.join() === 'Veille du matin,Bilan de la semaine,Réveil,Digest IA et .NET,Prix suivis,Sorties du week-end' && !g.pause, JSON.stringify(g));
+        ok('0.86 : Grok arrêté : Équipe devient « Hermes et ses routines » (sa carte, ses routines ; depuis 0.92.0 en direct, plus celles de Pilotage), plus de coût de Grok, plus de « Grok en pause »', g.titre === 'Hermes et ses routines' && g.seg.join() === 'Hermes,Demandes,Routines' && g.routines.join() === 'Veille du matin,Bilan de la semaine,Réveil' && !g.pause, JSON.stringify(g));
         await q.evaluate(() => { location.hash = '#espaces'; }); await q.waitForTimeout(1200);
-        ok('0.86 : Grok arrêté : la tuile d’Espaces dit Hermes et ses routines', await q.evaluate(() => { const t = document.querySelector('.esp-tile[data-go="equipe"]'); return !!t && /Hermes/.test(t.textContent) && /6 routines/.test(t.textContent); }));
+        ok('0.86 : Grok arrêté : la tuile d’Espaces dit Hermes et ses routines', await q.evaluate(() => { const t = document.querySelector('.esp-tile[data-go="equipe"]'); return !!t && /Hermes/.test(t.textContent) && /3 routines/.test(t.textContent); }));
         await q.evaluate(() => { location.hash = '#demandes'; }); await q.waitForTimeout(1500);
         const d = await q.evaluate(() => ({oui: /dans son chat|Tes oui à donner dans Grok/i.test(document.getElementById('view').textContent), couts: [...document.querySelectorAll('#view .cost')].map((x) => x.textContent).filter((x) => /passage|chat Grok|reprise/.test(x))}));
         ok('0.86 : Grok arrêté : Pour moi sans « oui à donner dans Grok » ni badge de passage, de chat ou de reprise', !d.oui && !d.couts.length, JSON.stringify(d));
@@ -2318,7 +2318,7 @@ srv.listen(0, async () => {
     });
     await seg(80, async () => {
       { const q = await pageWith({grokOff: true, hermesRefus: true}, '#equipe');
-        await q.click('#hr-routines li[data-hr="bilan-hebdo"]'); await q.waitForTimeout(700); await q.click('#sheet .ra [data-ra="lancer"]'); await q.waitForTimeout(250); await q.click('#sheet .ra [data-ra="lancer-oui"]'); await q.waitForTimeout(4200);
+        await q.click('#hr-routines li[data-hr="veille-du-matin"]'); await q.waitForTimeout(700); await q.click('#sheet .ra [data-ra="lancer"]'); await q.waitForTimeout(250); await q.click('#sheet .ra [data-ra="lancer-oui"]'); await q.waitForTimeout(4200);
         const r = await q.evaluate(() => { const x = document.querySelector('#sheet [data-ra="ordre"]'); return x ? {t: x.textContent, e: x.dataset.etat, ko: x.classList.contains('ko')} : null; });
         ok('0.96 : un refus du serveur (root) est dit avec sa raison : « Refusé à … : la limite du forfait Claude est atteinte : reprise vers 17 h 40, elle repartira seule. »', !!r && r.e === 'refusé' && r.ko && /^Refusé à \d\d h \d\d : la limite du forfait Claude est atteinte : reprise vers 17 h 40, elle repartira seule\.$/.test(r.t), JSON.stringify(r));
         await q.context().close(); }
@@ -2542,7 +2542,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2554,7 +2554,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Achats, Jeux, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -2583,10 +2583,10 @@ srv.listen(0, async () => {
             cartes: [...pn.querySelectorAll('li.hr-li')].map((x) => ({nom: x.dataset.hr, quoi: (x.querySelector('.hr9-quoi') || {}).textContent || '', anneau: !!x.querySelector('.hr9-orb circle.p'), ic: !!x.querySelector('.hr9-orb .ic svg'), dit: (x.querySelector('.hr9-dit') || {}).textContent || '',
               dans: (x.querySelector('.hr9-dans') || {}).textContent || '', p: x.style.getPropertyValue('--p'), d: Math.round(W - x.getBoundingClientRect().right), g: Math.round(x.getBoundingClientRect().left), anim: getComputedStyle(x).animationName, m: (x.querySelector('.hr-m') || {}).textContent, dp: (x.querySelector('.hr-d') || {}).textContent + '|' + (x.querySelector('.hr-p') || {}).textContent}))}; });
         const c = (n) => L.cartes.find((x) => x.nom === n) || {};
-        ok('0.109 routines : le titre dit « Routines de l’assistant », une phrase dit ce qu’elles sont (ce qu’Hermes fait seul : veille, courrier, web) et renvoie les routines de travail (CRA, notes de frais) vers Travail ; un résumé chiffré (routines, réussies, ce qui cloche, la prochaine)',
-          L.titre === 'Routines de l’assistant' && /Hermes fait seul/.test(L.intro) && /CRA/.test(L.intro) && /notes de frais/.test(L.intro) && /Travail/.test(L.intro) && L.stats.length >= 3 && /^6 routines$/.test(L.stats[0]) && L.stats.some((x) => /réussie/.test(x)) && L.stats.some((x) => /en erreur|en pause/.test(x)) && L.stats.some((x) => /^Prochaine : /.test(x)), JSON.stringify([L.titre, L.intro, L.stats]));
+        ok('0.109 routines : le titre dit « Routines de l’assistant », une phrase dit ce qu’Hermes garde (boîte, agenda, courrier) et renvoie les veilles web vers Nod et les routines de travail (CRA, notes de frais) vers Travail ; un résumé chiffré (routines, réussies, ce qui cloche, la prochaine)',
+          L.titre === 'Routines de l’assistant' && /Hermes fait encore/.test(L.intro) && /Nod/.test(L.intro) && /CRA/.test(L.intro) && /notes de frais/.test(L.intro) && /Travail/.test(L.intro) && L.stats.length >= 3 && /^3 routines$/.test(L.stats[0]) && L.stats.some((x) => /réussie/.test(x)) && L.stats.some((x) => /en erreur|en pause/.test(x)) && L.stats.some((x) => /^Prochaine : /.test(x)), JSON.stringify([L.titre, L.intro, L.stats]));
         ok('0.109 routines : chaque carte dit ce que FAIT la routine, porte son anneau (le temps écoulé vers le prochain passage) et son icône ; « dans … » quand un passage est prévu ; sa dernière phrase (« ce qu’elle a fait ») quand elle en a une ; mêmes marges des deux côtés ; les lignes d’avant (horaire, dernier, prochain) sont toujours là',
-          L.cartes.length === 6 && L.cartes.every((x) => x.quoi.length > 20 && x.anneau && x.ic && Math.abs(x.d - x.g) <= 2 && x.d >= 8 && x.m && /Dernier passage : .*\|Prochain passage : /.test(x.dp)) && /agenda/i.test(c('veille-du-matin').quoi) && /^dans /.test(c('veille-du-matin').dans) && /%$/.test(c('veille-du-matin').p) && c('veille-du-matin').dit.length > 10 && c('digest-ia').dans === '' && new Set(L.cartes.map((x) => x.quoi)).size === 6, JSON.stringify(L.cartes));
+          L.cartes.length === 3 && L.cartes.every((x) => x.quoi.length > 20 && x.anneau && x.ic && Math.abs(x.d - x.g) <= 2 && x.d >= 8 && x.m && /Dernier passage : .*\|Prochain passage : /.test(x.dp)) && /agenda/i.test(c('veille-du-matin').quoi) && /^dans /.test(c('veille-du-matin').dans) && /%$/.test(c('veille-du-matin').p) && c('veille-du-matin').dit.length > 10 && c('bilan-hebdo').dans === '' && new Set(L.cartes.map((x) => x.quoi)).size === 3, JSON.stringify(L.cartes));
         await q.evaluate(() => document.querySelector('#hr-routines li[data-hr="veille-du-matin"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(700);
         const F = (n) => q.evaluate(() => { const s = document.getElementById('sheet'), r = s.querySelector('[data-ra-sec="resultat"]'), W = document.documentElement.clientWidth, t = r && r.querySelector('.ra9-txt');
           return {hero: (s.querySelector('.ra9-hero .ra9-dit') || {}).textContent || '', anneau: !!s.querySelector('.ra9-hero circle.p'), h3: r ? r.querySelector('h3 span').textContent : '', quand: r ? (r.querySelector('.ra9-quand') || {}).textContent || '' : '', paras: t ? t.querySelectorAll('p').length : 0, puces: t ? [...t.querySelectorAll('li')].map((x) => x.textContent) : [], note: r ? (r.querySelector('.ra-note') || {}).textContent || '' : '',
@@ -2597,11 +2597,11 @@ srv.listen(0, async () => {
         await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(500);
         await q.evaluate(() => document.querySelector('#hr-routines li[data-hr="reveil"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(700); const f2 = await F();
         await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(500);
-        await q.evaluate(() => document.querySelector('#hr-routines li[data-hr="digest-ia"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(700); const f3 = await F();
+        await q.evaluate(() => document.querySelector('#hr-routines li[data-hr="bilan-hebdo"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(700); const f3 = await F();
         ok('0.109 feuille : une routine sans rendu gardé montre sa dernière phrase et dit que le résultat complet viendra à son prochain passage ; une routine en pause, jamais passée, le dit sans rien inventer',
           f2.h3 === 'Dernier résultat' && f2.paras >= 1 && /prochain passage/.test(f2.note) && /^En pause/.test(f3.hero) && /s’affichera ici/.test(f3.note) && f3.paras === 0, JSON.stringify([f2, f3]));
         await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(400);
-        await q.evaluate(() => document.querySelector('#hr-routines .hr9-intro button').click()); await q.waitForTimeout(700);
+        await q.evaluate(() => document.querySelector('#hr-routines .hr9-intro button[data-vers="travail"]').click()); await q.waitForTimeout(700);
         ok('0.109 routines : « Travail » dans la phrase d’introduction mène à Travail', await q.evaluate(() => location.hash === '#travail'));
         await q.context().close(); }
       /* 0.110.0 (sa demande du 28/11/2026 : « intégrer des parties de la veille du matin, voire les autres veilles, dans ton brief du matin selon la
@@ -2610,8 +2610,8 @@ srv.listen(0, async () => {
         const A = await q.evaluate(() => { const c = document.getElementById('hud-veille'), W = document.documentElement.clientWidth, hud = document.querySelector('.hud');
           return {mot: (document.querySelector('.hud-say') || {}).textContent || '', titre: c ? c.querySelector('h2').textContent : '', lignes: c ? [...c.querySelectorAll('.hud-vr')].map((x) => ({nom: x.dataset.vl, t: x.querySelector('b').textContent, quand: (x.querySelector('small') || {}).textContent || '', pts: [...x.querySelectorAll('li')].map((y) => y.textContent), orbe: !!x.querySelector('.hr9-orb circle.p')})) : [],
             apres: !!c && !!hud && !!(hud.compareDocumentPosition(c) & 4), d: c ? Math.round(W - c.getBoundingClientRect().right) : -1, g: c ? Math.round(c.getBoundingClientRect().left) : -1}; });
-        ok('0.110 accueil : le mot de JARVIS dit ce que la veille du matin a rendu d’important (ses points « à faire », pas l’agenda) ; sous le globe, « Les veilles d’Hermes » : la veille du jour puis la baisse de prix, deux points au plus chacune, avec leur anneau et leur heure ; rien d’autre ne remonte ; mêmes marges des deux côtés',
-          /Veille de ce matin : Répondre au syndic \(réponse préparée en brouillon\) ; Valider les jours du mois dans JARVIS\.$/.test(A.mot) && !/point d’équipe/.test(A.mot) && A.titre === 'Les veilles d’Hermes' && A.lignes.map((x) => x.nom).join() === 'veille-du-matin,prix-suivis' && A.lignes[0].t === 'Veille de ce matin' && A.lignes[0].pts.length === 2 && A.lignes[1].pts.length === 1 && /baisse/.test(A.lignes[1].pts[0]) && A.lignes.every((x) => x.orbe && x.quand) && A.apres && A.d >= 8 && Math.abs(A.d - A.g) <= 2, JSON.stringify(A));
+        ok('0.110 accueil : le mot de JARVIS dit ce que la veille du matin a rendu d’important (ses points « à faire », pas l’agenda) ; sous le globe, « Les veilles d’Hermes » : la veille du jour puis le courrier prioritaire, deux points au plus chacune, avec leur anneau et leur heure ; rien d’autre ne remonte ; mêmes marges des deux côtés',
+          /Veille de ce matin : Répondre au syndic \(réponse préparée en brouillon\) ; Valider les jours du mois dans JARVIS\.$/.test(A.mot) && !/point d’équipe/.test(A.mot) && A.titre === 'Les veilles d’Hermes' && A.lignes.map((x) => x.nom).join() === 'veille-du-matin,reveil' && A.lignes[0].t === 'Veille de ce matin' && A.lignes[0].pts.length === 2 && A.lignes[1].pts.length === 1 && /relance du syndic/.test(A.lignes[1].pts[0]) && A.lignes.every((x) => x.orbe && x.quand) && A.apres && A.d >= 8 && Math.abs(A.d - A.g) <= 2, JSON.stringify(A));
         await q.evaluate(() => document.querySelector('#hud-veille .hud-vr[data-vl="veille-du-matin"]').click()); await q.waitForSelector('#ra .ra9-hero', {timeout: 6000}).catch(() => {}); await q.waitForTimeout(500);
         ok('0.110 accueil : une veille touchée ouvre la feuille de sa routine, sur son dernier résultat', await q.evaluate(() => { const r = document.getElementById('ra'); return !!r && r.dataset.raNom === 'veille-du-matin' && !!r.querySelector('[data-ra-sec="resultat"] .ra9-txt li'); }));
         await q.context().close();
@@ -2949,7 +2949,7 @@ srv.listen(0, async () => {
     await seg(95, async () => {
       /* 0.120.0 (sa demande du 30/11/2026 : « me donner la main pour mettre les routines en pause jusqu'au reset hebdomadaire ») */
       const lire = () => { const s = document.getElementById('sheet'); return {ouverte: !s.hidden, boutons: [...s.querySelectorAll('.ra-acts [data-ra]')].map((x) => x.dataset.ra + ':' + x.textContent), reprise: (s.querySelector('[data-ra="reprise"]') || {}).textContent || '', msg: (s.querySelector('.ra-ordre.ko, .ra-msg') || {}).textContent || ''}; };
-      { const q = await pageWith({grokOff: true, remise: true}, '#voir-routine-prix-suivis');
+      { const q = await pageWith({grokOff: true, remise: true}, '#voir-routine-reveil');
         await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause-remise"]'), null, {timeout: 9000}).catch(() => {});
         const a = await q.evaluate(lire);
         ok('0.120 feuille d’une routine : à côté de « Mettre en pause », « En pause jusqu’à la remise à zéro »', a.ouverte && a.boutons.some((x) => x === 'pause:Mettre en pause') && a.boutons.some((x) => x === 'pause-remise:En pause jusqu’à la remise à zéro'), JSON.stringify(a));
@@ -2969,7 +2969,7 @@ srv.listen(0, async () => {
         ok('0.120 carte d’Hermes : « Tout en pause jusqu’à la remise à zéro » à côté de « Tout mettre en pause » ; confirmé : « Pause demandée pour n routines, jusqu’au … » ; rien ne dépasse', /Tout mettre en pause,Tout en pause jusqu’à la remise à zéro/.test(t0) && /^Pause demandée pour \d routines?, jusqu’au \S+ \d\d\/\d\d à \d{1,2} h/.test(t2.msg) && t2.dehors === 0, JSON.stringify([t0, t2]));
         await q.context().close(); }
       { /* sans date de remise connue (le garde ne l'a pas lue), le bouton n'existe pas */
-        const q = await pageWith({grokOff: true}, '#voir-routine-prix-suivis');
+        const q = await pageWith({grokOff: true}, '#voir-routine-reveil');
         await q.waitForFunction(() => !!document.querySelector('#sheet [data-ra="pause"]'), null, {timeout: 9000}).catch(() => {});
         ok('0.120 : sans date de remise à zéro connue, la feuille ne propose que « Mettre en pause »', await q.evaluate(() => !!document.querySelector('#sheet [data-ra="pause"]') && !document.querySelector('#sheet [data-ra="pause-remise"]')));
         await q.context().close(); }
@@ -3339,12 +3339,117 @@ srv.listen(0, async () => {
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
     });
+    await seg(145, async () => {
+      /* 0.145.0 (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où nod est plus efficace. Modifie
+         l'espace hermes pour refléter ce qui lui reste et fais un espace nod similaire à ce que hermes avait avec toutes les routines et les
+         tâches faites par nod ») */
+      const q = await pageWith({grokOff: true}, '#espaces'); await calme(q);
+      await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="nod"]'));
+      const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="nod"]');
+        return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null; });
+      ok('0.145 Espaces : une tuile « Nod » juste après Hermes (Sorties reste à l’index 5, Veille IA reste dernière) ; nombre de routines et prochaine',
+        !!t && t.ordre.indexOf('nod') === t.ordre.indexOf('equipe') + 1 && t.ordre.indexOf('sorties') === 5 && t.ordre.indexOf('veille-ia') === t.ordre.length - 1 && t.n === 'Nod' && t.v === '4 routines' && /^prochaine : /.test(t.s), JSON.stringify(t));
+      await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="nod"]').click()); await calme(q);
+      await jusqua(q, () => document.querySelectorAll('#nd-routines li[data-nd]').length === 4);
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}#view .ux-rv{opacity:1!important;transform:none!important}'}); await q.waitForTimeout(200);
+      const vue = await q.evaluate(() => {
+        const W = document.documentElement.clientWidth, v = document.getElementById('view');
+        const dl = {}; v.querySelectorAll('.nd-hero .hmh-l div').forEach((d) => { dl[d.querySelector('dt').textContent] = d.querySelector('dd').textContent; });
+        const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
+        let verts = 0; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.parentElement && n.parentElement.offsetParent && n.nodeValue.trim().length > 1 && vert(getComputedStyle(n.parentElement).color)) verts++;
+        const dehors = [...v.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1 && !e.closest('.seg,.ux-seg'); }).map((e) => e.className).slice(0, 5);
+        return {titre: document.getElementById('view-title').textContent, hash: location.hash,
+          seg: [...v.querySelectorAll('.nd-seg button')].map((x) => x.textContent),
+          dl, liens: [...v.querySelectorAll('.nd-liens button')].map((x) => x.textContent),
+          liensH: [...v.querySelectorAll('.nd-liens button')].map((x) => Math.round(x.getBoundingClientRect().height)),
+          cartes: [...v.querySelectorAll('#nd-routines li[data-nd]')].map((x) => ({nom: x.dataset.nd, esp: (x.querySelector('.nd-esp') || {}).textContent || '', quoi: (x.querySelector('.hr9-quoi') || {}).textContent || '', anneau: !!x.querySelector('.hr9-orb circle.p'), dit: (x.querySelector('.hr9-dit') || {}).textContent || '', g: Math.round(x.getBoundingClientRect().left), d: Math.round(W - x.getBoundingClientRect().right)})),
+          dehors, verts};
+      });
+      ok('0.145 Nod : la vue (#nod, 3 onglets Nod / Tâches 2 / Activité), sa carte héro, ses 4 accès espaces et ses 4 routines web avec anneau, espace lié et dernière phrase',
+        vue.titre === 'Nod et ses routines' && vue.hash === '#nod' && vue.seg.join('|') === 'Nod|Tâches2|Activité' && vue.dl['Serveur Nod'] === 'en marche' && /^4 actives sur 4/.test(vue.dl['Routines'] || '')
+        && vue.liens.join('|') === 'Veille IA ›|Jeux ›|Sorties ›|Achats ›' && vue.cartes.map((x) => x.nom).join() === 'digest-ia,jeux-ailleurs,prix-suivis,sorties-du-week-end'
+        && vue.cartes.every((x) => x.anneau && x.quoi.length > 20 && x.esp && x.dit.length > 10), JSON.stringify([vue.titre, vue.seg, vue.dl, vue.liens, vue.cartes.map((x) => [x.nom, x.esp])]));
+      ok('0.145 Nod, mesuré (iPhone) : zéro débordement à droite, marges symétriques, boutons ≥ 42 px, zéro texte vert',
+        !vue.dehors.length && vue.verts === 0 && vue.liensH.every((h) => h >= 42) && vue.cartes.every((x) => x.g >= 8 && Math.abs(x.g - x.d) <= 2), JSON.stringify([vue.dehors, vue.verts, vue.liensH, vue.cartes.map((x) => [x.g, x.d])]));
+      /* feuille d'une routine Nod : dernier résultat, lancer maintenant (2 appuis), pause/reprise, accès direct espace */
+      await q.click('#nd-routines li[data-nd="digest-ia"]'); await jusqua(q, () => !!document.querySelector('#nd-sheet [data-nd="lancer"]')); await q.waitForTimeout(300);
+      const lireF = () => q.evaluate(() => { const s = document.getElementById('sheet'), g = (c) => (s.querySelector('[data-nd="' + c + '"]') || {}).textContent || '';
+        return {ouverte: !s.hidden && !!s.querySelector('#nd-sheet'), titre: (s.querySelector('.sheet-title') || {}).textContent || '', kicker: (s.querySelector('.sheet-kicker') || {}).textContent || '',
+          etat: g('etat'), codeEtat: (s.querySelector('[data-nd="etat"]') || {dataset: {}}).dataset.etat || '', msg: g('msg'), pourquoi: g('pourquoi'), stats: g('stats'),
+          res: (s.querySelector('[data-nd-sec="resultat"]') || {}).innerText || '', ouvrir: g('ouvrir-espace'),
+          boutons: [...s.querySelectorAll('#nd-sheet button[data-nd]')].map((x) => x.dataset.nd + (x.disabled ? ' (inactif)' : '')),
+          passages: s.querySelectorAll('#nd-sheet .ra-hist .ra-p').length}; });
+      const f0 = await lireF();
+      ok('0.145 feuille routine Nod : anneau, « Dernier résultat », bouton « Ouvrir Veille IA › », gestes (Lancer maintenant, Mettre en pause), historique (4 passages, 100 % réussis)',
+        f0.ouverte && f0.titre === 'Veille IA' && f0.kicker === 'Routine Nod' && f0.codeEtat === 'active' && /Agent Exemple 2\.0/.test(f0.res) && f0.ouvrir === 'Ouvrir Veille IA ›' && f0.boutons.includes('lancer') && f0.boutons.includes('pause') && f0.passages === 4 && /4 passages · 100 % réussis/.test(f0.stats), JSON.stringify(f0));
+      await q.evaluate(() => { window.__ND_DELAI = 1200; window.__ND_POLL = 600; });
+      await q.click('#nd-sheet [data-nd="lancer"]'); await q.waitForTimeout(200); const fc = await lireF();
+      await q.click('#nd-sheet [data-nd="lancer-oui"]'); await jusqua(q, () => document.querySelectorAll('#nd-sheet .ra-hist .ra-p').length === 5, null, 7000); await q.waitForTimeout(250); const f1 = await lireF();
+      ok('0.145 « Lancer maintenant » (Nod) : confirmation 2 appuis, puis exécution et mise à jour de l’historique (5 passages)',
+        fc.boutons.includes('lancer-oui') && fc.boutons.includes('lancer-non') && f1.passages === 5 && /5 passages/.test(f1.stats) && /Lancement demandé/.test(f1.msg), JSON.stringify([fc.boutons, f1.passages, f1.stats, f1.msg]));
+      await q.click('#nd-sheet [data-nd="pause"]'); await q.waitForTimeout(200);
+      await q.click('#nd-sheet [data-nd="pause-oui"]'); await jusqua(q, () => (document.querySelector('#nd-sheet [data-nd="etat"]') || {dataset: {}}).dataset.etat === 'en pause', null, 5000); const fp = await lireF();
+      await q.click('#nd-sheet [data-nd="reprendre"]'); await jusqua(q, () => (document.querySelector('#nd-sheet [data-nd="etat"]') || {dataset: {}}).dataset.etat === 'active', null, 5000); const fr2 = await lireF();
+      ok('0.145 pause / reprendre (Nod) : pause confirmée désactive le lancement et affiche « Reprendre » ; reprendre réactive',
+        fp.codeEtat === 'en pause' && fp.boutons.includes('lancer (inactif)') && fp.boutons.includes('reprendre') && /en pause/.test(fp.pourquoi) && fr2.codeEtat === 'active' && fr2.boutons.includes('pause'), JSON.stringify([fp.codeEtat, fp.boutons, fr2.codeEtat, fr2.boutons]));
+      await q.click('#nd-sheet [data-nd="ouvrir-espace"]'); await calme(q);
+      ok('0.145 feuille routine Nod : « Ouvrir Veille IA › » ferme la feuille et ouvre #veille-ia', await q.evaluate(() => document.getElementById('sheet').hidden && location.hash === '#veille-ia'));
+      /* onglets Tâches et Activité + lien Hermes → Nod */
+      await q.evaluate(() => { location.hash = '#nod'; }); await calme(q);
+      await q.click('#view .nd-seg [data-f="taches"]'); await calme(q);
+      const nt = await q.evaluate(() => { const lis = [...document.querySelectorAll('#nd-taches li.nd-tache')]; if (lis[0]) lis[0].querySelector('summary').click(); if (lis[2]) lis[2].querySelector('summary').click();
+        return {n: lis.length, titres: lis.map((x) => x.querySelector('.pd-t').textContent), open: !!(lis[0] && lis[0].querySelector('details').open), etapes: lis[0] ? lis[0].querySelectorAll('.nd-etapes li').length : 0, apercu3: lis[2] ? (lis[2].querySelector('.nd-taper') || {}).textContent || '' : '', attVide: lis[2] ? /En attente :/.test(lis[2].querySelector('.nd-tbody').textContent) : true}; });
+      await q.click('#view .nd-seg [data-f="activite"]'); await calme(q);
+      const na = await q.evaluate(() => ({actes: document.querySelectorAll('#nd-actes li.nd-acte').length, journal: document.querySelectorAll('#nd-journal li.nd-acte').length}));
+      ok('0.145 Nod › Tâches & Activité : 3 tâches dépliables (avec étapes, attente en tableau gérée sans ligne vide) et activité « Nod Web » (gestes MCP + Journal Pilotage)',
+        nt.n === 3 && nt.open && nt.etapes === 3 && /Casque Exemple Pro/.test(nt.titres[0]) && /5 points publiés/.test(nt.apercu3) && !nt.attVide && na.actes >= 4 && na.journal >= 2, JSON.stringify([nt, na]));
+      await q.evaluate(() => { location.hash = '#equipe'; }); await calme(q); await jusqua(q, () => !!document.querySelector('#hr-routines .hr9-mig button'));
+      await q.click('#hr-routines .hr9-mig button'); await calme(q);
+      ok('0.145 Hermes → Nod : le rappel des routines reprises par Nod mène directement à #nod', await q.evaluate(() => location.hash === '#nod'));
+      /* sécurité XSS : tout contenu venu de Nod est rendu en texte pur (routines et tâches) */
+      const xss = await q.evaluate(async () => {
+        window.__ND_ADMIN_ORIG = window.__NOD_ADMIN;
+        window.__NOD_ADMIN = Object.assign({}, window.__ND_ADMIN_ORIG, {
+          lire: () => Promise.resolve(Object.assign({}, window.__NOD, {
+            routines: [Object.assign({}, window.__NOD.routines[0], {dit: '<img src=x onerror="window.__ndPiege=1">Texte piégé'})],
+            taches: [{id: 'x1', titre: '<svg onload="window.__ndPiege=2">Tâche piégée', statut: 'running', ouvert: true, maintenant: '<b>gras</b>', etapes: ['<i>e1</i>']}]
+          }))});
+        await window.__ND145.load(true); await new Promise((z) => setTimeout(z, 300));
+        const d1 = (document.querySelector('#nd-routines .hr9-dit') || {}).textContent || '', imgs1 = document.querySelectorAll('#view img, #view .hr9-dit *').length;
+        const bt = document.querySelector('#view .nd-seg [data-f="taches"]'); if (bt) bt.click(); await new Promise((z) => setTimeout(z, 300));
+        const t1 = (document.querySelector('#nd-taches .pd-t') || {}).textContent || '', bad2 = document.querySelectorAll('#nd-taches svg, #nd-taches b:not(.pd-t):not(.nd-tbody b), #nd-taches i').length;
+        return {d1, imgs1, t1, bad2, piege: window.__ndPiege || 0};
+      });
+      ok('0.145 sécurité XSS : le texte venu de Nod (routines et tâches) s’affiche en texte pur (aucune balise interprétée)', /^<img src=x/.test(xss.d1) && xss.imgs1 === 0 && /^<svg onload=/.test(xss.t1) && xss.bad2 === 0 && !xss.piege, JSON.stringify(xss));
+      await q.context().close();
+      /* états dégradés : non relié, injoignable, erreur */
+      const nr = await pageWith({grokOff: true, nodNonRelie: true}, '#espaces'); await calme(nr); await jusqua(nr, () => !!document.querySelector('#view .esp-tile[data-go="nod"]'));
+      const tnr = await nr.evaluate(() => document.querySelector('#view .esp-tile[data-go="nod"] .esp-v').textContent);
+      await nr.evaluate(() => { location.hash = '#nod'; }); await calme(nr); await jusqua(nr, () => !!document.querySelector('#view .nd-indispo'));
+      await nr.click('#nd-routines li[data-nd="digest-ia"]'); await jusqua(nr, () => !!document.querySelector('#nd-sheet [data-nd="lancer"]'));
+      const vnr = await nr.evaluate(() => ({indispo: document.querySelector('#view .nd-indispo').textContent, cartes: document.querySelectorAll('#nd-routines li[data-nd]').length, pasPosee: [...document.querySelectorAll('#nd-routines .ra-pst')].filter((x) => /Pas posée/.test(x.textContent)).length, statut: [...document.querySelectorAll('#nd-sheet .ra-faits div')].find((d) => d.querySelector('dt').textContent === 'Statut')?.querySelector('dd')?.textContent || '', lancerOff: document.querySelector('#nd-sheet [data-nd="lancer"]').disabled, pause: !!document.querySelector('#nd-sheet [data-nd="pause"]')}));
+      ok('0.145 Nod non relié : tuile « À relier », bandeau clair, routines connues gardées sans fausse pastille « Pas posée », statut inconnu, lancement inactif et pas de bouton pause',
+        tnr === 'À relier' && /Nod non relié/.test(vnr.indispo) && vnr.cartes === 4 && vnr.pasPosee === 0 && /inconnu/.test(vnr.statut) && vnr.lancerOff && !vnr.pause, JSON.stringify([tnr, vnr]));
+      await nr.context().close();
+      const ni = await pageWith({grokOff: true, nodIndispo: true}, '#espaces'); await calme(ni); await jusqua(ni, () => !!document.querySelector('#view .esp-tile[data-go="nod"]'));
+      const tni = await ni.evaluate(() => document.querySelector('#view .esp-tile[data-go="nod"] .esp-v').textContent);
+      await ni.evaluate(() => { location.hash = '#nod'; }); await calme(ni); await jusqua(ni, () => !!document.querySelector('#view .nd-indispo'));
+      ok('0.145 Nod injoignable : tuile « Indisponible », bandeau clair, accès espaces conservés',
+        tni === 'Indisponible' && await ni.evaluate(() => /injoignable/i.test(document.querySelector('#view .nd-indispo').textContent) && document.querySelectorAll('.nd-liens button').length === 4));
+      await ni.context().close();
+      const ne = await pageWith({grokOff: true, nodErreur: true}, '#espaces'); await calme(ne); await jusqua(ne, () => !!document.querySelector('#view .esp-tile[data-go="nod"]'));
+      const tne = await ne.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="nod"]'); return {amb: b.classList.contains('amb'), s: b.querySelector('.esp-s').textContent}; });
+      await ne.evaluate(() => { location.hash = '#nod'; }); await calme(ne); await jusqua(ne, () => !!document.querySelector('#nd-routines li[data-nd="prix-suivis"]')); await ne.click('#nd-routines li[data-nd="prix-suivis"]'); await jusqua(ne, () => !!document.querySelector('#nd-sheet [data-nd-sec="erreur"]'));
+      ok('0.145 Nod en erreur : tuile ambre « en erreur : Prix suivis », feuille affiche « Dernière erreur » nettoyée',
+        tne.amb && tne.s === 'en erreur : Prix suivis' && await ne.evaluate(() => /TimeoutError/.test(document.querySelector('#nd-sheet [data-nd-sec="erreur"]').textContent)), JSON.stringify(tne));
+      await ne.context().close();
+    });
     /* ---------- 30/11/2026 : NON-RÉGRESSION PAR CLASSE DE DÉFAUT (sa demande : « gère les tests de non-régression pour ne plus tomber dans ces
        problèmes », sans allonger les bancs). Les défauts du jour avaient la même forme : un contrôle par écran, aucun qui balaie toutes les vues.
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */

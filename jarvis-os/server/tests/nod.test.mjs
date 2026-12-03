@@ -44,6 +44,34 @@ ok('pas relié : lancer répond sans appeler personne', (await N3.lancer(TITRE))
   hotes = []; const r7 = await createNod({url: 'http://127.0.0.1:' + P, token: 'secret-nod-abc', hote: 'nod.exemple:' + P}).lancer(TITRE);
   ok('nom refusé par Nod (403 « host is not permitted ») : la phrase parle du nom d’adresse, pas de la clé', !r7.ok && /nom d’adresse/.test(r7.error) && !/clé/.test(r7.error) && hotes[0] === 'nod.exemple:' + P, J_([r7, hotes]));
   srv.close(); }
+/* 0.145.0 : méthodes étendues du client Nod (sante, lister, historique, etatSchedule, taches) */
+{ let appels = [], patchCorps = null, santeCode = 200;
+  const liste2 = [{id: ID, title: TITRE, enabled: true, revision: 7, cron: '10 9 1,4,7,10,13,16,19,22,25,28 * *', timeZone: 'Europe/Paris', nextRun: '2026-12-07T08:10:00.000Z', lastRun: {id: 'r1', status: 'succeeded', createdAt: '2026-12-04T08:10:00.000Z', messagePreview: '5 points'}, activeRun: null}];
+  const runs2 = {runs: [{id: 'r1', scheduleId: ID, status: 'succeeded', createdAt: '2026-12-04T08:10:00.000Z', error: null, messagePreview: '5 points', messageText: '5 points trouvés'}], nextCursor: null};
+  const tasks2 = [{id: 't1', title: 'Comparer les offres', status: 'running', now: 'Lecture en cours', createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:05:00.000Z', closedAt: null}];
+  const fetch2 = async (url, o = {}) => {
+    const u = new URL(url); appels.push((o.method || 'GET') + ' ' + u.pathname + u.search);
+    if (u.pathname === '/api/health') return new Response(JSON.stringify({ok: santeCode === 200}), {status: santeCode});
+    if (u.pathname === '/api/schedules' && (o.method || 'GET') === 'GET') return new Response(JSON.stringify(liste2), {status: 200});
+    if (u.pathname === '/api/schedules/' + ID && o.method === 'PATCH') { patchCorps = JSON.parse(o.body); liste2[0].enabled = patchCorps.enabled; liste2[0].revision++; return new Response(JSON.stringify(liste2[0]), {status: 200}); }
+    if (u.pathname === '/api/schedule-runs' && (o.method || 'GET') === 'GET') return new Response(JSON.stringify(runs2), {status: 200});
+    if (u.pathname === '/api/tasks' && (o.method || 'GET') === 'GET') return new Response(JSON.stringify(tasks2), {status: 200});
+    return new Response('{}', {status: 404});
+  };
+  const NE = createNod({url: 'http://127.0.0.1:4310', token: 'secret-nod-ext', fetch: fetch2});
+  const s1 = await NE.sante(), l1 = await NE.lister(), h1 = await NE.historique(ID, 15), t1 = await NE.taches(10), e1 = await NE.etatSchedule(TITRE, false);
+  ok('0.145 client : sante, lister, historique (scheduleId + limit), taches, etatSchedule (PATCH enabled + expectedRevision)',
+    s1.ok && l1.ok && l1.schedules.length === 1 && h1.ok && h1.runs.length === 1 && t1.ok && t1.taches.length === 1
+    && e1.ok && e1.schedule.enabled === false && patchCorps && patchCorps.enabled === false && patchCorps.expectedRevision === 7
+    && appels.includes('GET /api/schedule-runs?scheduleId=' + ID + '&limit=15') && appels.includes('PATCH /api/schedules/' + ID),
+    J_([s1, l1.ok, h1.ok, t1.ok, e1, patchCorps, appels]));
+  santeCode = 503; const s2 = await NE.sante();
+  const NEoff = createNod({url: '', token: '', fetch: fetch2});
+  const loff = await NEoff.lister(), toff = await NEoff.taches(), eoff = await NEoff.etatSchedule(TITRE, true);
+  ok('0.145 client : erreur santé 503 + non relié répond 503 sans appel réseau ni fuite de jeton',
+    !s2.ok && !loff.ok && loff.status === 503 && !toff.ok && toff.status === 503 && !eoff.ok && eoff.status === 503 && !/secret-nod/.test(J_([s2, loff, toff, eoff])),
+    J_([s2, loff, toff, eoff]));
+}
 /* le kit : `relier.sh lancement` remet l'adresse et le jeton à JARVIS (fichier 600, dossier 700, drop-in systemd) ; `lancement-retirer` défait tout.
    Le script ne tourne qu'en root (comme sur le serveur) : ailleurs, ce contrôle est dit sauté. */
 { const {execFileSync} = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), {fileURLToPath} = await import('node:url');

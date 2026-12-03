@@ -709,6 +709,13 @@
     veilleIA: {lire: () => req('/api/veille-ia').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       /* 0.141.0 : « Lancer maintenant » (Nod refait la veille) ; un refus revient avec sa phrase */
       lancer: () => req('/api/veille-ia/lancer', {}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}))},
+    /* 0.145.0 : l'espace « Nod » (routines web en direct, tâches, activité, lancement et pause/reprise) */
+    nod: {
+      lire: () => req('/api/nod').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {disponible: false, relie: false, joignable: false, raison: 'le serveur de JARVIS n’est pas encore à jour (0.145.0)', routines: [], taches: [], actes: []} : null)).catch(() => null),
+      routine: (nom) => req('/api/nod/routine?nom=' + encodeURIComponent(nom)).then((r) => (r.status === 200 ? r.j : {disponible: false, raison: r.status === 404 ? 'le serveur de JARVIS n’est pas encore à jour (0.145.0), ou ne connaît pas cette routine' : (r.j && r.j.error) || 'le serveur de JARVIS ne répond pas'})).catch(() => null),
+      lancer: (nom) => req('/api/nod/routine/lancer', {nom}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      etat: (nom, action) => req('/api/nod/routine/etat', {nom, action}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
+    },
     /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) ; un refus revient avec sa phrase ; la jaquette, servie à l'iPhone relié seulement */
     jeux: (() => { const ecrit = (p, b) => req(p, b).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
       return {lire: () => req('/api/jeux').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
