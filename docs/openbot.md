@@ -53,8 +53,8 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
 
 ## À construire (après son choix)
 
-1. **Fait (0.151.0)** : profil de jeton « courrier » (pas « exécutant ») : retrouver la personne, exemples de ses mails,
-   chercher dans Papiers, brouillon avec pièces de Papiers, envoi borné par JARVIS (détail : `docs/jarvis-os.md`, 0.151.0).
+1. **Fait (0.156.0)** : profil de jeton « courrier » (pas « exécutant ») : retrouver la personne, exemples de ses mails,
+   chercher dans Papiers, brouillon avec pièces de Papiers, envoi borné par JARVIS (détail : `docs/jarvis-os.md`, 0.156.0).
 2. **Fait (3/12)** : kit `jarvis-os/openbot/` (voir « Le kit » plus bas).
 3. Bancs, fusion, une demande au serveur ; lui : `openbot login`, l'app iPhone, le jeton dans JARVIS.
 
@@ -79,7 +79,7 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
   autre agent, ou s'il ouvre `/root`, `/home/jarvis`, `/home/hermes*`, `/home/agents`, `/home/nod`, `/etc/jarvis`.
 - **Pas borné (dit tel quel)** : le réseau sortant d'OpenBot est ouvert (son service de compte, le relais du téléphone, Anthropic,
   GitHub, npm) ; ses agents lisent tout ce que le compte `openbot` garde, jeton de JARVIS compris ; d'où les bornes d'envoi tenues
-  par JARVIS (0.151.0).
+  par JARVIS (0.156.0).
 - Consigne de l'agent : `jarvis-os/openbot/consigne-courrier.md` (à coller dans l'app ; niveau « Ask first »).
 
 ## L'abonnement Claude dans OpenBot (sa doc, `docs/provider-terms.md`, lue le 3/12/2026)

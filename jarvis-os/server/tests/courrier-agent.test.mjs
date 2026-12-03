@@ -1,4 +1,4 @@
-/* Banc du profil « courrier » (0.151.0, OpenBot ; docs/openbot.md) : retrouver la personne, copier le ton, joindre un fichier de
+/* Banc du profil « courrier » (0.156.0, OpenBot ; docs/openbot.md) : retrouver la personne, copier le ton, joindre un fichier de
    Papiers, préparer le mail, et SURTOUT les bornes de l'envoi tenues par le serveur (l'agent d'OpenBot peut appeler l'outil sans le
    bouton Approve : un mail piégé ne doit rien faire partir vers une adresse inconnue, ni une pièce de Papiers vers un inconnu). */
 import {createCourrierAgent, sansCitation, COURRIER_ENVOIS_JOUR} from '../courrier-agent.mjs';

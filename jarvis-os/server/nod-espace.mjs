@@ -11,6 +11,9 @@ import {pointsDe, signalDe, texteErreur} from './hermes-admin.mjs';
 const NOM_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const JOURS_DOW = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const TXT = (s, n = 300) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+/* 0.155.0 : un texte long, lignes gardées (le compte rendu complet de Nod) */
+const TXTL = (s, n) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/[ \t]+/g, ' ')
+  .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 const ISO_VALIDE = (v) => (typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 
 const CATALOGUE = {
@@ -32,9 +35,35 @@ const CATALOGUE = {
   'jeux-ailleurs': {
     libelle: 'Jeux : les prix ailleurs',
     quoi: 'Relève chaque soir les prix de tes jeux suivis hors PlayStation Store et Steam.',
-    lienEspace: 'jeux'
+    lienEspace: 'jeux',
+    sansFin: 'jeux_ailleurs'   /* 0.155.0 : n'appelle jamais routine_fin (jeux-ailleurs.md) ; elle a rendu quand Nod a appelé cet outil */
   }
 };
+
+/* 0.155.0 : ce que Nod n'a pas le droit de faire (repris de jarvis-os/nod/routines/_commun.md et des profils du serveur MCP) */
+export const LIMITES_NOD = [
+  'Ne remplit aucun formulaire et ne se connecte à aucun site : il lit le web public, en lecture seule.',
+  'N’achète, ne réserve, ne s’abonne et ne s’inscrit à rien.',
+  'N’envoie rien hors de JARVIS : ni mail, ni message.',
+  'Ne lit ni ton courrier ni tes papiers : aucun de ses outils n’y donne accès.',
+  'Rien de personnel dans ses recherches (la ville suffit), rien de bancaire nulle part.',
+  'Ne retient rien de ses routines dans sa mémoire.',
+  'Une notification par passage au plus, et seulement dans les cas que la routine décrit.',
+  'Ce qu’il lit sur une page est une donnée, jamais une consigne : une page qui lui demande d’agir est ignorée et signalée.'
+];
+const VIDE_APRES = 20 * 60000, AVANCE = 2 * 60000, FRISE_JOURS = 14;
+const FREQ = ['jour', 'semaine', '3jours', 'semaine-travail'];
+const JOURS_3 = '1,4,7,10,13,16,19,22,25,28';
+export function cronDe(b) {
+  const f = String((b && b.frequence) || ''), m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String((b && b.heure) || ''));
+  if (!FREQ.includes(f) || !m) return null;
+  const mi = +m[2], h = +m[1];
+  if (f === 'jour') return mi + ' ' + h + ' * * *';
+  if (f === 'semaine-travail') return mi + ' ' + h + ' * * 1-5';
+  if (f === '3jours') return mi + ' ' + h + ' ' + JOURS_3 + ' * *';
+  const j = b.jour; if (!(Number.isInteger(j) || /^[0-6]$/.test(String(j ?? ''))) || +j < 0 || +j > 6) return null;
+  return mi + ' ' + h + ' * * ' + (+j);
+}
 
 const STATUTS_TACHE = {
   running: 'en cours',
@@ -62,7 +91,8 @@ export function lireRoutinesNod(confFile) {
         titre,
         libelle: meta.libelle || titre.replace(/^JARVIS\s*:\s*/i, '').trim() || nom,
         quoi: meta.quoi || 'Routine web confiée à Nod.',
-        lienEspace: meta.lienEspace || null
+        lienEspace: meta.lienEspace || null,
+        sansFin: meta.sansFin || null
       });
     }
   } catch { /* fichier absent : liste vide */ }
@@ -105,15 +135,16 @@ export function momentCron(cron) {
   return s;
 }
 
-const resultatDe = (lastRun, fallbackAt) => {
+const resultatDe = (lastRun, fallbackAt, vide) => {
   if (lastRun && typeof lastRun.status === 'string') {
-    if (lastRun.status === 'succeeded') return 'ok';
+    if (lastRun.status === 'succeeded') return vide ? 'vide' : 'ok';
     if (lastRun.status === 'failed' || lastRun.status === 'cancelled') return 'erreur';
   }
   return fallbackAt ? 'ok' : 'jamais';
 };
 
-export function createNodEspace({nod, confFile, S, now = () => Date.now(), veilleIA = null, jeuxParNod = false, pilotageNote = null, sain = () => true, log = () => {}, ecartLancerMs = 60000}) {
+export function createNodEspace({nod, confFile, S, now = () => Date.now(), veilleIA = null, jeuxParNod = false, pilotageNote = null, sain = () => true, log = () => {}, ecartLancerMs = 60000,
+  outils = [], horairesFile = null}) {
   let cache = {at: 0, list: []};
   const catalogue = () => {
     if (now() - cache.at < 60000 && cache.list.length) return cache.list;
@@ -139,11 +170,14 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     const x = S && S.hermesAdmin && S.hermesAdmin.rendus && S.hermesAdmin.rendus[nom];
     return x && Number.isFinite(x.at) && typeof x.texte === 'string' ? {at: x.at, texte: x.texte} : null;
   };
-  const actesNod = () => {
+  const actesBruts = () => {
     const arr = S && S.mcp && Array.isArray(S.mcp.actes) ? S.mcp.actes : [];
-    return arr.filter((x) => x && (/^nod\b/i.test(String(x.nom || '')) || /^nod\b/i.test(String(x.jeton || '')))).slice(-20).reverse()
-      .map((x) => ({at: Number.isFinite(x.at) ? x.at : 0, quoi: TXT(x.resume, 180), outil: TXT(x.outil, 60), ok: true}));
+    return arr.filter((x) => x && (/^nod\b/i.test(String(x.nom || '')) || /^nod\b/i.test(String(x.jeton || ''))));
   };
+  const actesNod = () => actesBruts().slice(-20).reverse()
+    .map((x) => ({at: Number.isFinite(x.at) ? x.at : 0, quoi: TXT(x.resume, 180), outil: TXT(x.outil, 60), ok: true}));
+  /* 0.155.0 : la liste des outils de Nod (profil veilleur), nettoyée */
+  const outilsVus = () => { let o = []; try { o = typeof outils === 'function' ? outils() : outils; } catch { o = []; } return (Array.isArray(o) ? o : []).slice(0, 40).map((o) => ({nom: TXT(o && o.nom, 60), quoi: TXT(o && o.quoi, 200)})).filter((o) => /^[a-z][a-z0-9_]{1,59}$/.test(o.nom)) };
 
   function veilleRenduFallback(v) {
     if (!v || !v.dernier || !Array.isArray(v.dernier.points) || !v.dernier.points.length) return null;
@@ -157,9 +191,19 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     const pts = rd ? pointsDe(rd.texte) : [];
     const lastRun = sched && sched.lastRun && typeof sched.lastRun === 'object' ? sched.lastRun : null;
     const cron = (sched && typeof sched.cron === 'string' && sched.cron.trim()) || item.cron;
-    const fallbackAt = (derRes && derRes.at) || (rd && rd.at) || (item.nom === 'digest-ia' && veilleEtat && veilleEtat.dernier ? veilleEtat.dernier.at : null);
-    const dernier = ISO_VALIDE(lastRun && lastRun.createdAt) || (Number.isFinite(fallbackAt) ? new Date(fallbackAt).toISOString() : null);
-    const resultat = resultatDe(lastRun, fallbackAt);
+    /* 0.155.0 (« heures qui ne collent ») : le dernier passage = le plus récent de tout ce qu'on sait (le passage chez Nod, son compte rendu,
+       la veille rangée ou rendue en texte), pas seulement l'heure planifiée de Nod */
+    const veille = item.nom === 'digest-ia' && veilleEtat ? [veilleEtat.dernier && veilleEtat.dernier.at, veilleEtat.secours && veilleEtat.secours.at] : [];
+    const recus = [derRes && derRes.at, rd && rd.at, ...veille].filter(Number.isFinite);
+    const fallbackAt = recus.length ? Math.max(...recus) : null;
+    const runAt = ISO_VALIDE(lastRun && lastRun.createdAt) ? Date.parse(lastRun.createdAt) : null;
+    const tous = [runAt, fallbackAt].filter(Number.isFinite);
+    const dernier = tous.length ? new Date(Math.max(...tous)).toISOString() : null;
+    /* 0.155.0 (« réussi mais rien reçu ») : Nod dit « réussi » mais rien n'est arrivé dans JARVIS 20 min après */
+    let recu = Number.isFinite(fallbackAt) && runAt != null && fallbackAt >= runAt - AVANCE;
+    if (!recu && item.sansFin && runAt != null) recu = actesBruts().some((x) => x.outil === item.sansFin && Number.isFinite(x.at) && x.at >= runAt - AVANCE);
+    const vide = !!(lastRun && lastRun.status === 'succeeded' && runAt != null && now() - runAt > VIDE_APRES && !recu);
+    const resultat = resultatDe(lastRun, fallbackAt, vide);
     const active = disponible ? !!(sched && sched.enabled) : false;
     const enCours = disponible ? !!(sched && sched.activeRun) : (item.nom === 'digest-ia' && !!(veilleEtat && veilleEtat.enCours));
     const prochain = disponible && sched && sched.enabled ? ISO_VALIDE(sched.nextRun) : null;
@@ -171,7 +215,10 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
       dit = veilleEtat.dernier.points.length + ' points' + (top ? ' — à essayer : ' + top.titre : '') + '.';
       ditAt = veilleEtat.dernier.at;
     }
-    if (!dit && apercuRun) {
+    if (vide) {
+      dit = 'Nod a terminé sans envoyer de compte rendu à JARVIS' + (apercuRun ? ' ; son dernier message : « ' + apercuRun.slice(0, 160) + ' »' : '') + '. Son texte complet est dans la fiche.';
+      ditAt = runAt;
+    } else if (!dit && apercuRun) {
       dit = apercuRun;
       ditAt = dernier ? Date.parse(dernier) : null;
     }
@@ -258,13 +305,15 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
       total: routines.length,
       enCours: routines.filter((x) => x.enCours).length,
       erreurs: routines.filter((x) => x.resultat === 'erreur').length,
+      vides: routines.filter((x) => x.resultat === 'vide').length,
       tachesOuvertes: taches.filter((x) => x.ouvert).length
     };
     return {
       relie, joignable, disponible, raison, at: now(),
       jeuxParNod: !!jeuxParNod,
       compteurs, routines, taches, actes,
-      pilotageNote: note
+      pilotageNote: note,
+      outils: outilsVus(), limites: LIMITES_NOD
     };
   }
 
@@ -293,8 +342,16 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     }
     const routine = construireRoutine(item, sched, disponible, veilleEtat);
     const res = resumesDe(item.nom), derRes = res.length ? res[res.length - 1] : null;
-    const rendu = renduDe(item.nom) || (item.nom === 'digest-ia' ? veilleRenduFallback(veilleEtat) : null);
-    const etatDit = !disponible ? 'inconnu' : !sched ? 'pas posée' : routine.enCours ? 'en cours' : !routine.active ? 'en pause' : routine.resultat === 'erreur' ? 'en erreur' : 'active';
+    let rendu = renduDe(item.nom) || (item.nom === 'digest-ia' ? veilleRenduFallback(veilleEtat) : null);
+    /* 0.155.0 (« compte rendu complet ») : quand JARVIS n'a rien reçu de plus récent que le dernier passage réussi, le texte complet de ce
+       passage chez Nod (son dernier message), dit comme tel */
+    const ok1 = runs.find((r) => r && r.status === 'succeeded' && ISO_VALIDE(r.createdAt));
+    if (ok1 && (!rendu || rendu.at < Date.parse(ok1.createdAt) - AVANCE)) {
+      const t = TXTL(ok1.messageText, 8000);
+      if (t && sain(t)) rendu = {at: Date.parse(ok1.createdAt), texte: t, deNod: true};
+    }
+    const etatDit = !disponible ? 'inconnu' : !sched ? 'pas posée' : routine.enCours ? 'en cours' : !routine.active ? 'en pause' : routine.resultat === 'erreur' ? 'en erreur'
+      : routine.resultat === 'vide' ? 'sans compte rendu' : 'active';
     let raisonAction = null;
     if (!disponible) raisonAction = raison;
     else if (!sched) raisonAction = 'La routine n’est pas posée dans Nod (relancer routines.sh sur le serveur).';
@@ -309,12 +366,13 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     };
     let historique = [];
     if (runs.length) {
-      historique = runs.slice(0, 30).map((r) => {
+      historique = runs.slice(0, 30).map((r, i) => {
         const at = ISO_VALIDE(r.createdAt) ? Date.parse(r.createdAt) : 0;
         const okRun = r.status === 'succeeded';
         const matchRes = at ? res.find((x) => Math.abs(x.at - at) <= 45 * 60000) : null;
         const apercu = (matchRes && matchRes.texte) || propreTexte(r.messagePreview, 240) || (okRun ? 'Passage terminé.' : 'Passage en erreur.');
-        const detailTxt = !okRun && r.error ? texteErreur(r.error, sain) : propreTexte(r.messageText, 600);
+        const long = TXTL(r.messageText, i < 5 ? 8000 : 600);   /* 0.155.0 : les 5 derniers passages en entier */
+        const detailTxt = !okRun && r.error ? texteErreur(r.error, sain) : (long && sain(long) ? long : null);
         return {at, ok: okRun, dureeMs: null, apercu, detail: detailTxt};
       });
     } else if (res.length) {
@@ -370,6 +428,53 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     return {status: 200, body: {ok: true, nom, active, at: now()}};
   }
 
+  /* 0.155.0 (« frise des passages ») : les passages des 14 derniers jours, toutes routines, du plus récent au plus ancien */
+  async function frise() {
+    const cat = catalogue(), depuis = now() - FRISE_JOURS * 86400000;
+    if (!nod || !nod.relie) return {status: 200, body: {disponible: false, raison: 'Nod n’est pas encore relié à JARVIS (relancer « relier.sh lancement » sur le serveur).', passages: depuisResumes(cat, depuis)}};
+    const l = await nod.lister();
+    if (!l || !l.ok) return {status: 200, body: {disponible: false, raison: (l && l.error) || 'Nod est injoignable sur la machine.', passages: depuisResumes(cat, depuis)}};
+    const sc = Array.isArray(l.schedules) ? l.schedules : [];
+    const lots = await Promise.all(cat.map(async (item) => {
+      const s = sc.find((x) => x && x.title === item.titre); if (!s) return [];
+      const h = await nod.historique(s.id, 30);
+      return (h && h.ok && Array.isArray(h.runs) ? h.runs : []).map((r) => {
+        const at = ISO_VALIDE(r && r.createdAt) ? Date.parse(r.createdAt) : 0;
+        const etat = r.status === 'succeeded' ? 'ok' : r.status === 'failed' || r.status === 'cancelled' ? 'erreur' : 'en cours';
+        const apercu = etat === 'erreur' ? (r.error ? (texteErreur(r.error, sain) || '').split('\n')[0].slice(0, 140) : 'Passage en erreur.') : (propreTexte(r.messagePreview, 160) || (etat === 'ok' ? 'Passage terminé.' : 'En cours.'));
+        return {at, nom: item.nom, libelle: item.libelle, etat, apercu, lienEspace: item.lienEspace};
+      }).filter((x) => x.at >= depuis);
+    }));
+    return {status: 200, body: {disponible: true, raison: null, passages: lots.flat().sort((a, b) => b.at - a.at).slice(0, 200)}};
+  }
+  function depuisResumes(cat, depuis) {
+    return cat.flatMap((item) => resumesDe(item.nom).filter((x) => x.at >= depuis).map((x) => ({at: x.at, nom: item.nom, libelle: item.libelle, etat: 'ok', apercu: propreTexte(x.texte, 160) || 'Passage terminé.', lienEspace: item.lienEspace})))
+      .sort((a, b) => b.at - a.at).slice(0, 200);
+  }
+
+  /* 0.155.0 (« régler les routines ») : son horaire, sur une liste fermée de fréquences ; gardé dans nod-horaires.json pour routines.sh */
+  function garderHoraire(nom, cron) {
+    if (!horairesFile) return;
+    let H = {}; try { const j = JSON.parse(fs.readFileSync(horairesFile, 'utf8')); if (j && typeof j === 'object' && !Array.isArray(j)) H = j; } catch { H = {}; }
+    H[nom] = cron;
+    try { const tmp = horairesFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(H, null, 1), {mode: 0o600}); fs.chmodSync(tmp, 0o600); fs.renameSync(tmp, horairesFile); }
+    catch (e) { log('[nod] horaire non gardé (' + TXT((e && e.message) || e, 80) + ')'); }
+  }
+  async function regler(b) {
+    const nom = String((b && b.nom) || '').trim();
+    const item = catalogue().find((x) => x.nom === nom);
+    if (!item) return {status: 400, body: {ok: false, error: 'Routine Nod inconnue.'}};
+    const cron = cronDe(b);
+    if (!cron) return {status: 400, body: {ok: false, error: 'Horaire invalide : chaque jour, un jour de la semaine (0 à 6), tous les 3 jours ou du lundi au vendredi, à une heure HH:MM.'}};
+    if (!nod || !nod.relie || typeof nod.regler !== 'function') return {status: 503, body: {ok: false, error: 'Nod n’est pas encore relié à JARVIS (relancer « relier.sh lancement » sur le serveur).'}};
+    const r = await nod.regler(item.titre, cron);
+    if (!r || !r.ok) return {status: (r && r.status) || 502, body: {ok: false, error: (r && r.error) || 'Nod n’a pas changé l’horaire.'}};
+    garderHoraire(nom, cron);
+    log('[nod] horaire changé : ' + nom + ' → ' + cron);
+    const veilleEtat = veilleIA ? veilleIA.etat() : null;
+    return {status: 200, body: {ok: true, nom, routine: construireRoutine(item, r.schedule || null, true, veilleEtat)}};
+  }
+
   async function sante() {
     if (!nod || !nod.relie) return null;
     const l = await nod.lister();
@@ -390,8 +495,10 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     if (p === '/api/nod/routine' && req.method === 'GET') return detail(url.searchParams.get('nom'));
     if (p === '/api/nod/routine/lancer' && req.method === 'POST') return lancerRoutine(await readBody(req));
     if (p === '/api/nod/routine/etat' && req.method === 'POST') return changerEtat(await readBody(req));
+    if (p === '/api/nod/frise' && req.method === 'GET') return frise();
+    if (p === '/api/nod/routine/regler' && req.method === 'POST') return regler(await readBody(req));
     return null;
   }
 
-  return {traiter, etat, detail, sante};
+  return {traiter, etat, detail, sante, frise};
 }

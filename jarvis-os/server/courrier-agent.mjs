@@ -1,4 +1,4 @@
-/* JARVIS OS 0.151.0 — le profil « courrier » (sa demande du 3/12/2026 : « l'expérience la plus proche possible de Grok Bot » pour ses
+/* JARVIS OS 0.156.0 — le profil « courrier » (sa demande du 3/12/2026 : « l'expérience la plus proche possible de Grok Bot » pour ses
    mails ; docs/openbot.md). Un assistant relié par un jeton fixe au profil « courrier » (OpenBot) écrit ses mails à sa place :
    il retrouve la personne dans ses échanges, copie le ton de ses mails envoyés, joint un fichier pris dans Papiers, prépare le
    brouillon, et l'envoie après son « Approve ». Son choix (QCM du 3/12) : l'envoi depuis OpenBot. L'agent d'OpenBot pouvant appeler

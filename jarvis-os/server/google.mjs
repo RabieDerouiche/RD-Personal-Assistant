@@ -5,6 +5,7 @@
    `tool(server, tool, input)` reçoit exactement les appels de la page Jarvis (outils des connecteurs claude.ai)
    et rend des réponses de la même forme, pour que la page fonctionne sans changement. */
 import crypto from 'node:crypto';
+import {imagesDe} from './images-mail.mjs';   /* 0.151.0 : les images d'un mail de commande, seulement sur demande (images: true) */
 
 const FAKE = process.env.JARVIS_GOOGLE_FAKE || '';   /* banc d'essai : toutes les adresses Google vers un faux serveur */
 const URLS = FAKE ? {auth: FAKE + '/auth', token: FAKE + '/token', revoke: FAKE + '/revoke', sheets: FAKE + '/sheets', cal: FAKE + '/calendar', gmail: FAKE + '/gmail', drive: FAKE + '/drive', upload: FAKE + '/upload/drive', gmailUp: FAKE + '/upload/gmail'}
@@ -95,12 +96,13 @@ export function textOf(part) {
   if (t && !bouchon && !(t.trim().length < 150 && hx.length > t.trim().length * 3)) return t;   /* 0.56.0 : une partie texte qui n'a que l'objet */
   return hx || t;
 }
-function mailMsg(m, withBody) {
+function mailMsg(m, withBody, avecImages = false) {
   const from = addrs(hdr(m, 'From'))[0] || {displayName: '', emailAddress: ''};
   const at = +m.internalDate || Date.parse(hdr(m, 'Date')) || 0;
   const o = {id: m.id, threadId: m.threadId, sender: from.emailAddress, addressDisplayNames: [from], toRecipients: addrs(hdr(m, 'To')).map((a) => a.emailAddress), ccRecipients: addrs(hdr(m, 'Cc')).map((a) => a.emailAddress),
     subject: hdr(m, 'Subject'), snippet: m.snippet || '', date: new Date(at).toISOString(), internalDate: String(at), labelIds: m.labelIds || [], viewUrl: 'https://mail.google.com/mail/#all/' + m.threadId};
   if (withBody) { o.plaintextBody = textOf(m.payload); o.attachments = piecesDe(m.payload); }
+  if (withBody && avecImages) o.images = imagesDe(partOf(m.payload, 'text/html'));
   return o;
 }
 /* un objet hors ASCII : mots encodés UTF-8 (RFC 2047). 0.71.0 : un objet long est coupé en mots de 45 octets au plus, jamais au milieu
@@ -117,7 +119,7 @@ const destSur = (v) => [].concat(v == null ? [] : v).map((x) => String(x || '').
   if (/[\r\n\0]/.test(x)) throw new ToolError('tool_error', 'Adresse invalide.', 400);
   return x;
 });
-/* 0.151.0 (OpenBot, courrier façon Grok Bot) : un mail peut porter des pièces jointes ({filename, mimeType, data en base64}) :
+/* 0.156.0 (OpenBot, courrier façon Grok Bot) : un mail peut porter des pièces jointes ({filename, mimeType, data en base64}) :
    multipart/mixed, le texte d'abord ; le nom du fichier en RFC 2231 (accents) ; le base64 replié à 76 caractères */
 const plie = (b64) => String(b64).replace(/(.{76})/g, '$1\r\n').replace(/\r\n$/, '');
 const nomSur = (n) => uneLigne(n).replace(/["\\]/g, '').slice(0, 180) || 'piece-jointe';
@@ -339,7 +341,7 @@ export function createGoogle({S, save, log = () => {}}) {
         return {threads};
       },
       get_attachment: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/messages/${enc(i.messageId)}/attachments/${enc(i.attachmentId)}`); return {size: x.size || 0, data: x.data || ''}; },
-      get_thread: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=full`); return {id: x.id, messages: (x.messages || []).map((m) => mailMsg(m, true))}; },
+      get_thread: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=full`); return {id: x.id, messages: (x.messages || []).map((m) => mailMsg(m, true, i.images === true))}; },
       list_drafts: async (i) => {
         const q = new URLSearchParams({maxResults: String(Math.min(+i.pageSize || 20, 100))}); if (i.query) q.set('q', i.query);
         const j = await api('GET', `${URLS.gmail}/users/me/drafts?${q}`);
@@ -356,7 +358,7 @@ export function createGoogle({S, save, log = () => {}}) {
           try { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`), d = (x.messages || []).slice(-1)[0];
             if (d && hdr(d, 'Message-ID')) suite = {inReplyTo: hdr(d, 'Message-ID'), references: hdr(d, 'References')}; } catch { /* sans ces en-têtes, Gmail range quand même le brouillon dans le fil */ }
         }
-        /* 0.151.0 : avec des pièces jointes, au-delà de 4,5 Mo, l'adresse d'envoi de fichiers de Gmail (la requête JSON s'arrête à 5 Mo) */
+        /* 0.156.0 : avec des pièces jointes, au-delà de 4,5 Mo, l'adresse d'envoi de fichiers de Gmail (la requête JSON s'arrête à 5 Mo) */
         const mime = mimeMail({...i, ...suite}), gros = Buffer.byteLength(mime, 'utf8') > 4.5e6;
         if (Buffer.byteLength(mime, 'utf8') > 30e6) throw new ToolError('tool_error', 'Mail trop gros (30 Mo au plus).', 413);
         const x = gros ? await (async () => { const b = 'jarvis-up-' + crypto.randomBytes(8).toString('hex');
@@ -398,7 +400,7 @@ export function createGoogle({S, save, log = () => {}}) {
         if (b.subarray(0, 5).toString('latin1') !== '%PDF-') throw new ToolError('tool_error', 'Le contenu n’est pas un PDF.', 415);
         return {id: m.id, name: m.name || '', modifiedTime: m.modifiedTime || '', size: b.length, data: b.toString('base64')};
       },
-      /* 0.151.0 (OpenBot) : UN fichier par son identifiant, pour une pièce jointe : ses dossiers parents (l'appelant vérifie qu'il est
+      /* 0.156.0 (OpenBot) : UN fichier par son identifiant, pour une pièce jointe : ses dossiers parents (l'appelant vérifie qu'il est
          dans Papiers), son nom, son type, son contenu en base64 ; un Google Doc, Sheet ou Slides exporté en PDF ; 15 Mo au plus */
       file_bytes: async (i) => {
         const id = String(i.fileId || ''), max = Math.min(+i.max || 15e6, 15e6);

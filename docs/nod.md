@@ -128,6 +128,10 @@ heures d'Hermes (Prix suivis dimanche 9 h, Sorties jeudi 19 h, Digest lundi 9 h 
 pour `routine_fin`, qui refuse un nom inconnu) ; le jeton « Hermes Web » est à retirer dans JARVIS ; le bilan du
 lundi d'Hermes compte aussi les lignes « Nod Web ». `routines.sh` de Nod retire désormais toutes les routines
 « JARVIS : » avant de reposer `routines.conf` (les anciennes « (en double) » partent). Banc 24 sur 24.
+**Depuis la 0.155.0 (3/12/2026)**, l'horaire se règle dans JARVIS (fiche d'une routine › Horaire : chaque jour, un jour par
+semaine, tous les 3 jours, du lundi au vendredi) : JARVIS l'envoie à Nod et le garde dans `/home/jarvis/.jarvis/nod-horaires.json` ;
+`routines.sh` reprend cet horaire (cron simple revérifié, sinon celui de `routines.conf`) et remet en pause une routine qui
+l'était. Banc : `jarvis-os/server/tests/nod-routines.test.mjs` (faux Nod en HTTP).
 
 ## Verdict définitif (2/12/2026 au soir, sa demande : « tu analyses qui est le meilleur, pas des essais en parallèle »)
 
@@ -156,3 +160,5 @@ est remplacé.
   nouveau de JARVIS (jeux, `veille_ia_rendre`) lui arrive sans relier de nouveau.
 
 - **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers()`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
+
+**Recherche web privée (0.149.0, 3/12/2026)** : Nod cherche d'abord par l'outil `web_rechercher` de JARVIS (SearXNG du serveur, `docs/searxng.md`), puis ouvre les pages trouvées dans son navigateur.
