@@ -50,7 +50,7 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 
 ### 0.145.0, espace Hermes allégé et espace Nod complet (3/12/2026, Gemini ; branche `gemini/espace-nod-hermes`)
 
-- **En attente de la CI GitHub Actions et de la fusion** (serveur, app et bancs prêts sur la branche) :
+- **Fusionné dans `main`, CI verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47012593116`, SHA `9a04ec4`) :
   - **Espace Hermes allégé** : 3 routines actives restantes (`veille-du-matin`, `bilan-hebdo`, `reveil`), les 3 routines web transférées à Nod (`digest-ia`, `prix-suivis`, `sorties-du-week-end`) sorties de la liste active et signalées par un renvoi discret vers Nod ; `routine_fin` conservé pour le brief et santé ajustée.
   - **Espace Nod (`#nod`)** : tuile dans Espaces, vue à 3 onglets (routines web, tâches, activité « Nod Web »), feuille routine (dernier résultat, lancement manuel, pause/reprise, erreur nettoyée, historique), routes `/api/nod*` derrière `authed` uniquement (aucun outil MCP), dégradation gracieuse.
-  - **Contrôles locaux verts (Node seul, sans navigateur)** : `nod` (11/11), `nod-espace` (9/9), `hermes-admin` (65/65), `veille-ia` (21/21), `server` (462/462), `fiab-b1` (13/13), `fiab-b3` (24/24), `node --check` et `vm.Script` sur l'app ; `banc.cjs` (dont `seg(145)`) confié à la CI GitHub Actions.
+  - **CI GitHub Actions 100 % verte** : Serveur et kits (1 612 + 149 + 388), App (632/632, dont `seg(145)`), Serveur navigateur (143/143), Bout en bout (143/143). Attend de lui : « Mettre à jour » dans JARVIS pour prendre la `0.145.0`.
