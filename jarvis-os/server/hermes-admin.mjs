@@ -120,10 +120,11 @@ export function remiseDe(u, t) {
   return null;
 }
 const MARGE_REPRISE = 5 * 60000;   /* la reprise part cinq minutes après la remise à zéro */
-export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, transferees = () => [], openbot = () => ({}), log = () => {}}) {
+export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, transferees = () => [], openbot = () => ({}), obr = null, log = () => {}}) {
   /* 0.158.0 (sa décision du 3/12/2026) : la Veille du matin, le Réveil et le Bilan sont à OpenBot, qui tourne dans son app et rend compte par
      routine_fin. `openbot` = {nom: {libelle, moment}} (jarvis-os/openbot/routines.conf) : ces routines sortent de la liste d'Hermes (sa copie
-     est en pause) et forment la liste `openbot`, faite de leurs seuls comptes rendus ; aucun ordre ne part pour elles (409 « openbot »). */
+     est en pause) et forment la liste `openbot`, faite de leurs comptes rendus. Suite (sa décision : « JARVIS tient l'horaire ») : `obr`
+     (openbot-routines.mjs) les déclenche à l'heure et prend Lancer, Pause, Reprendre, Horaire ; sans `obr`, tout ordre est refusé (409). */
   const OB = () => { let v; try { v = typeof openbot === 'function' ? openbot() : openbot; } catch { v = null; } return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
   const estOB = (nom) => Object.hasOwn(OB(), nom);
   const trSet = () => { const v = typeof transferees === 'function' ? transferees() : transferees; return new Set(Array.isArray(v) || v instanceof Set ? v : []); };
@@ -246,7 +247,17 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   function poser(b) {
     const nom = String((b && b.nom) || ''), action = String((b && b.action) || '');
     if (!NOM.test(nom) || !Object.hasOwn(connues(), nom)) return {status: 400, body: {error: 'Routine inconnue.', code: 'routine'}};
-    if (estOB(nom)) return {status: 409, body: {error: 'Refusé : ' + RAISONS.openbot + '.', code: 'openbot'}};
+    if (estOB(nom)) {
+      if (!obr) return {status: 409, body: {error: 'Refusé : ' + RAISONS.openbot + '.', code: 'openbot'}};
+      if (b.jusqua !== undefined) {
+        if (action !== 'pause' || b.jusqua !== 'remise') return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
+        const rz = remiseA(); if (!rz) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
+        const p = obr.poser({nom, action: 'pause'}); if (p.status !== 200) return p;
+        A().reprises[nom] = {le: rz + MARGE_REPRISE, at: now()}; save(); return {status: 200, body: {...p.body, reprise: rz + MARGE_REPRISE}};
+      }
+      const p = obr.poser(b); if (p.status === 200 && (action === 'pause' || action === 'reprendre')) { delete A().reprises[nom]; save(); }
+      return p;
+    }
     if (!ACTIONS.includes(action)) return {status: 400, body: {error: 'Action inconnue (lancer, pause, reprendre, horaire).', code: 'action'}};
     /* 0.120.0 : « en pause jusqu'à la remise à zéro de la semaine » : pour root, une pause ordinaire ; JARVIS garde la reprise à poser (tick) */
     let reprise = null;
@@ -282,11 +293,12 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (!['pause', 'reprendre'].includes(action)) return {status: 400, body: {error: 'Seulement « pause » ou « reprendre ».', code: 'action'}};
     if (jusqua !== undefined && jusqua !== null && (action !== 'pause' || jusqua !== 'remise')) return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
     if (jusqua && !remiseA()) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
-    const r = routines.lire();
-    if (!r.disponible) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
+    const r = routines.lire(), obs = obr ? routinesOpenBot().filter((x) => (action === 'pause' ? x.active : !!x.pause)) : [];
+    if (!r.disponible && !obs.length) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
+    if (!r.disponible) r.routines = [];
     const tr = trSet();
     const cibles = r.routines.filter((x) => x.posee && !estOB(x.nom) && (action === 'pause' ? !x.pause && x.active : (!tr.has(x.nom) && (!!x.pause || !x.active)))), faits = [], refus = [];
-    for (const x of cibles) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
+    for (const x of [...obs, ...cibles]) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
     return {status: 200, body: {ok: true, action, faits, refus, ...(jusqua ? {reprise: remiseA() + MARGE_REPRISE} : {})}};
   }
 
@@ -342,18 +354,21 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   function routinesOpenBot() {
     return Object.entries(OB()).filter(([nom]) => NOM.test(nom)).map(([nom, o]) => {
       const res = resumesDe(nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(nom), pts = rd ? pointsDe(rd.texte) : [];
+      const e = obr ? obr.etat(nom) : {};
       return {nom, libelle: String((o && o.libelle) || libelle(nom)).slice(0, 60), moment: String((o && o.moment) || '').slice(0, 80), posee: true, active: true, pause: null, mode: 'réel',
         dernier: der ? isoDe(der.at) : null, resultat: der ? 'ok' : 'jamais', cause: null, prochain: null, enCours: false, reprisePar: 'openbot',
+        ...(obr ? {active: e.active, pause: e.pause, enCours: e.enCours, moment: e.moment, origine: e.origine, modifie: e.modifie, forme: e.forme, ...(e.ordre ? {ordre: e.ordre} : {}), ...(repriseDe(nom) ? {reprisePrevue: repriseDe(nom)} : {})} : {}),
         ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {})};
     });
   }
   function detailOB(nom) {
     const x = routinesOpenBot().find((y) => y.nom === nom), res = resumesDe(nom);
     const historique = res.slice(-HISTO_MAX).reverse().map((y) => ({fin: isoDe(y.at), debut: null, duree: null, mode: 'réel', resultat: 'ok', cause: null, lance: null, lanceDit: null, ordre: null, erreur: null, resume: y.texte}));
-    return {status: 200, body: {disponible: true, raison: null, at: null, passerelle: null, garde: null, routine: x, etat: 'active', ordre: null, peut: {lancer: false, raison: RAISONS.openbot},
+    const e = obr ? obr.etat(nom) : null, rf = e ? e.peut : {texte: RAISONS.openbot};
+    return {status: 200, body: {disponible: true, raison: null, at: null, passerelle: null, garde: null, routine: x, etat: x.pause ? 'en pause' : x.enCours ? 'en cours' : 'active', ordre: e ? e.ordre : null, peut: {lancer: !rf, raison: rf ? rf.texte : null},
       resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null, rendu: renduDe(nom), historique,
       stats: {passages: res.length, reussis: res.length, taux: res.length ? 100 : null, dureeMoyenne: null}, erreur: null,
-      plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR}, remise: remiseA(), reprisePrevue: null, reprisePar: 'openbot'}};
+      plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR}, remise: remiseA(), reprisePrevue: repriseDe(nom), reprisePar: 'openbot'}};
   }
   function liste() {
     const r = routines.lire(), ob = routinesOpenBot();
@@ -372,6 +387,7 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
   async function tick() {
+    if (obr) { try { await obr.tick(); } catch (e) { log('[openbot] horaires : ' + ((e && e.message) || e)); } }
     /* 0.120.0 : les reprises prévues à la remise à zéro : l'ordre « reprendre » part, une fois ; il est prévenu, que root l'accepte ou non */
     for (const [nom, x] of Object.entries(A().reprises)) {
       if (x && Number.isFinite(x.le) && x.le > now()) continue;

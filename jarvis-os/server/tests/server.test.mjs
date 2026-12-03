@@ -1686,7 +1686,7 @@ try {
      (`node server.mjs pilotage importer`), puis les vérifications de Pilotage refaites en mode local : l'app (/api/tool), les outils
      d'Hermes, la lecture de Claude, un ordre à un bot, la copie de la nuit — et plus aucun appel à l'API Sheets pour ce classeur. */
   { const D4 = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-pilotage-')), P4 = PORT + 1003, B4 = 'http://127.0.0.1:' + P4, SRV = path.join(HERE, '..', 'server.mjs');
-    const env4 = {...env, PORT: String(P4), JARVIS_DATA: D4, JARVIS_PILOTAGE: 'local', JARVIS_PILOTAGE_ID: 'PIL-BANC', JARVIS_REVEIL: path.join(D4, 'sonnette'), JARVIS_OPENBOT_ROUTINES_CONF: path.join(HERE, '..', '..', 'openbot', 'routines.conf')};
+    const env4 = {...env, PORT: String(P4), JARVIS_DATA: D4, JARVIS_PILOTAGE: 'local', JARVIS_PILOTAGE_ID: 'PIL-BANC', JARVIS_REVEIL: path.join(D4, 'sonnette'), JARVIS_OPENBOT_ROUTINES_CONF: path.join(HERE, '..', '..', 'openbot', 'routines.conf'), JARVIS_OPENBOT_WEBHOOKS: path.join(D4, 'webhooks-absents')};
     fs.writeFileSync(path.join(D4, 'state.json'), JSON.stringify({google: {clientId: FG.client.id, clientSecret: FG.client.secret, refresh: 'RT1', account: 'proprietaire@example.org', linkedAt: 1}}), {mode: 0o600});
     FG.onglets = {
       'À toi': [['Ce qui attend ta réponse', '1 en attente'], ['Calculé (banc)'], ['Depuis le', 'Bot', 'Sujet', "Ce qu'on attend de toi"], ['20/11/2026', 'Iris', 'Question', 'As-tu le devis inventé ?']],
@@ -1724,9 +1724,12 @@ try {
       const lo = await outil4(TO4, 'pilotage_lire', {onglet: 'Canal'}), fo = await outil4(TO4, 'routine_fin', {routine: 'reveil', resume: 'Un courrier traité, une ligne du Canal.'});
       const rs = await c4('/api/hermes/routines', {headers: A4}), ob = (rs.body && rs.body.openbot) || [], rv = ob.find((x) => x.nom === 'reveil') || {}, fe = await c4('/api/hermes/routine?nom=reveil', {headers: A4});
       const od = await c4('/api/hermes/routine/ordre', {method: 'POST', headers: A4, body: JSON.stringify({nom: 'reveil', action: 'lancer'})});
-      ok('0.158 local : OpenBot lit le Canal ; son routine_fin « reveil » est gardé ; /api/hermes/routines rend ses 3 routines (liste openbot, libellés et moments du dépôt) ; sa feuille ne propose aucun geste ; un ordre est refusé (409)',
-        !lo.err && /Pour: Hermes/.test(lo.txt) && /Un courrier traité/.test(rv.dit || '') && ob.map((x) => x.nom).join() === 'veille-du-matin,reveil,bilan-hebdo' && ob.every((x) => x.reprisePar === 'openbot') && /9 h 15/.test(rv.moment)
-        && fe.status === 200 && fe.body.reprisePar === 'openbot' && fe.body.peut.lancer === false && od.status === 409 && od.body.code === 'openbot', JSON.stringify([lo, fo, rs.body, fe.body && fe.body.peut, od]));
+      const fe2 = await c4('/api/hermes/routine?nom=reveil', {headers: A4}), ho = await c4('/api/hermes/routine/ordre', {method: 'POST', headers: A4, body: JSON.stringify({nom: 'bilan-hebdo', action: 'horaire', jours: ['lun'], heures: ['09:00']})});
+      const bh = (((await c4('/api/hermes/routines', {headers: A4})).body || {}).openbot || []).find((x) => x.nom === 'bilan-hebdo') || {};
+      ok('0.158 local : OpenBot lit le Canal ; son routine_fin « reveil » est gardé ; /api/hermes/routines rend ses 3 routines (liste openbot, libellés et horaires du dépôt) ; sa feuille propose « Lancer » ; Lancer et Horaire passent par JARVIS (200, pas d’ordre pour root), l’horaire changé est rendu',
+        !lo.err && /Pour: Hermes/.test(lo.txt) && /Un courrier traité/.test(rv.dit || '') && ob.map((x) => x.nom).join() === 'veille-du-matin,reveil,bilan-hebdo' && ob.every((x) => x.reprisePar === 'openbot') && rv.moment === 'chaque jour à 9 h 15, 13 h 15 et 18 h 15'
+        && fe.status === 200 && fe.body.reprisePar === 'openbot' && fe.body.peut.lancer === true && od.status === 200 && od.body.ordre.action === 'lancer' && fe2.body.reprisePar === 'openbot'
+        && ho.status === 200 && bh.moment === 'le lundi à 9 h' && bh.modifie === true && bh.origine === 'le lundi à 8 h 50', JSON.stringify([lo, fo, rs.body, fe.body && fe.body.peut, od, ho, bh]));
     }
     const a1 = await outil4(TH4, 'pilotage_ajouter', {onglet: 'Journal', valeurs: {Type: 'PASSAGE', Sujet: 'Passage inventé', 'Détail': 'Rien de neuf.'}}), a2 = await outil4(TH4, 'canal_repondre', {ligne: 3, reponse: 'Sorties inventées proposées.'});
     const a3 = await outil4(TH4, 'pilotage_modifier', {onglet: 'Dossiers', ligne: 2, cle: 'Dégât des eaux inventé', valeurs: {'En attente de': 'Rabie'}}), a4 = await outil4(TH4, 'pilotage_etat', {fait: 'Passage du banc en mode local.'});

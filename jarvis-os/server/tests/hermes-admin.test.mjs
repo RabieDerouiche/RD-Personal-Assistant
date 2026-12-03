@@ -4,6 +4,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {createHermesRoutines, formeHoraire, momentDe} from '../hermes-routines.mjs';
 import * as HA from '../hermes-admin.mjs';
+import {createOpenBotRoutines} from '../openbot-routines.mjs';
 const {createHermesAdmin, texteErreur, pointsDe, aLaUne, veillesBrief} = HA, remiseDe = HA.remiseDe || (() => undefined);
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -313,6 +314,25 @@ try {
     ok('0.158 OpenBot : le brief du matin prend sa veille ; Hermes arrêté (état indisponible), ses routines restent dans liste.openbot',
       /Veille du matin : Rendez-vous à 10 h/.test(adm.veilles()) && (() => { fs.rmSync(path.join(HD, 'routines.json')); const l2 = adm.liste(); return l2.disponible === false && (l2.openbot || []).length === 3 && /Veille du matin/.test(adm.veilles()); })(),
       adm.veilles());
+    T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); resume(); }
+  /* ---------- 0.158.0 (suite, sa décision : « JARVIS tient l'horaire ») : les gestes passent par openbot-routines ---------- */
+  { T = Date.UTC(2026, 11, 3, 9, 0, 0); vider();
+    const OBR = {'veille-du-matin': {libelle: 'Veille du matin', jours: 'ouvres', heures: ['07:40'], moment: 'du lundi au vendredi à 7 h 40'}, reveil: {libelle: 'Réveil', jours: 'tous', heures: ['09:15', '13:15', '18:15'], moment: 'chaque jour à 9 h 15, 13 h 15 et 18 h 15'}, 'bilan-hebdo': {libelle: 'Bilan de la semaine', jours: ['lun'], heures: ['08:50'], moment: 'le lundi à 8 h 50'}};
+    ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, OBR[nm] ? {active: false, pause: {depuis: iso(T - 864e5), par: 'hermes'}} : {})); resume();
+    const S4 = {push: {subs: [1]}}, partis = [];
+    const ob = createOpenBotRoutines({S: S4, save: () => {}, now, conf: () => OBR, declencher: async (nom, raison) => { partis.push(nom + ':' + raison); return {ok: true}; }, push: {send: async () => [{ok: true}]}});
+    const adm = createHermesAdmin({routines: createHermesRoutines({fichier: path.join(HD, 'routines.json'), now}), dossierEtat: HD, dossierOrdres: HO, S: S4, save: () => {}, now, push: {send: async () => [{ok: true}]}, connues: () => NOMS, sain: () => true, attente: () => null, openbot: () => OBR, obr: ob, remise: () => T + 3 * 864e5});
+    const d0 = adm.detail('reveil'), l = adm.poser({nom: 'reveil', action: 'lancer'}); await new Promise((z) => setTimeout(z, 10));
+    const d1 = adm.detail('reveil'), li = adm.liste(), rv = (li.openbot || []).find((x) => x.nom === 'reveil') || {};
+    ok('0.158 OpenBot (JARVIS tient l’horaire) : la feuille propose « Lancer » ; lancer part par son webhook (aucun fichier d’ordre pour root) ; la liste et la feuille disent « en cours »',
+      d0.body.peut.lancer === true && l.status === 200 && partis.join() === 'reveil:jarvis' && poses().length === 0 && d1.body.etat === 'en cours' && d1.body.peut.lancer === false && rv.enCours === true && rv.ordre && rv.ordre.etat === 'en cours' && rv.moment === 'chaque jour à 9 h 15, 13 h 15 et 18 h 15',
+      JSON.stringify([d0.body.peut, l, d1.body.etat, rv]));
+    const pj = adm.poser({nom: 'bilan-hebdo', action: 'pause', jusqua: 'remise'}), tp = adm.tout('pause'), li2 = adm.liste();
+    ok('0.158 OpenBot : « en pause jusqu’à la remise à zéro » garde la reprise ; « Tout mettre en pause » met aussi en pause celles d’OpenBot (pas deux fois) ; la liste les dit en pause',
+      pj.status === 200 && pj.body.reprise > T && S4.hermesAdmin.reprises['bilan-hebdo'] && tp.status === 200 && tp.body.faits.map((x) => x.nom).filter((n) => OBR[n]).sort().join() === 'reveil,veille-du-matin' && (li2.openbot || []).every((x) => x.pause && x.active === false),
+      JSON.stringify([pj.body, tp.body, li2.openbot]));
+    const tr = adm.tout('reprendre');
+    ok('0.158 OpenBot : « Tout reprendre » les reprend', tr.status === 200 && ['reveil', 'veille-du-matin', 'bilan-hebdo'].every((n) => tr.body.faits.some((x) => x.nom === n)) && (adm.liste().openbot || []).every((x) => x.active), JSON.stringify(tr.body));
     T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); resume(); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);

@@ -34,7 +34,7 @@ import {createActivite, outilNom} from './activite.mjs';
 import {createRadar} from './radar.mjs';
 import {createJours} from './jours.mjs';
 import {createTravail} from './travail.mjs';
-import {createCourrier, createReveil, createReveilOpenBot, lireReglageOpenBot} from './courrier.mjs';   /* routines de Grok Bot reprises (26/11/2026) : le courrier à son arrivée, le réveil d'Hermes */
+import {createCourrier, createReveil, declencherOpenBot, lireReglageOpenBot} from './courrier.mjs';   /* routines de Grok Bot reprises (26/11/2026) : le courrier à son arrivée, le réveil d'Hermes */
 import {pique, PERSO_ORAL, piqueEcrit} from './humour.mjs';
 import {createCopieMemoire} from './memoire-copie.mjs';   /* 0.128.0 : la copie chiffrée de la mémoire, chaque nuit dans Drive (à la place de celle du coffre) */
 import {cliCerveau} from './cerveau-cli.mjs';
@@ -56,7 +56,8 @@ import {createInitiatives} from './initiatives.mjs';
 import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau réveille le Radar, les commandes et les initiatives */
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
-import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
+import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mjs';
+import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
 const VERSION = '0.158.0';
@@ -1257,7 +1258,8 @@ setInterval(() => { AVIS_RELANCE.tick().catch(() => {}); }, +process.env.JARVIS_
 const NOD_ROUTINES_CONF = process.env.JARVIS_NOD_ROUTINES_CONF || path.join(HERE, '..', 'nod', 'routines.conf');
 let nodNomsCache = {at: 0, noms: []};
 const routinesNodNoms = () => { if (now() - nodNomsCache.at < 60000 && nodNomsCache.noms.length) return nodNomsCache.noms; const noms = lireRoutinesNod(NOD_ROUTINES_CONF).map((x) => x.nom); nodNomsCache = {at: now(), noms}; return noms; };
-/* 0.158.0 : les routines faites par OpenBot (jarvis-os/openbot/routines.conf : nom | moment | libellé), relues au plus une fois par minute */
+/* 0.158.0 : les routines faites par OpenBot (jarvis-os/openbot/routines.conf : nom | jours | heures | libellé), relues au plus une fois
+   par minute ; JARVIS les déclenche à l'heure par leur webhook (OPENBOT_WEBHOOKS/<nom>.json, posé par jarvis-os/openbot/webhook.sh) */
 const OPENBOT_ROUTINES_CONF = process.env.JARVIS_OPENBOT_ROUTINES_CONF || path.join(HERE, '..', 'openbot', 'routines.conf');
 let obCache = {at: 0, r: {}};
 function routinesOpenBot() {
@@ -1266,18 +1268,23 @@ function routinesOpenBot() {
   try {
     for (const l of fs.readFileSync(OPENBOT_ROUTINES_CONF, 'utf8').split('\n')) {
       if (/^\s*(#|$)/.test(l)) continue;
-      const c = l.split('|').map((x) => x.trim()); if (c.length < 3 || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(c[0])) continue;
-      r[c[0]] = {moment: c[1].slice(0, 80), libelle: (c.slice(2).join('|') || c[0]).slice(0, 60)};
+      const c = l.split('|').map((x) => x.trim()); if (c.length < 4 || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(c[0])) continue;
+      const jours = c[1] === 'tous' || c[1] === 'ouvres' ? c[1] : c[1].split(',').map((x) => x.trim()), f = formeHoraire(jours, c[2].split(',').map((x) => x.trim()));
+      if (!f.ok) { console.log('[openbot] routines.conf : horaire refusé pour ' + c[0] + ' (' + f.code + ')'); continue; }
+      r[c[0]] = {jours: f.jours, heures: f.heures, moment: momentDe(f), libelle: (c.slice(3).join('|') || c[0]).slice(0, 60)};
     }
   } catch { /* fichier absent : aucune routine chez OpenBot */ }
   obCache = {at: now(), r}; return r;
 }
+const OPENBOT_WEBHOOKS = process.env.JARVIS_OPENBOT_WEBHOOKS || '/etc/jarvis-openbot';
+const OBR = createOpenBotRoutines({S, save, now, push: PUSH, log: (t) => console.log(t), conf: () => routinesOpenBot(),
+  declencher: (nom, raison) => { const c = lireReglageOpenBot(fs, path.join(OPENBOT_WEBHOOKS, nom + '.json')); return c ? declencherOpenBot(c, 'jarvis.routine', {routine: nom, raison: String(raison || '').slice(0, 20)}) : Promise.resolve({ok: false, code: 'reglage'}); }});
 const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json', now, transferees: () => [...routinesNodNoms(), ...Object.keys(routinesOpenBot())]});
 /* 0.96.0 : administrer les routines d'Hermes depuis l'app. JARVIS pose un ordre (lancer, pause, reprendre, horaire) dans un sous-dossier du
    seul dossier hors de chez lui où son service écrit déjà (/var/lib/jarvis-reveil) ; root le lit, agit, et écrit le résultat, l'historique
    et l'erreur nettoyée dans le dossier du résumé, que JARVIS relit et revalide. Un passage lancé à la main qui se termine : une notification. */
 const HERMES_ADMIN = createHermesAdmin({routines: HERMES_ROUT, dossierEtat: path.dirname(process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json'),
-  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesConnues(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), transferees: routinesNodNoms, openbot: () => routinesOpenBot(), log: (t) => console.log(t),
+  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesConnues(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), transferees: routinesNodNoms, openbot: () => routinesOpenBot(), obr: OBR, log: (t) => console.log(t),
   /* 0.120.0 : la remise à zéro de la semaine, lue dans ce que le garde du forfait écrit (pour « en pause jusqu'à la remise à zéro ») */
   remise: () => { try { const f = process.env.JARVIS_HERMES_USAGE || '/var/lib/hermes-garde/usage.json', st = fs.lstatSync(f); return st.isFile() && st.size < 65536 ? remiseDe(JSON.parse(fs.readFileSync(f, 'utf8')), now()) : null; } catch { return null; } }});
 setInterval(() => { HERMES_ADMIN.tick().catch(() => {}); }, +process.env.JARVIS_HERMES_ORDRES_TICK_MS || 20000).unref();
@@ -1725,7 +1732,8 @@ MCP_OUTILS.push(...[
       const resume = clip(a.resume, 300); if (resume.length < 2) throw new Error('« resume » est demandé : ce que tu as fait, en une ou deux phrases.');
       exeSain(resume);
       if (a.rendu !== undefined && a.rendu !== null) HERMES_ADMIN.noterRendu(nom, String(a.rendu));   /* 0.109.0 : le résultat complet, pour la feuille de la routine (refusé s'il porte du bancaire : le résumé reste) */
-      HERMES_ADMIN.noterResume(nom, resume);   /* 0.96.0 : « ce qu'elle a fait », gardé pour la feuille de la routine (les 30 derniers, déjà filtrés : rien de bancaire) */
+      HERMES_ADMIN.noterResume(nom, resume);
+      if (OBR.connue(nom)) await OBR.fin(nom, resume);   /* 0.158.0 : ferme le passage d'OpenBot ; lancé depuis JARVIS, il est notifié */   /* 0.96.0 : « ce qu'elle a fait », gardé pour la feuille de la routine (les 30 derniers, déjà filtrés : rien de bancaire) */
       if (!S.mcp.premieres || typeof S.mcp.premieres !== 'object') S.mcp.premieres = {};
       /* 0.138.0 : une première fois par routine ET par exécutant (sa demande du 2/12/2026 : quand Nod reprend une routine d'Hermes, sa
          première exécution réelle lui est signalée aussi) ; les entrées d'avant (clé = la routine seule) valent pour leur exécutant */
@@ -2035,12 +2043,9 @@ const JMCP = createMcp({S, save, now, version: VERSION, base: mcpBase, outils: M
 /* routines de Grok Bot reprises (26/11/2026) : le réveil d'Hermes (un fichier que root surveille, hermes-reveil.path) et le courrier
    des expéditeurs « Immédiat » relevé toutes les 5 minutes, sans IA, tant que Google est relié et qu'un exécutant non suspendu existe */
 const reveilHermesSeul = createReveil({fichier: process.env.JARVIS_REVEIL || '/var/lib/jarvis-reveil/sonnette', fs, now, log: (t) => console.log(t)});
-/* 0.158.0 : la routine « Réveil » est à OpenBot (sa décision du 3/12/2026) : JARVIS appelle son webhook signé quand le réglage est posé
-   (jarvis-os/openbot/reveil.sh écrit /etc/jarvis-openbot/reveil.json : l'adresse et le secret, jamais dans le dépôt). Le fichier
-   d'Hermes reste touché tant que ses routines existent : en pause, il ne fait rien. */
-const OPENBOT_REVEIL = process.env.JARVIS_OPENBOT_REVEIL || '/etc/jarvis-openbot/reveil.json';
-const reveilOpenBot = createReveilOpenBot({config: () => lireReglageOpenBot(fs, OPENBOT_REVEIL), now, log: (t) => console.log(t)});
-const reveilHermes = (raison) => { const h = reveilHermesSeul(raison), o = reveilOpenBot(raison); return h || o; };
+/* 0.158.0 : la routine « Réveil » est à OpenBot (sa décision du 3/12/2026) : JARVIS appelle son webhook (OBR.reveil : au plus une fois
+   par minute, jamais en pause). Le fichier d'Hermes reste touché tant que ses routines existent : en pause, il ne fait rien. */
+const reveilHermes = (raison) => { const h = reveilHermesSeul(raison), o = OBR.reveil(raison); return h || o; };
 const COURRIER = createCourrier({S, save, now, log: (t) => console.log(t), reveiller: reveilHermes, moi: () => GG.status('').account || '',
   actif: () => GG.status('').linked && ((S.mcp && S.mcp.jetons) || []).some((j) => j && j.type === 'fixe' && (j.profil === 'executant' || j.profil === 'courrier') && !j.suspendu),   /* 0.158.0 : OpenBot aussi */
   chercher: (q) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: 25}),

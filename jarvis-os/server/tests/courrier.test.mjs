@@ -2,7 +2,7 @@
    node jarvis-os/server/tests/courrier.test.mjs — données inventées */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import crypto from 'node:crypto';
-import {adressesDe, surveilles, createCourrier, createReveil, createReveilOpenBot, lireReglageOpenBot} from '../courrier.mjs';
+import {adressesDe, surveilles, createCourrier, createReveil, createReveilOpenBot, lireReglageOpenBot, declencherOpenBot} from '../courrier.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'courrier-'));
@@ -69,6 +69,11 @@ try {
   const RK = createReveilOpenBot({config: () => ({url: 'https://relais.exemple/x', secret: SECRET}), fetch: async () => ({ok: false, status: 401}), now: () => to, log: (m) => journal.push(m)});
   RK('courrier'); await new Promise((z) => setTimeout(z, 20)); to += 61e3; RK('courrier'); await new Promise((z) => setTimeout(z, 20));
   ok('0.158 réveil d’OpenBot : un refus est dit une seule fois dans le journal, sans le secret', journal.filter((m) => /refusé \(401\)/.test(m)).length === 1 && !journal.join(' ').includes(SECRET), JSON.stringify(journal));
+  /* 0.158.0 (JARVIS tient l'horaire) : le déclenchement d'une routine rend son résultat (pour « n'est pas partie ») ; le corps : la routine et la raison */
+  const vus = [], dk = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'veille-du-matin', raison: 'horaire'}, {fetch: async (u, o) => { vus.push(JSON.parse(o.body)); return {ok: true}; }});
+  const dr = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'reveil', raison: 'jarvis'}, {fetch: async () => ({ok: false, status: 404})});
+  const dn = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'reveil', raison: 'jarvis'}, {fetch: async () => { throw new TypeError('fetch failed'); }});
+  ok('0.158 déclencher une routine d’OpenBot : {ok} si accepté, le statut s’il est refusé, « reseau » s’il ne répond pas ; le corps ne porte que la routine et la raison', dk.ok === true && dr.ok === false && dr.code === '404' && dn.code === 'reseau' && vus[0].type === 'jarvis.routine' && JSON.stringify(vus[0].data) === '{"routine":"veille-du-matin","raison":"horaire"}', JSON.stringify([dk, dr, dn, vus]));
   const FR = path.join(DIR, 'openbot-reveil.json'), ecrire = (o) => { fs.writeFileSync(FR, JSON.stringify(o)); const d = new Date(Date.now() + Math.random() * 1e6); fs.utimesSync(FR, d, d); };
   ecrire({url: 'https://relais.exemple/h', secret: SECRET}); const g1 = lireReglageOpenBot(fs, FR);
   ecrire({url: 'http://relais.exemple/h', secret: SECRET}); const g2 = lireReglageOpenBot(fs, FR);

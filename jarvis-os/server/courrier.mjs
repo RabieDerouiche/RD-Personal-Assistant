@@ -87,6 +87,18 @@ export function createReveil({fichier, fs, now = Date.now, log = () => {}}) {
    quel, octets signés « horodatage.identifiant.corps ». Le corps ne porte que la raison (« courrier », « canal ») : jamais un mail,
    jamais un nom. L'adresse et le secret sont lus dans un fichier du serveur (`config()`, jamais dans le dépôt) ; sans lui, rien
    ne part. Au plus un réveil par minute, comme pour Hermes ; un échec est dit une fois dans le journal, sans le secret. */
+/* un appel signé au webhook d'une routine d'OpenBot : Promise<{ok, code}> (code : le statut HTTP, « reseau » ou « delai ») */
+export async function declencherOpenBot(c, type, data, {fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), delaiMs = 10000} = {}) {
+  const t = now(), body = JSON.stringify({type, occurredAt: new Date(t).toISOString(), data});
+  const ts = String(Math.floor(t / 1000)), d = id();
+  const sig = 'sha256=' + crypto.createHmac('sha256', c.secret).update(ts + '.' + d + '.' + body).digest('hex');
+  const ac = new AbortController(), minuterie = setTimeout(() => ac.abort(), delaiMs);
+  try {
+    const r = await f(c.url, {method: 'POST', body, signal: ac.signal, redirect: 'error',
+      headers: {'content-type': 'application/json', 'x-openbot-timestamp': ts, 'x-openbot-delivery-id': d, 'x-openbot-signature': sig}});
+    return r && r.ok ? {ok: true} : {ok: false, code: String(r ? r.status : '?')};
+  } catch (e) { return {ok: false, code: e && e.name === 'AbortError' ? 'delai' : 'reseau'}; } finally { clearTimeout(minuterie); }
+}
 export function createReveilOpenBot({config, fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), log = () => {}, delaiMs = 10000}) {
   let dernier = -Infinity, prevenu = '';
   const dire = (t) => { if (prevenu !== t) { prevenu = t; log(t); } };
@@ -94,15 +106,8 @@ export function createReveilOpenBot({config, fetch: f = globalThis.fetch, now = 
     const c = config(); if (!c) return false;
     const t = now(); if (t - dernier < 60e3) return false;
     dernier = t;
-    const body = JSON.stringify({type: 'jarvis.reveil', occurredAt: new Date(t).toISOString(), data: {raison: String(raison || '').slice(0, 20)}});
-    const ts = String(Math.floor(t / 1000)), d = id();
-    const sig = 'sha256=' + crypto.createHmac('sha256', c.secret).update(ts + '.' + d + '.' + body).digest('hex');
-    const ac = new AbortController(), minuterie = setTimeout(() => ac.abort(), delaiMs);
-    Promise.resolve().then(() => f(c.url, {method: 'POST', body, signal: ac.signal, redirect: 'error',
-      headers: {'content-type': 'application/json', 'x-openbot-timestamp': ts, 'x-openbot-delivery-id': d, 'x-openbot-signature': sig}}))
-      .then((r) => { if (r && r.ok) prevenu = ''; else dire('réveil d’OpenBot refusé (' + (r ? r.status : '?') + ')'); })
-      .catch((e) => dire('réveil d’OpenBot impossible (' + ((e && (e.name || e.code)) || 'erreur') + ')'))
-      .finally(() => clearTimeout(minuterie));
+    declencherOpenBot(c, 'jarvis.reveil', {raison: String(raison || '').slice(0, 20)}, {fetch: f, now: () => t, id, delaiMs})
+      .then((r) => { if (r.ok) prevenu = ''; else dire(/^\d|\?/.test(r.code) ? 'réveil d’OpenBot refusé (' + r.code + ')' : 'réveil d’OpenBot impossible (' + r.code + ')'); });
     return true;
   };
 }

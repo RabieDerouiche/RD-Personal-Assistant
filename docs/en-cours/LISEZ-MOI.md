@@ -20,9 +20,9 @@ L'état d'avant (3/12, 18 h 30) est en tête de `archives.md`.
 matin, le Réveil et le Bilan (« Basculer sans essai ») ; **Nod** garde les routines du web ; **hermes-portail** les CRA et notes de
 frais ; **Hermes principal s'arrête** (et Telegram). Détail : `docs/openbot.md`, « 0.158.0 ».
 
-**En cours (0.158.0, pas encore fusionnée)** : serveur fait et vert ici (profil `courrier` = exécutant + envoi ; liste `openbot`
-des routines ; réveil par webhook signé ; `reveil.sh` ; textes des trois routines `jarvis-os/openbot/routines.md` ; copie d'Hermes
-en pause dans `routines.conf` ; kit du second OpenBot retiré). **L'app** (tous les écrans qui nommaient Hermes) est faite par un
+**En cours (0.158.0, pas encore fusionnée)** : serveur fait et vert ici (profil `courrier` = exécutant + envoi ; **JARVIS tient
+l'horaire** des trois routines d'OpenBot, son QCM : `openbot-routines.mjs`, Lancer, Pause, Horaire, notifications ; webhooks signés
+posés par `webhook.sh <routine>` ; textes `jarvis-os/openbot/routines.md` ; copie d'Hermes en pause ; kit du second OpenBot retiré). **L'app** (tous les écrans qui nommaient Hermes) est faite par un
 agent dans une copie isolée : à relire, fusionner dans la branche, passer le banc complet de l'app, puis CI et fusion dans main.
 
 **Ensuite, une seule demande au serveur** (une fois la 0.158.0 dans main et JARVIS mis à jour) : `routines.sh` relancé (les trois
@@ -30,7 +30,8 @@ routines d'Hermes en pause), arrêt d'Hermes principal et de son Telegram (herme
 de montage du second OpenBot).
 
 **Lui** : les étapes de connexion d'OpenBot (inchangées, plus bas dans `docs/openbot.md`), puis créer les trois routines dans
-OpenBot avec `routines.md` et poser le webhook du Réveil avec `sudo bash /root/rd/jarvis-os/openbot/reveil.sh`.
+OpenBot avec `routines.md` (déclencheur Webhook seulement) et poser chaque webhook avec
+`sudo bash /root/rd/jarvis-os/openbot/webhook.sh <routine>`.
 
 **Reste, plus tard** : Veille IA de Nod sans texte ; Nod en plus (pages JavaScript, voyages, flux, colis).
 
