@@ -33,11 +33,12 @@ const RAISONS = {
   limite: 'la limite du forfait Claude est atteinte', 'en-cours': 'un passage de cette routine est déjà en cours', pause: 'la routine est en pause : reprends-la d’abord', remise: 'la date de remise à zéro de la semaine n’est pas connue (le garde du forfait ne l’a pas encore lue)', jusqua: '« jusqu’à » ne vaut que pour une pause, et seulement jusqu’à la remise à zéro du forfait',
   'trop-tot': 'déjà lancée il y a moins de 5 minutes', plafond: 'plafond du jour atteint', hermes: 'Hermes a refusé', jours: 'jours inconnus', heures: 'heures illisibles (une à quatre)',
   pas: 'minutes hors du pas de 5', trop: 'quatre passages par jour au plus', forme: 'ces heures ne tiennent pas dans un seul horaire : même minute (9 h 15 et 13 h 15) ou même heure (9 h 00 et 9 h 15)',
-  libre: 'expression libre refusée : des jours et des heures seulement', attente: 'un ordre pour cette routine attend déjà le serveur', indisponible: 'l’état des routines est indisponible', installation: 'le dossier des ordres n’existe pas sur ce serveur (relancer install.sh d’Hermes)'};
+  libre: 'expression libre refusée : des jours et des heures seulement', attente: 'un ordre pour cette routine attend déjà le serveur', indisponible: 'l’état des routines est indisponible', installation: 'le dossier des ordres n’existe pas sur ce serveur (relancer install.sh d’Hermes)',
+  openbot: 'elle tourne dans OpenBot : on la lance, la met en pause ou change son horaire dans l’app OpenBot'};
 const CONSEILS = {
   'limite du forfait': 'La limite du forfait Claude a coupé ce passage. Elle repart seule, une fois, après la levée de la limite ; tu peux aussi la relancer.',
   'réseau': 'Le réseau ou le service a coupé pendant le passage. Relance-la : c’est en général passager.',
-  'résultat non envoyé': 'Le passage s’est fait, mais son compte rendu n’est pas parti sur Telegram. Regarde « Ce qu’elle a fait » : inutile de relancer pour ça.',
+  'résultat non envoyé': 'Le passage s’est fait, mais son compte rendu n’est pas parti. Regarde « Ce qu’elle a fait » : inutile de relancer pour ça.',
   'arrêtée à la main': 'Ce passage a été arrêté à la main. Relance-la si tu en as besoin.',
   erreur: 'Erreur pendant le passage. Si elle se répète, change ce qu’il faut puis relance-la.'};
 
@@ -119,7 +120,13 @@ export function remiseDe(u, t) {
   return null;
 }
 const MARGE_REPRISE = 5 * 60000;   /* la reprise part cinq minutes après la remise à zéro */
-export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, transferees = () => [], log = () => {}}) {
+export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save, now = () => Date.now(), push = null, connues = () => ({}), sain = () => true, attente = () => null, remise = () => null, transferees = () => [], openbot = () => ({}), obr = null, log = () => {}}) {
+  /* 0.158.0 (sa décision du 3/12/2026) : la Veille du matin, le Réveil et le Bilan sont à OpenBot, qui tourne dans son app et rend compte par
+     routine_fin. `openbot` = {nom: {libelle, moment}} (jarvis-os/openbot/routines.conf) : ces routines sortent de la liste d'Hermes (sa copie
+     est en pause) et forment la liste `openbot`, faite de leurs comptes rendus. Suite (sa décision : « JARVIS tient l'horaire ») : `obr`
+     (openbot-routines.mjs) les déclenche à l'heure et prend Lancer, Pause, Reprendre, Horaire ; sans `obr`, tout ordre est refusé (409). */
+  const OB = () => { let v; try { v = typeof openbot === 'function' ? openbot() : openbot; } catch { v = null; } return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  const estOB = (nom) => Object.hasOwn(OB(), nom);
   const trSet = () => { const v = typeof transferees === 'function' ? transferees() : transferees; return new Set(Array.isArray(v) || v instanceof Set ? v : []); };
   const A = () => { if (!S.hermesAdmin || typeof S.hermesAdmin !== 'object') S.hermesAdmin = {}; const a = S.hermesAdmin; if (!Array.isArray(a.ordres)) a.ordres = []; if (!a.resumes || typeof a.resumes !== 'object') a.resumes = {}; if (!a.reprises || typeof a.reprises !== 'object' || Array.isArray(a.reprises)) a.reprises = {}; return a; };
   const remiseA = () => { let r = null; try { r = remise(); } catch { r = null; } return Number.isFinite(r) && r > now() ? r : null; };
@@ -240,6 +247,17 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
   function poser(b) {
     const nom = String((b && b.nom) || ''), action = String((b && b.action) || '');
     if (!NOM.test(nom) || !Object.hasOwn(connues(), nom)) return {status: 400, body: {error: 'Routine inconnue.', code: 'routine'}};
+    if (estOB(nom)) {
+      if (!obr) return {status: 409, body: {error: 'Refusé : ' + RAISONS.openbot + '.', code: 'openbot'}};
+      if (b.jusqua !== undefined) {
+        if (action !== 'pause' || b.jusqua !== 'remise') return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
+        const rz = remiseA(); if (!rz) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
+        const p = obr.poser({nom, action: 'pause'}); if (p.status !== 200) return p;
+        A().reprises[nom] = {le: rz + MARGE_REPRISE, at: now()}; save(); return {status: 200, body: {...p.body, reprise: rz + MARGE_REPRISE}};
+      }
+      const p = obr.poser(b); if (p.status === 200 && (action === 'pause' || action === 'reprendre')) { delete A().reprises[nom]; save(); }
+      return p;
+    }
     if (!ACTIONS.includes(action)) return {status: 400, body: {error: 'Action inconnue (lancer, pause, reprendre, horaire).', code: 'action'}};
     /* 0.120.0 : « en pause jusqu'à la remise à zéro de la semaine » : pour root, une pause ordinaire ; JARVIS garde la reprise à poser (tick) */
     let reprise = null;
@@ -275,16 +293,18 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     if (!['pause', 'reprendre'].includes(action)) return {status: 400, body: {error: 'Seulement « pause » ou « reprendre ».', code: 'action'}};
     if (jusqua !== undefined && jusqua !== null && (action !== 'pause' || jusqua !== 'remise')) return {status: 400, body: {error: 'Refusé : ' + RAISONS.jusqua + '.', code: 'jusqua'}};
     if (jusqua && !remiseA()) return {status: 409, body: {error: 'Refusé : ' + RAISONS.remise + '.', code: 'remise'}};
-    const r = routines.lire();
-    if (!r.disponible) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
+    const r = routines.lire(), obs = obr ? routinesOpenBot().filter((x) => (action === 'pause' ? x.active : !!x.pause)) : [];
+    if (!r.disponible && !obs.length) return {status: 409, body: {error: 'Refusé : ' + RAISONS.indisponible + ' (' + r.raison + ').', code: 'indisponible'}};
+    if (!r.disponible) r.routines = [];
     const tr = trSet();
-    const cibles = r.routines.filter((x) => x.posee && (action === 'pause' ? !x.pause && x.active : (!tr.has(x.nom) && (!!x.pause || !x.active)))), faits = [], refus = [];
-    for (const x of cibles) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
+    const cibles = r.routines.filter((x) => x.posee && !estOB(x.nom) && (action === 'pause' ? !x.pause && x.active : (!tr.has(x.nom) && (!!x.pause || !x.active)))), faits = [], refus = [];
+    for (const x of [...obs, ...cibles]) { const p = poser({nom: x.nom, action, ...(jusqua ? {jusqua} : {})}); (p.status === 200 ? faits : refus).push({nom: x.nom, libelle: x.libelle, ...(p.status === 200 ? {} : {raison: p.body.error})}); }
     return {status: 200, body: {ok: true, action, faits, refus, ...(jusqua ? {reprise: remiseA() + MARGE_REPRISE} : {})}};
   }
 
   /* ---------- la feuille d'une routine ---------- */
   function detail(nom) {
+    if (typeof nom === 'string' && NOM.test(nom) && estOB(nom)) return detailOB(nom);
     if (typeof nom !== 'string' || !NOM.test(nom) || !Object.hasOwn(connues(), nom)) return {status: 404, body: {error: 'Routine inconnue.'}};
     const r = routines.lire(), t = now(), root = ordresRoot();
     const x = r.disponible ? r.routines.find((y) => y.nom === nom) || null : null;
@@ -329,22 +349,45 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     return r.routines.map((x) => { const o = root ? derniers(x.nom, root) : null, res = resumesDe(x.nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(x.nom), pts = rd ? pointsDe(rd.texte) : [];
       return {...x, ...(repriseDe(x.nom) ? {reprisePrevue: repriseDe(x.nom)} : {}), ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}), ...(o && !o.fini ? {ordre: {action: o.action, etat: o.etat, texte: o.texte}} : {})}; });
   }
+  /* 0.158.0 : les routines d'OpenBot, faites de ce que JARVIS garde de leurs passages (routine_fin) */
+  const isoDe = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  function routinesOpenBot() {
+    return Object.entries(OB()).filter(([nom]) => NOM.test(nom)).map(([nom, o]) => {
+      const res = resumesDe(nom), der = res.length ? res[res.length - 1] : null, rd = renduDe(nom), pts = rd ? pointsDe(rd.texte) : [];
+      const e = obr ? obr.etat(nom) : {};
+      return {nom, libelle: String((o && o.libelle) || libelle(nom)).slice(0, 60), moment: String((o && o.moment) || '').slice(0, 80), posee: true, active: true, pause: null, mode: 'réel',
+        dernier: der ? isoDe(der.at) : null, resultat: der ? 'ok' : 'jamais', cause: null, prochain: null, enCours: false, reprisePar: 'openbot',
+        ...(obr ? {active: e.active, pause: e.pause, enCours: e.enCours, moment: e.moment, origine: e.origine, modifie: e.modifie, forme: e.forme, ...(e.ordre ? {ordre: e.ordre} : {}), ...(repriseDe(nom) ? {reprisePrevue: repriseDe(nom)} : {})} : {}),
+        ...(der ? {dit: der.texte, ditAt: der.at} : {}), ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {})};
+    });
+  }
+  function detailOB(nom) {
+    const x = routinesOpenBot().find((y) => y.nom === nom), res = resumesDe(nom);
+    const historique = res.slice(-HISTO_MAX).reverse().map((y) => ({fin: isoDe(y.at), debut: null, duree: null, mode: 'réel', resultat: 'ok', cause: null, lance: null, lanceDit: null, ordre: null, erreur: null, resume: y.texte}));
+    const e = obr ? obr.etat(nom) : null, rf = e ? e.peut : {texte: RAISONS.openbot};
+    return {status: 200, body: {disponible: true, raison: null, at: null, passerelle: null, garde: null, routine: x, etat: x.pause ? 'en pause' : x.enCours ? 'en cours' : 'active', ordre: e ? e.ordre : null, peut: {lancer: !rf, raison: rf ? rf.texte : null},
+      resume: res.length ? {at: res[res.length - 1].at, texte: res[res.length - 1].texte} : null, rendu: renduDe(nom), historique,
+      stats: {passages: res.length, reussis: res.length, taux: res.length ? 100 : null, dureeMoyenne: null}, erreur: null,
+      plafonds: {lancersParJour: LANCERS_JOUR, ecartMinutes: ECART_LANCER / 60000, horairesParJour: HORAIRES_JOUR}, remise: remiseA(), reprisePrevue: repriseDe(nom), reprisePar: 'openbot'}};
+  }
   function liste() {
-    const r = routines.lire();
-    if (!r.disponible) return r;
-    const rs = enrichies(r), tr = trSet();
-    const une = aLaUne(rs, now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
+    const r = routines.lire(), ob = routinesOpenBot();
+    const rs = r.disponible ? enrichies(r).filter((x) => !estOB(x.nom)) : [], tr = trSet();
+    const une = aLaUne([...ob, ...rs], now()).map((x) => x.nom);   /* « une » : son rang à l'accueil (1 = en premier), absent si rien à remonter */
+    const obs = ob.map((x) => (une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x));
+    if (!r.disponible) return {...r, ...(obs.length ? {openbot: obs} : {})};
     const propres = [], transf = [];
     for (const x of rs) {
       const y = une.includes(x.nom) ? {...x, une: une.indexOf(x.nom) + 1} : x;
       if (tr.has(x.nom) && !x.active) transf.push({nom: x.nom, libelle: x.libelle, vers: 'nod'});
       else propres.push(tr.has(x.nom) ? {...y, reprisePar: 'nod'} : y);
     }
-    return {...r, ...(remiseA() ? {remise: remiseA()} : {}), routines: propres, ...(transf.length ? {transferees: transf} : {})};
+    return {...r, ...(remiseA() ? {remise: remiseA()} : {}), routines: propres, ...(transf.length ? {transferees: transf} : {}), ...(obs.length ? {openbot: obs} : {})};
   }
 
   /* ---------- la fin d'un passage lancé à la main : une notification, sans le détail de l'erreur ---------- */
   async function tick() {
+    if (obr) { try { await obr.tick(); } catch (e) { log('[openbot] horaires : ' + ((e && e.message) || e)); } }
     /* 0.120.0 : les reprises prévues à la remise à zéro : l'ordre « reprendre » part, une fois ; il est prévenu, que root l'accepte ou non */
     for (const [nom, x] of Object.entries(A().reprises)) {
       if (x && Number.isFinite(x.le) && x.le > now()) continue;
@@ -378,6 +421,6 @@ export function createHermesAdmin({routines, dossierEtat, dossierOrdres, S, save
     return null;
   }
   /* 0.110.0 : la phrase des veilles pour le brief du matin (rien d'autre de la liste n'en sort) */
-  const veilles = () => { const r = routines.lire(); return r && r.disponible ? veillesBrief(enrichies(r), now()) : ''; };
+  const veilles = () => { const r = routines.lire(); return veillesBrief([...routinesOpenBot(), ...(r && r.disponible ? enrichies(r).filter((x) => !estOB(x.nom)) : [])], now()); };
   return {traiter, detail, poser, tout, liste, tick, noterResume, resumesDe, noterRendu, renduDe, veilles};
 }

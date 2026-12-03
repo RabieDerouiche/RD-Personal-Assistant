@@ -624,26 +624,32 @@
     const HR_JOURS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], hrForme = (jours, heures) => ({jours: !jours ? 'tous' : jours.length === 5 ? 'ouvres' : jours.map((j) => HR_JOURS[j]), heures: heures.map(([hh, mi]) => String(hh).padStart(2, '0') + ':' + String(mi).padStart(2, '0'))});
     const hr = (nom, libelle, moment, mode, jours, heures, plus) => Object.assign({nom, libelle, moment, mode, posee: true, active: true, dernier: hrOcc(jours, heures, -1), resultat: 'ok', cause: null, prochain: hrOcc(jours, heures, 1),
       pause: null, enCours: false, origine: moment, modifie: false, forme: hrForme(jours, heures), evenement: nom === 'reveil', _j: jours, _h: heures}, plus || {});
+    /* 0.158.0 (sa décision du 3/12/2026) : la veille du matin, le réveil et le bilan sont repris par OpenBot. Le serveur les rend dans `openbot`
+       (mêmes champs : JARVIS tient leur horaire, mêmes gestes), plus dans `routines` (celles d'Hermes, vide). Toutes en réel (plus de « double »).
+       SCEN.hermesRoutines : la forme d'avant (les trois chez Hermes), pour les contrôles de l'administration des routines d'Hermes. */
+    const HR_TOUTES = [
+      hr('veille-du-matin', 'Veille du matin', 'du lundi au vendredi à 7 h 40', 'réel', [1, 2, 3, 4, 5], [[7, 40]]),
+      hr('bilan-hebdo', 'Bilan de la semaine', 'le lundi à 8 h 50', 'double', [1], [[8, 50]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 20).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),   /* hier à 18 h 20, à toute heure */
+      hr('reveil', 'Réveil', 'chaque jour à 9 h 15, 13 h 15 et 18 h 15', 'réel', null, [[9, 15], [13, 15], [18, 15]], {resultat: 'erreur', cause: 'limite du forfait'})];
+    if (!SCEN.hermesRoutines) HR_TOUTES.forEach((r) => { Object.assign(r, {mode: 'réel', reprisePar: 'openbot'}); });
+    const HR_OB = SCEN.hermesRoutines ? [] : HR_TOUTES;
     window.__HERMES_ROUTINES = SCEN.hermesIndispo
-      ? {disponible: false, code: 'vieux', raison: 'dernière écriture du résumé à 07 h 52 : plus de 30 minutes (la relance d’Hermes, hermes-relance, ne passe plus)'}
-      : {disponible: true, at: +now - 4 * 60000, passerelle: 'active', garde: {etat: 'coupé', jusqua: '2026-12-03'}, routines: [
-        hr('veille-du-matin', 'Veille du matin', 'du lundi au vendredi à 7 h 40', 'réel', [1, 2, 3, 4, 5], [[7, 40]]),
-        hr('bilan-hebdo', 'Bilan de la semaine', 'le lundi à 8 h 50', 'double', [1], [[8, 50]], {active: false, dernier: null, resultat: 'jamais', prochain: null, pause: {depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 20).toISOString().slice(0, 19) + 'Z', par: 'jarvis'}}),   /* hier à 18 h 20, à toute heure */
-        hr('reveil', 'Réveil', 'chaque jour à 9 h 15, 13 h 15 et 18 h 15', 'réel', null, [[9, 15], [13, 15], [18, 15]], {resultat: 'erreur', cause: 'limite du forfait'})],
+      ? {disponible: false, code: 'vieux', raison: 'dernière écriture du résumé à 07 h 52 : plus de 30 minutes (la relance d’Hermes, hermes-relance, ne passe plus)', openbot: HR_OB}
+      : {disponible: true, at: +now - 4 * 60000, passerelle: 'active', garde: {etat: 'coupé', jusqua: '2026-12-03'}, routines: SCEN.hermesRoutines ? HR_TOUTES : [], openbot: HR_OB,
         /* 0.145.0 : les trois routines du web sont reprises par Nod (jarvis-os/nod/routines.conf) */
         transferees: [
           {nom: 'digest-ia', libelle: 'Veille IA', vers: 'nod'},
           {nom: 'prix-suivis', libelle: 'Prix suivis', vers: 'nod'},
           {nom: 'sorties-du-week-end', libelle: 'Sorties du week-end', vers: 'nod'}]};
     /* 0.110.0 : SCEN.veilles : la veille du matin a passé aujourd'hui et le réveil signale un courrier (ce qui remonte à l'accueil) */
-    if (SCEN.veilles && window.__HERMES_ROUTINES.disponible) { const Rv = window.__HERMES_ROUTINES.routines, de = (n) => Rv.find((x) => x.nom === n);
+    if (SCEN.veilles) { const de = (n) => HR_TOUTES.find((x) => x.nom === n);
       Object.assign(de('veille-du-matin'), {points: ['Répondre au syndic (réponse préparée en brouillon)', 'Valider les jours du mois dans JARVIS'], renduAt: +now - 3600e3, signal: false, une: 1});
       Object.assign(de('reveil'), {resultat: 'ok', cause: null, points: ['Courrier prioritaire : relance du syndic reçue'], renduAt: +now - 1800e3, signal: true, une: 2}); }
     /* 0.96.0 : l'administration des routines dans la maquette (données inventées, mêmes formes que GET /api/hermes/routine et les deux
        routes d'ordre). Elle joue JARVIS et root : un ordre est « posé », root répond 0,7 s plus tard ; un passage lancé dure 3,4 s.
        SCEN.hermesRefus : root refuse le lancement (limite du forfait, avec l'heure de reprise). */
-    if (window.__HERMES_ROUTINES.disponible) {
-      const R = window.__HERMES_ROUTINES.routines, iso = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z', hmP = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+    {   /* 0.158.0 : les routines d'OpenBot aussi (mêmes gestes ; la feuille dit `reprisePar`) */
+      const R = HR_TOUTES, iso = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z', hmP = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
       const FAITS = {'veille-du-matin': 'Trois mails à voir signalés, agenda du jour relu, une échéance rappelée.', 'bilan-hebdo': 'Bilan de la semaine écrit au Journal : six routines passées, forfait à 41 %.', reveil: 'Deux courriers traités, une ligne du Canal répondue.',
         'prix-suivis': 'Quatre prix relevés, aucun sous son seuil.', 'sorties-du-week-end': 'Trois idées de sortie proposées pour samedi, météo vérifiée.'};
       const LANCES = {programme: 'programmé', jarvis: 'lancé à la main depuis JARVIS', limite: 'relancé après la limite du forfait', reveil: 'réveil par JARVIS (courrier, Canal)', main: 'lancé à la main sur le serveur'};
@@ -671,7 +677,7 @@
       const detail = (nom) => { const r = R.find((x) => x.nom === nom); if (!r) return {raison: 'routine inconnue'};
         const hist = E.hist[nom].slice(-30).map((p) => Object.assign({}, p, {lanceDit: LANCES[p.lance]})).reverse(), finis = hist.length, ok = hist.filter((p) => p.resultat === 'ok').length, ko = r.resultat === 'erreur' ? hist.find((p) => p.resultat === 'erreur') : null, rf = refus(r, 'lancer');
         const pub = Object.assign({}, r); delete pub._j; delete pub._h; delete pub.ordre;
-        return JSON.parse(JSON.stringify({disponible: true, raison: null, at: Date.now(), passerelle: 'active', garde: window.__HERMES_ROUTINES.garde, routine: pub, etat: etatDe(r), ordre: E.ordres[nom] || null, peut: {lancer: !rf, raison: rf},
+        return JSON.parse(JSON.stringify({disponible: true, raison: null, at: Date.now(), passerelle: 'active', garde: window.__HERMES_ROUTINES.garde, routine: pub, reprisePar: r.reprisePar || null, etat: etatDe(r),   /* 0.158.0 : reprisePar */ ordre: E.ordres[nom] || null, peut: {lancer: !rf, raison: rf},
           resume: E.res[nom] || null, rendu: RENDUS[nom] && E.res[nom] ? {at: E.res[nom].at, texte: RENDUS[nom]} : null, historique: hist, stats: {passages: finis, reussis: ok, taux: finis ? Math.round(ok / finis * 100) : null, dureeMoyenne: finis ? Math.round(hist.reduce((s, p) => s + p.duree, 0) / finis) : null},
           erreur: r.resultat === 'erreur' ? {cause: r.cause, quand: r.dernier, detail: ko ? ko.erreur : null, conseil: r.cause === 'limite du forfait' ? 'La limite du forfait Claude a coupé ce passage : reprise vers 17 h 40, elle repartira seule.' : 'Erreur pendant le passage. Si elle se répète, change ce qu’il faut puis relance-la.', relancer: true} : null,
           plafonds: {lancersParJour: 12, ecartMinutes: 5, horairesParJour: 6}})); };

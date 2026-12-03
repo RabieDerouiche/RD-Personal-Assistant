@@ -1,5 +1,27 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 3/12/2026, 18 h 30 (Claude ; branche `claude/nifty-shannon-6be589`)
+
+L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.md`.
+
+**Sa demande** : ses mails et ses recherches web « comme Grok Bot », avec **un seul assistant, une seule app, un seul compte**
+(il ne veut plus jongler ; il accepte le risque de Grok Bot, réduit au minimum). Étude et décision finale : `docs/openbot.md`.
+
+**Fait (dans main, PR #379 à #381 ; JARVIS servi en 0.157.0)** : profil « Courrier » de JARVIS (bornes d'envoi tenues par JARVIS) ;
+lecture de Dossiers et Échéances pour les relances ; OpenBot 0.82.0 installé sur le serveur (`openbot`, plafond 1,5 Go), **pas encore
+connecté** ; consigne de l'assistant unique (mails + web) ; échange porté à 4 Go ; second OpenBot essayé puis retiré et effacé ;
+correctifs : `routines.sh --lancer` (routine en pause), kit `openbot-web` (`etat` en JSON, seccomp comparé) ; skills sans Hydra ni
+Unicorn. Web en coulisse : **Nod** (verdict confirmé sans nouvel essai : navigateur, jeton Veilleur ; Hermes web en pause, mode réel).
+
+**Lui (une fois)** : `sudo openbot login` (Termius) ; app OpenBot : même compte, Claude « Connect », couper « Share product
+analytics » ; JARVIS › Réglages › Assistants reliés : jeton « OpenBot » au profil Courrier ; OpenBot : connecteur MCP « JARVIS »
+(`https://<serveur>/mcp`, `Authorization: Bearer <jeton>`) ; un agent, « Ask first », consigne collée ; « always allow » pour la
+recherche web à la première demande, jamais pour l'envoi.
+
+**Reste, plus tard (rien pour lui)** : Veille IA de Nod rend un passage sans texte (à comprendre) ; Nod en plus (pages JavaScript,
+voyages, flux, colis), non commencé ; essai Veille, Réveil, Bilan (Claude Code de JARVIS contre Hermes) ; unité de montage
+`srv-openbot\x2dweb-data.mount` inactive (un `daemon-reload` la retire, à joindre à la prochaine demande).
+
 ## État au 2/12/2026, 17 h (Claude ; branche `claude/keen-fermat-q3ltz3`)
 
 L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.136.0) est en tête de `archives.md`.

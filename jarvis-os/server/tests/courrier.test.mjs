@@ -1,7 +1,8 @@
 /* Banc du courrier traité à son arrivée et du réveil d'Hermes (routines de Grok Bot reprises, 26/11/2026) :
    node jarvis-os/server/tests/courrier.test.mjs — données inventées */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import {adressesDe, surveilles, createCourrier, createReveil} from '../courrier.mjs';
+import crypto from 'node:crypto';
+import {adressesDe, surveilles, createCourrier, createReveil, createReveilOpenBot, lireReglageOpenBot, declencherOpenBot} from '../courrier.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'courrier-'));
@@ -52,6 +53,33 @@ try {
   const a = R('courrier'), b = R('canal'); tr += 61e3; const c = R('canal'), lu = JSON.parse(fs.readFileSync(F, 'utf8'));
   const R2 = createReveil({fichier: path.join(DIR, 'absent', 'sonnette'), fs, now: () => tr, log: (m) => notes.push(m)}), d = R2('courrier'), e = R2('courrier');
   ok('réveil : le fichier porte la raison et l\'heure seulement, une fois par minute au plus ; un dossier absent est dit une fois dans le journal, sans planter', a === true && b === false && c === true && lu.raison === 'canal' && lu.at === tr && Object.keys(lu).join() === 'raison,at' && d === false && e === false && notes.length === 1 && /réveil d’Hermes impossible/.test(notes[0]), JSON.stringify([a, b, c, lu, notes]));
+  /* 0.158.0 : le réveil d'OpenBot (sa routine « Réveil » par webhook) ; la signature est vérifiée comme OpenBot la vérifie
+     (src/main/webhook-security.ts, verifyWebhookSignature : HMAC-SHA256, clé = le secret tel quel, « horodatage.identifiant.corps ») */
+  const SECRET = 'whsec_' + 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU=', envois = [], journal = [];
+  let to = Date.parse('2026-12-03T18:00:00Z');
+  const faux = async (url, o) => { envois.push({url, o}); return {ok: true, status: 202}; };
+  const RO = createReveilOpenBot({config: () => ({url: 'https://relais.exemple/hooks/abc', secret: SECRET}), fetch: faux, now: () => to, id: () => 'jarvis-1', log: (m) => journal.push(m)});
+  const ro1 = RO('courrier'), ro2 = RO('canal'); await new Promise((z) => setTimeout(z, 20));
+  const e0 = envois[0] || {o: {headers: {}}}, h = e0.o.headers, corps = JSON.parse(e0.o.body || '{}');
+  const attendu = crypto.createHmac('sha256', SECRET).update(h['x-openbot-timestamp'] + '.' + h['x-openbot-delivery-id'] + '.').update(Buffer.from(e0.o.body || '')).digest('hex');
+  ok('0.158 réveil d’OpenBot : un POST JSON signé comme OpenBot le vérifie (horodatage en secondes, identifiant, sha256=), une fois par minute au plus', ro1 === true && ro2 === false && envois.length === 1 && e0.url === 'https://relais.exemple/hooks/abc' && e0.o.method === 'POST' && h['content-type'] === 'application/json' && h['x-openbot-timestamp'] === String(to / 1000) && h['x-openbot-delivery-id'] === 'jarvis-1' && h['x-openbot-signature'] === 'sha256=' + attendu && e0.o.redirect === 'error', JSON.stringify(h));
+  ok('0.158 réveil d’OpenBot : le corps ne porte que le type et la raison (jamais un mail), et le secret n’y est pas', corps.type === 'jarvis.reveil' && JSON.stringify(corps.data) === '{"raison":"courrier"}' && !String(e0.o.body).includes(SECRET) && !JSON.stringify(h).includes(SECRET), e0.o.body);
+  const RN = createReveilOpenBot({config: () => null, fetch: faux, now: () => to}); const n0 = envois.length;
+  ok('0.158 réveil d’OpenBot : sans réglage, rien ne part', RN('courrier') === false && envois.length === n0);
+  const RK = createReveilOpenBot({config: () => ({url: 'https://relais.exemple/x', secret: SECRET}), fetch: async () => ({ok: false, status: 401}), now: () => to, log: (m) => journal.push(m)});
+  RK('courrier'); await new Promise((z) => setTimeout(z, 20)); to += 61e3; RK('courrier'); await new Promise((z) => setTimeout(z, 20));
+  ok('0.158 réveil d’OpenBot : un refus est dit une seule fois dans le journal, sans le secret', journal.filter((m) => /refusé \(401\)/.test(m)).length === 1 && !journal.join(' ').includes(SECRET), JSON.stringify(journal));
+  /* 0.158.0 (JARVIS tient l'horaire) : le déclenchement d'une routine rend son résultat (pour « n'est pas partie ») ; le corps : la routine et la raison */
+  const vus = [], dk = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'veille-du-matin', raison: 'horaire'}, {fetch: async (u, o) => { vus.push(JSON.parse(o.body)); return {ok: true}; }});
+  const dr = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'reveil', raison: 'jarvis'}, {fetch: async () => ({ok: false, status: 404})});
+  const dn = await declencherOpenBot({url: 'https://relais.exemple/v', secret: SECRET}, 'jarvis.routine', {routine: 'reveil', raison: 'jarvis'}, {fetch: async () => { throw new TypeError('fetch failed'); }});
+  ok('0.158 déclencher une routine d’OpenBot : {ok} si accepté, le statut s’il est refusé, « reseau » s’il ne répond pas ; le corps ne porte que la routine et la raison', dk.ok === true && dr.ok === false && dr.code === '404' && dn.code === 'reseau' && vus[0].type === 'jarvis.routine' && JSON.stringify(vus[0].data) === '{"routine":"veille-du-matin","raison":"horaire"}', JSON.stringify([dk, dr, dn, vus]));
+  const FR = path.join(DIR, 'openbot-reveil.json'), ecrire = (o) => { fs.writeFileSync(FR, JSON.stringify(o)); const d = new Date(Date.now() + Math.random() * 1e6); fs.utimesSync(FR, d, d); };
+  ecrire({url: 'https://relais.exemple/h', secret: SECRET}); const g1 = lireReglageOpenBot(fs, FR);
+  ecrire({url: 'http://relais.exemple/h', secret: SECRET}); const g2 = lireReglageOpenBot(fs, FR);
+  ecrire({url: 'https://relais.exemple/h', secret: 'pas-un-secret'}); const g3 = lireReglageOpenBot(fs, FR);
+  ecrire({url: 'https://moi:mdp@relais.exemple/h', secret: SECRET}); const g4 = lireReglageOpenBot(fs, FR);
+  ok('0.158 réglage du réveil d’OpenBot : https et secret « whsec_… » seulement ; http, autre secret, identifiants dans l’adresse ou fichier absent : rien', g1 && g1.url === 'https://relais.exemple/h' && g2 === null && g3 === null && g4 === null && lireReglageOpenBot(fs, path.join(DIR, 'absent.json')) === null);
 } catch (err) { ok('exception', false, (err && err.stack) || String(err)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n'));
