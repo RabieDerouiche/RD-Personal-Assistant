@@ -56,7 +56,9 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 - **0.155.0 fait** (espace Nod : compte rendu complet, frise, horaire réglable, outils et limites ; « sans compte rendu » et heures cohérentes ; `docs/jarvis-os.md`) : bancs `nod-espace` 18, `nod` 14, `nod-routines` 4 (nouveau), app segments 155, 145, 86 (159). Rien à installer de plus : la demande groupée relance `routines.sh` de Nod (qui garde désormais les horaires choisis dans JARVIS et les pauses).
 - **`bout`** : rouge deux fois pendant des passages chargés ; vert seul sur main et sur la 0.152 (143/143 chacun). Un serveur orphelin d'un ancien passage (/tmp/bancs-UxbMl7) tournait encore : arrêté avant le passage complet de la 0.155.
 - **Clés** (son QCM : « Je pose les clés d'abord ») : il pose la clé PRIM (`/home/jarvis/.jarvis/prim.cle`, 600) et la clé La Poste (`cle.sh poser`) dans Termius, dit « fait », puis **une seule** demande à « Serveur JARVIS 3 » (OCR, ménage, SearXNG + `routines.sh`, changedetection, drop-ins PRIM et La Poste vérifiés, lecture de `hotesImages`, un seul redémarrage de jarvis).
-- **Suivant** : passage complet des bancs de la 0.155, fusion dans main, attendre son « fait », puis la demande groupée. Plus tard : Voyages, Miniflux.
+- **Fusion** : 0.152 à 0.155 fusionnées dans main (PR #377 ; passage complet : `bout` rouge sous charge, vert seul 143/143 ; `portail` rouge connu).
+- **Clé PRIM** : sa réponse au QCM, « fais-moi un script pour poser la clé, je l'ai déjà récupérée » : `jarvis-os/trafic/cle.sh` (banc `prim-cle` 7/7). Il le lance dans Termius après `sudo git -C /root/rd fetch -q origin main && sudo git -C /root/rd checkout -q origin/main`, comme `laposte/cle.sh`.
+- **Suivant** : attendre son « fait » (clés PRIM et La Poste posées par les scripts), puis la demande groupée. Plus tard : Voyages, Miniflux.
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 
