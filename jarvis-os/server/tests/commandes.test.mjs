@@ -31,12 +31,12 @@ if (M) try {
 
   /* ---------- le faux Gmail : des fils, une version par fil ---------- */
   let T = Date.parse('2026-11-30T12:00:00Z'); const now = () => T;
-  const msg = (id, fil, objet, texte, date, o = {}) => ({id, threadId: fil, sender: o.sender || 'bonjour@jouet-exemple.fr', addressDisplayNames: [{displayName: o.nom === undefined ? 'Jouet Exemple' : o.nom}], subject: objet, plaintextBody: texte, date, labelIds: o.envoye ? ['SENT'] : ['INBOX'], attachments: o.pieces || []});
+  const msg = (id, fil, objet, texte, date, o = {}) => ({id, threadId: fil, sender: o.sender || 'bonjour@jouet-exemple.fr', addressDisplayNames: [{displayName: o.nom === undefined ? 'Jouet Exemple' : o.nom}], subject: objet, plaintextBody: texte, date, labelIds: o.envoye ? ['SENT'] : ['INBOX'], ...(o.images ? {images: o.images} : {}), attachments: o.pieces || []});
   const banc = (mails, plus = {}) => { const visibles = () => mails.filter((m) => !m._cache); let quota = plus.quota || 0, appels = 0; const pushs = [], ecrits = [];
     const gmail = {lie: () => true, chercher: async () => { appels++; if (quota > 0) { quota--; throw new Error('Quota exceeded for quota metric'); } const v = visibles(), fils = [...new Set(v.map((m) => m.threadId))]; return {threads: fils.map((f) => ({id: f, historyId: String(v.filter((m) => m.threadId === f).length)}))}; },
       fil: async (id) => ({id, messages: visibles().filter((m) => m.threadId === id)})};
     const fichier = plus.fichier || path.join(DIR, 'c' + Math.random().toString(36).slice(2) + '.json');
-    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}),
+    const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}), ...(plus.photo ? {photo: plus.photo, photos: plus.photos} : {}),
       prix: {suivis: async () => plus.suivis || [], acheter: async (x) => { ecrits.push(x); return plus.refusEcriture ? {ok: false, error: 'Pilotage indisponible.'} : {ok: true}; }}});
     return {C, pushs, ecrits, fichier, appels: () => appels}; };
   const CYCLE = () => [msg('a1', 'fa', 'Confirmation de commande #EX12345', '| Lecteur audio pour enfant × 1 |\n| Total | 120,01 € |', '2026-11-28T10:00:00Z'),
@@ -269,6 +269,36 @@ if (M) try {
     const fr = JSON.parse(fs.readFileSync(bn.fichier, 'utf8')), relu = banc([], {fichier: bn.fichier}).C.etat();
     ok('0.135 doublon : sa réponse est gardée dans commandes.json (relue au redémarrage)', !!dn.id && relu.commandes.length === 2 && !(relu.doublons || []).length && JSON.stringify(fr).includes(dn.id), JSON.stringify(Object.keys(fr)));
     T = T0; }
+  /* ---------- 0.151.0 : la photo de l'article, prise dans le mail de commande (images-mail.mjs) ---------- */
+  { const PH = path.join(DIR, 'photos'), telech = []; let rate = new Set();
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(400, 7)]);
+    const photo = async (u) => { telech.push(u); return rate.has(u) ? null : {buf: Buffer.concat([jpg, Buffer.from(u)]), ext: '.jpg'}; };
+    const IMA = 'https://m.media-amazon.com/images/I/71lecteur._AC_SL300_.jpg', IMB = 'https://m.media-amazon.com/images/I/81cartes._AC_SL300_.jpg';
+    const imgs = [{src: 'https://suivi.pixel-exemple.com/o.gif', alt: '', w: 1, h: 1}, {src: 'https://cdn.boutique-inconnue.example/p.jpg', alt: 'Lecteur audio pour enfant', w: 300, h: 300}, {src: IMA, alt: 'Lecteur audio pour enfant', w: 120, h: 120}, {src: IMB, alt: 'Cartes histoires'}];
+    const mails = [msg('p1', 'fp', 'Confirmation de commande #EX7000', '| Lecteur audio pour enfant × 1 |\n| Cartes histoires × 2 |\n| Total | 120,01 € |', '2026-11-29T10:00:00Z', {images: imgs}),
+      msg('p2', 'fq', 'Votre commande EX7000 a été expédiée', 'Remise à Colissimo.', '2026-11-30T10:00:00Z', {images: [{src: IMA, alt: 'Lecteur audio pour enfant'}]})];
+    const b = banc(mails, {photo, photos: PH}); await b.C.lire();
+    const c = b.C.etat().commandes[0] || {}, arts = c.articles || [], f0 = (arts[0] || {}).photo, f1 = (arts[1] || {}).photo;
+    ok('0.151 photo : chaque article prend l’image du mail qui le nomme, sur un domaine vérifié ; téléchargée une fois par adresse, gardée sous un nom tiré de son empreinte (600) ; ni le pixel ni le domaine inconnu ne sont contactés',
+      /^[0-9a-f]{24}\.jpg$/.test(f0 || '') && /^[0-9a-f]{24}\.jpg$/.test(f1 || '') && f0 !== f1 && telech.length === 2 && telech.includes(IMA) && telech.includes(IMB)
+      && (fs.statSync(path.join(PH, f0)).mode & 0o777) === 0o600 && !JSON.stringify(c).includes('_photos'), JSON.stringify([arts, telech]));
+    const r1 = await b.C.traiter('GET', '/api/commandes/photo/' + f0), r2 = await b.C.traiter('GET', '/api/commandes/photo/..%2Fcommandes.json'), r3 = await b.C.traiter('GET', '/api/commandes/photo/' + 'a'.repeat(24) + '.jpg');
+    ok('0.151 photo : servie par /api/commandes/photo/<nom> (le fichier gardé) ; un nom inventé ou un chemin : 404', r1 && r1.status === 200 && r1.fichier === path.join(PH, f0) && r2 && r2.status === 404 && r3 && r3.status === 404, JSON.stringify([r1, r2, r3]));
+    const lu = JSON.parse(fs.readFileSync(b.fichier, 'utf8')), gardes = lu.recs.flatMap((r) => (r.imgs || []).map((i) => i.src));
+    ok('0.151 photo : seules les images des domaines vérifiés sont gardées avec les relevés ; un domaine inconnu, qui montrait un produit, est compté (sans son chemin) pour compléter la liste',
+      gardes.every((u) => u.startsWith('https://m.media-amazon.com/')) && gardes.length >= 2 && lu.hotesImages && lu.hotesImages['cdn.boutique-inconnue.example'] === 1 && !('suivi.pixel-exemple.com' in lu.hotesImages), JSON.stringify([gardes, lu.hotesImages]));
+    mails.push(msg('p3', 'fr', 'Confirmation de commande #EX7001', '| Parfum inventé × 1 |', '2026-11-30T11:00:00Z', {images: [{src: 'https://m.media-amazon.com/images/I/91parfum._AC_SL300_.jpg', alt: 'Parfum inventé'}]}));
+    rate = new Set(['https://m.media-amazon.com/images/I/91parfum._AC_SL300_.jpg']); const n1 = telech.length; await b.C.lire(); await b.C.lire();
+    const p3 = b.C.etat().commandes.find((x) => x.numero === 'EX7001') || {};
+    ok('0.151 photo : une image qui ne se télécharge pas : pas de photo (l’écran garde son icône), pas de nouvel essai avant 7 jours ; les photos déjà gardées ne sont pas retéléchargées',
+      p3.articles && p3.articles[0].photo === '' && telech.length === n1 + 1, JSON.stringify([telech.slice(n1), p3.articles]));
+    T += 8 * 864e5; rate = new Set(); mails.push(msg('p4', 'fs', 'Votre commande EX7001 a été expédiée', 'Remise à Colissimo.', new Date(T - 3600000).toISOString())); await b.C.lire();
+    const p3b = b.C.etat().commandes.find((x) => x.numero === 'EX7001') || {};
+    ok('0.151 photo : 7 jours après, l’image est réessayée', /^[0-9a-f]{24}\.jpg$/.test((p3b.articles || [{}])[0].photo || ''), JSON.stringify(p3b.articles));
+    T -= 8 * 864e5;
+    const sans = banc([msg('p5', 'ft', 'Confirmation de commande #EX7002', '| Lampe inventée × 1 |', '2026-11-29T10:00:00Z', {images: [{src: IMA, alt: 'Lampe inventée'}]})]); await sans.C.lire();
+    ok('0.151 photo : sans téléchargeur (option absente) : aucune photo, comme avant', sans.C.etat().commandes[0].articles[0].photo === ''); }
+
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
   ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }

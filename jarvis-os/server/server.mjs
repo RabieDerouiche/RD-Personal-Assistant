@@ -43,7 +43,8 @@ import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /*
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
-import {createRecherche} from './recherche.mjs';   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
+import {createRecherche} from './recherche.mjs';
+import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
 import {createCommandes} from './commandes.mjs';
@@ -54,7 +55,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.149.0';
+const VERSION = '0.151.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2044,7 +2045,9 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
 /* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
    prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
 const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
-  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id})},
+  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true})},
+  /* 0.151.0 : la photo de l'article, prise dans le mail (domaines vérifiés, images-mail.mjs), téléchargée par le serveur, gardée sous commandes-photos/ */
+  photo: createTelechargeur(), photos: path.join(DATA, 'commandes-photos'),
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
   /* 0.135.0 : un achat sans article lisible : Claude (modèle rapide, sans aucun outil, comme les factures du Radar) donne l'article ou sa
      catégorie ; 12 mails au plus par jour, chacun une seule fois (commandes.mjs, `nommer`) */
@@ -2741,7 +2744,9 @@ const server = http.createServer(async (req, res) => {
       if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
         if (r) return json(res, r.status, r.body); }
-      if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
+      if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req));
+        if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }   /* 0.151.0 : la photo d'un article */
+        if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
       /* 0.91.0 : rangement des papiers par JARVIS. Derrière `authed` : un appareil relié, verrou passé (ni invité, ni jeton MCP, ni Raccourci) */
       if (p === '/api/depot' || p.startsWith('/api/depot/')) { const r = await DEPOT.traiter(req, p, url, {readBody, readRaw}); return json(res, r.status, r.body); }
       if (p === '/api/travail' || p.startsWith('/api/travail/')) { const r = await TRAVAIL.traiter(req.method, p, () => readBody(req)); return json(res, r.status, r.body); }   /* 0.85.0 : l'espace « Travail » */

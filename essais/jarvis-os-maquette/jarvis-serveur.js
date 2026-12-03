@@ -696,6 +696,8 @@
     /* Radar (21/11/2026) : dépenses fixes, paie, reste à payer, dépenses trouvées dans les mails ; les montants restent sur le serveur */
     /* 0.120.0 : ses commandes lues dans ses mails (Achats › Commandes) et la proposition de fermer un suivi de prix */
     commandes: {lire: () => req('/api/commandes').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      /* 0.151.0 : la photo d'un article (gardée par le serveur, lue avec la clé de l'appareil, comme les jaquettes de Jeux) */
+      photo: (f) => fetch(BASE + '/api/commandes/photo/' + encodeURIComponent(f), {headers: {authorization: 'Bearer ' + token()}}).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null)).catch(() => null),
       statut: (id, statut) => req('/api/commandes/statut', {id, statut}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),

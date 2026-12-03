@@ -228,10 +228,12 @@ try {
       const rowN = 100 + FG.appends.length, vals = Array.from({length: rowN}, () => []); vals[0] = ['Ajoutée le', 'Tâche', 'Pour le', 'Statut', 'Remarque']; vals[rowN - 1] = ['22/11/2026', 'Prendre rendez-vous chez le pédiatre pour demain', '', 'Fait', 'De Lina']; FG.sheet['Tâches!A1:E500'] = vals;
       const st = await fetch(BASE + '/api/invite/taches', {headers: IH}), sj = await st.json();
       ok('invité : elle voit le statut de ses tâches (« Fait »), rien d’autre', st.status === 200 && sj.nom === 'Lina' && sj.taches.length === 1 && sj.taches[0].statut === 'Fait' && Object.keys(sj).sort().join() === 'm4a,nom,taches', JSON.stringify(sj));
-      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/commandes' /* 0.120.0 */, '/api/jeux' /* 0.136.0 */, '/api/initiatives' /* 0.121.0 */, '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
+      const autres = await Promise.all(['/api/snap', '/api/radar', '/api/commandes' /* 0.120.0 */, '/api/commandes/photo/' + 'a'.repeat(24) + '.jpg' /* 0.151.0 */, '/api/jeux' /* 0.136.0 */, '/api/initiatives' /* 0.121.0 */, '/api/jours', '/api/memory', '/api/invites', '/api/missions', '/api/google'].map((u) => fetch(BASE + u, {headers: IH}).then((x) => x.status)));
       ok('invité : sa clé n’ouvre rien d’autre de JARVIS (401 partout)', autres.every((s) => s === 401), JSON.stringify(autres));
       { const ini = await G('/api/initiatives'), inc = await G('/api/initiatives/repondre', {id: 'inconnue', oui: true});   /* 0.121.0 */
         ok('0.121 initiatives : le propriétaire lit ses propositions (liste) ; répondre à une proposition inconnue est refusé (404)', ini.status === 200 && Array.isArray(ini.body.propositions) && inc.status === 404, JSON.stringify([ini.status, ini.body, inc.status])); }
+      { const ph = await G('/api/commandes/photo/' + 'a'.repeat(24) + '.jpg'), ph2 = await G('/api/commandes/photo/..%2F..%2Fstate.json');   /* 0.151.0 */
+        ok('0.151 photo d’article : l’appareil relié demande une photo inconnue ou un chemin : 404 (et l’invité : 401, plus haut)', ph.status === 404 && ph2.status === 404, JSON.stringify([ph.status, ph2.status])); }
       /* 0.136.0 : l'espace « Jeux » par le vrai serveur (faux Steam, faux PlayStation Store, faux Claude : aucun réseau) */
       { const v0 = await G('/api/jeux');
         ok('0.136 jeux : le propriétaire lit l’espace (liste vide, la prochaine veille annoncée) ; ajouter sans plateforme est refusé', v0.status === 200 && Array.isArray(v0.body.jeux) && v0.body.jeux.length === 0 && v0.body.veille.prochaine > Date.now() && (await G('/api/jeux/ajouter', {nom: 'Phantom Blade Zero'})).status === 400, JSON.stringify(v0.body).slice(0, 200));
@@ -367,6 +369,8 @@ try {
     ok('Gmail search_threads : forme du connecteur (expéditeur, nom, objet, date)', m0.sender === 'gestion@syndic.example' && m0.addressDisplayNames[0].displayName === 'Syndic Dupont' && m0.subject === 'RE: Dégât des eaux' && m0.internalDate === '1763290000000' && m0.labelIds.includes('INBOX'), JSON.stringify(m0).slice(0, 160));
     r = await T('Gmail', 'search_threads', {query: 'in:sent newer_than:14d'}); ok('Gmail search_threads vide : réponse vide', r.status === 200 && !r.body.payload.threads);
     r = await T('Gmail', 'get_thread', {threadId: 'th1', messageFormat: 'PLAIN_TEXT'}); ok('Gmail get_thread : texte brut (accents)', /expert passera mardi à 10h/.test(r.body.payload.messages[0].plaintextBody));
+    ok('0.151 Gmail get_thread : sans « images: true », aucune adresse d’image (seules les commandes les demandent)', !('images' in r.body.payload.messages[0]));
+    r = await T('Gmail', 'get_thread', {threadId: 'th1', images: true}); ok('0.151 Gmail get_thread : avec « images: true », les images du HTML (ici aucune)', Array.isArray(r.body.payload.messages[0].images), JSON.stringify(r.body.payload.messages[0].images));
     r = await T('Gmail', 'list_drafts', {query: 'newer_than:30d', view: 'DRAFT_VIEW_FULL', pageSize: 20}); const d0 = r.body.payload.drafts[0];
     ok('Gmail list_drafts : destinataires, objet, corps', d0.id === 'r-1' && d0.toRecipients.join() === 'gestion@syndic.example,autre@example.org' && d0.ccRecipients[0] === 'copie@example.org' && d0.subject === 'Relance syndic' && /relancer/.test(d0.plaintextBody), JSON.stringify(d0).slice(0, 160));
     /* 0.85.0 : un brouillon modifié dans JARVIS : destinataires, objet et texte remplacés ; le fil et ses en-têtes de réponse gardés */

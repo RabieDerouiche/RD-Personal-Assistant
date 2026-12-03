@@ -740,6 +740,8 @@
         etapes: [et(0, '09:30', 'commandee', 'Commande confirmée', 'Boutique Exemple', 'f5'), et(0, '10:02', 'annulee', 'Commande annulée', 'Boutique Exemple', 'f5b')]})],
       propositions: [{id: 'p1', commande: 'c1', produit: 'Aspirateur Beta V9 Absolute', ligne: 6, prix: 689, le: ci(0), texte: 'Tu as commandé « Aspirateur Beta V9 Absolute » chez Marque Beta : je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » ?'}]}; }
   /* 0.121.0 : un délai qui expire sur ses commandes (`commandes: 'delai'`) : un retour qui finit dans deux jours, un colis qui attend en point de retrait */
+  /* 0.151.0 : la photo de l'article (sur le serveur : prise dans le mail de commande ; ici une image inventée) */
+  if (SCEN.commandes === 'photo' && window.__COMMANDES) window.__COMMANDES.commandes[0].articles[0].photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="#dbeafe"/><rect x="40" y="30" width="80" height="100" rx="14" fill="#2563eb"/><circle cx="80" cy="70" r="18" fill="#bfdbfe"/></svg>');
   if (SCEN.commandes === 'delai' && window.__COMMANDES) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, L = window.__COMMANDES.commandes;
     const c4 = L.find((c) => c.id === 'c4'), c3 = L.find((c) => c.id === 'c3'); c4.retour = {jusqua: ci(2), estime: true};
     c4.alerte = {genre: 'retour', jours: 2, texte: 'Retour possible encore 2 jours (jusqu’au ' + ci(2).slice(8) + '/' + ci(2).slice(5, 7) + ', date estimée : 14 jours après la livraison).'};

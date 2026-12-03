@@ -48,7 +48,8 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR des papiers, 2 SearXNG, 3 photos des commandes par Nod (liste de domaines vérifiés), 4 PRIM trafic T13 / RER A (**Gemini**, 0.150.0, segment 150, branche `gemini/trafic-prim` : ne pas toucher à ses blocs), 5 changedetection.io sans navigateur, 6 colis par l'API La Poste (pas par Nod) ; plus tard Voyages et Miniflux. Moi : à la suite, sans agent en parallèle. **Une seule demande au serveur à la fin** (préparée dans `docs/demandes-serveur-en-attente.md`, en tête).
 - **0.148.0 fait** (OCR des papiers, `docs/jarvis-os.md`) : bancs `depot` 48/48 et `ocr` 9/9 ; installation à joindre à la demande groupée (`install/ocr.sh`).
 - **0.149.0 fait** (SearXNG, `docs/searxng.md`) : bancs `recherche` 9/9, `server` 464/464 ; installation et `routines.sh` de Nod à joindre à la demande groupée.
-- **Suivant** : photos des commandes par Nod (liste de domaines vérifiés), puis changedetection.io, puis colis La Poste.
+- **0.151.0 fait** (photo de l'article, prise dans le mail de commande et non par Nod ; `docs/jarvis-os.md`) : bancs `images-mail` 11, `commandes` 72, `server` 467, app segment 151. Rien à installer sur le serveur (« Mettre à jour » suffit) ; à joindre à la demande groupée : lire `hotesImages` de `commandes.json` dans quelques jours (hôtes seulement).
+- **Suivant** : changedetection.io (sans navigateur), puis colis La Poste.
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 

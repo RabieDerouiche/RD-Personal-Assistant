@@ -13762,8 +13762,16 @@ void main(){
     const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
     const autres = (c) => Math.max(0, typeof c.autres === 'number' ? c.autres : arts(c).length - 1);
     const quand = (e) => jj(e.le) + (e.heure ? ' à ' + e.heure : ''), recent = (c) => (c.etapes || []).slice().sort((a, b) => (a.le + (a.heure || '') < b.le + (b.heure || '') ? 1 : -1));
-    const photo = (c) => { const a = (c.articles || []).find((x) => x && /^https:\/\//.test(String(x.photo || ''))); if (!a) return h('span', {html: icon('cart', 24)});
-      const im = h('img', {src: a.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(h('span', {html: icon('cart', 24)}))); return im; };
+    /* 0.151.0 : la photo de l'article, prise dans le mail de commande et gardée par le serveur (un nom de fichier, lu avec la clé de l'appareil) ;
+       une image inventée dans la maquette ; sinon l'icône du panier */
+    const PHOTO_CMD = new Map(), PH_F = /^[0-9a-f]{24}\.(jpg|png|webp)$/;
+    const photo = (c) => { const panier = () => h('span', {html: icon('cart', 24)});
+      const a = (c.articles || []).find((x) => x && (/^https:\/\//.test(String(x.photo || '')) || /^data:image\//.test(String(x.photo || '')) || PH_F.test(String(x.photo || '')))); if (!a) return panier();
+      const f = String(a.photo), im = h('img', {alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(panier()));
+      if (!PH_F.test(f)) { im.src = f; return im; }
+      const api = cmdAPI(); if (!api || !api.photo) return panier();
+      if (PHOTO_CMD.has(f)) { im.src = PHOTO_CMD.get(f); return im; }
+      api.photo(f).then((u) => { if (u) { PHOTO_CMD.set(f, u); im.src = u; } else im.replaceWith(panier()); }); return im; };
     document.head.append(h('style', {id: 'cmd-120', text: ''
       + '.cmd-box{display:grid;gap:12px;margin:0 0 16px}.cmd-card{display:grid;gap:11px;padding:14px;min-width:0}'
       + '.cmd-tete{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}.cmd-pic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:rgb(var(--c2));background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.3)}.cmd-pic img{width:100%;height:100%;object-fit:cover;display:block}.cmd-pic svg{width:24px;height:24px}'

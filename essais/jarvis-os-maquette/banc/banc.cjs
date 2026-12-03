@@ -3339,6 +3339,18 @@ srv.listen(0, async () => {
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
     });
+    await seg(151, async () => {
+      /* 0.151.0 : la photo de l'article, prise dans le mail de commande par le serveur, remplit la vignette de la commande ; sans photo, l'icône */
+      const q = await pageWith({grokOff: true, commandes: 'photo'}, '#achats'); await calme(q);
+      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      await q.waitForFunction(() => { const i = document.querySelector('.cmd-card[data-cmd="c1"] .cmd-pic img'); return i && i.complete && i.naturalWidth > 0; }, null, {timeout: 5000}).catch(() => {});
+      const r = await q.evaluate(() => { const pic = (id) => { const c = document.querySelector('.cmd-card[data-cmd="' + id + '"] .cmd-pic'); if (!c) return null; const im = c.querySelector('img'), k = c.getBoundingClientRect(), ki = im && im.getBoundingClientRect();
+        return {img: !!im, nat: im ? im.naturalWidth : 0, w: Math.round(k.width), h: Math.round(k.height), iw: ki ? Math.round(ki.width) : 0, ih: ki ? Math.round(ki.height) : 0, icone: !!c.querySelector('svg')}; }; return {c1: pic('c1'), c2: pic('c2')}; });
+      ok('0.151 Commandes : la photo de l’article remplit la vignette (58 × 58 dans sa bordure, sans dépasser) ; une commande sans photo garde l’icône du panier',
+        !!r.c1 && r.c1.img && r.c1.nat > 0 && r.c1.w === 60 && r.c1.h === 60 && r.c1.iw === 58 && r.c1.ih === 58 && !!r.c2 && !r.c2.img && r.c2.icone, JSON.stringify(r));
+      await q.context().close();
+    });
     await seg(147, async () => {
       /* 0.147.0 (sa capture du 3/12/2026, « Suivre un jeu ») : iOS proposait « Préremplir le contact » et son nom dans le champ du jeu (le champ
          s'appelait jx-nom, l'exemple disait « le nom du jeu » : iOS y voit un nom de personne, autocomplete=off n'y fait rien) ; « 18 » et « h. »
