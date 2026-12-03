@@ -3548,6 +3548,71 @@ srv.listen(0, async () => {
         tne.amb && tne.s === 'en erreur : Prix suivis' && await ne.evaluate(() => /TimeoutError/.test(document.querySelector('#nd-sheet [data-nd-sec="erreur"]').textContent)), JSON.stringify(tne));
       await ne.context().close();
     });
+    await seg(155, async () => {
+      /* 0.155.0 (QCM du 3/12/2026 : ce qui manque dans Nod : « compte rendu complet, frise des passages, régler les routines, ses outils et
+         limites » ; incohérences : « réussi mais rien reçu, heures qui ne collent ») */
+      const q = await pageWith({grokOff: true}, '#nod'); await calme(q);
+      await jusqua(q, () => document.querySelectorAll('#nd-routines li[data-nd]').length === 4 && !!document.querySelector('#nd-outils'));
+      const ol = await q.evaluate(() => { const s = document.getElementById('nd-outils'), W = document.documentElement.clientWidth; if (!s) return {};
+        return {outils: [...s.querySelectorAll('[data-outil]')].map((x) => x.dataset.outil), quoi: [...s.querySelectorAll('[data-outil] small')].map((x) => x.textContent),
+          limites: [...s.querySelectorAll('.nd-lim li')].map((x) => x.textContent), titre: (s.querySelector('h2') || {}).textContent || '',
+          dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; });
+      ok('0.155 Nod › « Ses outils et ses limites » : chaque outil (nom et à quoi il sert) et ce qu’il n’a pas le droit de faire, sans débordement',
+        ol.titre === 'Ses outils et ses limites' && !!ol.outils && ol.outils.includes('web_rechercher') && ol.outils.length >= 6 && ol.quoi.every((x) => x.length > 5) && ol.limites.length >= 6 && ol.limites.some((x) => /ach[eè]te/i.test(x)) && !ol.dehors, JSON.stringify(ol));
+      /* la frise : 14 jours, chaque passage de chaque routine ; un appui ouvre la fiche de la routine */
+      await q.click('#view .nd-seg [data-f="activite"]'); await calme(q); await jusqua(q, () => document.querySelectorAll('#nd-frise [data-nd-pas]').length > 0);
+      const fr = await q.evaluate(() => { const s = document.getElementById('nd-frise'), W = document.documentElement.clientWidth; if (!s) return {pas: [], h: [], entetes: []};
+        return {jours: s.querySelectorAll('.nd-fr-j').length, points: s.querySelectorAll('.nd-fr-j i').length, pas: [...s.querySelectorAll('[data-nd-pas]')].map((x) => x.dataset.ndPas),
+          entetes: [...s.querySelectorAll('.nd-fr-jour')].map((x) => x.textContent), avantActes: !!(document.getElementById('nd-actes') && (s.compareDocumentPosition(document.getElementById('nd-actes')) & 4)),
+          dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length,
+          h: [...s.querySelectorAll('[data-nd-pas]')].map((x) => Math.round(x.getBoundingClientRect().height))}; });
+      ok('0.155 Nod › Activité : la frise des 14 jours (une colonne par jour, un point par passage), puis les passages par jour, en tête de l’onglet ; cibles ≥ 44 px, sans débordement',
+        fr.jours === 14 && fr.points === fr.pas.length && fr.pas.length >= 8 && new Set(fr.pas).size === 4 && fr.entetes.length >= 3 && /^Aujourd’hui|^Hier/.test(fr.entetes[0]) && fr.avantActes && !fr.dehors && fr.h.every((x) => x >= 44), JSON.stringify(fr));
+      const premier = fr.pas[0];
+      if (premier) { await q.click('#nd-frise [data-nd-pas]'); await jusqua(q, () => !!document.querySelector('#nd-sheet [data-nd="lancer"]')); }
+      ok('0.155 Nod › Activité : un appui sur un passage de la frise ouvre la fiche de sa routine', !!premier && await q.evaluate((n) => !document.getElementById('sheet').hidden && document.getElementById('nd-sheet').dataset.ndNom === n, premier), premier);
+      if (premier) { await q.click('#sheet .sheet-close'); await q.waitForTimeout(300); }
+      /* l'horaire : réglé depuis la fiche */
+      await q.evaluate(() => { location.hash = '#nod'; }); await calme(q);
+      await q.click('#view .nd-seg [data-f="nod"]'); await calme(q);
+      await q.click('#nd-routines li[data-nd="digest-ia"]'); await jusqua(q, () => !!document.querySelector('#nd-sheet [data-nd-sec="horaire"]'));
+      const h0 = await q.evaluate(() => { const s = document.querySelector('#nd-sheet [data-nd-sec="horaire"]'); if (!s) return {choix: []};
+        return {freq: s.querySelector('[data-nd="freq"]').value, heure: s.querySelector('[data-nd="heure"]').value, jourVu: !s.querySelector('[data-nd="jour"]').closest('label').hidden,
+          choix: [...s.querySelectorAll('[data-nd="freq"] option')].map((o) => o.textContent), dit: (s.querySelector('[data-nd="hor-dit"]') || {}).textContent || ''}; });
+      ok('0.155 fiche Nod › Horaire : prérempli avec l’horaire actuel (tous les 3 jours à 09:10), quatre choix fermés, le jour masqué hors « un jour par semaine »',
+        h0.freq === '3jours' && h0.heure === '09:10' && !h0.jourVu && h0.choix.join('|') === 'Chaque jour|Un jour par semaine|Tous les 3 jours|Du lundi au vendredi' && /tous les 3 jours à 9 h 10/i.test(h0.dit), JSON.stringify(h0));
+      let jv = false;
+      if (h0.freq) { await q.selectOption('#nd-sheet [data-nd="freq"]', 'semaine');
+        jv = await q.evaluate(() => !document.querySelector('#nd-sheet [data-nd="jour"]').closest('label').hidden);
+        await q.selectOption('#nd-sheet [data-nd="jour"]', '6'); await q.fill('#nd-sheet [data-nd="heure"]', '10:30');
+        await q.click('#nd-sheet [data-nd="regler"]'); await jusqua(q, () => /Horaire changé/.test((document.querySelector('#nd-sheet [data-nd="msg"]') || {}).textContent || ''), null, 5000);
+        await q.waitForTimeout(300); }
+      const h1 = await q.evaluate(() => { const fa = {}; if (!document.querySelector('#nd-sheet [data-nd="msg"]')) return {}; document.querySelectorAll('#nd-sheet .ra-faits div').forEach((d) => { fa[d.querySelector('dt').textContent] = d.querySelector('dd').textContent; });
+        return {msg: document.querySelector('#nd-sheet [data-nd="msg"]').textContent, quand: fa['Quand'], ligne: (document.querySelector('#nd-routines li[data-nd="digest-ia"] .hr-m') || {}).textContent || ''}; });
+      ok('0.155 fiche Nod › Horaire : « un jour par semaine » montre le jour ; enregistré, la fiche et la liste disent « le samedi à 10 h 30 »',
+        jv && /Horaire changé : le samedi à 10 h 30/.test(h1.msg || '') && h1.quand === 'Le samedi à 10 h 30' && h1.ligne === 'Le samedi à 10 h 30', JSON.stringify(h1));
+      /* le compte rendu de l'historique : en entier et lisible (lignes, puces), pas une seule ligne coupée */
+      const hd = await q.evaluate(async () => { const b = document.querySelector('#nd-sheet .ra-hist .ra-pb'); if (!b) return null; b.click(); await new Promise((z) => setTimeout(z, 200));
+        const d = document.querySelector('#nd-sheet .ra-hist .ra-pd'); return d ? {blocs: d.querySelectorAll('p,li,h4').length, txt: d.textContent} : null; });
+      ok('0.155 fiche Nod › Historique : le compte rendu d’un passage s’ouvre en entier, rangé en lignes et en puces', !!hd && hd.blocs >= 3 && /Agent Exemple 2\.0/.test(hd.txt), JSON.stringify(hd));
+      await q.context().close();
+      /* « réussi mais rien reçu » : Nod dit réussi, JARVIS n'a rien reçu : la liste et la fiche le disent, la fiche montre le texte complet de Nod */
+      const v = await pageWith({grokOff: true, nodVide: true}, '#nod'); await calme(v);
+      await jusqua(v, () => !!document.querySelector('#nd-routines li[data-nd="prix-suivis"]'));
+      const lv = await v.evaluate(() => { const li = document.querySelector('#nd-routines li[data-nd="prix-suivis"]');
+        return {pst: (li.querySelector('.ra-pst') || {}).textContent || '', res: (li.querySelector('.hr-res') || {}).textContent || '', dit: (li.querySelector('.hr9-dit') || {}).textContent || '',
+          stats: [...document.querySelectorAll('#nd-routines .hr9-st')].map((x) => x.textContent)}; });
+      ok('0.155 « réussi mais rien reçu » : la ligne dit « sans compte rendu » (pastille, résultat, phrase) au lieu de « réussi », et le compte du haut aussi',
+        lv.pst === 'Sans compte rendu' && lv.res === 'sans compte rendu' && /sans envoyer de compte rendu/.test(lv.dit) && lv.stats.includes('1 sans compte rendu') && !lv.stats.includes('4 réussies'), JSON.stringify(lv));
+      await v.click('#nd-routines li[data-nd="prix-suivis"]'); await jusqua(v, () => !!document.querySelector('#nd-sheet [data-nd-sec="resultat"]'));
+      const fv = await v.evaluate(async () => { const s = document.getElementById('nd-sheet'), plus = s.querySelector('[data-nd="tout-lire"]'); if (plus) plus.click(); await new Promise((z) => setTimeout(z, 200));
+        const s2 = document.getElementById('nd-sheet');
+        return {etat: s2.querySelector('[data-nd="etat"]').dataset.etat, etatTxt: s2.querySelector('[data-nd="etat"]').textContent, deNod: (s2.querySelector('[data-nd="de-nod"]') || {}).textContent || '',
+          titre: (s2.querySelector('[data-nd-sec="resultat"] h3 span') || {}).textContent || '', fin: /FIN DU COMPTE RENDU/.test((s2.querySelector('[data-nd-sec="resultat"]') || {}).textContent || ''), tout: !!plus}; });
+      ok('0.155 fiche « sans compte rendu » : l’état le dit, et le texte complet du dernier passage chez Nod s’affiche (dit comme tel), lisible jusqu’au bout avec « Tout lire »',
+        fv.etat === 'sans compte rendu' && /sans compte rendu/i.test(fv.etatTxt) && /dernier passage chez Nod/.test(fv.deNod) && fv.titre === 'Compte rendu complet' && fv.fin && fv.tout, JSON.stringify(fv));
+      await v.context().close();
+    });
     await seg(150, async () => {
       /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) — tuile Espaces, vue #trafic, vérification manuelle,
          perturbation majeure + sonde XSS + info mineure + historique, télétravail, clé PRIM absente, mesures 390 px & zéro vert */
