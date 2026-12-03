@@ -13,7 +13,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | La page Jarvis (l'app) | `docs/journal-jarvis.md`, avant d'y toucher ; refonte UX : `docs/jarvis-os-refonte-ux.md` ; maquettes d'avant : `docs/historique-jarvis.md` |
 | Hermes, ses routines, les portails | `docs/hermes.md`, `docs/hermes-deroule.md`, `docs/hermes-portail.md` |
 | Nod (n8n Labs) : les routines du web, en réel depuis le 2/12/2026 | `docs/nod.md` (kit `jarvis-os/nod/`, banc `essais/nod/banc.sh`) |
-| **OpenBot** : son assistant unique depuis le 3/12/2026 (mails, relances, recherches web, Veille du matin, Réveil, Bilan ; app iPhone OpenBot, jeton JARVIS au profil `courrier`) | `docs/openbot.md` (kit `jarvis-os/openbot/` : consigne, routines, `reveil.sh` ; banc `essais/openbot/kit.test.sh`) |
+| **OpenBot** : son assistant unique depuis le 3/12/2026 (mails, relances, recherches web, Veille du matin, Réveil, Bilan ; app iPhone OpenBot, jeton JARVIS au profil `courrier`) | `docs/openbot.md` (kit `jarvis-os/openbot/` : consigne, routines, `webhook.sh` ; JARVIS tient l’horaire de ses routines ; banc `essais/openbot/kit.test.sh`) |
 | Qui fait quoi (verdict du 2/12/2026) ; le courrier fait par JARVIS (Claude Code) à la place d'Hermes | `docs/courrier-jarvis.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
