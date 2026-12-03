@@ -10472,8 +10472,9 @@ void main(){
      0.72.0 (« profil veilleur », 23/11/2026) : un troisième profil, pour une routine qui lit le web (rien de privé ne lui est ouvert), et
      « Signe comme » : le jeton écrit dans Pilotage sous le nom d'un exécutant (« Hermes Web » signe « Hermes ») */
   const MCP_PROFILS = {lecture: 'Lecture et propositions', executant: 'Exécutant : lit Pilotage, Gmail et l’agenda, écrit dans Pilotage, prépare des brouillons, te notifie',
-    veilleur: 'Veilleur : lit l’onglet Sources, écrit sa ligne du Journal et de l’État, te notifie ; aucun accès à tes mails, ton agenda ni tes dossiers'};
-  const MCP_GESTES = {pilotage_ajouter: 'ligne ajoutée', pilotage_etat: 'onglet État', canal_repondre: 'réponse dans le Canal', gmail_brouillon: 'brouillon', jarvis_notifier: 'notification'};
+    veilleur: 'Veilleur : lit l’onglet Sources, écrit sa ligne du Journal et de l’État, te notifie ; aucun accès à tes mails, ton agenda ni tes dossiers',
+    courrier: 'Courrier : retrouve la personne dans tes mails, copie ton ton, joint un fichier de Papiers, prépare le mail et l’envoie après ton accord'};   /* 0.151.0 (OpenBot) */
+  const MCP_GESTES = {pilotage_ajouter: 'ligne ajoutée', pilotage_etat: 'onglet État', canal_repondre: 'réponse dans le Canal', gmail_brouillon: 'brouillon', jarvis_notifier: 'notification', courrier_brouillon: 'brouillon', courrier_envoyer: 'mail envoyé'};
   /* 0.74.0 (24/11/2026, son choix « Tout dans NordPass ») : le coffre en mémoire du serveur. Après un redémarrage il est verrouillé : son
      gestionnaire de mots de passe (Face ID) remplit la phrase ici, la page la scelle pour le coffre seul et le serveur ne fait que passer
      le paquet. Le champ est vidé dès l'envoi ; la phrase ne va dans aucun réglage, aucun stockage, aucune adresse. Carte absente tant que
@@ -10601,7 +10602,7 @@ void main(){
       const vus = (st.journal || []).filter((x) => x.genre === 'outil').slice(0, 3);
       jr.textContent = vus.length ? 'Derniers accès : ' + vus.map((x) => x.nom + ', ' + x.outil.replace(/^jarvis_/, '').replace(/_/g, ' ') + ' (' + fmt(new Date(x.at), {hour: '2-digit', minute: '2-digit'}) + ')').join(' · ') : '';
       /* ce que les exécutants ont écrit (Pilotage, brouillons, notifications), le plus récent d'abord */
-      const actes = (st.actes || []).slice(0, 8), exe = (st.fixes || []).some((f) => f.profil === 'executant' || f.profil === 'veilleur');
+      const actes = (st.actes || []).slice(0, 8), exe = (st.fixes || []).some((f) => f.profil === 'executant' || f.profil === 'veilleur' || f.profil === 'courrier');
       gestes.replaceChildren(...(actes.length || exe ? [h('small', {class: 'pick-label', text: 'Derniers gestes des exécutants'}),
         actes.length ? h('ul', {class: 'mem-list'}, actes.map((x) => h('li', {class: 'mem-it mcp-acte'}, h('span', {}, h('small', {class: 'muted', text: fmt(new Date(x.at), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + ' · ' + x.nom + (x.jeton ? ' (jeton ' + x.jeton + ')' : '') + ' · ' + (MCP_GESTES[x.outil] || String(x.outil || '').replace(/_/g, ' '))}), h('span', {class: 'mcp-acte-tx', text: x.resume})))))
           : h('p', {class: 'muted', text: 'Aucun pour l’instant : chaque ligne écrite dans Pilotage, chaque brouillon et chaque notification apparaîtra ici.'})] : []));
@@ -10609,7 +10610,7 @@ void main(){
     };
     /* créer un jeton fixe : un nom, un profil ; le jeton est montré une seule fois */
     const idn = 'mcp-' + (++SEQ), idp = 'mcp-' + (++SEQ), nomJ = h('input', {class: 'inp', id: idn, type: 'text', maxlength: '40', placeholder: 'ex. Hermes', autocomplete: 'off'});
-    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
+    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null, (st.profils || []).includes('courrier') ? h('option', {value: 'courrier', text: 'Courrier'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
     /* 0.72.0 : « Signe comme », pour un veilleur : un des jetons exécutants (le premier par défaut), ou son propre nom ; caché tant qu'il n'y a aucun exécutant */
     const ids = 'mcp-' + (++SEQ), signeJ = h('select', {class: 'inp', id: ids}), signeB = h('div', {class: 'mcp-signe', hidden: ''}, h('label', {for: ids, class: 'pick-label', text: 'Signe comme'}), signeJ);
     function signes() {
@@ -10621,7 +10622,8 @@ void main(){
     signeJ.addEventListener('change', () => { signeJ.dataset.choisi = '1'; });
     profJ.addEventListener('change', () => {
       profDit.textContent = profJ.value === 'executant' ? MCP_PROFILS.executant + '. Il n’envoie aucun mail, ne supprime rien, ne paie rien ; il signe de son nom ce qu’il écrit.'
-        : profJ.value === 'veilleur' ? MCP_PROFILS.veilleur + '. Pour une routine qui lit le web : une page piégée ne peut rien lui faire lire de privé.' : MCP_PROFILS.lecture + '.';
+        : profJ.value === 'veilleur' ? MCP_PROFILS.veilleur + '. Pour une routine qui lit le web : une page piégée ne peut rien lui faire lire de privé.'
+        : profJ.value === 'courrier' ? MCP_PROFILS.courrier + '. JARVIS n’envoie que vers une adresse à qui tu as déjà écrit, 10 mails par jour au plus, et te prévient à chaque mail parti.' : MCP_PROFILS.lecture + '.';
       signes();
     });
     const creer = async (ev) => {

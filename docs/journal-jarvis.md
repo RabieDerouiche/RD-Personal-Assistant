@@ -425,6 +425,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 3/12/2026 : 0.151.0, le profil « Courrier » dans Réglages
+- **Pourquoi** : le jeton d'OpenBot (son assistant courrier façon Grok Bot) ; serveur : `docs/jarvis-os.md`, 0.151.0.
+- **Fait** (bloc 0.70/0.72 des assistants reliés, retouché sur place) : `MCP_PROFILS.courrier`, `MCP_GESTES` (brouillon, mail envoyé) ; option « Courrier » dans le choix du profil seulement si `st.profils` la contient (un serveur d'avant ne la propose pas) ; texte du profil avec ses bornes (adresses déjà écrites, 10 mails par jour, une notification à chaque mail) ; « Derniers gestes des exécutants » aussi pour un jeton courrier.
+- **Vérifié au banc** : banc de bout en bout (Réglages › Assistants reliés : liste des profils, texte du profil Courrier, pas de « Signe comme »).
+- **Reste** : à voir sur son iPhone une fois le serveur à jour.
+
 ### 3/12/2026 (Gemini) : 0.150.0, alertes trafic T13 et RER A (PRIM)
 - **Pourquoi** : surveiller sans IA les perturbations majeures actives du Tram T13 et du RER A via l'API PRIM IDFM, avec alertes push uniquement matin (6 h 30–9 h 30) et soir (16 h 30–20 h 00) les jours « sur site » (demi-journées respectées), et consulter l'état en direct depuis JARVIS. Serveur : `docs/jarvis-os.md`, 0.150.0.
 - **Fait (bloc 0.150.0 unique juste avant `boot();`, aucun bloc d'avant réécrit)** :

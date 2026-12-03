@@ -390,10 +390,10 @@ try {
   const iMcpStart = SRV_SRC.indexOf('const MCP_OUTILS = [');
   const iMcpEnd = SRV_SRC.indexOf("].map((o) => exeOutil(o, {google: !['courrier_a_traiter'");
   const mcpOutilsBloc = iMcpStart >= 0 && iMcpEnd > iMcpStart ? SRV_SRC.slice(iMcpStart, iMcpEnd) : '';
-  ok('sécurité statique : /api/trafic après authed, TRAFIC après JEUX, zéro trafic dans mcp.mjs et MCP_OUTILS, VERSION=0.150.0',
+  ok('sécurité statique : /api/trafic après authed, TRAFIC après JEUX, zéro trafic dans mcp.mjs et MCP_OUTILS, VERSION 0.150.0 ou après',
     iAuthed > 0 && iRoute > iAuthed && iJeux > 0 && iTrafic > iJeux
     && !/trafic/i.test(MCP_SRC) && mcpOutilsBloc.length > 20000 && !/trafic/i.test(mcpOutilsBloc)
-    && /const VERSION = '0\.150\.0';/.test(SRV_SRC),
+    && /const VERSION = '0\.1(5[0-9]|[6-9][0-9])\.[0-9]+';/.test(SRV_SRC),
     J({iAuthed, iRoute, iJeux, iTrafic, mcpMatch: /trafic/i.test(MCP_SRC), outilsMatch: /trafic/i.test(mcpOutilsBloc)}));
 } finally {
   PRIM_SRV.close();

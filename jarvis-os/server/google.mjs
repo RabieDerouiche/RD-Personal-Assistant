@@ -7,9 +7,9 @@
 import crypto from 'node:crypto';
 
 const FAKE = process.env.JARVIS_GOOGLE_FAKE || '';   /* banc d'essai : toutes les adresses Google vers un faux serveur */
-const URLS = FAKE ? {auth: FAKE + '/auth', token: FAKE + '/token', revoke: FAKE + '/revoke', sheets: FAKE + '/sheets', cal: FAKE + '/calendar', gmail: FAKE + '/gmail', drive: FAKE + '/drive', upload: FAKE + '/upload/drive'}
+const URLS = FAKE ? {auth: FAKE + '/auth', token: FAKE + '/token', revoke: FAKE + '/revoke', sheets: FAKE + '/sheets', cal: FAKE + '/calendar', gmail: FAKE + '/gmail', drive: FAKE + '/drive', upload: FAKE + '/upload/drive', gmailUp: FAKE + '/upload/gmail'}
   : {auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', revoke: 'https://oauth2.googleapis.com/revoke',
-    sheets: 'https://sheets.googleapis.com', cal: 'https://www.googleapis.com/calendar/v3', gmail: 'https://gmail.googleapis.com/gmail/v1', drive: 'https://www.googleapis.com/drive/v3', upload: 'https://www.googleapis.com/upload/drive/v3'};
+    sheets: 'https://sheets.googleapis.com', cal: 'https://www.googleapis.com/calendar/v3', gmail: 'https://gmail.googleapis.com/gmail/v1', drive: 'https://www.googleapis.com/drive/v3', upload: 'https://www.googleapis.com/upload/drive/v3', gmailUp: 'https://gmail.googleapis.com/upload/gmail/v1'};
 export const SCOPES = ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.readonly',
   'https://www.googleapis.com/auth/gmail.modify', 'https://www.googleapis.com/auth/drive.readonly'];
 /* 0.88.0 (Pilotage hébergé par JARVIS) : drive.file, la plus étroite des portées d'écriture (les seuls fichiers créés par JARVIS), pour la
@@ -117,14 +117,28 @@ const destSur = (v) => [].concat(v == null ? [] : v).map((x) => String(x || '').
   if (/[\r\n\0]/.test(x)) throw new ToolError('tool_error', 'Adresse invalide.', 400);
   return x;
 });
-function rawMail({to, cc, subject, body, inReplyTo, references}) {
-  const dest = destSur(to), copie = destSur(cc);
+/* 0.151.0 (OpenBot, courrier façon Grok Bot) : un mail peut porter des pièces jointes ({filename, mimeType, data en base64}) :
+   multipart/mixed, le texte d'abord ; le nom du fichier en RFC 2231 (accents) ; le base64 replié à 76 caractères */
+const plie = (b64) => String(b64).replace(/(.{76})/g, '$1\r\n').replace(/\r\n$/, '');
+const nomSur = (n) => uneLigne(n).replace(/["\\]/g, '').slice(0, 180) || 'piece-jointe';
+export function mimeMail({to, cc, subject, body, inReplyTo, references, attachments}) {
+  const dest = destSur(to), copie = destSur(cc), pj = [].concat(attachments || []).filter((a) => a && a.data);
   const L = ['To: ' + dest.join(', ')];
   if (copie.length) L.push('Cc: ' + copie.join(', '));
   if (inReplyTo) L.push('In-Reply-To: ' + uneLigne(inReplyTo), 'References: ' + uneLigne((references ? references + ' ' : '') + inReplyTo));   /* 0.71.0 : un brouillon de réponse reste dans son fil */
-  L.push('Subject: ' + encWord(uneLigne(subject)), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(String(body || ''), 'utf8').toString('base64'));
-  return b64u(L.join('\r\n'));
+  const texte = plie(Buffer.from(String(body || ''), 'utf8').toString('base64'));
+  if (!pj.length) { L.push('Subject: ' + encWord(uneLigne(subject)), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', texte); return L.join('\r\n'); }
+  const b = 'jarvis-' + crypto.randomBytes(12).toString('hex');
+  L.push('Subject: ' + encWord(uneLigne(subject)), 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + b + '"', '', '--' + b, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', texte);
+  for (const a of pj) {
+    const nom = nomSur(a.filename), type = /^[\w.+-]+\/[\w.+-]+$/.test(String(a.mimeType || '')) ? a.mimeType : 'application/octet-stream';
+    const ascii = /^[\x20-\x7e]*$/.test(nom), dispo = ascii ? 'filename="' + nom + '"' : "filename*=UTF-8''" + encodeURIComponent(nom);
+    L.push('--' + b, 'Content-Type: ' + type + (ascii ? '; name="' + nom + '"' : ''), 'Content-Disposition: attachment; ' + dispo, 'Content-Transfer-Encoding: base64', '', plie(String(a.data).replace(/\s+/g, '')));
+  }
+  L.push('--' + b + '--', '');
+  return L.join('\r\n');
 }
+const rawMail = (m) => b64u(mimeMail(m));
 async function pool(items, n, fn) { const out = new Array(items.length); let i = 0; await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } })); return out; }
 
 export function createGoogle({S, save, log = () => {}}) {
@@ -342,7 +356,14 @@ export function createGoogle({S, save, log = () => {}}) {
           try { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`), d = (x.messages || []).slice(-1)[0];
             if (d && hdr(d, 'Message-ID')) suite = {inReplyTo: hdr(d, 'Message-ID'), references: hdr(d, 'References')}; } catch { /* sans ces en-têtes, Gmail range quand même le brouillon dans le fil */ }
         }
-        const x = await api('POST', `${URLS.gmail}/users/me/drafts`, {message: {raw: rawMail({...i, ...suite}), ...(i.threadId ? {threadId: String(i.threadId)} : {})}}), m = x.message || {};
+        /* 0.151.0 : avec des pièces jointes, au-delà de 4,5 Mo, l'adresse d'envoi de fichiers de Gmail (la requête JSON s'arrête à 5 Mo) */
+        const mime = mimeMail({...i, ...suite}), gros = Buffer.byteLength(mime, 'utf8') > 4.5e6;
+        if (Buffer.byteLength(mime, 'utf8') > 30e6) throw new ToolError('tool_error', 'Mail trop gros (30 Mo au plus).', 413);
+        const x = gros ? await (async () => { const b = 'jarvis-up-' + crypto.randomBytes(8).toString('hex');
+            const corps = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({message: i.threadId ? {threadId: String(i.threadId)} : {}}) + '\r\n--' + b + '\r\nContent-Type: message/rfc822\r\n\r\n' + mime + '\r\n--' + b + '--';
+            return apiBrut('POST', `${URLS.gmailUp}/users/me/drafts?uploadType=multipart`, corps, 'multipart/related; boundary=' + b); })()
+          : await api('POST', `${URLS.gmail}/users/me/drafts`, {message: {raw: b64u(mime), ...(i.threadId ? {threadId: String(i.threadId)} : {})}});
+        const m = x.message || {};
         return {id: x.id || '', messageId: m.id || '', threadId: m.threadId || '', viewUrl: m.id ? 'https://mail.google.com/mail/#drafts?compose=' + m.id : ''};
       },
       /* 0.85.0 (sa demande du 26/11/2026 : « modifier les brouillons dans JARVIS et les envoyer après ») : destinataires, objet et texte
@@ -376,6 +397,21 @@ export function createGoogle({S, save, log = () => {}}) {
         const b = await apiOctets(`${URLS.drive}/files/${enc(id)}?alt=media`, 10e6);
         if (b.subarray(0, 5).toString('latin1') !== '%PDF-') throw new ToolError('tool_error', 'Le contenu n’est pas un PDF.', 415);
         return {id: m.id, name: m.name || '', modifiedTime: m.modifiedTime || '', size: b.length, data: b.toString('base64')};
+      },
+      /* 0.151.0 (OpenBot) : UN fichier par son identifiant, pour une pièce jointe : ses dossiers parents (l'appelant vérifie qu'il est
+         dans Papiers), son nom, son type, son contenu en base64 ; un Google Doc, Sheet ou Slides exporté en PDF ; 15 Mo au plus */
+      file_bytes: async (i) => {
+        const id = String(i.fileId || ''), max = Math.min(+i.max || 15e6, 15e6);
+        if (!/^[A-Za-z0-9_-]{10,120}$/.test(id)) throw new ToolError('tool_error', 'Identifiant de fichier invalide.', 400);
+        const m = await api('GET', `${URLS.drive}/files/${enc(id)}?fields=id,name,mimeType,size,parents,trashed`);
+        if (m.trashed) throw new ToolError('tool_error', 'Ce fichier est dans la corbeille.', 404);
+        if (m.mimeType === 'application/vnd.google-apps.folder') throw new ToolError('tool_error', 'C’est un dossier, pas un fichier.', 415);
+        const gdoc = /^application\/vnd\.google-apps\.(document|spreadsheet|presentation)$/.test(m.mimeType || '');
+        if (/^application\/vnd\.google-apps\./.test(m.mimeType || '') && !gdoc) throw new ToolError('tool_error', 'Ce type de fichier Google ne se joint pas.', 415);
+        if (!gdoc && +m.size > max) throw new ToolError('tool_error', 'Fichier trop gros (' + Math.round(max / 1e6) + ' Mo au plus).', 413);
+        const b = await apiOctets(gdoc ? `${URLS.drive}/files/${enc(id)}/export?mimeType=application%2Fpdf` : `${URLS.drive}/files/${enc(id)}?alt=media`, max);
+        const nom = String(m.name || 'fichier') + (gdoc && !/\.pdf$/i.test(m.name || '') ? '.pdf' : '');
+        return {id: m.id, name: nom, mimeType: gdoc ? 'application/pdf' : (m.mimeType || 'application/octet-stream'), parents: m.parents || [], size: b.length, data: b.toString('base64')};
       },
       /* 0.37.0 : un Google Doc par son nom dans un dossier (le Profil), en lecture seule : le plus récent de ce nom, exporté en HTML */
       doc_html: async (i) => {

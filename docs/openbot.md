@@ -53,9 +53,9 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
 
 ## À construire (après son choix)
 
-1. Profil exécutant : `gmail_brouillon` avec pièce jointe prise dans Papiers (recherche et lecture limitées à ce dossier),
-   plafond de brouillons revu ; notification « Brouillon prêt » qui ouvre la carte du mail dans JARVIS.
+1. **Fait (0.151.0)** : profil de jeton « courrier » (pas « exécutant ») : retrouver la personne, exemples de ses mails,
+   chercher dans Papiers, brouillon avec pièces de Papiers, envoi borné par JARVIS (détail : `docs/jarvis-os.md`, 0.151.0).
 2. Kit `jarvis-os/openbot/` : installation (`--user openbot`), `MemoryMax`, connexion Claude Code du compte de service,
-   connecteur JARVIS (jeton « OpenBot », exécutant), consigne de l'agent « Courrier » (retrouver la personne, copier le
-   ton de ses mails envoyés, ne jamais envoyer), retrait.
+   connecteur JARVIS (jeton « OpenBot », profil courrier), consigne de l'agent « Courrier » (retrouver la personne, copier le
+   ton de ses mails envoyés, envoyer seulement après son Approve ; niveau « Ask first »), retrait.
 3. Bancs, fusion, une demande au serveur ; lui : `openbot login`, l'app iPhone, le jeton dans JARVIS.
