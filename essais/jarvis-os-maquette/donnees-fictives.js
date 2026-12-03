@@ -825,10 +825,10 @@
     /* 0.146.0 : `veilleIA: 'secours'` : le dernier passage n'a rendu que du texte (compte rendu de routine_fin), plus récent que les cartes ;
        `veilleIA: 'secoursSeul'` : aucune veille en cartes, seulement ce texte. Contenu inventé. */
     if (/^secours/.test(SCEN.veilleIA || '')) { if (SCEN.veilleIA === 'secoursSeul') Object.assign(window.__VEILLE_IA, {dernier: null, passages: []});
-      /* 0.154.0 : la forme réelle du compte rendu de Nod (3/12/2026, 0 h 56), contenu inventé */
+      /* 0.154.0 / 0.159.0 : la forme réelle du compte rendu de Nod (date (AAAA-MM-JJ) — URL en fin de titre, espace avant « ; »), contenu inventé */
       window.__VEILLE_IA.secours = {at: Date.now() - 20 * 60000, texte: 'Veille IA du 3/12/2026 (exemple inventé)\n\n'
         + '1. Claude Code 2.1.999 : skills servis par les serveurs MCP (bêta)\n- Ce qui sort : 25/11/2026, les skills d\'un serveur MCP apparaissent dans le menu / ; nouveau hook qui peut refuser une commande. https://exemple.org/notes/2.1.999\n- Chez toi : le serveur MCP de JARVIS pourrait fournir lui-même ses skills au Claude Code du serveur.\n- Scénario : exposer un skill de test depuis le MCP JARVIS. Coût : faible. Risque : bêta, un skill venu d\'un serveur doit rester sous contrôle.\n\n'
-        + '2. Modèle Exemple 8 : plus rapide, même prix\n- Ce qui sort : 1/12/2026, un modèle plus rapide. https://exemple.org/modele-8\n- Chez toi : la Veille du matin d\'Hermes passerait en moins d\'une minute.\n- Scénario : un essai à blanc de la Veille avec ce modèle. Coût : moyen. Risque : faible.\n\n'
+        + '2. Modèle Exemple 8 : plus rapide, même prix (2026-12-01) — https://exemple.org/modele-8\n- Ce qui sort : un modèle plus rapide.\n- Chez toi : la Veille du matin d\'Hermes passerait en moins d\'une minute.\n- Scénario : un essai à blanc de la Veille avec ce modèle. Coût : aucun surcoût de forfait ; 15 minutes de réglage. Risque : faible.\n\n'
         + '3. Un outil qui écrit <b>pas une balise</b>\n- Ce qui sort : une note de version.\n- Chez toi : rien à faire pour l\'instant.\n\n'
         + '🎯 À essayer en premier : 2 (Modèle Exemple 8)\n\nNon contrôlé : un forum fermé ; une vidéo sans date.'}; } }
   /* 0.145.0 : l'espace « Nod » (données inventées, même forme que GET /api/nod, GET /api/nod/routine, POST /api/nod/routine/lancer et /etat).

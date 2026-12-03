@@ -112,3 +112,11 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
   - **Bancs CI (0 échec)** : Serveur et kits (2 176, dont `trafic.test.mjs` 22 et `server.test.mjs` 464), App (645/645, dont `seg(86)`, `seg(90)`, `seg(91)` et `seg(150)`), Serveur navigateur (143/143), Bout en bout (143/143).
   - **Demande serveur posée dans `docs/demandes-serveur-en-attente.md`** (non envoyée : à grouper avec la demande de Claude) pour `/home/jarvis/.jarvis/prim.cle` (`600`, `jarvis:jarvis`) et `jarvis.service.d/trafic.conf`.
   - **Attend de lui** : « Mettre à jour » dans JARVIS pour la `0.150.0`, puis pose de la clé PRIM avec la demande serveur groupée.
+
+### 0.159.0, Veille IA : scroll, accès aux articles et fluidité (3/12/2026, Gemini ; branche `gemini/veille-ia-scroll-perf`)
+
+- **Fusionné dans `main`, CI 100 % verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47214504539`, SHA `96523bb`) :
+  - **Front (`essais/jarvis-os-maquette/index.html`, `donnees-fictives.js`, `banc/banc.cjs`)** : suppression de la collision CSS `.vi-card.top` vs `.top` sticky (`vi-card vi-une`), retrait de `ux-seg` sur `.vi-dates` + copie `ps.slice()` sans mutation de `VI.data.passages` (`essayer(p, pa)` sur `pa.at`), `versPoint()` via `scrollToEl` + retrait `.ux-rv`, `.vi-eclat` en `opacity` GPU (`::after`), fluidité iPhone (exclusion `.vi-liste` / blocs hauts de `.ux-rv`, `.fav-bar` sans `backdrop-filter` en Hologramme, `.ux-sky` en `translate3d`), durcissement de `rangerTexte()` (retrait `—` finaux, espace avant `;`, dates ISO, gras, sous-listes `Scénario`, `Coût`/`Risque`), tuile Espaces clampée 3 lignes + signal `secours.at`.
+  - **Serveur (`jarvis-os/server/veille-ia.mjs`, `server.mjs` `0.159.0`, `veille-ia.test.mjs`, `server.test.mjs`)** : fenêtre `MEME_PASSAGE = 10 min` dans `texteSecours()` pour ignorer le `routine_fin` du même passage après `veille_ia_rendre` tout en servant un vrai secours plus tardif ou après relance manuelle.
+  - **CI GitHub Actions 100 % verte (4/4 jobs)** : Serveur et kits, App Chromium (dont `seg(159)`), Serveur navigateur Chromium, Bout en bout Chromium.
+  - **Attend de lui** : « Mettre à jour » dans JARVIS pour prendre la `0.159.0`.

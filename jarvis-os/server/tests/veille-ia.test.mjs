@@ -74,6 +74,28 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   const S2 = createVeilleIA({file: path.join(DIR, 'v-secours2.json'), now: () => tt, secours: () => { throw new Error('x'); }});
   ok('0.146 : un compte rendu illisible ou une erreur en le lisant : pas de secours, l’état reste servi', e2.secours === null && S2.etat().secours === null && Array.isArray(S2.etat().passages), J_([e2.secours]));
 }
+/* 0.159.0 : digest-ia appelle veille_ia_rendre puis routine_fin quelques secondes plus tard dans le même passage ; ce compte rendu du même
+   passage ne doit pas masquer les cartes structurées ni créer un second onglet, tout en gardant un vrai secours plus tardif ou après relance. */
+{ let tt = Date.parse('2026-12-03T17:21:50Z'), sec = null;
+  const S3 = createVeilleIA({file: path.join(DIR, 'v-meme-passage.json'), now: () => tt, push: async () => [], lancer: async () => ({ok: true}), secours: () => sec});
+  S3.recevoir({points: [{titre: 'Carte structurée'}]}, 'Nod Web');
+  sec = {at: tt + 20000, texte: '1. Même passage en texte (20 s)'};
+  const e20 = S3.etat();
+  sec = {at: tt + 60000, texte: '1. Même passage en texte (60 s)'};
+  const e60 = S3.etat();
+  ok('0.159 : routine_fin arrivé 20 s ou 60 s après veille_ia_rendre (même passage) ne produit pas de secours', e20.secours === null && e60.secours === null, J_([e20.secours, e60.secours]));
+  tt += 90000; await S3.traiter('POST', '/api/veille-ia/lancer');
+  const eAtt = S3.etat();
+  ok('0.159 : après relance manuelle, l’ancien routine_fin d’avant la demande ne répond pas à la relance', eAtt.secours === null && !!eAtt.enCours, J_([eAtt.secours, eAtt.enCours]));
+  tt += 30000; sec = {at: tt, texte: '1. Relance rendue en texte seul'};
+  const eRel = S3.etat();
+  ok('0.159 : un secours arrivé après une nouvelle demande manuelle (même < 10 min après les cartes) est bien servi', eRel.secours && eRel.secours.texte === '1. Relance rendue en texte seul' && !eRel.enCours, J_(eRel));
+  let t4 = Date.parse('2026-12-03T17:21:50Z'), sec4 = null;
+  const S4 = createVeilleIA({file: path.join(DIR, 'v-tardif.json'), now: () => t4, push: async () => [], secours: () => sec4});
+  S4.recevoir({points: [{titre: 'Passage précédent'}]}, 'Nod Web');
+  sec4 = {at: t4 + 15 * 60000, texte: '1. Passage suivant en texte seul'};
+  ok('0.159 : un secours plus tardif (au-delà de la fenêtre même-passage, sans demande manuelle) reste servi', S4.etat().secours && S4.etat().secours.texte === '1. Passage suivant en texte seul', J_(S4.etat().secours));
+}
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);
