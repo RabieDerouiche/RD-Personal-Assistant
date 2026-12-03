@@ -185,6 +185,32 @@ try {
   ok('Claude propose un dossier hors de la liste (« Papiers privés ») ou ne répond pas : la proposition par défaut reste (« À trier »), rien d’autre ne change', h2.proposition.par === 'defaut' && h2.proposition.chemin.join('/') === 'À trier' && !h2.reflexion && i2.proposition.par === 'defaut' && !i2.reflexion, JSON.stringify([h2.proposition, i2.proposition]));
   ok('Claude ne fait que proposer : après ses réponses, toujours rien de neuf dans Drive', FG.depots.length === 2);
 
+  /* ---------- 0.148.0 : une photo (ou un PDF scanné) est lue par l'OCR du serveur, en fond, puis proposée comme un PDF ---------- */
+  const lus = []; let texteOcr = {ok: true, texte: 'QUITTANCE DE LOYER\nRésidence inventée Les Tilleuls\nPériode du 01/10/2026 au 31/10/2026'};
+  const O = mk({dir: path.join(DIR, 'depot5'), fichier: path.join(DIR, 'depot5.json'), ocr: async (f) => { lus.push(f); await sleep(30); return texteOcr; }});
+  const o1 = await O.recevoir({octets: JPEG, nom: 'IMG_2041.jpg'}); await sleep(150);
+  const o1b = (await O.liste()).attente.find((x) => x.id === o1.id);
+  ok('0.148 une photo de quittance : proposée d’abord par défaut, lue en fond par l’OCR (le fichier gardé, dans le dossier du dépôt), puis rangée par les règles comme un PDF',
+    o1.reflexion === true && o1.proposition.par === 'defaut' && lus.length === 1 && lus[0].chemin.startsWith(path.join(DIR, 'depot5') + path.sep) && lus[0].ext === 'jpg'
+    && o1b && o1b.proposition.par === 'regles' && o1b.proposition.dossier === 'f-quit' && o1b.proposition.nom === 'Quittance de loyer 2026-10.jpg' && /photo lue sur le serveur/i.test(o1b.proposition.raison) && !o1b.reflexion, JSON.stringify([lus, o1, o1b]));
+  texteOcr = {ok: true, texte: 'RELEVE DE COMPTE\nBanque inventée\nSolde au 30/11/2026'}; const nO1 = demandes.length;
+  const o2 = await O.recevoir({octets: PNG, nom: 'capture.png'}); await sleep(150); const o2b = (await O.liste()).attente.find((x) => x.id === o2.id);
+  ok('0.148 une photo de relevé bancaire lue par l’OCR : papier privé, jamais donnée à Claude, rien dans « Papiers privés »', o2b.proposition.prive === true && demandes.length === nO1 && o2b.proposition.chemin.join('/') === 'À trier', JSON.stringify(o2b));
+  texteOcr = {ok: false, raison: 'pas assez de mémoire libre'};
+  const o3 = await O.recevoir({octets: heic('heic'), nom: 'IMG_9.heic'}); await sleep(150); const o3b = (await O.liste()).attente.find((x) => x.id === o3.id);
+  ok('0.148 l’OCR échoue ou se retient (mémoire) : la proposition par défaut reste, la raison le dit, l’attente s’arrête', o3b.proposition.par === 'defaut' && /pas pu être lue/.test(o3b.proposition.raison) && !o3b.reflexion, JSON.stringify(o3b));
+  texteOcr = {ok: true, texte: 'Association inventée des jardiniers du quartier. Objet : votre adhésion pour la saison. Madame, Monsieur, nous avons bien reçu votre demande et vous en remercions. Vous trouverez ci-joint le règlement intérieur et le calendrier des ateliers du printemps.'};
+  reponseClaude = {ok: true, text: '{"dossier": "Famille et proches", "nom": "Adhésion jardiniers", "prive": false}'}; const nO2 = demandes.length;
+  const o4 = await O.recevoir({octets: pdf(['']), nom: 'scan.pdf'}); await sleep(250); const o4b = (await O.liste()).attente.find((x) => x.id === o4.id);
+  ok('0.148 un PDF scanné sans texte passe aussi par l’OCR ; son texte, sans genre reconnu, est donné à Claude (sans outil) comme celui d’un PDF', lus.length === 4 && lus[3].ext === 'pdf' && demandes.length === nO2 + 1 && /jardiniers/.test(demandes[nO2].prompt) && o4b.proposition.par === 'claude' && !o4b.reflexion, JSON.stringify([lus.length, o4b]));
+  texteOcr = {ok: true, texte: 'QUITTANCE DE LOYER\nPériode du 01/10/2026 au 31/10/2026'};
+  const o5 = await O.recevoir({octets: Buffer.concat([JPEG, Buffer.from('autre')]), nom: 'IMG_7.jpg'}); await O.corriger({id: o5.id, dossier: 'f-voy', nom: 'Mon nom'}); await sleep(150);
+  const o5b = (await O.liste()).attente.find((x) => x.id === o5.id);
+  ok('0.148 corrigé pendant la lecture : l’OCR n’écrase pas son choix', o5b.proposition.dossier === 'f-voy' && /Mon nom/.test(o5b.proposition.nom) && !o5b.reflexion, JSON.stringify(o5b));
+  const S0 = mk({dir: path.join(DIR, 'depot6'), fichier: path.join(DIR, 'depot6.json')}); const o6 = await S0.recevoir({octets: JPEG, nom: 'IMG_1.jpg'});
+  ok('0.148 sans OCR (pas installé) : une image garde la proposition par défaut d’avant, sans attente', o6.proposition.par === 'defaut' && !o6.reflexion && /Une image n’est pas lue/.test(o6.proposition.raison));
+  reponseClaude = {ok: false, error: 'Claude a mis trop de temps à répondre.'};
+
   /* ---------- le plafond de fichiers en attente, la notification du Raccourci ---------- */
   const W = mk({maxAttente: 2, dir: path.join(DIR, 'depot4'), fichier: path.join(DIR, 'depot4.json'), claude: null});
   await W.recevoir({octets: JPEG, nom: 'a.jpg'}); await W.recevoir({octets: PNG, nom: 'b.png', source: 'raccourci'});

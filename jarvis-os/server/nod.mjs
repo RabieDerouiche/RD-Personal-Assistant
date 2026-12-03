@@ -112,5 +112,23 @@ export function createNod({url, token, hote = '', fetch: f, delai = 15000} = {})
     } catch (e) { return errReseau(e); }
   }
 
-  return {relie, sante, lister, lancer, historique, etatSchedule, taches};
+  /* 0.155.0 : l'horaire d'une routine (son réglage dans JARVIS) ; cron à 5 champs simples seulement (nod-espace.mjs le construit) */
+  async function regler(titreOuId, cron) {
+    if (!relie) return {...NON_RELIE};
+    const c = String(cron || '');
+    if (!/^[0-9*,\/-]+( [0-9*,\/-]+){4}$/.test(c) || c.length > 80) return {ok: false, status: 400, error: 'Horaire invalide.'};
+    try {
+      const l = await lister();
+      if (!l.ok) return l;
+      const s = l.schedules.find((x) => x && (x.title === titreOuId || x.id === titreOuId));
+      if (!s) return {ok: false, status: 404, error: 'La routine « ' + titreOuId + ' » n’est pas dans Nod : relancer routines.sh sur le serveur.'};
+      const r = await appel('PATCH', '/api/schedules/' + encodeURIComponent(s.id), {cron: c, timeZone: 'Europe/Paris', expectedRevision: Number(s.revision) || 0});
+      if (r.status === 200) return {ok: true, schedule: r.j || {...s, cron: c}};
+      if (r.status === 409) return {ok: false, status: 409, error: 'La routine vient d’être modifiée dans Nod : réessaie.'};
+      if (r.status === 400) return {ok: false, status: 400, error: 'Nod refuse cet horaire.'};
+      return errHttp(r);
+    } catch (e) { return errReseau(e); }
+  }
+
+  return {relie, sante, lister, lancer, historique, etatSchedule, taches, regler};
 }

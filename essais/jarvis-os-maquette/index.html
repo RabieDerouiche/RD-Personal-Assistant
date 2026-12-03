@@ -13762,8 +13762,16 @@ void main(){
     const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
     const autres = (c) => Math.max(0, typeof c.autres === 'number' ? c.autres : arts(c).length - 1);
     const quand = (e) => jj(e.le) + (e.heure ? ' à ' + e.heure : ''), recent = (c) => (c.etapes || []).slice().sort((a, b) => (a.le + (a.heure || '') < b.le + (b.heure || '') ? 1 : -1));
-    const photo = (c) => { const a = (c.articles || []).find((x) => x && /^https:\/\//.test(String(x.photo || ''))); if (!a) return h('span', {html: icon('cart', 24)});
-      const im = h('img', {src: a.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(h('span', {html: icon('cart', 24)}))); return im; };
+    /* 0.151.0 : la photo de l'article, prise dans le mail de commande et gardée par le serveur (un nom de fichier, lu avec la clé de l'appareil) ;
+       une image inventée dans la maquette ; sinon l'icône du panier */
+    const PHOTO_CMD = new Map(), PH_F = /^[0-9a-f]{24}\.(jpg|png|webp)$/;
+    const photo = (c) => { const panier = () => h('span', {html: icon('cart', 24)});
+      const a = (c.articles || []).find((x) => x && (/^https:\/\//.test(String(x.photo || '')) || /^data:image\//.test(String(x.photo || '')) || PH_F.test(String(x.photo || '')))); if (!a) return panier();
+      const f = String(a.photo), im = h('img', {alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer'}); im.addEventListener('error', () => im.replaceWith(panier()));
+      if (!PH_F.test(f)) { im.src = f; return im; }
+      const api = cmdAPI(); if (!api || !api.photo) return panier();
+      if (PHOTO_CMD.has(f)) { im.src = PHOTO_CMD.get(f); return im; }
+      api.photo(f).then((u) => { if (u) { PHOTO_CMD.set(f, u); im.src = u; } else im.replaceWith(panier()); }); return im; };
     document.head.append(h('style', {id: 'cmd-120', text: ''
       + '.cmd-box{display:grid;gap:12px;margin:0 0 16px}.cmd-card{display:grid;gap:11px;padding:14px;min-width:0}'
       + '.cmd-tete{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}.cmd-pic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:rgb(var(--c2));background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.3)}.cmd-pic img{width:100%;height:100%;object-fit:cover;display:block}.cmd-pic svg{width:24px;height:24px}'
@@ -14492,7 +14500,8 @@ void main(){
     const etiquette = (cls, ic, t) => (t ? h('span', {class: 'vi-tag ' + cls}, h('span', {class: 'vi-tag-ic', 'aria-hidden': 'true', text: ic}), t) : null);
     function carte(p, top) {
       const c = CAT[p.categorie] || CAT.autre, u = lienSur(p.lien);
-      return h('article', {class: 'vi-card' + (top ? ' top' : ''), style: '--vc:' + c[1], 'data-cat': p.categorie},
+      const ec = VI.eclat && p.n && VI.eclat.n === p.n && Date.now() < VI.eclat.t;   /* 0.154.0 : l'éclat survit à un nouveau rendu de la vue */
+      return h('article', {class: 'vi-card' + (top ? ' top' : '') + (ec ? ' vi-eclat' : ''), style: '--vc:' + c[1], 'data-cat': p.categorie, 'data-n': p.n ? String(p.n) : null},
         top ? h('div', {class: 'vi-top', text: '🎯 À essayer en premier'}) : null,
         h('div', {class: 'vi-meta'}, h('span', {class: 'vi-cat', text: c[0]}), h('span', {class: 'vi-src', text: [p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ')})),
         h('h3', {class: 'vi-titre', text: p.titre}),
@@ -14510,6 +14519,63 @@ void main(){
       const recaler = () => { clearTimeout(tR); tR = setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|url|email|tel|)$/.test(a.type || '')))) return;
         try { a.setSelectionRange(a.selectionStart, a.selectionEnd, a.selectionDirection || 'none'); } catch (e) { /* rien */ } }, 160); };
       window.visualViewport.addEventListener('resize', recaler); }
+    /* 0.154.0 (sa capture du 3/12/2026, 10 h 34 : « le texte de la veille n'est pas bien organisé et mis en valeur et manque d'interactivité ») :
+       quand Nod n'a rendu que du texte (0.146.0), JARVIS le range lui-même en cartes, sans IA : « 1. Titre », puis « - Ce qui sort : … »,
+       « - Chez toi : … », « - Scénario : … Coût : … Risque : … », « 🎯 À essayer en premier : … », « Non contrôlé : … ». La date de sortie et
+       le lien sont repris de « Ce qui sort » ; la catégorie est devinée sur le titre. Moins de deux points reconnus (ou un seul sans « Chez toi ») :
+       le texte reste tel quel. Le texte est une donnée : jamais du HTML, liens http(s) seulement (lienSur). */
+    const plat = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const catDe = (t) => { const x = plat(t);
+      return /securit|faille|cve|vulnerab|injection/.test(x) ? 'securite' : /\.net\b|dotnet|c#|visual studio|blazor/.test(x) ? 'dotnet' : /\bmcp\b/.test(x) ? 'mcp' : /skill/.test(x) ? 'skill' : /plugin|extension/.test(x) ? 'plugin'
+        : /agent/.test(x) ? 'agent' : /modele|model|opus|sonnet|haiku|gpt|gemini|llama|mistral|qwen|deepseek/.test(x) ? 'modele' : /abonnement|forfait|tarif/.test(x) ? 'abonnement' : /outil|cli|app|code|ide|navigateur/.test(x) ? 'outil' : 'autre'; };
+    function rangerTexte(sc) {
+      const L = String(sc.texte || '').slice(0, 20000).split('\n'), pts = [], nc = []; let p = null, champ = null, top = '', enNC = false;
+      const URL_RE = /https?:\/\/[^\s)>\]"'<]+/g, net = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+      for (const l0 of L) {
+        const l = l0.trim(); if (!l) { enNC = false; continue; }
+        let m = /^(?:#+\s*)?(\d{1,2})[.)]\s+(.{3,})$/.exec(l);
+        if (m && !enNC) { p = {n: +m[1], titre: m[2], quoi: '', chezToi: '', scenario: '', cout: '', risque: '', lien: '', sortie: ''}; pts.push(p); champ = 'quoi'; continue; }
+        m = /essayer en premier\s*:?\s*(.*)$/i.exec(l); if (m) { top = m[1]; p = null; continue; }
+        m = /^(?:⚠️?\s*)?non contr[oô]l[ée]e?s?\s*:?\s*(.*)$/i.exec(l); if (m) { enNC = true; p = null; nc.push(...m[1].split(/\s*;\s*/).filter(Boolean)); continue; }
+        if (enNC) { nc.push(l.replace(/^[-•*]\s*/, '')); continue; }
+        if (!p) continue;
+        m = /^[-•*–]\s*([^:]{2,32}?)\s*:\s*(.*)$/.exec(l);
+        if (m) { const k = plat(m[1]);
+          champ = /sort|quoi|nouveau|annonce|fait/.test(k) ? 'quoi' : /chez (toi|moi)|pour toi|exemple|chez nous/.test(k) ? 'chezToi' : /scenario|mettre en place|essai|comment|plan/.test(k) ? 'scenario'
+            : /cout/.test(k) ? 'cout' : /risque/.test(k) ? 'risque' : /source|lien/.test(k) ? 'lien' : null;
+          if (champ) p[champ] = net(p[champ] + ' ' + m[2]); else { champ = 'quoi'; p.quoi = net(p.quoi + ' ' + m[1] + ' : ' + m[2]); }
+          continue; }
+        p[champ || 'quoi'] = net(p[champ || 'quoi'] + ' ' + l.replace(/^[-•*–]\s*/, ''));
+      }
+      for (const x of pts) {
+        for (const k of ['titre', 'quoi', 'chezToi', 'scenario', 'cout', 'risque', 'lien']) { const us = String(x[k]).match(URL_RE) || [];
+          for (const u of us) { const v = u.replace(/[.,;:!?]+$/, ''); if (!x.lienOk && lienSur(v)) { x.lien = v; x.lienOk = true; } }
+          if (k !== 'lien') x[k] = net(String(x[k]).replace(URL_RE, '').replace(/\s+([.,;])/g, '$1').replace(/[\s,;:]+$/, '')); }
+        if (!x.lienOk) x.lien = ''; delete x.lienOk;
+        const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[,:–-]?\s*/.exec(x.quoi); if (d) { x.sortie = d[3] + '-' + d[2].padStart(2, '0') + '-' + d[1].padStart(2, '0'); x.quoi = x.quoi.slice(d[0].length); }
+        if (x.quoi) x.quoi = x.quoi.charAt(0).toUpperCase() + x.quoi.slice(1);
+        const mc = /\s*Co[uû]t\s*:\s*([^.]+?)\s*(?:\.|$)/i.exec(x.scenario); if (mc && !x.cout) { x.cout = mc[1]; x.scenario = x.scenario.replace(mc[0], ' '); }
+        const mr = /\s*Risque\s*:\s*(.+)$/i.exec(x.scenario); if (mr && !x.risque) { x.risque = mr[1].replace(/\.$/, ''); x.scenario = x.scenario.replace(mr[0], ''); }
+        x.scenario = net(x.scenario).replace(/[\s,;:]+$/, '');
+        if (x.cout) x.cout = 'Coût : ' + x.cout; if (x.risque) x.risque = 'Risque : ' + x.risque;
+        try { x.source = x.lien ? new URL(x.lien).hostname.replace(/^www\./, '') : ''; } catch (e) { x.source = ''; }
+        x.categorie = catDe(x.titre + ' ' + x.quoi);
+        for (const k of ['titre', 'quoi', 'chezToi', 'scenario', 'cout', 'risque']) x[k] = String(x[k]).slice(0, k === 'titre' ? 160 : 700);
+      }
+      if (pts.length < 2 && !(pts.length === 1 && pts[0].chezToi)) return null;
+      let ia = null; const t = plat(top), nt = /^(\d{1,2})\b/.exec(t);
+      if (nt) ia = pts.findIndex((x) => x.n === +nt[1]); if ((ia == null || ia < 0) && t) ia = pts.findIndex((x) => { const a = plat(x.titre).slice(0, 18); return a.length >= 6 && (t.includes(a) || a.includes(t.slice(0, 18))); });
+      return {at: sc.at, par: 'Nod Web', points: pts, aEssayer: ia >= 0 ? ia : null, nonControle: nc.slice(0, 8).map((x) => String(x).slice(0, 300)), manuel: false, range: true};
+    }
+    const rangee = () => { const sc = VI.data && VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null; if (!sc) return null;
+      if (VI.rg && VI.rg.sc === sc) return VI.rg.r; const r = rangerTexte(sc); VI.rg = {sc, r}; return r; };
+    function versPoint(n) {
+      if (VI.f !== 'tout') { VI.f = 'tout'; renderView(true); }
+      setTimeout(() => { const c = document.querySelector('#view .vi-card[data-n="' + n + '"]'); if (!c) return;
+        c.scrollIntoView({block: 'start', behavior: 'auto'}); window.scrollBy(0, -96);
+        VI.eclat = {n, t: Date.now() + 2200}; c.classList.remove('vi-eclat'); void c.offsetWidth; c.classList.add('vi-eclat');
+        setTimeout(() => { VI.eclat = null; document.querySelectorAll('#view .vi-eclat').forEach((x) => x.classList.remove('vi-eclat')); }, 2200); }, 60);
+    }
     VIEWS['veille-ia'] = (el) => {
       viLoad();
       if (!viOn()) { el.append(emptyState('La Veille IA arrive avec la mise à jour de ton serveur.')); return; }
@@ -14525,13 +14591,18 @@ void main(){
       if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
       /* 0.146.0 (3/12/2026 : le premier « Lancer maintenant » a rendu 7 points en texte seulement, Nod ne voyait pas encore l'outil des
          cartes) : le compte rendu complet du dernier passage, s'il est plus récent que les cartes, s'affiche en tête, en texte (jamais en HTML) */
-      const sc = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null;
+      const sc0 = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null, rg = sc0 ? rangee() : null, sc = rg ? null : sc0;
+      if (rg) ps.unshift(rg);   /* 0.154.0 : le texte rangé en cartes passe en premier */
       if (sc) el.append(h('section', {class: 'vi-secours'}, h('p', {class: 'vi-quand', text: 'Dernière veille ' + quandP(sc.at) + ' à ' + hmV(sc.at) + ' · en texte : les cartes n’ont pas pu être faites cette fois'}), h('div', {class: 'vi-texte', text: sc.texte})));
       if (!ps.length) { if (!sc) el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
       if (VI.i >= ps.length) VI.i = 0;
       if (ps.length > 1) el.append(h('div', {class: 'seg ux-seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, k === 0 && !sc ? 'Dernière' : quandP(x.at)))));
       const pa = ps[VI.i], pts = pa.points || [], ia = Number.isInteger(pa.aEssayer) ? pa.aEssayer : null;
-      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
+      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.range ? 'par ' + (pa.par || 'Nod') + ' · ' : (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ') + pts.length + (pts.length > 1 ? ' points' : ' point')
+        + (pa.range ? ' · rangée par JARVIS (Nod l’a rendue en texte)' : pa.par ? ' · par ' + pa.par : '')}));
+      /* 0.154.0 : un sommaire numéroté : toucher un point amène sa carte (et la fait briller) */
+      if (pts.length >= 3) el.append(h('nav', {class: 'vi-som', 'aria-label': 'Sommaire de la veille'}, pts.map((p, k) => { if (!p.n) p.n = k + 1; const c = CAT[p.categorie] || CAT.autre;
+        return h('button', {type: 'button', style: '--vc:' + c[1], onclick: () => versPoint(p.n)}, h('span', {class: 'vi-som-n', text: String(p.n)}), h('span', {class: 'vi-som-t', text: p.titre.split(/\s+[:–—-]\s+/)[0]}), k === ia ? h('span', {class: 'vi-som-top', 'aria-label': 'à essayer en premier', text: '🎯'}) : null); })));
       if (ia != null && pts[ia]) el.append(carte(pts[ia], true));
       const reste = pts.filter((_, k) => k !== ia), presentes = FILTRES.filter(([k]) => k === 'tout' || reste.some((p) => dansFiltre(p, k)));
       if (!presentes.some(([k]) => k === VI.f)) VI.f = 'tout';
@@ -14539,6 +14610,7 @@ void main(){
       const vus = reste.filter((p) => dansFiltre(p, VI.f));
       if (vus.length) el.append(h('div', {class: 'vi-liste'}, vus.map((p) => carte(p, false))));
       if ((pa.nonControle || []).length) el.append(h('div', {class: 'vi-nc'}, h('b', {text: '⚠️ Non contrôlé'}), h('ul', {}, pa.nonControle.map((x) => h('li', {text: x})))));
+      if (pa.range && sc0) el.append(h('details', {class: 'vi-secours'}, h('summary', {text: 'Le texte d’origine de Nod'}), h('div', {class: 'vi-texte', text: sc0.texte})));
     };
     document.head.append(h('style', {id: 'veille-ia-140', text: ''
       + '.vi-intro{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.45}.vi-intro b{color:var(--fg);font-weight:600}'
@@ -14549,6 +14621,12 @@ void main(){
       + '@keyframes vi-pouls{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}@media (prefers-reduced-motion:reduce){.vi-pouls::after{animation:none;opacity:0}}'
       + '.vi-dates{margin:0 0 10px;flex-wrap:wrap}.vi-quand{margin:0 0 12px;color:var(--dim);font-size:12.5px}'
       + '.vi-secours{box-sizing:border-box;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(167,139,250,.06) 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(34,211,238,.22)}'
+      + '.vi-som{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px 0}.vi-som::-webkit-scrollbar{display:none}'
+      + '.vi-som button{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;max-width:240px;min-height:42px;padding:0 12px 0 6px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:13px;text-align:left}'
+      + '.vi-som-n{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--vc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vc) 55%,transparent);color:var(--vc);font-weight:700;font-size:12.5px}'
+      + '.vi-som-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vi-som-top{flex:0 0 auto}'
+      + '.vi-card.vi-eclat{animation:vi-eclat 2s ease-out}@keyframes vi-eclat{0%,30%{box-shadow:0 0 0 2px var(--vc),0 0 26px color-mix(in srgb,var(--vc) 45%,transparent)}100%{box-shadow:none}}@media (prefers-reduced-motion:reduce){.vi-card.vi-eclat{animation:none;outline:2px solid var(--vc)}}'
+      + 'details.vi-secours{padding:0;margin:6px 0 18px}details.vi-secours summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:13.5px;list-style:none}details.vi-secours summary::before{content:"▸";margin-right:8px;transition:transform .2s}details.vi-secours[open] summary::before{transform:rotate(90deg)}details.vi-secours summary::-webkit-details-marker{display:none}details.vi-secours .vi-texte{padding:0 16px 14px;color:var(--muted);font-size:13px}'
       + '.vi-secours .vi-quand{margin:0 0 8px}.vi-texte{margin:0;color:var(--fg);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}'
       + '.vi-card{position:relative;overflow:hidden;isolation:isolate;box-sizing:border-box;width:100%;margin:0 0 12px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}'
       + '.vi-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--vc);box-shadow:0 0 14px var(--vc)}'
@@ -14577,7 +14655,7 @@ void main(){
       VIEWS.espaces = (el) => {
         VE140(el); viLoad();
         const g = el.querySelector('.esp-grid'); if (!g || !viOn()) return;
-        const d = VI.data && VI.data.dernier, pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];
+        const d = (VI.data && rangee()) || (VI.data && VI.data.dernier), pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];   /* 0.154.0 : la veille rangée depuis le texte compte */
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'veille-ia', onclick: () => go('veille-ia')}, h('span', {class: 'esp-ic', html: icon('etincelle', 18)}), h('span', {class: 'esp-n', text: 'Veille IA'}),
           h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : d ? pts.length + (pts.length > 1 ? ' points' : ' point') : 'Bientôt'}), h('span', {class: 'esp-s', text: VI.data && VI.data.enCours ? 'Nod cherche…' : top ? '🎯 ' + top.titre : 'Tous les 3 jours'}));
         g.append(b);   /* en fin de grille : les tuiles de tous les jours (Sorties, Papiers…) ne bougent pas */
@@ -14587,8 +14665,96 @@ void main(){
     (SEL.signaux = SEL.signaux || {})['veille-ia'] = () => ({toi: 0, neuf: (VI.data && VI.data.dernier && VI.data.dernier.at) || 0});
     const VU140 = voirUrl;
     voirUrl = function (hash) { if (String(hash || '') === '#veille-ia') viLoad(true); return VU140(hash); };
-    window.__VI140 = {load: viLoad, etat: () => VI.data, lancer};
+    window.__VI140 = {load: viLoad, etat: () => VI.data, lancer, rangee: () => (VI.data ? rangee() : null)};
     if (viOn()) setTimeout(() => viLoad(true), 2600);
+  }
+  /* ========== 0.152.0 (son choix du QCM du 2/12/2026 : « changedetection.io » ; plan du 3/12 : « sans navigateur d'abord ») : « Pages
+     surveillées ». Il donne une adresse ; changedetection.io, sur son serveur, la relit toutes les 6 heures sans navigateur ; JARVIS le
+     prévient quand elle change (la première ligne ajoutée) et garde ici ce qui a changé. Sans IA, sans forfait. Une tuile en fin de grille
+     d'Espaces. Serveur : pages.mjs. Maquette : window.__PAGES (donnees-fictives.js ; `pages: 'vide'`, `pages: 'off'`). ================= */
+  {
+    TITLES.pages = 'Pages surveillées'; NAVLBL.pages = 'Pages';
+    ICONS.oeil = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+    const PG = {data: null, at: 0, loading: null, envoi: false, msg: ''};
+    const pgSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.pages ? window.JarvisServeur.pages : null);
+    const pgOn = () => (SRV_OS ? !!pgSrv() : !!window.__PAGES);
+    const MQP = {lire: () => Promise.resolve(JSON.parse(JSON.stringify(window.__PAGES))),
+      ajouter: (url, titre) => { const d = window.__PAGES; if (!d.installe) return Promise.resolve({ok: false, error: 'Les pages surveillées ne sont pas installées sur le serveur.'});
+        let x = null; try { x = new URL(url); } catch (e) { x = null; }
+        if (!x || !/^https?:$/.test(x.protocol)) return Promise.resolve({ok: false, error: 'Adresse invalide : une page web (http ou https), 500 caractères au plus.'});
+        d.pages.unshift({id: 'm' + Date.now(), url: x.href, titre: titre || x.hostname, ajoutee: Date.now(), verifiee: 0, erreur: '', dernier: null}); return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); },
+      retirer: (id) => { const d = window.__PAGES; d.pages = d.pages.filter((x) => x.id !== id); return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); }};
+    const apiP = () => pgSrv() || MQP;
+    function pgLoad(force) {
+      if (!pgOn() || PG.loading || (!force && PG.data && Date.now() - PG.at < 60000)) return PG.loading;
+      PG.loading = Promise.resolve(apiP().lire()).then((d) => { if (d && Array.isArray(d.pages)) PG.data = d; }).catch(() => {})
+        .finally(() => { PG.at = Date.now(); PG.loading = null; if (TAB === 'pages' || TAB === 'espaces') renderView(true); });
+      return PG.loading;
+    }
+    const quandP = (t) => { if (!t) return ''; const d = new Date(t), j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5), hm = d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+      return j === 0 ? 'aujourd’hui à ' + hm : j === 1 ? 'hier à ' + hm : 'le ' + d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}); };
+    const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+    async function pgAjouter(f) {
+      if (PG.envoi) return; const url = f.querySelector('[name="url"]').value.trim(), titre = f.querySelector('[name="titre"]').value.trim();
+      if (!url) { PG.msg = 'Colle l’adresse de la page à surveiller.'; renderView(true); return; }
+      PG.envoi = true; PG.msg = ''; renderView(true);
+      let r = null; try { r = await apiP().ajouter(url, titre); } catch (e) { r = null; }
+      PG.envoi = false;
+      if (r && r.ok) { PG.data = r; PG.msg = ''; toast('Page surveillée', 'JARVIS te préviendra quand « ' + (titre || hote(url)) + ' » change.', true); }
+      else PG.msg = (r && r.error) || 'Le serveur de JARVIS ne répond pas.';
+      renderView(true);
+    }
+    async function pgRetirer(x) {
+      if (!confirm('Ne plus surveiller « ' + (x.titre || hote(x.url)) + ' » ?')) return;
+      let r = null; try { r = await apiP().retirer(x.id); } catch (e) { r = null; }
+      if (r && r.ok) { PG.data = r; toast('Page retirée', '« ' + (x.titre || hote(x.url)) + ' » n’est plus surveillée.', true); } else toast('Pas retirée', (r && r.error) || 'Le serveur de JARVIS ne répond pas.', true);
+      renderView(true);
+    }
+    VIEWS.pages = (el) => {
+      pgLoad();
+      if (!pgOn()) { el.append(emptyState('Les pages surveillées arrivent avec la mise à jour de ton serveur.')); return; }
+      if (!PG.data) { el.append(emptyState('Lecture des pages surveillées…')); return; }
+      el.append(h('p', {class: 'pg-intro'}, 'Donne l’adresse d’une page : ton serveur la relit toutes les 6 heures et ', h('b', {text: 'te prévient quand elle change'}), '. Sans IA, sans forfait ; une page qui a besoin de JavaScript peut ne rien montrer.'));
+      if (!PG.data.installe) { el.append(h('div', {class: 'card pg-off'}, h('b', {text: 'Pas encore installé sur ton serveur'}), h('p', {text: 'changedetection.io doit d’abord être installé (une demande à la session du serveur).'}))); return; }
+      const f = h('form', {class: 'card pg-form', onsubmit: (e) => { e.preventDefault(); pgAjouter(f); }},
+        h('label', {for: 'pg-url', text: 'Adresse de la page'}), h('input', {id: 'pg-url', name: 'url', type: 'url', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…', maxlength: '500', enterkeyhint: 'next'}),
+        h('label', {for: 'pg-titre', text: 'Nom (facultatif)'}), h('input', {id: 'pg-titre', name: 'titre', type: 'text', autocomplete: 'off', maxlength: '80', placeholder: 'Ex. Inscriptions de la mairie', enterkeyhint: 'done'}),
+        PG.msg ? h('p', {class: 'pg-msg', role: 'alert', text: PG.msg}) : null,
+        h('button', {type: 'submit', class: 'btn main', disabled: PG.envoi ? '' : null}, h('span', {class: 'ic', html: icon('oeil', 16)}), PG.envoi ? 'Envoi…' : 'Surveiller'));
+      el.append(f);
+      const ps = PG.data.pages || [];
+      if (PG.data.erreur) el.append(h('p', {class: 'pg-msg', text: 'Dernière lecture : ' + PG.data.erreur}));
+      if (!ps.length) { el.append(emptyState('Aucune page surveillée pour l’instant.')); return; }
+      el.append(h('div', {class: 'pg-liste'}, ps.map((x) => h('article', {class: 'card pg-card', 'data-page': x.id},
+        h('div', {class: 'pg-tete'}, h('span', {class: 'pg-ic', html: icon('oeil', 18)}), h('div', {class: 'pg-id'}, h('b', {text: x.titre || hote(x.url)}), h('small', {text: hote(x.url)}))),
+        x.dernier ? h('div', {class: 'pg-chg'}, h('small', {text: 'Changée ' + quandP(x.dernier.at)}),
+          x.dernier.ajouts && x.dernier.ajouts.length ? h('ul', {}, x.dernier.ajouts.map((l) => h('li', {text: l}))) : null,
+          x.dernier.retraits ? h('small', {text: x.dernier.retraits + (x.dernier.retraits > 1 ? ' lignes retirées' : ' ligne retirée')}) : null)
+          : h('p', {class: 'pg-rien', text: x.verifiee ? 'Pas de changement depuis l’ajout · relue ' + quandP(x.verifiee) : 'Première lecture en cours…'}),
+        x.erreur ? h('p', {class: 'pg-err', text: 'La dernière lecture a échoué : ' + x.erreur}) : null,
+        h('div', {class: 'pg-acts'}, h('a', {class: 'btn sm', href: x.url, target: '_blank', rel: 'noopener noreferrer'}, 'Ouvrir la page'), h('button', {type: 'button', class: 'btn sm', onclick: () => pgRetirer(x)}, 'Retirer'))))));
+    };
+    document.head.append(h('style', {id: 'pages-152', text: ''
+      + '.pg-intro{margin:0 0 12px;font-size:14.5px;line-height:1.45;color:var(--muted)}.pg-intro b{color:var(--fg);font-weight:600}'
+      + '.pg-form{display:grid;gap:7px;padding:14px;margin:0 0 14px;min-width:0;box-sizing:border-box}.pg-form label{font-size:12.5px;color:var(--muted)}.pg-form input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}'
+      + '.pg-form .btn{justify-self:start;margin-top:4px;min-height:44px}.pg-msg{margin:2px 0;font-size:13.5px;color:#fde68a}.pg-off{display:grid;gap:6px;padding:14px}.pg-off p{margin:0;color:var(--muted);font-size:14px}'
+      + '.pg-liste{display:grid;gap:12px}.pg-card{display:grid;gap:10px;padding:14px;min-width:0;box-sizing:border-box}.pg-tete{display:grid;grid-template-columns:40px minmax(0,1fr);gap:11px;align-items:center}'
+      + '.pg-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.1);border:1px solid rgba(var(--c1),.3)}'
+      + '.pg-id{display:grid;gap:2px;min-width:0}.pg-id b{font:600 15.5px/1.25 var(--display);overflow-wrap:anywhere}.pg-id small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}'
+      + '.pg-chg{display:grid;gap:5px;min-width:0}.pg-chg small{font-size:12.5px;color:var(--muted)}.pg-chg ul{margin:0;padding:0 0 0 18px;display:grid;gap:3px}.pg-chg li{font-size:14px;line-height:1.4;overflow-wrap:anywhere}'
+      + '.pg-rien{margin:0;font-size:13.5px;color:var(--muted)}.pg-err{margin:0;font-size:13.5px;color:#fde68a}.pg-acts{display:flex;flex-wrap:wrap;gap:8px}.pg-acts .btn{min-height:42px}'}));
+    { const VE152 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE152(el); pgLoad();
+        const g = el.querySelector('.esp-grid'); if (!g || !pgOn()) return;
+        const ps = (PG.data && PG.data.pages) || [], chg = ps.filter((x) => x.dernier).sort((a, b) => b.dernier.at - a.dernier.at)[0];
+        g.insertBefore(h('button', {type: 'button', class: 'esp-tile', 'data-go': 'pages', onclick: () => go('pages')}, h('span', {class: 'esp-ic', html: icon('oeil', 18)}), h('span', {class: 'esp-n', text: 'Pages'}),
+          h('b', {class: 'esp-v', text: !PG.data ? 'Pages' : ps.length ? ps.length + (ps.length > 1 ? ' surveillées' : ' surveillée') : 'Aucune'}), h('span', {class: 'esp-s', text: chg ? 'Changée : ' + (chg.titre || hote(chg.url)) : 'Te prévient d’un changement'})), g.querySelector('.esp-tile[data-go="veille-ia"]'));   /* avant Veille IA, qui reste la dernière (segments 140, 145, 150) */
+      }; }
+    const VU152 = voirUrl;
+    voirUrl = function (hash) { if (String(hash || '') === '#pages') pgLoad(true); return VU152(hash); };
+    window.__PG152 = {load: pgLoad, etat: () => PG.data};
+    if (pgOn()) setTimeout(() => pgLoad(true), 2800);
   }
 
   /* ================= 0.145.0 — L'ESPACE NOD (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où
@@ -14604,7 +14770,8 @@ void main(){
     TITLES.nod = 'Nod et ses routines'; NAVLBL.nod = 'Nod';
     ICONS.nod = '<circle cx="12" cy="5.5" r="2.3"/><circle cx="5.5" cy="17.5" r="2.3"/><circle cx="18.5" cy="17.5" r="2.3"/><path d="M10.8 7.5 6.8 15.4M13.2 7.5l4 7.9M7.8 17.5h8.4"/>';
     const ND = {data: null, at: 0, loading: null, f: 'nod', poll: 0};
-    const NDS = {nom: null, d: null, cfg: null, boite: null, timer: null, confirme: '', msg: '', msgOk: false, envoi: false, vus: {}};
+    const NDS = {nom: null, d: null, cfg: null, boite: null, timer: null, confirme: '', msg: '', msgOk: false, envoi: false, vus: {}, hor: null};
+    const NDF = {d: null, at: 0, loading: null};   /* 0.155.0 : la frise des passages */
     const ndSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.nod ? window.JarvisServeur.nod : null);
     const ndOn = () => (SRV_OS ? !!ndSrv() : !!(window.__NOD_ADMIN || window.__NOD));
     const ndApi = () => ndSrv() || window.__NOD_ADMIN || (window.__NOD ? {
@@ -14633,11 +14800,21 @@ void main(){
     const ndOrbe = (r, t) => { const m = ND_META[r.nom], R = 45, C = 2 * Math.PI * R, part = ndPart(r), gid = 'nd-deg-' + String(r.nom || 'r').replace(/[^a-z0-9-]/gi, '') + '-' + t;
       return h('span', {class: 'hr9-orb', 'aria-hidden': 'true', style: 'width:' + t + 'px;height:' + t + 'px',
         html: '<svg class="an" viewBox="0 0 100 100"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(var(--c2))"/><stop offset="1" stop-color="rgb(var(--c4))"/></linearGradient></defs><circle class="f" cx="50" cy="50" r="' + R + '"/><circle class="p" cx="50" cy="50" r="' + R + '" stroke="url(#' + gid + ')" stroke-dasharray="' + (C * part).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="ic">' + ndSvg(m ? m.svg : ND_SVG_DEF, Math.round(t * 0.4)) + '</span>'}); };
-    const ndRes = (r, dispo = true) => (!r.posee && dispo ? ['pas posée chez Nod', 'is-demande'] : r.enCours ? ['en cours…', 'is-ok'] : r.resultat === 'ok' ? ['réussi', 'is-ok'] : r.resultat === 'erreur' ? ['en erreur', 'is-demande'] : ['jamais passée', '']);
+    /* 0.155.0 (« réussi mais rien reçu ») : « vide » = Nod dit réussi, mais JARVIS n'a reçu aucun compte rendu */
+    const ndRes = (r, dispo = true) => (!r.posee && dispo ? ['pas posée chez Nod', 'is-demande'] : r.enCours ? ['en cours…', 'is-ok'] : r.resultat === 'ok' ? ['réussi', 'is-ok'] : r.resultat === 'vide' ? ['sans compte rendu', 'is-demande'] : r.resultat === 'erreur' ? ['en erreur', 'is-demande'] : ['jamais passée', '']);
     const ndProchain = (r, dispo = true) => (!dispo ? 'indisponible' : !r.posee ? 'aucun' : !r.active ? 'en pause' : r.prochain ? ndQuand(r.prochain) : 'pas encore calculé');
     const ndDernier = (rs) => rs.filter((r) => r.dernier).sort((a, b) => (a.dernier < b.dernier ? 1 : -1))[0];
     const ndSuivant = (rs) => rs.filter((r) => r.posee && r.active && r.prochain).sort((a, b) => (a.prochain < b.prochain ? -1 : 1))[0];
-    const ndPastille = (r, dispo = true) => (r.enCours ? ['En cours', 'cours'] : !dispo ? (r.resultat === 'erreur' ? ['En erreur', 'ko'] : null) : !r.posee ? ['Pas posée', 'ko'] : !r.active ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : null);
+    const ndPastille = (r, dispo = true) => (r.enCours ? ['En cours', 'cours'] : !dispo ? (r.resultat === 'erreur' ? ['En erreur', 'ko'] : null) : !r.posee ? ['Pas posée', 'ko'] : !r.active ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : r.resultat === 'vide' ? ['Sans compte rendu', 'vide'] : null);
+    /* 0.155.0 (« régler les routines ») : l'horaire lu dans le cron, pour préremplir le formulaire de la fiche */
+    const ND_FREQ = [['jour', 'Chaque jour'], ['semaine', 'Un jour par semaine'], ['3jours', 'Tous les 3 jours'], ['semaine-travail', 'Du lundi au vendredi']];
+    const ND_JOURS = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [0, 'Dimanche']];
+    const ndHorDe = (cron) => { const p = String(cron || '').trim().split(/\s+/), mi = +p[0], hr = +p[1];
+      const heure = p.length === 5 && mi >= 0 && mi < 60 && hr >= 0 && hr < 24 ? pad2(hr) + ':' + pad2(mi) : '09:00', dom = p[2] || '*', dow = p[4] || '*';
+      if (dow === '1-5' && dom === '*') return {frequence: 'semaine-travail', jour: 1, heure};
+      if (/^[0-7]$/.test(dow) && dom === '*') return {frequence: 'semaine', jour: (+dow) % 7, heure};
+      if (dow === '*' && (/^\*\/3$/.test(dom) || /^1,4,7(,\d+)+$/.test(dom))) return {frequence: '3jours', jour: 1, heure};
+      return {frequence: 'jour', jour: 1, heure}; };
 
     function ndLoad(force) {
       const api = ndApi();
@@ -14680,6 +14857,17 @@ void main(){
       }).catch(() => { NDS.msgOk = false; NDS.msg = 'Le serveur de JARVIS ne répond pas.'; })
         .finally(() => { NDS.envoi = false; ndsCharger().then(() => { ndLoad(true); ndsSuite(); }); });
     }
+    function ndsRegler() {
+      const api = ndApi(); if (!api || NDS.envoi || !NDS.nom || !NDS.hor) return;
+      if (typeof api.regler !== 'function') { NDS.msgOk = false; NDS.msg = 'Le serveur de JARVIS n’est pas encore à jour (0.155.0).'; ndsPeindre(true); return; }
+      const b = {frequence: NDS.hor.frequence, heure: NDS.hor.heure, ...(NDS.hor.frequence === 'semaine' ? {jour: NDS.hor.jour} : {})};
+      NDS.envoi = true; NDS.msg = ''; NDS.msgOk = false; NDS.confirme = ''; ndsPeindre(true);
+      Promise.resolve(api.regler(NDS.nom, b)).then((r) => {
+        if (r && r.ok) { NDS.msgOk = true; NDS.msg = 'Horaire changé : ' + ((r.routine && r.routine.moment) || 'enregistré chez Nod') + '.'; NDS.hor = null; }
+        else { NDS.msgOk = false; NDS.msg = (r && r.error) || 'Le serveur de JARVIS ne répond pas.'; }
+      }).catch(() => { NDS.msgOk = false; NDS.msg = 'Le serveur de JARVIS ne répond pas.'; })
+        .finally(() => { NDS.envoi = false; ndsCharger().then(() => { ndLoad(true); ndsSuite(); }); });
+    }
     const ndsBtn = (cle, label, cls, fn, plus) => h('button', {type: 'button', class: 'btn ' + cls, 'data-nd': cle, disabled: NDS.envoi || (plus && plus.off) ? '' : null, title: (plus && plus.titre) || null, onclick: fn}, label);
     const ndsConfirme = (cle, label, oui, cls, fn, plus) => (NDS.confirme === cle
       ? h('span', {class: 'ra-conf'}, ndsBtn(cle + '-oui', oui, 'main', fn), ndsBtn(cle + '-non', 'Annuler', 'ghost', () => { NDS.confirme = ''; ndsPeindre(true); }))
@@ -14688,6 +14876,7 @@ void main(){
       return d.etat === 'en pause' ? ['En pause chez Nod', 'pause']
         : d.etat === 'en cours' ? ['Un passage est en cours chez Nod', 'cours']
         : d.etat === 'en erreur' ? ['En erreur au dernier passage', 'ko']
+        : d.etat === 'sans compte rendu' ? ['Terminée chez Nod, sans compte rendu pour JARVIS', 'ko']
         : d.etat === 'pas posée' ? ['Pas posée chez Nod', 'ko']
         : d.etat === 'active' ? ['Active', 'ok']
         : d.etat === 'inconnu' || !d.disponible ? ['État en direct indisponible', 'pause']
@@ -14717,6 +14906,7 @@ void main(){
         : enPause ? 'En pause chez Nod : elle ne passera pas tant que tu ne la reprends pas.'
         : d.etat === 'pas posée' ? 'Cette routine n’est pas posée dans Nod.'
         : d.etat === 'en erreur' || r.resultat === 'erreur' ? 'Son dernier passage, ' + q(r.dernier) + ', a échoué.' + (d.disponible && r.prochain ? ' Prochain passage ' + q(r.prochain) + '.' : '')
+        : r.resultat === 'vide' ? 'Son dernier passage, ' + q(r.dernier) + ', s’est terminé chez Nod sans compte rendu pour JARVIS' + (d.rendu && d.rendu.deNod ? ' : son texte complet est ci-dessous.' : '.')
         : d.etat === 'inconnu' || !d.disponible ? (r.dernier ? 'Nod est indisponible. Dernier passage connu : ' + q(r.dernier) + '.' : 'Nod est indisponible : état en direct inconnu.')
         : r.dernier ? 'Passée ' + q(r.dernier) + ', tout s’est bien passé.' + (r.prochain ? ' Prochain passage ' + q(r.prochain) + '.' : '')
         : 'Pas encore passée.' + (r.prochain ? ' Premier passage ' + q(r.prochain) + '.' : '');
@@ -14736,7 +14926,9 @@ void main(){
           }
         } else kids.push(h('p', {class: 'ra-note', text: 'Son résultat s’affichera ici après son prochain passage.'}));
         if (esp) kids.push(h('div', {class: 'nd-sheet-go'}, h('button', {type: 'button', class: 'btn sm', 'data-nd': 'ouvrir-espace', onclick: () => { closeSheet(); go(esp[0]); }}, 'Ouvrir ' + esp[1] + ' ›')));
-        k.push(h('section', {class: 'ra-sec ra9-res', 'data-nd-sec': 'resultat'}, h('h3', {}, h('span', {text: 'Dernier résultat'}), src && src.at ? h('small', {class: 'ra9-quand', text: ndQuand(src.at)}) : null), kids)); }
+        /* 0.155.0 (« compte rendu complet ») : sans compte rendu reçu, le texte complet du dernier passage chez Nod, dit comme tel */
+        if (rd && rd.deNod) kids.unshift(h('p', {class: 'ra-note nd-denod', 'data-nd': 'de-nod', text: 'Texte du dernier passage chez Nod : il ne l’a pas envoyé à JARVIS, il est repris tel quel.'}));
+        k.push(h('section', {class: 'ra-sec ra9-res', 'data-nd-sec': 'resultat'}, h('h3', {}, h('span', {text: rd && rd.deNod ? 'Compte rendu complet' : 'Dernier résultat'}), src && src.at ? h('small', {class: 'ra9-quand', text: ndQuand(src.at)}) : null), kids)); }
       k.push(h('p', {class: 'ra-etat ' + cls, 'data-nd': 'etat', 'data-etat': d.etat}, h('i', {class: 'ra-dot'}), h('span', {text: et})));
       if (!d.disponible && d.raison) k.push(h('p', {class: 'empty hr-indispo', text: 'Nod indisponible : ' + d.raison}));
       k.push(h('dl', {class: 'sheet-facts ra-faits'}, [
@@ -14752,6 +14944,22 @@ void main(){
         peut.reprendre ? ndsBtn('reprendre', 'Reprendre', '', () => ndsAction('reprendre'))
           : peut.pause ? ndsConfirme('pause', 'Mettre en pause', 'Confirmer la pause', '', () => ndsAction('pause')) : null));
       if (!peut.lancer && peut.raison) k.push(h('p', {class: 'ra-note', 'data-nd': 'pourquoi', text: '« Lancer maintenant » : ' + peut.raison}));
+      /* 0.155.0 (« régler les routines ») : l'horaire, sur quatre fréquences fermées */
+      if (r.posee || !d.disponible) {
+        if (!NDS.hor) NDS.hor = ndHorDe(r.cron);
+        const H = NDS.hor, peutR = d.disponible && r.posee && !NDS.envoi;
+        const freq = h('select', {'data-nd': 'freq', disabled: peutR ? null : ''}, ND_FREQ.map(([v, l]) => h('option', {value: v, selected: v === H.frequence ? '' : null}, l)));
+        const jour = h('select', {'data-nd': 'jour', disabled: peutR ? null : ''}, ND_JOURS.map(([v, l]) => h('option', {value: String(v), selected: v === H.jour ? '' : null}, l)));
+        const heure = h('input', {type: 'time', 'data-nd': 'heure', value: H.heure, step: '300', disabled: peutR ? null : ''});
+        freq.addEventListener('change', () => { H.frequence = freq.value; ndsPeindre(true); });
+        jour.addEventListener('change', () => { H.jour = +jour.value; });
+        heure.addEventListener('input', () => { if (/^\d{2}:\d{2}$/.test(heure.value)) H.heure = heure.value; });
+        const lj = h('label', {class: 'nd-hor-c'}, h('span', {text: 'Jour'}), jour); lj.hidden = H.frequence !== 'semaine';
+        k.push(h('section', {class: 'ra-sec nd-hor-sec', 'data-nd-sec': 'horaire'}, h('h3', {text: 'Horaire'}),
+          h('p', {class: 'ra-note', 'data-nd': 'hor-dit', text: 'Actuellement : ' + (r.moment || r.cron || 'inconnu') + ' (heure de Paris).'}),
+          h('div', {class: 'nd-hor'}, h('label', {class: 'nd-hor-c'}, h('span', {text: 'Fréquence'}), freq), lj, h('label', {class: 'nd-hor-c'}, h('span', {text: 'Heure'}), heure)),
+          h('div', {class: 'ra-acts'}, ndsBtn('regler', 'Enregistrer l’horaire', '', ndsRegler, {off: !peutR, titre: peutR ? null : 'Nod doit être joignable et la routine posée.'}))));
+      }
       if (d.erreur) k.push(h('section', {class: 'ra-sec ra-erreur', 'data-nd-sec': 'erreur'}, h('h3', {text: 'Dernière erreur'}),
         d.erreur.quand ? h('p', {class: 'ra-cause', text: 'Passée ' + ndQuand(d.erreur.quand)}) : null,
         d.erreur.detail ? h('pre', {class: 'ra-err', text: d.erreur.detail}) : h('p', {class: 'ra-note', text: 'Aucun détail technique conservé.'})));
@@ -14765,14 +14973,14 @@ void main(){
             h('button', {type: 'button', class: 'ra-pb', 'aria-expanded': String(ouvert), disabled: det ? null : '', onclick: () => { NDS.vus[cle] = !ouvert; ndsPeindre(true); }},
               h('b', {text: ndMaj(ndQuand(p.at))}), h('span', {class: 'hr-res ' + (p.ok ? 'is-ok' : 'is-demande'), text: p.ok ? 'réussi' : 'en erreur'}),
               h('small', {text: [ndDureeMs(p.dureeMs), p.apercu].filter(Boolean).join(' · ')})),
-            ouvert && det ? h('div', {class: 'ra-pd'}, p.ok ? h('p', {class: 'ra-res', text: det}) : h('pre', {class: 'ra-err', text: det})) : null);
+            ouvert && det ? h('div', {class: 'ra-pd'}, p.ok ? ndsTexteBloc(det) : h('pre', {class: 'ra-err', text: det})) : null);   /* 0.155.0 : en entier, en lignes et en puces */
         })) : h('p', {class: 'ra-note', text: 'Aucun passage noté pour le moment.'})));
       b.replaceChildren(...k);
     }
     function ndOuvrir(nom) {
       const rs = (ND.data && ND.data.routines) || [], r = rs.find((x) => x.nom === nom);
       if (!ndApi()) { toast('Nod', 'Cette page n’a pas de quoi lire cette routine.'); return; }
-      NDS.nom = nom; NDS.d = null; NDS.msg = ''; NDS.msgOk = false; NDS.confirme = ''; NDS.envoi = false; NDS.vus = {};
+      NDS.nom = nom; NDS.d = null; NDS.msg = ''; NDS.msgOk = false; NDS.confirme = ''; NDS.envoi = false; NDS.vus = {}; NDS.hor = null;
       NDS.boite = h('div', {class: 'ra nd-sheet', id: 'nd-sheet', 'data-nd-nom': nom});
       NDS.cfg = {title: r ? r.libelle : nom, kicker: 'Routine Nod', say: '', actions: [], extra: () => NDS.boite};
       openSheet(NDS.cfg); ndsPeindre(true); ndsCharger().then(ndsSuite);
@@ -14793,7 +15001,9 @@ void main(){
         h('div', {class: 'hr9-fil'}, h('i', {class: 'hr9-b'}, h('i')), dans ? h('span', {class: 'hr9-dans', text: dans}) : null),
         h('small', {class: 'hr-d'}, 'Dernier passage : ' + (r.dernier ? ndQuand(r.dernier) + ' · ' : ''), h('span', {class: 'hr-res ' + cls, text: res})),
         h('small', {class: 'hr-p', text: 'Prochain passage : ' + ndProchain(r, dispo)}),
-        r.dit ? h('p', {class: 'hr9-dit', text: r.dit}) : (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null));
+        /* 0.154.0 (sa capture du 3/12 : « incohérences ») : Nod dit avoir publié ses points alors que la Veille n'a reçu que du texte : la ligne dit ce que JARVIS a vraiment */
+        ((dit) => dit ? h('p', {class: 'hr9-dit', text: dit}) : null)(r.nom === 'digest-ia' && window.__VI140 && window.__VI140.rangee && window.__VI140.rangee() ? 'Rendue en texte (Nod n’a pas pu faire les cartes) : JARVIS l’a rangée en ' + window.__VI140.rangee().points.length + ' points dans Veille IA.' : r.dit)
+          || (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null));
       li.style.setProperty('--p', Math.round(part * 100) + '%'); li.style.setProperty('--i', String(i || 0));
       const ouvrir = () => ndOuvrir(r.nom);
       li.addEventListener('click', ouvrir);
@@ -14819,7 +15029,7 @@ void main(){
           h('button', {type: 'button', class: 'btn sm', onclick: () => go('sorties')}, 'Sorties ›'),
           h('button', {type: 'button', class: 'btn sm', onclick: () => go('achats')}, 'Achats ›'))));
       if (!d.disponible) el.append(h('p', {class: 'empty hr-indispo nd-indispo', text: (d.relie ? 'Nod indisponible : ' : 'Nod non relié : ') + (d.raison || 'serveur injoignable') + (rs.length ? ' Les derniers résultats connus par JARVIS restent affichés.' : '')}));
-      const ok = rs.filter((r) => r.resultat === 'ok').length, ko = rs.filter((r) => r.resultat === 'erreur').length, pa = d.disponible ? rs.filter((r) => r.posee && !r.active).length : 0, ec = rs.filter((r) => r.enCours).length;
+      const ok = rs.filter((r) => r.resultat === 'ok').length, ko = rs.filter((r) => r.resultat === 'erreur').length, vi = rs.filter((r) => r.resultat === 'vide').length, pa = d.disponible ? rs.filter((r) => r.posee && !r.active).length : 0, ec = rs.filter((r) => r.enCours).length;
       const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
       const pn = h('section', {class: 'panel', id: 'nd-routines'},
         h('header', {class: 'panel-h'}, h('h2', {text: 'Routines web'}), h('span', {class: 'aside', text: d.disponible && d.at ? rs.length + ' · à jour à ' + hm(new Date(d.at)) : !d.relie ? 'non relié' : 'indisponible'})),
@@ -14832,11 +15042,20 @@ void main(){
           ok ? st(ok + (ok > 1 ? ' réussies' : ' réussie'), 'ok') : null,
           ec ? st(ec + ' en cours', 'pr') : null,
           ko ? st(ko + ' en erreur', 'ko') : null,
+          vi ? st(vi + ' sans compte rendu', 'ko') : null,
           pa ? st(pa + ' en pause', 'pa') : null,
           suiv ? st('Prochaine : ' + suiv.libelle + ', ' + ndDans(suiv.prochain), 'pr') : null) : null,
         rs.length ? h('ul', {class: 'hmh-r hr-list'}, rs.map((r, i) => ndLigne(r, i, d.disponible))) : h('p', {class: 'empty', text: 'Aucune routine Nod déclarée.'}));
       if (suiv) { const lx = pn.querySelector('li[data-nd="' + suiv.nom + '"]'); if (lx) lx.classList.add('suiv'); }
       el.append(pn);
+      /* 0.155.0 (« ses outils et ses limites ») : ce que Nod peut appeler dans JARVIS, et ce qu'il ne fait jamais */
+      const outils = Array.isArray(d.outils) ? d.outils : [], lims = Array.isArray(d.limites) ? d.limites : [];
+      if (outils.length || lims.length) el.append(h('section', {class: 'panel', id: 'nd-outils'},
+        h('header', {class: 'panel-h'}, h('h2', {text: 'Ses outils et ses limites'}), h('span', {class: 'aside', text: outils.length ? outils.length + ' outils' : ''})),
+        outils.length ? h('p', {class: 'hr9-intro', text: 'Ce que Nod peut appeler dans JARVIS (son jeton « Nod Web », profil veilleur) :'}) : null,
+        outils.length ? h('ul', {class: 'nd-outils'}, outils.map((o) => h('li', {'data-outil': o.nom}, h('code', {text: o.nom}), h('small', {text: o.quoi || ''})))) : null,
+        lims.length ? h('h3', {class: 'nd-lim-t', text: 'Ce qu’il ne fait jamais'}) : null,
+        lims.length ? h('ul', {class: 'nd-lim'}, lims.map((x) => h('li', {text: x}))) : null));
     }
     const ndTacheEtat = (t) => {
       const s = String(t.statut || '').toLowerCase();
@@ -14874,10 +15093,44 @@ void main(){
       })));
       el.append(pn);
     }
+    /* 0.155.0 (« frise des passages ») : 14 jours, toutes routines ; une colonne par jour, un point par passage ; puis les passages par jour */
+    function ndFriseLoad(force) {
+      const api = ndApi(); if (!api || typeof api.frise !== 'function' || NDF.loading || (!force && NDF.d && Date.now() - NDF.at < 30000)) return NDF.loading;
+      const avant = JSON.stringify(NDF.d);
+      NDF.loading = Promise.resolve(api.frise()).then((d) => { NDF.d = d && Array.isArray(d.passages) ? d : {passages: [], raison: (d && d.raison) || 'le serveur de JARVIS ne répond pas'}; })
+        .catch(() => { NDF.d = {passages: [], raison: 'le serveur de JARVIS ne répond pas'}; })
+        .finally(() => { NDF.at = Date.now(); NDF.loading = null; if (JSON.stringify(NDF.d) !== avant && TAB === 'nod' && ND.f === 'activite') renderView(true); });
+      return NDF.loading;
+    }
+    function ndFrise(el) {
+      ndFriseLoad();
+      const api = ndApi(); if (!api || typeof api.frise !== 'function') return;
+      const pn = h('section', {class: 'panel', id: 'nd-frise'}, h('header', {class: 'panel-h'}, h('h2', {text: 'Frise des passages'}), h('span', {class: 'aside', text: '14 jours'})));
+      el.append(pn);
+      if (!NDF.d) { pn.append(h('p', {class: 'empty', text: 'Lecture des passages…'})); return; }
+      const ps = NDF.d.passages || [], j0 = new Date(); j0.setHours(0, 0, 0, 0);
+      const jourDe = (at) => Math.round((j0 - new Date(new Date(at).setHours(0, 0, 0, 0))) / 864e5);
+      const cls = (p) => (p.etat === 'erreur' ? 'ko' : p.etat === 'ok' ? 'ok' : 'cours');
+      pn.append(h('div', {class: 'nd-fr-bande', 'aria-hidden': 'true'}, Array.from({length: 14}, (_, i) => 13 - i).map((k) => {
+        const dj = new Date(j0 - k * 864e5), du = ps.filter((p) => jourDe(p.at) === k);
+        return h('div', {class: 'nd-fr-j' + (k === 0 ? ' auj' : '')}, h('span', {class: 'nd-fr-pts'}, du.map((p) => h('i', {class: cls(p) + ' r-' + p.nom}))), h('small', {text: String(dj.getDate())}));
+      })));
+      if (!ps.length) { pn.append(h('p', {class: 'empty', text: NDF.d.raison ? 'Passages indisponibles : ' + NDF.d.raison + '.' : 'Aucun passage ces 14 derniers jours.'})); return; }
+      const parJour = new Map(); ps.forEach((p) => { const k = jourDe(p.at); if (!parJour.has(k)) parJour.set(k, []); parJour.get(k).push(p); });
+      [...parJour.keys()].sort((a, b) => a - b).forEach((k) => {
+        const dj = new Date(j0 - k * 864e5);
+        pn.append(h('h3', {class: 'nd-fr-jour', text: k === 0 ? 'Aujourd’hui' : k === 1 ? 'Hier' : ndMaj(fmt(dj, {weekday: 'long', day: 'numeric', month: 'long'}))}));
+        pn.append(h('ul', {class: 'nd-fr-l'}, parJour.get(k).map((p) => h('li', {}, h('button', {type: 'button', class: 'nd-fr-p ' + cls(p), 'data-nd-pas': p.nom, onclick: () => ndOuvrir(p.nom)},
+          h('b', {text: hm(new Date(p.at))}), h('span', {class: 'nd-fr-n', text: p.libelle || p.nom}),
+          h('span', {class: 'hr-res ' + (p.etat === 'erreur' ? 'is-demande' : 'is-ok'), text: p.etat === 'erreur' ? 'en erreur' : p.etat === 'ok' ? 'terminé' : 'en cours'}),
+          p.apercu ? h('small', {text: p.apercu}) : null)))));
+      });
+    }
     function ndTabActivite(el, d) {
       const actes = Array.isArray(d.actes) ? d.actes : [];
       const jour = ((LV.t.jour && LV.t.jour.rows) || []).filter((r) => /^nod\b/i.test(String(r['Bot'] || '').trim())).slice(-25).reverse();
-      if (!actes.length && !jour.length) { el.append(emptyState('Aucune activité Nod enregistrée pour le moment.')); return; }
+      ndFrise(el);
+      if (!actes.length && !jour.length) { if (!el.querySelector('#nd-frise')) el.append(emptyState('Aucune activité Nod enregistrée pour le moment.')); return; }
       if (actes.length) {
         el.append(h('section', {class: 'panel', id: 'nd-actes'},
           h('header', {class: 'panel-h'}, h('h2', {text: 'Gestes récents de Nod'}), h('span', {class: 'aside', text: String(actes.length)})),
@@ -14919,6 +15172,22 @@ void main(){
       + '.nd-err-dit{border-left-color:rgb(var(--warn));background:rgba(var(--warn),.08);color:#fde68a}'
       + '.nd-sheet-go{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.nd-sheet-go .btn.sm{min-height:42px}'
       + '.nd-pts i.ok{background:rgb(var(--c2));box-shadow:0 0 7px rgba(var(--c2),.5)}'
+      /* 0.155.0 : pastille « sans compte rendu », note « de Nod », horaire, outils et limites, frise */
+      + '.ra-pst.vide{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.1)}'
+      + '.nd-denod{margin:0 0 8px;border-left:3px solid rgb(var(--warn));padding-left:9px}'
+      + '.nd-hor{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 10px;min-width:0}.nd-hor-c{display:grid;gap:4px;min-width:0;font-size:12.5px;color:var(--muted)}.nd-hor-c[hidden]{display:none}'
+      + '.nd-hor select,.nd-hor input{width:100%;min-width:0;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--c1),.3);background:rgba(var(--k1),.7);color:var(--fg);font:500 15px var(--sans);padding:0 10px}'
+      + '.nd-outils,.nd-lim{list-style:none;margin:0;padding:0;display:grid;gap:8px}.nd-outils li{display:grid;gap:2px;padding:9px 12px;border-radius:14px;border:1px solid rgba(var(--c2),.22);background:rgba(var(--c2),.05);min-width:0}'
+      + '.nd-outils code{font:600 13px var(--mono,ui-monospace,monospace);color:rgb(var(--c2));overflow-wrap:anywhere}.nd-outils small{color:var(--muted);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}'
+      + '.nd-lim-t{margin:16px 0 8px;font-size:14px}.nd-lim li{position:relative;padding:2px 0 2px 22px;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}.nd-lim li::before{content:"✕";position:absolute;left:2px;top:2px;color:rgb(var(--warn));font-weight:700}'
+      + '.nd-fr-bande{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin:4px 0 14px;min-width:0}'
+      + '.nd-fr-j{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:64px;min-width:0;border-radius:8px;padding:4px 0;background:rgba(var(--c1),.05)}.nd-fr-j.auj{background:rgba(var(--c2),.12);box-shadow:inset 0 0 0 1px rgba(var(--c2),.35)}'
+      + '.nd-fr-j small{font-size:10.5px;color:var(--muted)}.nd-fr-pts{display:flex;flex-direction:column-reverse;align-items:center;gap:3px}'
+      + '.nd-fr-pts i{display:block;width:8px;height:8px;border-radius:50%;background:rgb(var(--c2));box-shadow:0 0 6px rgba(var(--c2),.55)}.nd-fr-pts i.ko{background:rgb(var(--warn));box-shadow:0 0 6px rgba(var(--warn),.55)}.nd-fr-pts i.cours{background:rgb(var(--c4))}'
+      + '.nd-fr-pts i.r-jeux-ailleurs{border-radius:2px}.nd-fr-pts i.r-prix-suivis{transform:rotate(45deg);border-radius:1px}.nd-fr-pts i.r-sorties-du-week-end{width:6px;height:10px}'
+      + '.nd-fr-jour{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:600}.nd-fr-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
+      + '.nd-fr-p{width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;text-align:left;padding:8px 12px;border-radius:14px;border:1px solid rgba(var(--c1),.22);background:rgba(var(--k1),.55);color:var(--fg);font:inherit;cursor:pointer;box-sizing:border-box;min-width:0}'
+      + '.nd-fr-p.ko{border-color:rgba(var(--warn),.4)}.nd-fr-p b{font-variant-numeric:tabular-nums}.nd-fr-n{min-width:0;overflow-wrap:anywhere;font-weight:600}.nd-fr-p small{grid-column:1/-1;color:var(--muted);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}'
       + '.nd-taches{list-style:none;margin:0;padding:0;display:grid;gap:10px}'
       + '.nd-tache{border-radius:18px;border:1px solid rgba(var(--c1),.24);background:linear-gradient(165deg,rgba(var(--k7),.4),rgba(var(--k1),.82));padding:12px 14px;min-width:0;overflow:hidden}'
       + '.nd-tache summary{list-style:none;cursor:pointer;display:grid;gap:4px;min-width:0}.nd-tache summary::-webkit-details-marker{display:none}'

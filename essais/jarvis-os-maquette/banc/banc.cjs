@@ -2542,7 +2542,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2554,7 +2554,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Trafic, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Trafic, Veille IA, Pages, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -3263,7 +3263,7 @@ srv.listen(0, async () => {
             chez: ch ? ch.textContent : '', chezLbl: (c.querySelector('.vi-chez b') || {}).textContent || '', chezPx: ch ? parseFloat(getComputedStyle(ch).fontSize) : 0, quoiPx: qu ? parseFloat(getComputedStyle(qu).fontSize) : 0,
             chezFond: ch ? getComputedStyle(ch.parentElement).backgroundImage !== 'none' : false, scen: (c.querySelector('.vi-scen p') || {}).textContent || '', tags: [...c.querySelectorAll('.vi-tag')].map((x) => x.classList[1] + ':' + x.textContent),
             lien: a ? a.href : '', cible: a ? a.target : '', rel: a ? a.rel : '', marges: [Math.round(k.left), Math.round(W - k.right)], boutons: [...c.querySelectorAll('.btn')].map((b) => Math.round(b.getBoundingClientRect().height))}; };
-        const dehors = [...vue.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1 && !e.closest('.seg,.ux-seg,.vi-filtres'); }).map((e) => e.className).slice(0, 5);
+        const dehors = [...vue.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1 && !e.closest('.seg,.ux-seg,.vi-filtres,.vi-som' /* 0.154.0 : le sommaire défile aussi */); }).map((e) => e.className).slice(0, 5);
         return {titre: document.getElementById('view-title').textContent, hash: location.hash, intro: (vue.querySelector('.vi-intro') || {}).textContent || '', quand: (vue.querySelector('.vi-quand') || {}).textContent || '',
           dates: [...vue.querySelectorAll('.vi-dates button')].map((x) => x.textContent + ':' + x.getAttribute('aria-pressed')), filtres: [...vue.querySelectorAll('.vi-filtres button')].map((x) => x.dataset.f),
           cartes: [...vue.querySelectorAll('.vi-card')].map(carte), nc: [...vue.querySelectorAll('.vi-nc li')].map((x) => x.textContent), dehors}; });
@@ -3339,6 +3339,53 @@ srv.listen(0, async () => {
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
     });
+    await seg(152, async () => {
+      /* 0.152.0 : « Pages surveillées » (changedetection.io du serveur) : une tuile dans Espaces, la vue (formulaire, cartes : ce qui a changé,
+         une erreur de lecture, Ouvrir, Retirer), l'ajout, le retrait ; « pas installé » et « aucune » dits clairement ; rien ne dépasse */
+      const q = await page('#espaces'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="pages"] .esp-v'), null, 6000);
+      const t = await q.evaluate(() => { const x = document.querySelector('#view .esp-tile[data-go="pages"]'); return x ? [x.querySelector('.esp-v').textContent, x.querySelector('.esp-s').textContent] : null; });
+      const ordre = await q.evaluate(() => [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go));
+      ok('0.152 Espaces : une tuile « Pages » dit combien de pages sont surveillées et la dernière qui a changé ; placée avant Trafic et Veille IA (qui reste la dernière)',
+        !!t && t[0] === '3 surveillées' && /Changée : Inscriptions périscolaires/.test(t[1]) && ordre.indexOf('pages') === ordre.indexOf('trafic') - 1 && ordre.indexOf('veille-ia') === ordre.length - 1, JSON.stringify([t, ordre]));
+      await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="pages"]').click()); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .pg-card').length >= 3, null, 6000);
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const v = await q.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .pg-card')];
+        return {hash: location.hash, form: !!document.querySelector('#view .pg-form input[type="url"]'), n: cs.length, prem: cs[0] ? cs[0].querySelector('.pg-id b').textContent : '',
+          ajouts: cs[0] ? cs[0].querySelectorAll('.pg-chg li').length : 0, retire: cs[0] ? /1 ligne retirée/.test(cs[0].textContent) : false,
+          err: cs.some((c) => /La dernière lecture a échoué : Got HTTP 403/.test(c.textContent)), sansTitre: cs.some((c) => c.querySelector('.pg-id b').textContent === 'boutique.exemple.org'),
+          ouvrir: cs.every((c) => { const a = c.querySelector('a.btn'); return a && a.target === '_blank' && /noopener/.test(a.rel); }), dedans: cs.every((c) => { const k = c.getBoundingClientRect(); return k.left >= 8 && k.right <= W - 8; }),
+          deborde: document.documentElement.scrollWidth > W}; });
+      ok('0.152 Pages : la vue montre le formulaire et les 3 pages ; la dernière changée en tête avec ses lignes ajoutées et « 1 ligne retirée » ; une erreur de lecture dite ; sans nom, l’hôte ; « Ouvrir » dans un nouvel onglet ; rien ne dépasse',
+        v.hash === '#pages' && v.form && v.n === 3 && v.prem === 'Inscriptions périscolaires' && v.ajouts === 2 && v.retire && v.err && v.sansTitre && v.ouvrir && v.dedans && !v.deborde, JSON.stringify(v));
+      await q.evaluate(() => { const f = document.querySelector('#view .pg-form'); f.querySelector('[name="url"]').value = 'ftp://exemple.fr/x'; f.requestSubmit(); }); await q.waitForTimeout(400);
+      const e1 = await q.evaluate(() => (document.querySelector('#view .pg-msg') || {}).textContent || '');
+      await q.evaluate(() => { const f = document.querySelector('#view .pg-form'); f.querySelector('[name="url"]').value = 'https://club.exemple.fr/planning'; f.querySelector('[name="titre"]').value = 'Planning du club'; f.requestSubmit(); }); await q.waitForTimeout(600);
+      const e2 = await q.evaluate(() => ({n: document.querySelectorAll('#view .pg-card').length, nouveau: [...document.querySelectorAll('#view .pg-card .pg-id b')].some((b) => b.textContent === 'Planning du club'),
+        premiere: [...document.querySelectorAll('#view .pg-card')].some((c) => /Première lecture en cours/.test(c.textContent))}));
+      ok('0.152 Pages : une adresse qui n’est pas une page web est refusée avec la raison ; une adresse valide s’ajoute (« Première lecture en cours… »)', /Adresse invalide/.test(e1) && e2.n === 4 && e2.nouveau && e2.premiere, JSON.stringify([e1, e2]));
+      q.once('dialog', (d) => d.accept());
+      await q.evaluate(() => { const c = [...document.querySelectorAll('#view .pg-card')].find((x) => x.querySelector('.pg-id b').textContent === 'Planning du club'); [...c.querySelectorAll('button')].find((b) => /Retirer/.test(b.textContent)).click(); }); await q.waitForTimeout(600);
+      ok('0.152 Pages : « Retirer » (après confirmation) enlève la page', await q.evaluate(() => document.querySelectorAll('#view .pg-card').length === 3));
+      await q.context().close();
+      const o = await pageWith({pages: 'off'}, '#pages'); await calme(o); await jusqua(o, () => !!document.querySelector('#view .pg-off'), null, 6000);
+      ok('0.152 Pages : pas installé sur le serveur, la vue le dit (et ne montre pas de formulaire)', await o.evaluate(() => !!document.querySelector('#view .pg-off') && !document.querySelector('#view .pg-form')));
+      await o.context().close();
+      const z = await pageWith({pages: 'vide'}, '#pages'); await calme(z); await jusqua(z, () => !!document.querySelector('#view .pg-form'), null, 6000);
+      ok('0.152 Pages : aucune page, la vue le dit sous le formulaire', await z.evaluate(() => /Aucune page surveillée/.test(document.querySelector('#view').textContent) && !document.querySelector('#view .pg-card')));
+      await z.context().close();
+    });
+    await seg(151, async () => {
+      /* 0.151.0 : la photo de l'article, prise dans le mail de commande par le serveur, remplit la vignette de la commande ; sans photo, l'icône */
+      const q = await pageWith({grokOff: true, commandes: 'photo'}, '#achats'); await calme(q);
+      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
+      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      await q.waitForFunction(() => { const i = document.querySelector('.cmd-card[data-cmd="c1"] .cmd-pic img'); return i && i.complete && i.naturalWidth > 0; }, null, {timeout: 5000}).catch(() => {});
+      const r = await q.evaluate(() => { const pic = (id) => { const c = document.querySelector('.cmd-card[data-cmd="' + id + '"] .cmd-pic'); if (!c) return null; const im = c.querySelector('img'), k = c.getBoundingClientRect(), ki = im && im.getBoundingClientRect();
+        return {img: !!im, nat: im ? im.naturalWidth : 0, w: Math.round(k.width), h: Math.round(k.height), iw: ki ? Math.round(ki.width) : 0, ih: ki ? Math.round(ki.height) : 0, icone: !!c.querySelector('svg')}; }; return {c1: pic('c1'), c2: pic('c2')}; });
+      ok('0.151 Commandes : la photo de l’article remplit la vignette (58 × 58 dans sa bordure, sans dépasser) ; une commande sans photo garde l’icône du panier',
+        !!r.c1 && r.c1.img && r.c1.nat > 0 && r.c1.w === 60 && r.c1.h === 60 && r.c1.iw === 58 && r.c1.ih === 58 && !!r.c2 && !r.c2.img && r.c2.icone, JSON.stringify(r));
+      await q.context().close();
+    });
     await seg(147, async () => {
       /* 0.147.0 (sa capture du 3/12/2026, « Suivre un jeu ») : iOS proposait « Préremplir le contact » et son nom dans le champ du jeu (le champ
          s'appelait jx-nom, l'exemple disait « le nom du jeu » : iOS y voit un nom de personne, autocomplete=off n'y fait rien) ; « 18 » et « h. »
@@ -3355,23 +3402,46 @@ srv.listen(0, async () => {
       await q.context().close();
     });
     await seg(146, async () => {
-      /* 0.146.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore l'outil des cartes, ses 7 points sont restés en texte) : sa
-         demande du 2/12 (« garder le résultat de la dernière exécution ») vaut aussi sans cartes : le texte du dernier passage, en tête, tel quel */
-      const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, s = document.querySelector('#view .vi-secours'), t = s && s.querySelector('.vi-texte'), r = s && s.getBoundingClientRect(), c = document.querySelector('#view .vi-card');
-        return {sec: !!s, quand: s ? (s.querySelector('.vi-quand') || {}).textContent || '' : '', texte: t ? t.textContent : '', balise: !!(t && t.querySelector('b')), ws: t ? getComputedStyle(t).whiteSpace : '',
-          dedans: !!r && r.left >= 8 && r.right <= W - 8, deborde: document.documentElement.scrollWidth > W, avant: !!(s && c && (s.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)),
-          quandCartes: [...document.querySelectorAll('#view .vi-quand')].filter((x) => !x.closest('.vi-secours')).map((x) => x.textContent)[0] || '', cartes: document.querySelectorAll('#view .vi-card').length,
-          vide: /Pas encore de Veille IA/.test(document.querySelector('#view').textContent)}; });
-      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vi-secours') || document.querySelectorAll('#view .vi-card').length >= 5, null, 6000);
-      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
-      const a = await vue(q);
-      ok('0.146 Veille IA sans cartes : le texte du dernier passage s’affiche en tête (« Dernière veille … en texte »), tel quel (une balise reste du texte, lignes gardées), dans l’écran ; les cartes d’avant suivent, datées « Veille … »',
-        a.sec && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · en texte/.test(a.quand) && /Claude Code 2\.1\.999 \(exemple inventé\)/.test(a.texte) && /<b>pas une balise<\/b>/.test(a.texte) && !a.balise && a.ws === 'pre-wrap' && a.dedans && !a.deborde && a.avant && /^Veille /.test(a.quandCartes) && a.cartes >= 5, JSON.stringify(a));
-      await q.context().close();
-      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => !!document.querySelector('#view .vi-secours') || /Pas encore/.test(document.querySelector('#view').textContent), null, 6000);
+      /* 0.146.0 : le dernier passage rendu en texte seulement reste affiché (sa demande du 2/12 : « garder le résultat de la dernière exécution »).
+         0.154.0 (sa capture du 3/12/2026, 10 h 34 : « le texte de la veille n'est pas bien organisé et mis en valeur et manque d'interactivité ») :
+         JARVIS range ce texte en cartes, comme celles que Nod rend d'habitude (« Chez toi » mis en avant, coût et risque en étiquettes, la source,
+         « Je veux l'essayer ») ; un sommaire numéroté mène à chaque carte ; le texte d'origine reste dépliable, en texte (une balise reste du texte) */
+      const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, V = document.querySelector('#view'), cs = [...V.querySelectorAll('.vi-card')], t = V.querySelector('.vi-secours .vi-texte');
+        const top = V.querySelector('.vi-card.top'), som = [...V.querySelectorAll('.vi-som button')];
+        return {quand: (V.querySelector('.vi-quand') || {}).textContent || '', cartes: cs.length, titres: cs.map((c) => (c.querySelector('.vi-titre') || {}).textContent), cats: [...V.querySelectorAll('.vi-som button')].map((x) => { const n = x.querySelector('.vi-som-n').textContent; return (V.querySelector('.vi-card[data-n="' + n + '"]') || {dataset: {}}).dataset.cat; }),
+          top: top ? top.querySelector('.vi-titre').textContent : '', chez: cs.filter((c) => c.querySelector('.vi-chez')).length, tags: V.querySelectorAll('.vi-tag.cout').length,
+          liens: cs.filter((c) => { const a = c.querySelector('a.btn'); return a && /^https:\/\/exemple\.org\//.test(a.href) && a.rel.includes('noopener'); }).length,
+          essayer: cs.filter((c) => /Je veux l’essayer/.test(c.textContent)).length, src: cs[0] ? (cs[0].querySelector('.vi-src') || {}).textContent : '', quoi: cs[0] ? (cs[0].querySelector('.vi-quoi') || {}).textContent : '',
+          som: som.length, nc: /un forum fermé/.test((V.querySelector('.vi-nc') || {}).textContent || ''), texte: t ? t.textContent : '', ouvert: !!(V.querySelector('details.vi-secours') || {}).open, balise: !!(t && t.querySelector('b')),
+          dedans: cs.every((c) => { const k = c.getBoundingClientRect(); return k.left >= 8 && k.right <= W - 8; }), deborde: document.documentElement.scrollWidth > W,
+          dates: [...V.querySelectorAll('.vi-dates button')].map((b) => b.textContent), vide: /Pas encore de Veille IA/.test(V.textContent)}; });
+      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => document.querySelectorAll('#view .vi-card').length >= 3 || !!document.querySelector('#view .vi-secours'), null, 6000);
+      await v.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
       const b = await vue(v);
-      ok('0.146 : aucune veille en cartes, seulement le texte : il s’affiche (plus de « Pas encore de Veille IA »)', b.sec && !b.vide && b.cartes === 0 && !b.deborde, JSON.stringify(b));
+      ok('0.154 Veille IA en texte : JARVIS la range en 3 cartes (titres de Nod), « À essayer en premier » celle que Nod désigne, « Chez toi » mis en avant sur chacune',
+        b.cartes === 3 && b.top === 'Modèle Exemple 8 : plus rapide, même prix' && b.titres.includes('Claude Code 2.1.999 : skills servis par les serveurs MCP (bêta)') && b.chez === 3 && !b.vide && b.cats.join() === 'mcp,modele,outil', JSON.stringify(b));
+      ok('0.154 : la date de sortie et le lien passent dans la source et « Lire la source » (lien sûr, nouvel onglet) ; coût et risque en étiquettes ; « Je veux l’essayer » sur chaque carte ; le non contrôlé en bas',
+        b.liens === 2 && b.tags === 2 && b.essayer === 3 && b.nc && !/https?:/.test(b.quoi + b.titres.join(' ')), JSON.stringify(b));
+      ok('0.154 : un sommaire numéroté (une entrée par point) ; « Dernière veille … rangée par JARVIS » ; le texte d’origine reste dépliable (fermé), en texte (une balise reste du texte) ; rien ne dépasse',
+        b.som === 3 && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · .*3 points · rangée par JARVIS/.test(b.quand) && /<b>pas une balise<\/b>/.test(b.texte) && !b.balise && !b.ouvert && b.dedans && !b.deborde, JSON.stringify(b));
+      const saut = await v.evaluate(async () => { const x = [...document.querySelectorAll('#view .vi-som button')].pop(); x.click(); await new Promise((z) => setTimeout(z, 900));
+        const c = [...document.querySelectorAll('#view .vi-card')].find((k) => /pas une balise/.test(k.textContent)), r = c.getBoundingClientRect(); return {haut: Math.round(r.top), vu: r.top >= 0 && r.top < innerHeight / 2, eclat: c.classList.contains('vi-eclat')}; });
+      ok('0.154 : toucher une entrée du sommaire amène sa carte en haut de l’écran et la fait briller', saut.vu && saut.eclat, JSON.stringify(saut));
       await v.context().close();
+      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
+      const a = await vue(q);
+      ok('0.154 : avec des cartes plus anciennes : le passage rangé passe en premier (« Dernière veille »), les passages d’avant restent dans les dates',
+        a.cartes === 3 && /^Dernière veille/.test(a.quand) && a.dates.length >= 2 && a.dates[0] === 'Dernière', JSON.stringify(a));
+      await q.context().close();
+      const e = await pageWith({veilleIA: 'secoursSeul'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-v'), null, 6000);
+      const ti = await e.evaluate(() => { const x = document.querySelector('#view .esp-tile[data-go="veille-ia"]'); return [x.querySelector('.esp-v').textContent, x.querySelector('.esp-s').textContent]; });
+      ok('0.154 Espaces : la tuile Veille IA compte la veille rangée depuis le texte (plus de « Bientôt » quand une veille est là)', ti[0] === '3 points' && /Modèle Exemple 8/.test(ti[1]), JSON.stringify(ti));
+      await e.context().close();
+      const n = await pageWith({veilleIA: 'secoursSeul', grokOff: true}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
+      await n.evaluate(() => { location.hash = '#nod'; }); await calme(n); await jusqua(n, () => !!document.querySelector('#view [data-nd="digest-ia"] .hr9-dit'), null, 6000);
+      const dit = await n.evaluate(() => (document.querySelector('#view [data-nd="digest-ia"] .hr9-dit') || {}).textContent || '');
+      ok('0.154 Nod : quand la veille n’est arrivée qu’en texte, la routine Veille IA le dit (et combien de points JARVIS en a tirés) au lieu de reprendre « 5 points rendus »', /^Rendue en texte .*rangée en 3 points dans Veille IA/.test(dit), dit);
+      await n.context().close();
     });
     await seg(145, async () => {
       /* 0.145.0 (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où nod est plus efficace. Modifie
@@ -3477,6 +3547,71 @@ srv.listen(0, async () => {
       ok('0.145 Nod en erreur : tuile ambre « en erreur : Prix suivis », feuille affiche « Dernière erreur » nettoyée',
         tne.amb && tne.s === 'en erreur : Prix suivis' && await ne.evaluate(() => /TimeoutError/.test(document.querySelector('#nd-sheet [data-nd-sec="erreur"]').textContent)), JSON.stringify(tne));
       await ne.context().close();
+    });
+    await seg(155, async () => {
+      /* 0.155.0 (QCM du 3/12/2026 : ce qui manque dans Nod : « compte rendu complet, frise des passages, régler les routines, ses outils et
+         limites » ; incohérences : « réussi mais rien reçu, heures qui ne collent ») */
+      const q = await pageWith({grokOff: true}, '#nod'); await calme(q);
+      await jusqua(q, () => document.querySelectorAll('#nd-routines li[data-nd]').length === 4 && !!document.querySelector('#nd-outils'));
+      const ol = await q.evaluate(() => { const s = document.getElementById('nd-outils'), W = document.documentElement.clientWidth; if (!s) return {};
+        return {outils: [...s.querySelectorAll('[data-outil]')].map((x) => x.dataset.outil), quoi: [...s.querySelectorAll('[data-outil] small')].map((x) => x.textContent),
+          limites: [...s.querySelectorAll('.nd-lim li')].map((x) => x.textContent), titre: (s.querySelector('h2') || {}).textContent || '',
+          dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length}; });
+      ok('0.155 Nod › « Ses outils et ses limites » : chaque outil (nom et à quoi il sert) et ce qu’il n’a pas le droit de faire, sans débordement',
+        ol.titre === 'Ses outils et ses limites' && !!ol.outils && ol.outils.includes('web_rechercher') && ol.outils.length >= 6 && ol.quoi.every((x) => x.length > 5) && ol.limites.length >= 6 && ol.limites.some((x) => /ach[eè]te/i.test(x)) && !ol.dehors, JSON.stringify(ol));
+      /* la frise : 14 jours, chaque passage de chaque routine ; un appui ouvre la fiche de la routine */
+      await q.click('#view .nd-seg [data-f="activite"]'); await calme(q); await jusqua(q, () => document.querySelectorAll('#nd-frise [data-nd-pas]').length > 0);
+      const fr = await q.evaluate(() => { const s = document.getElementById('nd-frise'), W = document.documentElement.clientWidth; if (!s) return {pas: [], h: [], entetes: []};
+        return {jours: s.querySelectorAll('.nd-fr-j').length, points: s.querySelectorAll('.nd-fr-j i').length, pas: [...s.querySelectorAll('[data-nd-pas]')].map((x) => x.dataset.ndPas),
+          entetes: [...s.querySelectorAll('.nd-fr-jour')].map((x) => x.textContent), avantActes: !!(document.getElementById('nd-actes') && (s.compareDocumentPosition(document.getElementById('nd-actes')) & 4)),
+          dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1; }).length,
+          h: [...s.querySelectorAll('[data-nd-pas]')].map((x) => Math.round(x.getBoundingClientRect().height))}; });
+      ok('0.155 Nod › Activité : la frise des 14 jours (une colonne par jour, un point par passage), puis les passages par jour, en tête de l’onglet ; cibles ≥ 44 px, sans débordement',
+        fr.jours === 14 && fr.points === fr.pas.length && fr.pas.length >= 8 && new Set(fr.pas).size === 4 && fr.entetes.length >= 3 && /^Aujourd’hui|^Hier/.test(fr.entetes[0]) && fr.avantActes && !fr.dehors && fr.h.every((x) => x >= 44), JSON.stringify(fr));
+      const premier = fr.pas[0];
+      if (premier) { await q.click('#nd-frise [data-nd-pas]'); await jusqua(q, () => !!document.querySelector('#nd-sheet [data-nd="lancer"]')); }
+      ok('0.155 Nod › Activité : un appui sur un passage de la frise ouvre la fiche de sa routine', !!premier && await q.evaluate((n) => !document.getElementById('sheet').hidden && document.getElementById('nd-sheet').dataset.ndNom === n, premier), premier);
+      if (premier) { await q.click('#sheet .sheet-close'); await q.waitForTimeout(300); }
+      /* l'horaire : réglé depuis la fiche */
+      await q.evaluate(() => { location.hash = '#nod'; }); await calme(q);
+      await q.click('#view .nd-seg [data-f="nod"]'); await calme(q);
+      await q.click('#nd-routines li[data-nd="digest-ia"]'); await jusqua(q, () => !!document.querySelector('#nd-sheet [data-nd-sec="horaire"]'));
+      const h0 = await q.evaluate(() => { const s = document.querySelector('#nd-sheet [data-nd-sec="horaire"]'); if (!s) return {choix: []};
+        return {freq: s.querySelector('[data-nd="freq"]').value, heure: s.querySelector('[data-nd="heure"]').value, jourVu: !s.querySelector('[data-nd="jour"]').closest('label').hidden,
+          choix: [...s.querySelectorAll('[data-nd="freq"] option')].map((o) => o.textContent), dit: (s.querySelector('[data-nd="hor-dit"]') || {}).textContent || ''}; });
+      ok('0.155 fiche Nod › Horaire : prérempli avec l’horaire actuel (tous les 3 jours à 09:10), quatre choix fermés, le jour masqué hors « un jour par semaine »',
+        h0.freq === '3jours' && h0.heure === '09:10' && !h0.jourVu && h0.choix.join('|') === 'Chaque jour|Un jour par semaine|Tous les 3 jours|Du lundi au vendredi' && /tous les 3 jours à 9 h 10/i.test(h0.dit), JSON.stringify(h0));
+      let jv = false;
+      if (h0.freq) { await q.selectOption('#nd-sheet [data-nd="freq"]', 'semaine');
+        jv = await q.evaluate(() => !document.querySelector('#nd-sheet [data-nd="jour"]').closest('label').hidden);
+        await q.selectOption('#nd-sheet [data-nd="jour"]', '6'); await q.fill('#nd-sheet [data-nd="heure"]', '10:30');
+        await q.click('#nd-sheet [data-nd="regler"]'); await jusqua(q, () => /Horaire changé/.test((document.querySelector('#nd-sheet [data-nd="msg"]') || {}).textContent || ''), null, 5000);
+        await q.waitForTimeout(300); }
+      const h1 = await q.evaluate(() => { const fa = {}; if (!document.querySelector('#nd-sheet [data-nd="msg"]')) return {}; document.querySelectorAll('#nd-sheet .ra-faits div').forEach((d) => { fa[d.querySelector('dt').textContent] = d.querySelector('dd').textContent; });
+        return {msg: document.querySelector('#nd-sheet [data-nd="msg"]').textContent, quand: fa['Quand'], ligne: (document.querySelector('#nd-routines li[data-nd="digest-ia"] .hr-m') || {}).textContent || ''}; });
+      ok('0.155 fiche Nod › Horaire : « un jour par semaine » montre le jour ; enregistré, la fiche et la liste disent « le samedi à 10 h 30 »',
+        jv && /Horaire changé : le samedi à 10 h 30/.test(h1.msg || '') && h1.quand === 'Le samedi à 10 h 30' && h1.ligne === 'Le samedi à 10 h 30', JSON.stringify(h1));
+      /* le compte rendu de l'historique : en entier et lisible (lignes, puces), pas une seule ligne coupée */
+      const hd = await q.evaluate(async () => { const b = document.querySelector('#nd-sheet .ra-hist .ra-pb'); if (!b) return null; b.click(); await new Promise((z) => setTimeout(z, 200));
+        const d = document.querySelector('#nd-sheet .ra-hist .ra-pd'); return d ? {blocs: d.querySelectorAll('p,li,h4').length, txt: d.textContent} : null; });
+      ok('0.155 fiche Nod › Historique : le compte rendu d’un passage s’ouvre en entier, rangé en lignes et en puces', !!hd && hd.blocs >= 3 && /Agent Exemple 2\.0/.test(hd.txt), JSON.stringify(hd));
+      await q.context().close();
+      /* « réussi mais rien reçu » : Nod dit réussi, JARVIS n'a rien reçu : la liste et la fiche le disent, la fiche montre le texte complet de Nod */
+      const v = await pageWith({grokOff: true, nodVide: true}, '#nod'); await calme(v);
+      await jusqua(v, () => !!document.querySelector('#nd-routines li[data-nd="prix-suivis"]'));
+      const lv = await v.evaluate(() => { const li = document.querySelector('#nd-routines li[data-nd="prix-suivis"]');
+        return {pst: (li.querySelector('.ra-pst') || {}).textContent || '', res: (li.querySelector('.hr-res') || {}).textContent || '', dit: (li.querySelector('.hr9-dit') || {}).textContent || '',
+          stats: [...document.querySelectorAll('#nd-routines .hr9-st')].map((x) => x.textContent)}; });
+      ok('0.155 « réussi mais rien reçu » : la ligne dit « sans compte rendu » (pastille, résultat, phrase) au lieu de « réussi », et le compte du haut aussi',
+        lv.pst === 'Sans compte rendu' && lv.res === 'sans compte rendu' && /sans envoyer de compte rendu/.test(lv.dit) && lv.stats.includes('1 sans compte rendu') && !lv.stats.includes('4 réussies'), JSON.stringify(lv));
+      await v.click('#nd-routines li[data-nd="prix-suivis"]'); await jusqua(v, () => !!document.querySelector('#nd-sheet [data-nd-sec="resultat"]'));
+      const fv = await v.evaluate(async () => { const s = document.getElementById('nd-sheet'), plus = s.querySelector('[data-nd="tout-lire"]'); if (plus) plus.click(); await new Promise((z) => setTimeout(z, 200));
+        const s2 = document.getElementById('nd-sheet');
+        return {etat: s2.querySelector('[data-nd="etat"]').dataset.etat, etatTxt: s2.querySelector('[data-nd="etat"]').textContent, deNod: (s2.querySelector('[data-nd="de-nod"]') || {}).textContent || '',
+          titre: (s2.querySelector('[data-nd-sec="resultat"] h3 span') || {}).textContent || '', fin: /FIN DU COMPTE RENDU/.test((s2.querySelector('[data-nd-sec="resultat"]') || {}).textContent || ''), tout: !!plus}; });
+      ok('0.155 fiche « sans compte rendu » : l’état le dit, et le texte complet du dernier passage chez Nod s’affiche (dit comme tel), lisible jusqu’au bout avec « Tout lire »',
+        fv.etat === 'sans compte rendu' && /sans compte rendu/i.test(fv.etatTxt) && /dernier passage chez Nod/.test(fv.deNod) && fv.titre === 'Compte rendu complet' && fv.fin && fv.tout, JSON.stringify(fv));
+      await v.context().close();
     });
     await seg(150, async () => {
       /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) — tuile Espaces, vue #trafic, vérification manuelle,
@@ -3616,7 +3751,7 @@ srv.listen(0, async () => {
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */

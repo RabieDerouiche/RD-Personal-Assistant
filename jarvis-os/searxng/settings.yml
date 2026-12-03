@@ -1,0 +1,20 @@
+# JARVIS OS — réglages de SearXNG (docs/searxng.md). Instance privée : liée à 127.0.0.1, servie seulement à JARVIS (recherche.mjs).
+# La clé secrète n'est pas ici : elle est tirée au sort à l'installation (SEARXNG_SECRET, fichier 600 hors du dépôt).
+use_default_settings: true
+general:
+  instance_name: "JARVIS"
+  enable_metrics: false
+server:
+  limiter: false          # instance privée, un seul client (JARVIS, qui a sa propre limite : 60 recherches par heure)
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+search:
+  safe_search: 1
+  default_lang: "fr"
+  formats:
+    - html
+    - json                # l'API que JARVIS lit
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

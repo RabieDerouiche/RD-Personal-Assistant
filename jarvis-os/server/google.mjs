@@ -5,6 +5,7 @@
    `tool(server, tool, input)` reçoit exactement les appels de la page Jarvis (outils des connecteurs claude.ai)
    et rend des réponses de la même forme, pour que la page fonctionne sans changement. */
 import crypto from 'node:crypto';
+import {imagesDe} from './images-mail.mjs';   /* 0.151.0 : les images d'un mail de commande, seulement sur demande (images: true) */
 
 const FAKE = process.env.JARVIS_GOOGLE_FAKE || '';   /* banc d'essai : toutes les adresses Google vers un faux serveur */
 const URLS = FAKE ? {auth: FAKE + '/auth', token: FAKE + '/token', revoke: FAKE + '/revoke', sheets: FAKE + '/sheets', cal: FAKE + '/calendar', gmail: FAKE + '/gmail', drive: FAKE + '/drive', upload: FAKE + '/upload/drive'}
@@ -95,12 +96,13 @@ export function textOf(part) {
   if (t && !bouchon && !(t.trim().length < 150 && hx.length > t.trim().length * 3)) return t;   /* 0.56.0 : une partie texte qui n'a que l'objet */
   return hx || t;
 }
-function mailMsg(m, withBody) {
+function mailMsg(m, withBody, avecImages = false) {
   const from = addrs(hdr(m, 'From'))[0] || {displayName: '', emailAddress: ''};
   const at = +m.internalDate || Date.parse(hdr(m, 'Date')) || 0;
   const o = {id: m.id, threadId: m.threadId, sender: from.emailAddress, addressDisplayNames: [from], toRecipients: addrs(hdr(m, 'To')).map((a) => a.emailAddress), ccRecipients: addrs(hdr(m, 'Cc')).map((a) => a.emailAddress),
     subject: hdr(m, 'Subject'), snippet: m.snippet || '', date: new Date(at).toISOString(), internalDate: String(at), labelIds: m.labelIds || [], viewUrl: 'https://mail.google.com/mail/#all/' + m.threadId};
   if (withBody) { o.plaintextBody = textOf(m.payload); o.attachments = piecesDe(m.payload); }
+  if (withBody && avecImages) o.images = imagesDe(partOf(m.payload, 'text/html'));
   return o;
 }
 /* un objet hors ASCII : mots encodés UTF-8 (RFC 2047). 0.71.0 : un objet long est coupé en mots de 45 octets au plus, jamais au milieu
@@ -325,7 +327,7 @@ export function createGoogle({S, save, log = () => {}}) {
         return {threads};
       },
       get_attachment: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/messages/${enc(i.messageId)}/attachments/${enc(i.attachmentId)}`); return {size: x.size || 0, data: x.data || ''}; },
-      get_thread: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=full`); return {id: x.id, messages: (x.messages || []).map((m) => mailMsg(m, true))}; },
+      get_thread: async (i) => { const x = await api('GET', `${URLS.gmail}/users/me/threads/${enc(i.threadId)}?format=full`); return {id: x.id, messages: (x.messages || []).map((m) => mailMsg(m, true, i.images === true))}; },
       list_drafts: async (i) => {
         const q = new URLSearchParams({maxResults: String(Math.min(+i.pageSize || 20, 100))}); if (i.query) q.set('q', i.query);
         const j = await api('GET', `${URLS.gmail}/users/me/drafts?${q}`);

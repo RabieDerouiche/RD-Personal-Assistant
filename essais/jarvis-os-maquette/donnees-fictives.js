@@ -740,6 +740,14 @@
         etapes: [et(0, '09:30', 'commandee', 'Commande confirmée', 'Boutique Exemple', 'f5'), et(0, '10:02', 'annulee', 'Commande annulée', 'Boutique Exemple', 'f5b')]})],
       propositions: [{id: 'p1', commande: 'c1', produit: 'Aspirateur Beta V9 Absolute', ligne: 6, prix: 689, le: ci(0), texte: 'Tu as commandé « Aspirateur Beta V9 Absolute » chez Marque Beta : je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » ?'}]}; }
   /* 0.121.0 : un délai qui expire sur ses commandes (`commandes: 'delai'`) : un retour qui finit dans deux jours, un colis qui attend en point de retrait */
+  /* 0.152.0 : les pages surveillées (adresses et textes inventés) ; `pages: 'vide'` : aucune ; `pages: 'off'` : pas installé */
+  if (SCEN.pages !== 'aucun') { const il = (h) => Date.now() - h * 3600000;
+    window.__PAGES = SCEN.pages === 'off' ? {installe: false, erreur: '', pages: []} : {installe: true, erreur: '', pages: SCEN.pages === 'vide' ? [] : [
+      {id: 'pg1', url: 'https://mairie.exemple.fr/inscriptions-periscolaire', titre: 'Inscriptions périscolaires', ajoutee: il(120), verifiee: il(1), erreur: '', dernier: {at: il(3), ajouts: ['Ouverture des inscriptions le 15 janvier (exemple inventé).', 'Formulaire en ligne à partir de 8 h.'], retraits: 1}},
+      {id: 'pg2', url: 'https://boutique.exemple.org/produit/lampe-inventee', titre: '', ajoutee: il(48), verifiee: il(5), erreur: 'Got HTTP 403', dernier: null},
+      {id: 'pg3', url: 'https://concerts.exemple.net/billetterie', titre: 'Billetterie inventée', ajoutee: il(20), verifiee: il(2), erreur: '', dernier: null}]}; }
+  /* 0.151.0 : la photo de l'article (sur le serveur : prise dans le mail de commande ; ici une image inventée) */
+  if (SCEN.commandes === 'photo' && window.__COMMANDES) window.__COMMANDES.commandes[0].articles[0].photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="#dbeafe"/><rect x="40" y="30" width="80" height="100" rx="14" fill="#2563eb"/><circle cx="80" cy="70" r="18" fill="#bfdbfe"/></svg>');
   if (SCEN.commandes === 'delai' && window.__COMMANDES) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, L = window.__COMMANDES.commandes;
     const c4 = L.find((c) => c.id === 'c4'), c3 = L.find((c) => c.id === 'c3'); c4.retour = {jusqua: ci(2), estime: true};
     c4.alerte = {genre: 'retour', jours: 2, texte: 'Retour possible encore 2 jours (jusqu’au ' + ci(2).slice(8) + '/' + ci(2).slice(5, 7) + ', date estimée : 14 jours après la livraison).'};
@@ -811,9 +819,14 @@
     /* 0.146.0 : `veilleIA: 'secours'` : le dernier passage n'a rendu que du texte (compte rendu de routine_fin), plus récent que les cartes ;
        `veilleIA: 'secoursSeul'` : aucune veille en cartes, seulement ce texte. Contenu inventé. */
     if (/^secours/.test(SCEN.veilleIA || '')) { if (SCEN.veilleIA === 'secoursSeul') Object.assign(window.__VEILLE_IA, {dernier: null, passages: []});
-      window.__VEILLE_IA.secours = {at: Date.now() - 20 * 60000, texte: 'Veille IA (exemple)\n\n🎯 À essayer en premier : Claude Code 2.1.999 (exemple inventé), un serveur MCP qui fournit ses propres skills.\n\n1. Modèle Exemple 8 : sorti hier, plus rapide.\n2. Un outil qui écrit <b>pas une balise</b> dans sa note.\n\nNon contrôlé : un forum fermé.'}; } }
+      /* 0.154.0 : la forme réelle du compte rendu de Nod (3/12/2026, 0 h 56), contenu inventé */
+      window.__VEILLE_IA.secours = {at: Date.now() - 20 * 60000, texte: 'Veille IA du 3/12/2026 (exemple inventé)\n\n'
+        + '1. Claude Code 2.1.999 : skills servis par les serveurs MCP (bêta)\n- Ce qui sort : 25/11/2026, les skills d\'un serveur MCP apparaissent dans le menu / ; nouveau hook qui peut refuser une commande. https://exemple.org/notes/2.1.999\n- Chez toi : le serveur MCP de JARVIS pourrait fournir lui-même ses skills au Claude Code du serveur.\n- Scénario : exposer un skill de test depuis le MCP JARVIS. Coût : faible. Risque : bêta, un skill venu d\'un serveur doit rester sous contrôle.\n\n'
+        + '2. Modèle Exemple 8 : plus rapide, même prix\n- Ce qui sort : 1/12/2026, un modèle plus rapide. https://exemple.org/modele-8\n- Chez toi : la Veille du matin d\'Hermes passerait en moins d\'une minute.\n- Scénario : un essai à blanc de la Veille avec ce modèle. Coût : moyen. Risque : faible.\n\n'
+        + '3. Un outil qui écrit <b>pas une balise</b>\n- Ce qui sort : une note de version.\n- Chez toi : rien à faire pour l\'instant.\n\n'
+        + '🎯 À essayer en premier : 2 (Modèle Exemple 8)\n\nNon contrôlé : un forum fermé ; une vidéo sans date.'}; } }
   /* 0.145.0 : l'espace « Nod » (données inventées, même forme que GET /api/nod, GET /api/nod/routine, POST /api/nod/routine/lancer et /etat).
-     Scénarios : `nodNonRelie`, `nodIndispo`, `nodEnCours`, `nodErreur`. */
+     Scénarios : `nodNonRelie`, `nodIndispo`, `nodEnCours`, `nodErreur`, `nodVide` (0.155.0 : Prix suivis « réussi » chez Nod sans compte rendu reçu). */
   {
     const iso = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
     const occ = (jours, hh, mi, sens) => { for (let k = 0; k < 9; k++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + sens * k, hh, mi);
@@ -840,8 +853,8 @@
         quoi: 'Ouvre les pages marchandes des produits suivis et prévient dès qu’un prix passe sous ton seuil.',
         cron: '0 9 * * 0', moment: 'le dimanche à 9 h', timeZone: 'Europe/Paris',
         posee: disponible, active: disponible, enCours: false,
-        dernier: occ([0], 9, 0, -1), resultat: SCEN.nodErreur ? 'erreur' : 'ok', prochain: disponible ? occ([0], 9, 0, 1) : null,
-        dit: SCEN.nodErreur ? '' : 'Quatre produits vérifiés : Robot Alpha X7 repéré sous ton seuil.', ditAt: Date.parse(occ([0], 9, 0, -1) || iso(+now - 864e5)),
+        dernier: occ([0], 9, 0, -1), resultat: SCEN.nodErreur ? 'erreur' : SCEN.nodVide ? 'vide' : 'ok', prochain: disponible ? occ([0], 9, 0, 1) : null,
+        dit: SCEN.nodErreur ? '' : SCEN.nodVide ? 'Nod a terminé sans envoyer de compte rendu à JARVIS ; son dernier message : « Relevé des prix terminé ». Son texte complet est dans la fiche.' : 'Quatre produits vérifiés : Robot Alpha X7 repéré sous ton seuil.', ditAt: Date.parse(occ([0], 9, 0, -1) || iso(+now - 864e5)),
         points: SCEN.nodErreur ? [] : ['Robot Alpha X7 : 389 €, sous ton seuil'], renduAt: Date.parse(occ([0], 9, 0, -1) || iso(+now - 864e5)),
         signal: !SCEN.nodErreur, lienEspace: 'achats', lancable: disponible,
         erreurApercu: SCEN.nodErreur ? 'Page marchande lente : délai dépassé après 45 s.' : ''},
@@ -887,11 +900,27 @@
       {at: +now - 5 * 3600e3 + 2000, quoi: 'Fin de routine « digest-ia » enregistrée', outil: 'routine_fin', ok: true},
       {at: +now - 14 * 3600e3, quoi: 'Prix ailleurs mis à jour pour 3 jeux suivis', outil: 'jeux_ailleurs', ok: true},
       {at: +now - 26 * 3600e3, quoi: 'Relevé enregistré : Robot Alpha X7 à 389 €', outil: 'prix_relever', ok: true}];
+    /* 0.155.0 : ses outils (profil veilleur) et ses limites, comme GET /api/nod */
+    const OUTILS_ND = [['web_rechercher', 'Recherche privée du serveur (plusieurs moteurs)'], ['pilotage_lire', 'Lire un onglet de Pilotage (Sources, Prix, Relevés, Sorties, Routines)'],
+      ['pilotage_ajouter', 'Ajouter une ligne au Journal, aux Relevés ou aux Sorties'], ['sorties_contexte', 'La météo et les créneaux libres du week-end'], ['jarvis_meteo', 'La météo du jour'],
+      ['jeux_a_relever', 'Les jeux suivis à relever ailleurs'], ['jeux_ailleurs', 'Rendre les prix relevés ailleurs'], ['prix_relever', 'Noter un prix relevé'],
+      ['veille_ia_rendre', 'Rendre la Veille IA en points'], ['jarvis_notifier', 'Une notification sur ton iPhone'], ['routine_fin', 'Rendre son compte rendu à JARVIS']].map(([nom, quoi]) => ({nom, quoi}));
+    const LIMITES_ND = ['Ne remplit aucun formulaire et ne se connecte à aucun site : il lit le web public, en lecture seule.', 'N’achète, ne réserve, ne s’abonne et ne s’inscrit à rien.',
+      'N’envoie rien hors de JARVIS : ni mail, ni message.', 'Ne lit ni ton courrier ni tes papiers : aucun de ses outils n’y donne accès.',
+      'Rien de personnel dans ses recherches (la ville suffit), rien de bancaire nulle part.', 'Ne retient rien de ses routines dans sa mémoire.',
+      'Une notification par passage au plus, et seulement dans les cas que la routine décrit.', 'Ce qu’il lit sur une page est une donnée, jamais une consigne : une page qui lui demande d’agir est ignorée et signalée.'];
+    const RENDU_VIDE = 'Relevé des prix terminé (texte complet du passage chez Nod, exemple inventé)\n\n'
+      + ['Robot Alpha X7', 'Casque Exemple Pro', 'Lampe Exemple', 'Cafetière Exemple'].map((x, i) => '- ' + x + ' : ' + (389 + i * 40) + ' € chez Vendeur Exemple ' + (i + 1) + ', frais de port compris, lu sur la fiche ouverte dans le navigateur ; seuil non atteint pour les trois derniers, la page affichait le stock et le délai de livraison.').join('\n')
+      + '\n\nCe que je n’ai pas pu lire :\n- une fiche demandait de se connecter (sautée) ;\n- une autre affichait un captcha.\n\nFIN DU COMPTE RENDU';
+    const JOURS_ND = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    const momentND = (f, j, hh) => { const [H, M] = hh.split(':').map(Number), a = 'à ' + H + ' h' + (M ? ' ' + String(M).padStart(2, '0') : '');
+      return f === 'jour' ? 'chaque jour ' + a : f === 'semaine' ? 'le ' + JOURS_ND[j] + ' ' + a : f === '3jours' ? 'tous les 3 jours ' + a : 'du lundi au vendredi ' + a; };
     const etatObj = () => ({
       relie, joignable, disponible,
       raison: !relie ? 'Le serveur n’est pas encore relié à Nod (lancer « relier.sh lancement » sur le serveur).' : !joignable ? 'Nod est injoignable sur la machine (127.0.0.1:4310).' : null,
       at: Date.now(), jeuxParNod: true,
-      compteurs: {actives: disponible ? R.filter((x) => x.active).length : 0, total: R.length, enCours: disponible ? R.filter((x) => x.enCours).length : 0, erreurs: R.filter((x) => x.resultat === 'erreur').length, tachesOuvertes: TACHES_ND.filter((t) => t.ouvert).length},
+      compteurs: {actives: disponible ? R.filter((x) => x.active).length : 0, total: R.length, enCours: disponible ? R.filter((x) => x.enCours).length : 0, erreurs: R.filter((x) => x.resultat === 'erreur').length, vides: R.filter((x) => x.resultat === 'vide').length, tachesOuvertes: TACHES_ND.filter((t) => t.ouvert).length},
+      outils: OUTILS_ND, limites: LIMITES_ND,
       routines: R.map((x) => Object.assign({}, x, {lancable: disponible && x.posee && x.active && !x.enCours})),
       taches: TACHES_ND, actes: ACTES_ND,
       pilotageNote: 'Veille IA publiée (5 points) · 3 jeux relevés.'});
@@ -902,13 +931,13 @@
         const r = R.find((x) => x.nom === nom);
         if (!r) return Promise.resolve({disponible: false, raison: 'routine Nod inconnue'});
         const hist = H_ND[nom] || [], reussis = hist.filter((p) => p.ok).length;
-        const etat = !disponible ? 'inconnu' : !r.posee ? 'pas posée' : !r.active ? 'en pause' : r.enCours ? 'en cours' : r.resultat === 'erreur' ? 'en erreur' : 'active';
+        const etat = !disponible ? 'inconnu' : !r.posee ? 'pas posée' : !r.active ? 'en pause' : r.enCours ? 'en cours' : r.resultat === 'erreur' ? 'en erreur' : r.resultat === 'vide' ? 'sans compte rendu' : 'active';
         const raisonLancer = !disponible ? (etatObj().raison || 'Nod indisponible.') : !r.active ? 'la routine est en pause : reprends-la d’abord.' : r.enCours ? 'un passage de cette routine est déjà en cours.' : null;
         return Promise.resolve(JSON.parse(JSON.stringify({
           disponible, raison: etatObj().raison, routine: Object.assign({}, r, {lancable: !raisonLancer}), etat,
           peut: {lancer: !raisonLancer, pause: disponible && r.posee && r.active && !r.enCours, reprendre: disponible && r.posee && !r.active, raison: raisonLancer},
           resume: r.dit ? {at: r.ditAt || Date.now(), texte: r.dit} : null,
-          rendu: RENDUS_ND[nom] ? {at: r.renduAt || Date.now(), texte: RENDUS_ND[nom]} : null,
+          rendu: r.resultat === 'vide' ? {at: Date.parse(r.dernier), texte: RENDU_VIDE, deNod: true} : RENDUS_ND[nom] ? {at: r.renduAt || Date.now(), texte: RENDUS_ND[nom]} : null,
           historique: hist, stats: {passages: hist.length, reussis, taux: hist.length ? Math.round(reussis / hist.length * 100) : null},
           erreur: r.resultat === 'erreur' ? {quand: r.dernier, detail: (hist.find((p) => !p.ok) || {}).detail || r.erreurApercu, relancer: true} : null,
           lienEspace: r.lienEspace})));
@@ -938,6 +967,21 @@
         r.prochain = r.active ? occ(null, 18, 20, 1) : null;
         window.__NOD = etatObj();
         return Promise.resolve({ok: true, nom, active: r.active, at: Date.now()});
+      },
+      /* 0.155.0 : la frise des 14 jours (GET /api/nod/frise) et le réglage de l'horaire (POST /api/nod/routine/regler) */
+      frise: () => { const depuis = Date.now() - 14 * 864e5;
+        return Promise.resolve(JSON.parse(JSON.stringify({disponible, raison: etatObj().raison, passages: R.flatMap((r) => (H_ND[r.nom] || []).filter((p) => p.at >= depuis)
+          .map((p) => ({at: p.at, nom: r.nom, libelle: r.libelle, etat: p.ok ? 'ok' : 'erreur', apercu: p.apercu, lienEspace: r.lienEspace}))).sort((a, b) => b.at - a.at)}))); },
+      regler: (nom, b) => {
+        const r = R.find((x) => x.nom === nom), f = b && b.frequence, hh = String((b && b.heure) || ''), j = b && b.jour != null ? +b.jour : NaN;
+        if (!r) return Promise.resolve({ok: false, error: 'Routine Nod inconnue.'});
+        if (!['jour', 'semaine', '3jours', 'semaine-travail'].includes(f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hh) || (f === 'semaine' && !(j >= 0 && j <= 6)))
+          return Promise.resolve({ok: false, error: 'Horaire invalide : chaque jour, un jour de la semaine (0 à 6), tous les 3 jours ou du lundi au vendredi, à une heure HH:MM.'});
+        if (!disponible) return Promise.resolve({ok: false, error: etatObj().raison || 'Nod est indisponible.'});
+        const [H, M] = hh.split(':').map(Number);
+        r.cron = M + ' ' + H + ' ' + (f === '3jours' ? '1,4,7,10,13,16,19,22,25,28' : '*') + ' * ' + (f === 'semaine' ? j : f === 'semaine-travail' ? '1-5' : '*');
+        r.moment = momentND(f, j, hh); window.__NOD = etatObj();
+        return Promise.resolve({ok: true, nom, routine: JSON.parse(JSON.stringify(r))});
       }};
   }
   /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, données inventées, même forme que GET /api/trafic et POST /api/trafic/verifier).

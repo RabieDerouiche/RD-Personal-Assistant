@@ -695,7 +695,13 @@
     /* 0.37.0 : la mémoire durable (ce qu'il a demandé de retenir, et l'état de son Profil) */
     /* Radar (21/11/2026) : dépenses fixes, paie, reste à payer, dépenses trouvées dans les mails ; les montants restent sur le serveur */
     /* 0.120.0 : ses commandes lues dans ses mails (Achats › Commandes) et la proposition de fermer un suivi de prix */
+    /* 0.152.0 : les pages surveillées (changedetection.io du serveur) */
+    pages: {lire: () => req('/api/pages').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      ajouter: (url, titre) => req('/api/pages/ajouter', {url, titre}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      retirer: (id) => req('/api/pages/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}))},
     commandes: {lire: () => req('/api/commandes').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      /* 0.151.0 : la photo d'un article (gardée par le serveur, lue avec la clé de l'appareil, comme les jaquettes de Jeux) */
+      photo: (f) => fetch(BASE + '/api/commandes/photo/' + encodeURIComponent(f), {headers: {authorization: 'Bearer ' + token()}}).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null)).catch(() => null),
       statut: (id, statut) => req('/api/commandes/statut', {id, statut}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       retirer: (id) => req('/api/commandes/retirer', {id}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       proposition: (id, oui) => req('/api/commandes/proposition', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
@@ -714,7 +720,10 @@
       lire: () => req('/api/nod').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {disponible: false, relie: false, joignable: false, raison: 'le serveur de JARVIS n’est pas encore à jour (0.145.0)', routines: [], taches: [], actes: []} : null)).catch(() => null),
       routine: (nom) => req('/api/nod/routine?nom=' + encodeURIComponent(nom)).then((r) => (r.status === 200 ? r.j : {disponible: false, raison: r.status === 404 ? 'le serveur de JARVIS n’est pas encore à jour (0.145.0), ou ne connaît pas cette routine' : (r.j && r.j.error) || 'le serveur de JARVIS ne répond pas'})).catch(() => null),
       lancer: (nom) => req('/api/nod/routine/lancer', {nom}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
-      etat: (nom, action) => req('/api/nod/routine/etat', {nom, action}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
+      etat: (nom, action) => req('/api/nod/routine/etat', {nom, action}).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.145.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
+      /* 0.155.0 : la frise des passages et l'horaire d'une routine */
+      frise: () => req('/api/nod/frise').then((r) => (r.status === 200 ? r.j : {disponible: false, passages: [], raison: r.status === 404 ? 'le serveur de JARVIS n’est pas encore à jour (0.155.0)' : 'le serveur de JARVIS ne répond pas'})).catch(() => null),
+      regler: (nom, b) => req('/api/nod/routine/regler', Object.assign({}, b, {nom})).then((r) => (r.j && typeof r.j === 'object' && (r.j.ok || r.j.error) ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.155.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },
     /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) */
     trafic: {

@@ -1,5 +1,16 @@
 # Demandes au serveur en attente
 
+**EN PRÉPARATION (Claude, 3/12/2026 ; à envoyer en UNE fois à « Serveur JARVIS 3 » quand le plan « Nod + outils » est fini) : demande groupée**
+- Prérequis : main à jour sur le serveur (« Mettre à jour » dans JARVIS ou `git pull` de `/opt/rd` par le chemin habituel), JARVIS en 0.155.0 (`routines.sh` de Nod garde depuis la 0.155 les horaires choisis dans JARVIS et les pauses : à lancer avec le dépôt à jour).
+- **OCR des papiers (0.148.0)** : `sudo -iu jarvis bash /opt/rd/jarvis-os/server/install/ocr.sh` ; attendu en dernière ligne « OCR prêt : {"ok": true, "texte": "QUITTANCE DE LOYER"} » et le fichier `~jarvis/ocr/ok`. Rien à redémarrer (JARVIS voit l'OCR à la lecture suivante). Retour arrière : `rm -rf ~jarvis/ocr`. Lecture : `free -m` avant et après, `du -sh ~jarvis/ocr`.
+- **Ménage accepté (QCM du 3/12)** : supprimer `parakeet/fine` et `parakeet/fp32` sous le dossier de l'écoute de jarvis (pas `int8`) ; `systemctl reset-failed` de l'unité `run-p587536…` restée en échec. Lecture avant : `du -sh` de chaque dossier.
+- **SearXNG (0.149.0)** : `bash /root/rd/jarvis-os/searxng/install.sh installer` (après `git pull` de `/root/rd`) ; attendu « SearXNG répond : N résultats » (N > 0) et « Port 8890 sur 127.0.0.1 seulement » ; lecture : `install.sh etat`, `free -m`. Puis les consignes de Nod : `bash /root/rd/jarvis-os/nod/routines.sh` (comme le 3/12). Retour arrière : `install.sh desinstaller`.
+- **Pages surveillées (0.152.0)** : `bash /root/rd/jarvis-os/changedetection/install.sh installer` ; attendu « changedetection.io répond », les pages d'exemple retirées, `/etc/jarvis-changedetection/jarvis.env` (600) et le drop-in `jarvis.service.d/changedetection.conf` ; puis **redémarrer jarvis** (`systemctl restart jarvis`, pour lire la clé) ; contrôle : `install.sh essai`, `GET /api/pages` d'un appareil relié rend `installe: true`. Lecture : `install.sh etat`, `free -m`. Retour arrière : `install.sh desinstaller`, retirer le drop-in, `daemon-reload`, redémarrer jarvis.
+- **Colis La Poste (0.153.0)** : rien à faire par la session : il tape lui-même `sudo bash /root/rd/jarvis-os/laposte/cle.sh poser` dans Termius (après `git pull` de `/root/rd`) ; la session redémarre jarvis ensuite, ou une seule fois pour pages surveillées et La Poste. Lecture : `cle.sh etat` (n'affiche jamais la clé).
+- **Trafic PRIM (0.150.0, Gemini)** : le bloc ci-dessous, à joindre à la même demande (un seul redémarrage de jarvis pour pages surveillées, La Poste et PRIM).
+- **Lecture** : `hotesImages` de `commandes.json` (hôtes seulement, sans chemin), pour compléter la liste des domaines d'images vérifiés.
+- **Après le redémarrage** : `GET /api/nod/frise` répond (200) par le chemin habituel de la session, et `routines.sh --liste` montre les quatre routines.
+
 **EN ATTENTE (Gemini, 3/12/2026 — à grouper avec la demande de Claude, NE PAS ENVOYER SEULE) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
 - **Prérequis côté propriétaire** (hors conversation, jamais dans un mail ni dans le dépôt) :
   1. Créer ou ouvrir un compte gratuit sur `prim.iledefrance-mobilites.fr` (quota gratuit 1 000 req/jour, largement suffisant pour deux lignes sur les créneaux trajet).

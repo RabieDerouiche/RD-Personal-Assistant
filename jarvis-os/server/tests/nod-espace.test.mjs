@@ -160,6 +160,60 @@ try {
     gDown.status === 200 && gDown.body.relie === true && gDown.body.joignable === false && gDown.body.disponible === false
     && /injoignable/.test(gDown.body.raison) && gDown.body.routines.length === 4 && saDown && saDown.ok === false && saDown.pousser === false,
     J_([gDown.body.raison, saDown]));
+
+  /* 8. 0.155.0 (QCM du 3/12/2026 : « compte rendu complet, frise des passages, régler les routines, ses outils et limites » ;
+     incohérences : « réussi mais rien reçu », « heures qui ne collent ») */
+  {
+    let T2 = Date.parse('2026-12-04T10:00:00Z'); const now2 = () => T2;
+    const sc2 = schedules.map((x) => ({...x, activeRun: null}));
+    sc2.find((x) => x.id === 'id-jeux').lastRun = {id: 'rj2', status: 'succeeded', createdAt: '2026-12-03T17:20:00.000Z', error: null};
+    sc2.find((x) => x.id === 'id-prix').lastRun = {id: 'rp2', status: 'succeeded', createdAt: '2026-12-03T08:00:00.000Z', error: null};
+    const longTexte = 'Relevé des prix ailleurs\n1. Jeu inventé A : 39,99 € chez Boutique Exemple https://exemple.org/a\n' + 'Détail. '.repeat(400) + '\nFIN DU COMPTE RENDU';
+    const runs2 = {...runsById, 'id-jeux': [{id: 'rj2', scheduleId: 'id-jeux', status: 'succeeded', createdAt: '2026-12-03T17:20:00.000Z', error: null, messagePreview: '2 jeux relevés', messageText: '2 jeux relevés'}],
+      'id-prix': [{id: 'rp2', scheduleId: 'id-prix', status: 'succeeded', createdAt: '2026-12-03T08:00:00.000Z', error: null, messagePreview: 'Relevé des prix', messageText: longTexte},
+        {id: 'rp0', scheduleId: 'id-prix', status: 'succeeded', createdAt: '2026-11-15T08:00:00.000Z', error: null, messagePreview: 'Vieux passage', messageText: 'Vieux'}]};
+    const regles = [];
+    const nod2 = {...nodFaux, lister: async () => ({ok: true, schedules: sc2.map((x) => ({...x}))}), historique: async (id) => ({ok: true, runs: runs2[id] || []}),
+      regler: async (titre, cron) => { regles.push([titre, cron]); const x = sc2.find((y) => y.title === titre); x.cron = cron; x.revision++; x.nextRun = '2026-12-04T18:05:00.000Z'; return {ok: true, schedule: {...x}}; }};
+    const HOR = path.join(DIR, 'nod-horaires.json');
+    const veille2 = {etat: () => ({dernier: {at: Date.parse('2026-12-01T08:10:30Z'), points: [{titre: 'Vieux point'}], aEssayer: 0}, secours: {at: Date.parse('2026-12-04T09:30:00Z'), texte: 'Veille du jour en texte'}, enCours: null})};
+    /* jeux-ailleurs n'appelle jamais routine_fin (jeux-ailleurs.md) : la preuve qu'elle a rendu, c'est son appel à jeux_ailleurs */
+    const S2 = {...S, mcp: {actes: [...S.mcp.actes, {at: Date.parse('2026-12-03T17:34:00Z'), nom: 'Nod Web', outil: 'jeux_ailleurs', resume: '2 jeux relevés'}]}};
+    const NE2 = createNodEspace({nod: nod2, confFile: CONF, S: S2, now: now2, veilleIA: veille2, horairesFile: HOR, sain: (x) => !/solde|bancaire/i.test(String(x || '')),
+      outils: [{nom: 'web_rechercher', quoi: 'Recherche privée du serveur'}, {nom: 'pilotage_lire', quoi: 'Lire Pilotage'}]});
+    const G = (u) => NE2.traiter({method: 'GET'}, u.split('?')[0], new URL('http://x' + u), {readBody: async () => ({})});
+    const P = (u, body) => NE2.traiter({method: 'POST'}, u, new URL('http://x' + u), {readBody: async () => body});
+    const e2 = (await G('/api/nod')).body, rj = e2.routines.find((x) => x.nom === 'jeux-ailleurs'), rp = e2.routines.find((x) => x.nom === 'prix-suivis'), rv = e2.routines.find((x) => x.nom === 'digest-ia');
+    T2 = Date.parse('2026-12-03T08:12:00Z'); const rpTot = (await G('/api/nod')).body.routines.find((x) => x.nom === 'prix-suivis'); T2 = Date.parse('2026-12-04T10:00:00Z');
+    ok('0.155 incohérence « réussi mais rien reçu » : Nod dit « réussi » mais JARVIS n’a reçu aucun compte rendu (plus de 20 min après) : « vide », et la ligne le dit ; 12 min après, encore « réussi » ; jeux-ailleurs (sans routine_fin) compte son appel à jeux_ailleurs',
+      rp.resultat === 'vide' && /sans .*compte rendu/i.test(rp.dit || '') && rpTot.resultat === 'ok' && rj.resultat === 'ok' && e2.compteurs.vides === 1, J_([rp.resultat, rp.dit, rpTot.resultat, rj.resultat, e2.compteurs]));
+    ok('0.155 incohérence « heures » : le dernier passage est le plus récent connu (la veille rendue en texte à 10 h 30, pas le passage planifié de 9 h 10)',
+      rv.dernier === '2026-12-04T09:30:00.000Z', J_([rv.dernier]));
+    ok('0.155 outils et limites : la liste des outils de Nod (profil Veilleur) et ce qu’il n’a pas le droit de faire',
+      Array.isArray(e2.outils) && e2.outils.length === 2 && e2.outils[0].nom === 'web_rechercher' && Array.isArray(e2.limites) && e2.limites.length >= 4 && e2.limites.some((x) => /ach[eè]te/i.test(x)) && e2.limites.some((x) => /mail|courrier/i.test(x)), J_([e2.outils, e2.limites]));
+    const dj = (await G('/api/nod/routine?nom=prix-suivis')).body;
+    ok('0.155 compte rendu complet : sans routine_fin, la feuille montre le texte complet du dernier passage chez Nod (pas coupé à 600 caractères), dit d’où il vient',
+      dj.rendu && dj.rendu.deNod === true && /FIN DU COMPTE RENDU/.test(dj.rendu.texte) && dj.rendu.texte.length > 3000 && /FIN DU COMPTE RENDU/.test(dj.historique[0].detail || ''), J_([dj.rendu && dj.rendu.texte.length, dj.historique[0] && (dj.historique[0].detail || '').length]));
+    const fr = await G('/api/nod/frise'), it = fr.body.passages || [];
+    ok('0.155 frise : GET /api/nod/frise rend les passages de toutes les routines, du plus récent au plus ancien, sur 14 jours (le vieux passage du 15/11 écarté), chacun avec sa routine, son état et un aperçu sans secret',
+      fr.status === 200 && it.length === 5 && it[0].nom === 'digest-ia' && it.every((x, i) => i === 0 || it[i - 1].at >= x.at) && it.some((x) => x.nom === 'sorties-du-week-end' && x.etat === 'erreur')
+      && it.some((x) => x.nom === 'jeux-ailleurs' && x.etat === 'ok' && x.libelle === 'Jeux : les prix ailleurs') && !/secret123|sk-12345678|u:p/.test(J_(it)) && !it.some((x) => /Vieux/.test(x.apercu || '')), J_(it));
+    const r1 = await P('/api/nod/routine/regler', {nom: 'jeux-ailleurs', frequence: 'jour', heure: '19:05'});
+    const r2 = await P('/api/nod/routine/regler', {nom: 'prix-suivis', frequence: 'semaine', jour: 6, heure: '10:00'});
+    const r3 = await P('/api/nod/routine/regler', {nom: 'digest-ia', frequence: '3jours', heure: '08:30'});
+    const r4 = await P('/api/nod/routine/regler', {nom: 'sorties-du-week-end', frequence: 'semaine-travail', heure: '07:45'});
+    ok('0.155 régler : chaque jour, un jour de la semaine, tous les 3 jours, du lundi au vendredi : l’horaire part chez Nod (heure de Paris), la routine rendue dit son nouvel horaire et son prochain passage',
+      r1.status === 200 && r1.body.routine.moment === 'chaque jour à 19 h 05' && r1.body.routine.prochain === '2026-12-04T18:05:00.000Z'
+      && J_(regles) === J_([['JARVIS : Jeux, les prix ailleurs', '5 19 * * *'], ['JARVIS : Prix suivis', '0 10 * * 6'], ['JARVIS : Veille IA (tous les 3 jours)', '30 8 1,4,7,10,13,16,19,22,25,28 * *'], ['JARVIS : Sorties du week-end', '45 7 * * 1-5']])
+      && r2.status === 200 && r3.status === 200 && r4.status === 200, J_([r1, regles]));
+    const hor = JSON.parse(fs.readFileSync(HOR, 'utf8'));
+    ok('0.155 régler : l’horaire choisi est gardé (nod-horaires.json, 600) pour que routines.sh ne le remette pas à celui du dépôt',
+      hor['jeux-ailleurs'] === '5 19 * * *' && hor['digest-ia'] === '30 8 1,4,7,10,13,16,19,22,25,28 * *' && (fs.statSync(HOR).mode & 0o777) === 0o600, J_(hor));
+    const bad = await Promise.all([{nom: 'pirate', frequence: 'jour', heure: '10:00'}, {nom: 'jeux-ailleurs', frequence: 'jour', heure: '25:00'}, {nom: 'jeux-ailleurs', frequence: 'jour', heure: '10:00 * * * *'},
+      {nom: 'jeux-ailleurs', frequence: 'semaine', heure: '10:00'}, {nom: 'jeux-ailleurs', frequence: 'heure', heure: '10:00'}, {nom: 'jeux-ailleurs', frequence: 'semaine', jour: 9, heure: '10:00'}].map((b) => P('/api/nod/routine/regler', b)));
+    ok('0.155 régler : refusé (400) sans rien envoyer à Nod : routine inconnue, heure impossible ou piégée, semaine sans jour, fréquence inconnue, jour hors 0-6',
+      bad.every((x) => x.status === 400) && regles.length === 4, J_(bad.map((x) => [x.status, x.body.error])));
+  }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 
 fs.rmSync(DIR, {recursive: true, force: true});
