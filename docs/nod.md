@@ -154,3 +154,5 @@ est remplacé.
   (sans saisie ; jeton dans `/etc/jarvis/nod-lancement.env`, 600), puis `systemctl restart jarvis`. Retour arrière :
   `relier.sh lancement-retirer`. Nod relit la liste des outils de JARVIS toutes les 10 min au plus (`catalogMs`) : un outil
   nouveau de JARVIS (jeux, `veille_ia_rendre`) lui arrive sans relier de nouveau.
+
+- **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers()`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
