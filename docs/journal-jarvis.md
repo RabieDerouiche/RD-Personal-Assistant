@@ -425,6 +425,48 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 3/12/2026 : 0.158.0 — OpenBot reprend Veille, Réveil, Bilan ; l'app le dit partout
+- **Pourquoi** : sa décision du 3/12/2026. OpenBot (app iPhone, jeton MCP au profil `courrier`) fait les mails, les relances, les recherches web, la veille du matin, le réveil et le bilan de la semaine ; il lit le Canal et y répond, et JARVIS le réveille par un webhook signé. Nod garde les routines du web. Hermes du portail garde le CRA et les notes de frais. Hermes principal s'arrête : plus de Telegram. Le code `GOFF` de Grok reste. Serveur : `docs/jarvis-os.md`, 0.158.0 (autre lot).
+- **Contrat lu** : `GET /api/hermes/routines` garde sa forme et gagne `openbot` (veille-du-matin, reveil, bilan-hebdo, `reprisePar: 'openbot'`), présent même quand `disponible` est faux. `routines` ne garde que celles d'Hermes. Le rang `une` est calculé sur les deux listes. Changement de contrat du même jour : **JARVIS tient l'horaire des routines d'OpenBot**. Lancer, Pause, Reprendre, Horaire et « Tout mettre en pause » marchent pour elles comme pour Hermes (mêmes champs, `peut`, `ordre`, plus de 409).
+- **Pages touchées** (aucun identifiant renommé : `#auto-hermes`, `hermesRoutines`, `b-hermes`, `.hm-hermes` restent) :
+  - **Équipe** : titre « OpenBot et ses routines », segment « OpenBot », carte OpenBot avec « Écrire à OpenBot » (ligne du Canal Pour = OpenBot, JARVIS le réveille).
+    - Panneau « Routines d'OpenBot » (`#hr-routines`), dont la phrase dit que JARVIS tient leur horaire et que le compte rendu arrive aussi dans l'app OpenBot.
+    - Panneau « Routines d'Hermes » (`#hr-hermes`), seulement s'il en a encore. « Tout mettre en pause » est sur la carte et compte toutes les routines lues.
+    - Équipe › Routines : puce et panneau `#auto-openbot`, et `#auto-hermes` seulement s'il reste des routines à Hermes.
+    - La feuille d'une routine d'OpenBot dit « Routine d'OpenBot » et « Lancée par JARVIS, faite par OpenBot ; le compte rendu arrive aussi dans l'app OpenBot. », avec les mêmes gestes.
+  - **Accueil** :
+    - le bloc « Tes veilles » prend les veilles des deux listes ;
+    - la phrase devient « OpenBot, Nod et JARVIS font tes routines. » ;
+    - l'orbite montre « OPENBOT ».
+  - **Espaces** : tuile « OpenBot » (« mails, recherches, veille, réveil, bilan », ou ce qui est en erreur).
+  - **Commandes** : une commande par routine d'OpenBot, plus « OpenBot et ses routines », « Claude, OpenBot : leurs accès » et « relancer Hermes du portail ».
+  - **Pour moi, Équipe › Demandes** :
+    - les demandes reprises d'un bot de Grok vont à OpenBot (ligne « Reprise » Pour = OpenBot) ;
+    - « Répondre à OpenBot », « En cours chez OpenBot » ;
+    - une ligne écrite par Hermes garde son auteur.
+  - **Agenda** :
+    - relances → « OpenBot s'en occupe », prix → « Nod suit », CRA → « Hermes du portail · voir Travail » ;
+    - « Écrire à OpenBot » ;
+    - la légende dit « Fait par tes assistants » (« OpenBot, Nod, Hermes du portail : relances, prix, CRA »).
+  - **Achats** : « Nod » à la place de Kairos et d'Hermes.
+  - **Nod** : son intro renvoie le courrier, les demandes et les recherches vers OpenBot.
+  - **Réglages** :
+    - le texte des notifications ne parle plus de Grok ;
+    - les profils MCP s'affichent « Exécutant (Hermes du portail) » et « Assistant (OpenBot) » (les clés ne changent pas) ;
+    - l'exemple de nom est « ex. OpenBot ».
+  - **Historique (purge 0.133)** : « Reprise par OpenBot », et le nom selon le bot d'origine (Nod pour Kairos et Argus, Hermes du portail pour Chronos et Medusa, OpenBot sinon).
+- **Maquette** (`donnees-fictives.js`, hors de la liste prévue, mais c'est là que vivent les données de la maquette) :
+  - les trois routines passent dans `openbot`, en réel, `routines` vide ;
+  - `SCEN.hermesRoutines` remet la forme d'avant (les trois chez Hermes) pour le panneau d'Hermes ;
+  - `window.__MCP_CARTE` est exposé pour que le banc lise les libellés des profils avec un faux serveur.
+- **Bancs** :
+  - `banc.cjs` : contrôles réécrits (segments 52, 72, 76, 78, 81, 82, 83, 86, 145). Nouveau segment 158 : 7 contrôles (panneau, feuille et gestes, Canal, profils MCP, « Tes veilles », panneau d'Hermes), tous vus rouges sur la page d'avant. Segment 86 : un contrôle de dépassement pour le panneau d'OpenBot, Équipe › Routines, la feuille et le panneau d'Hermes, vu rouge sur la page d'avant parce que ces panneaux y manquaient.
+  - `banc-serveur.mjs` : libellés des profils. Pas lancé dans ce lot : banc de bout en bout, serveur modifié en parallèle.
+- **Reste** :
+  - son avis sur l'iPhone après « Mettre à jour » ;
+  - la ligne « Sa dernière note » de la carte OpenBot ne paraît que si l'onglet État a une ligne Bot = OpenBot ;
+  - l'emblème des jours de l'Agenda garde la clé interne `b-hermes`.
+
 ### 3/12/2026 : 0.156.0, le profil « Courrier » dans Réglages
 - **Pourquoi** : le jeton d'OpenBot (son assistant courrier façon Grok Bot) ; serveur : `docs/jarvis-os.md`, 0.156.0.
 - **Fait** (bloc 0.70/0.72 des assistants reliés, retouché sur place) : `MCP_PROFILS.courrier`, `MCP_GESTES` (brouillon, mail envoyé) ; option « Courrier » dans le choix du profil seulement si `st.profils` la contient (un serveur d'avant ne la propose pas) ; texte du profil avec ses bornes (adresses déjà écrites, 10 mails par jour, une notification à chaque mail) ; « Derniers gestes des exécutants » aussi pour un jeton courrier.
