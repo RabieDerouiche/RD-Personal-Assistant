@@ -52,7 +52,7 @@ fournisseur **Claude**, l'app ne propose que « Espace de travail uniquement » 
 `packages/contracts/src/agent-providers.ts`), et l'hôte accepte lui-même tout appel d'outil MCP dans les deux cas (`canUseTool`,
 `src/backend/claude-client.ts` : seules les écritures hors de l'espace de travail demandent). **La carte Approve n'existe donc pas
 avec Claude** : son choix « Approve dans OpenBot » ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
-consigne. Décision à lui reposer (QCM) : garder ainsi, ou l'envoi confirmé dans JARVIS.
+consigne. **Son choix (QCM du 3/12 au soir) : « Garder comme ça »** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'envoi part sur son oui dans le chat d'OpenBot, dans les bornes de JARVIS ; risque dit et accepté.
 
 ## À construire (après son choix)
 
