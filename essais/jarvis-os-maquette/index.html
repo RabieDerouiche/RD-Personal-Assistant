@@ -14313,13 +14313,13 @@ void main(){
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
-        say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18 h.',
+        say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18\u00a0h.',
         extra: () => h('div', {class: 'jx-fiche', 'data-jeu': j.id},
           h('div', {class: 'jx-fiche-tete'}, jaquette(j, 'grand'), h('div', {}, m && !achete ? h('p', {}, h('b', {text: prix(m.prix)}), 'chez ' + m.boutique) : null, pastilles(j.plateforme), achete ? null : vueMaj(j))),
           achete ? null : pfs.map((pf) => { const l = (j.offres || []).filter((o) => o.plateforme === pf), off = l.find((o) => o.sorte === 'officiel');
             return h('section', {class: 'jx-sec', 'data-pf': pf}, h('h4', {text: (pfs.length > 1 ? PF[pf] + ' · ' : '') + 'Où l’acheter (' + l.filter((o) => typeof o.prix === 'number').length + ')'}),
               h('ul', {class: 'jx-offres'}, l.filter((o) => typeof o.prix === 'number').map(offre), off && typeof off.prix !== 'number' ? h('li', {class: 'non', 'data-src': off.source}, h('span', {text: off.boutique}), h('b', {text: '—'}), h('small', {text: 'Introuvable à la dernière veille.'})) : null,
-                !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18 h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
+                !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18\u00a0h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
           achete ? null : courbes(j),
           achete ? null : h('p', {class: 'jx-note', text: 'Prix officiels lus par ton serveur chez ' + pfs.map((p) => (p === 'ps5' ? 'PlayStation Store' : 'Steam')).join(' et ') + '. Ailleurs : trouvés par une recherche sur le web, à vérifier sur le site avant d’acheter' + (pfs.includes('pc') ? ' ; un site de clés revend des clés : regarde la région et le vendeur.' : '.')}),
           h('div', {class: 'row-actions'},
@@ -14369,15 +14369,15 @@ void main(){
     }
     /* « Ajouter un jeu » : son nom, sa plateforme */
     function ajout() {
-      const F = {pf: ''}, ni = h('input', {class: 'inp', type: 'text', id: 'jx-nom', maxlength: '80', placeholder: 'Ex. le nom du jeu', autocomplete: 'off'}), err = h('p', {class: 'jx-err', hidden: true});
+      const F = {pf: ''}, ni = h('input', {class: 'inp', type: 'text', id: 'jx-jeu', name: 'jeu', maxlength: '80', placeholder: 'Ex. Astro Bot', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done'}), err = h('p', {class: 'jx-err', hidden: true});
       const box = h('div', {class: 'jx-chips', role: 'group', 'aria-label': 'Plateforme'}, ['ps5', 'pc', 'les2'].map((p) => h('button', {type: 'button', 'data-pf': p, 'aria-pressed': 'false', onclick: () => { F.pf = p; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pf === p))); }}, p === 'les2' ? 'Les deux' : PF[p])));
-      openSheet({kicker: 'Jeux', title: 'Suivre un jeu', say: 'Je relève son prix officiel et ailleurs, puis chaque soir vers 18 h.', actions: [],
+      openSheet({kicker: 'Jeux', title: 'Suivre un jeu', say: 'Je relève son prix officiel et ailleurs, puis chaque soir vers 18\u00a0h.', actions: [],
         extra: () => h('form', {class: 'jx-form', onsubmit: async (e) => { e.preventDefault(); err.hidden = true;
           if (ni.value.trim().length < 2) { err.textContent = 'Donne le nom du jeu.'; err.hidden = false; return; } if (!F.pf) { err.textContent = 'Choisis PS5, PC ou les deux.'; err.hidden = false; return; }
           const nom = ni.value.trim(), r = await Promise.resolve(api().ajouter(nom, F.pf)).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
           if (!r || r.ok === false) { err.textContent = (r && r.error) || 'Réessaie.'; err.hidden = false; return; }
           closeSheet(true); if (!jxPrend(r)) await jxLoad(true); toast('Suivi', '« ' + nom + ' » : je cherche ses prix.'); if (TAB === 'jeux') renderView(true); setTimeout(() => jxLoad(true), 9000); }},
-          h('label', {for: 'jx-nom'}, 'Le jeu', ni), h('label', {}, 'Sa plateforme', box), err, h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce jeu')))});
+          h('label', {for: 'jx-jeu'}, 'Le jeu', ni), h('label', {}, 'Sa plateforme', box), err, h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce jeu')))});
     }
     /* un jeu repéré dans ses achats suivis : il le range dans Jeux (son oui), ou non */
     function propCarte(a) {
@@ -14394,7 +14394,7 @@ void main(){
       if (!jxOn()) { el.append(emptyState('Les jeux arrivent avec la mise à jour de ton serveur.')); return; }
       if (!d) { el.append(emptyState('Lecture de tes jeux…')); return; }
       const v = d.veille || {}, suivis = jeux().filter((j) => j.statut === 'suivi'), achetes = jeux().filter((j) => j.statut === 'achete');
-      el.append(h('div', {class: 'jx-tete'}, h('p', {}, 'Veille chaque soir vers 18 h : ', h('b', {text: 'PlayStation Store, Steam et ailleurs'}), ' (enseignes, boutiques officielles, sites de clés). ',
+      el.append(h('div', {class: 'jx-tete'}, h('p', {}, 'Veille chaque soir vers 18\u00a0h : ', h('b', {text: 'PlayStation Store, Steam et ailleurs'}), ' (enseignes, boutiques officielles, sites de clés). ',
         v.fin ? 'Dernière : ' + quand(v.fin) + (v.relus ? ', ' + v.relus + (v.relus > 1 ? ' jeux relus' : ' jeu relu') : '') + '.' : 'Pas encore faite : la première ' + (v.prochaine ? quand(v.prochaine) : 'ce soir') + '.'),
         btn('Ajouter un jeu', ajout, 'sm main', 'plus')));
       const props = d.aDeplacer || [];
@@ -14492,6 +14492,13 @@ void main(){
         h('div', {class: 'vi-acts'}, btn('Je veux l’essayer', () => essayer(p), 'sm' + (top ? ' main' : ''), 'chat'),
           u ? h('a', {class: 'btn sm ghost', href: u, target: '_blank', rel: 'noopener noreferrer'}, 'Lire la source') : null));
     }
+    /* 0.146.0 (sa capture du 3/12/2026, « Suivre un jeu ») : un trait bleu dans le titre de la feuille, le curseur du champ resté à l'endroit
+       où il était avant que le clavier ne fasse remonter la feuille (iOS ne le redessine pas). Quand le clavier change la zone visible, la
+       sélection du champ actif est reposée telle quelle : iOS redessine alors le curseur à sa place. Pas vérifiable au banc (pas de clavier). */
+    if (window.visualViewport && !window.__RECALE146) { window.__RECALE146 = true; let tR = 0;
+      const recaler = () => { clearTimeout(tR); tR = setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|url|email|tel|)$/.test(a.type || '')))) return;
+        try { a.setSelectionRange(a.selectionStart, a.selectionEnd, a.selectionDirection || 'none'); } catch (e) { /* rien */ } }, 160); };
+      window.visualViewport.addEventListener('resize', recaler); }
     VIEWS['veille-ia'] = (el) => {
       viLoad();
       if (!viOn()) { el.append(emptyState('La Veille IA arrive avec la mise à jour de ton serveur.')); return; }
