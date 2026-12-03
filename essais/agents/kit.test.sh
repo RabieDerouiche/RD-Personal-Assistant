@@ -13,7 +13,7 @@ REG=$H/.gemini/antigravity-cli/settings.json; MCP=$H/.gemini/config/mcp_config.j
 neuf() { rm -rf "$T/r"; mkdir -p "$T/r"; }
 neuf
 
-verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance' && bash -n '$KIT/gemini-service' && bash -n '$KIT/claude-rappel-jeton' && python3 -m py_compile '$KIT/memoire-rappel.py'"
+verif "les scripts sont lisibles (syntaxe)" bash -c "bash -n '$S' && bash -n '$G' && bash -n '$KIT/gemini-seance' && bash -n '$KIT/gemini-service' && bash -n '$KIT/gemini-jarvis-cle' && bash -n '$KIT/claude-rappel-jeton' && python3 -m py_compile '$KIT/memoire-rappel.py'"
 verif "l'installeur de Google est figé par une empreinte de 64 caractères, et le paquet système ne relance pas les services des autres" bash -c "grep -Eq '^AGY_SHA256=[0-9a-f]{64}( |$)' '$S' && grep -q 'NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install' '$S'"
 verif "gemini-seance : sous agents, sans « sudo -i », dans tmux, dans la copie de Gemini, sans la page d'Antigravity" bash -c "grep -q 'exec sudo -u agents -H' '$KIT/gemini-seance' && ! grep -v '^#' '$KIT/gemini-seance' | grep -q 'sudo -i' && grep -q 'rd-gemini' '$KIT/gemini-seance' && grep -q 'tmux new-session -A -s gemini agy$' '$KIT/gemini-seance' && ! grep -q 'remote-control' '$KIT/gemini-seance'"
 verif "gemini-google : sous agents, sans « sudo -i »" bash -c "grep -q 'exec sudo -u agents -H' '$G' && ! grep -v '^#' '$G' | grep -q 'sudo -i'"
@@ -115,7 +115,7 @@ PY
 "
 verif "deux copies du dépôt, une par agent, chacune signée de son nom" bash -c "[ \"\$(cat '$H/rd-claude/.git/identite-simulee')\" = 'Claude (T3 Code) <claude-t3@users.noreply.github.com>' ] && [ \"\$(cat '$H/rd-gemini/.git/identite-simulee')\" = 'Gemini (T3 Code) <gemini-t3@users.noreply.github.com>' ] && [ ! -e '$H/rd' ]"
 verif "clé du dépôt en 600 ; la clé publique est affichée, jamais la clé privée" bash -c "[ \$(stat -c %a '$H/.ssh/id_ed25519') = 600 ] && grep -q '^ssh-ed25519 AAAASIMULEE agents-serveur$' '$T/sortie' && ! grep -q 'cle-simulee' '$T/sortie'"
-verif "trois commandes posées, gemini-service compris (la page d'Antigravity, remise le 3/12/2026 à sa demande)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ -x '$T/r/usr/local/bin/gemini-service' ]"
+verif "trois commandes posées, gemini-service compris (la page d'Antigravity, remise le 3/12/2026 à sa demande)" bash -c "[ -x '$T/r/usr/local/bin/gemini-seance' ] && [ -x '$T/r/usr/local/bin/gemini-google' ] && [ -x '$T/r/usr/local/bin/gemini-service' ] && [ -x '$T/r/usr/local/bin/gemini-jarvis-cle' ]"
 verif "« etat » : sudo de Claude sous accord, les deux copies et leur signature" bash -c "grep -q 'Claude : sudo soumis à un accord' '$T/sortie' && grep -q '~/rd-claude : Claude (T3 Code)' '$T/sortie' && grep -q '~/rd-gemini : Gemini (T3 Code)' '$T/sortie'"
 
 python3 -c "import json; f = '$REG'; c = json.load(open(f)); c['model'] = 'choisi-par-lui'; del c['toolPermission']; c['agentMode'] = 'auto'; json.dump(c, open(f, 'w'))"
@@ -202,6 +202,25 @@ verif "client posé : les cinq connecteurs Google, JARVIS gardé, fichier en 600
 ARGS=--retirer goog env GEMINI_BANC_ENTREE=1
 verif "« --retirer » : les cinq partent, JARVIS reste" bash -c "python3 -c \"import json; assert json.load(open('$MCP'))['mcpServers'] == {'jarvis': {'serverUrl': 'https://exemple.test/mcp'}}\""
 
+# ---- gemini-jarvis-cle : la clé fixe de JARVIS tapée par lui (son choix du 3/12/2026 : le Gemini de T3 Code ne peut pas faire l'accord OAuth)
+JC=$KIT/gemini-jarvis-cle; CLE=jvf_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde
+jcle() { HOME="$H" GEMINI_MCP="$MCP" "$@" bash "$JC" ${ARGS:-} > "$T/sortie" 2>&1; echo $? > "$T/code"; }
+verif "gemini-jarvis-cle : sous agents, sans « sudo -i », la clé jamais en argument" bash -c "grep -q 'exec sudo -u agents -H' '$JC' && ! grep -v '^#' '$JC' | grep -q 'sudo -i' && grep -q 'read -r -s' '$JC'"
+printf '{"mcpServers": {"jarvis": {"serverUrl": "https://exemple.test/mcp"}, "gmail": {"serverUrl": "https://gmail.test/mcp"}}}' > "$MCP"; cp "$MCP" "$T/mcp-avant"
+ARGS= ; printf '%s\n' "$CLE" | jcle env GEMINI_BANC_NON=1
+verif "clé JARVIS par un tube (une session) : refus, fichier intact" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'au clavier' '$T/sortie' && cmp -s '$T/mcp-avant' '$MCP'"
+printf '%s\n' 'jvf_court"; rm -rf /' | jcle env GEMINI_BANC_ENTREE=1
+verif "une clé qui n'a pas la forme d'une clé fixe de JARVIS (jvf_…) : refus, fichier intact" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"n'a pas la forme\" '$T/sortie' && cmp -s '$T/mcp-avant' '$MCP'"
+printf '%s\n' "$CLE" | jcle env GEMINI_BANC_ENTREE=1
+verif "clé posée : jarvis garde son adresse et prend l'en-tête Bearer, les autres gardés, 600, clé jamais affichée" bash -c "[ \$(cat '$T/code') = 0 ] && python3 -c \"import json; s = json.load(open('$MCP'))['mcpServers']; assert s['jarvis'] == {'serverUrl': 'https://exemple.test/mcp', 'headers': {'Authorization': 'Bearer $CLE'}} and 'gmail' in s\" && [ \$(stat -c %a '$MCP') = 600 ] && ! grep -q '$CLE' '$T/sortie'"
+lancer installer
+verif "kit relancé : la clé de JARVIS est gardée (le connecteur n'est posé que s'il manque)" bash -c "grep -q 'Bearer $CLE' '$MCP'"
+ARGS=--retirer jcle env GEMINI_BANC_ENTREE=1
+verif "« --retirer » : jarvis revient à l'accord OAuth (son adresse seule), le reste gardé" bash -c "[ \$(cat '$T/code') = 0 ] && python3 -c \"import json; s = json.load(open('$MCP'))['mcpServers']; assert s['jarvis'] == {'serverUrl': 'https://exemple.test/mcp'} and 'gmail' in s\""
+python3 -c "import json; json.dump({'mcpServers': {'gmail': {}}}, open('$MCP', 'w'))"; cp "$MCP" "$T/mcp-avant"; ARGS=
+printf '%s\n' "$CLE" | jcle env GEMINI_BANC_ENTREE=1
+verif "pas de connecteur jarvis dans le fichier : refus (renvoie au kit), fichier intact" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'kit' '$T/sortie' && cmp -s '$T/mcp-avant' '$MCP'"
+
 # ---- gemini-service : la page d'Antigravity (agy remplacé par un faux qui redit ses arguments ; journalctl aussi)
 mkdir -p "$T/faux" "$T/fauxhome"; printf '#!/bin/bash\necho "$(basename "$0") $*"\n' > "$T/faux/agy"; cp "$T/faux/agy" "$T/faux/journalctl"; chmod 755 "$T/faux/agy" "$T/faux/journalctl"
 serv() { GEMINI_BANC=1 HOME="$T/fauxhome" PATH="$T/faux:$PATH" bash "$KIT/gemini-service" "$@" > "$T/sortie" 2>&1; echo $? > "$T/code"; }
@@ -221,7 +240,7 @@ verif "un ordre inconnu : l'usage, code 1, rien de lancé" bash -c "[ \$(cat '$T
 lancer retirer
 verif "« retirer » sans --oui : rien n'est retiré" bash -c "grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -f '$T/r/etc/sudoers.d/agents' ] && [ -d '$H' ]"
 lancer retirer --oui
-verif "« retirer --oui » : sudo, fenêtre d'admin, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/sbin/agents-root' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && grep -q 'remote-control stop' '$T/r/lance.log' && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
+verif "« retirer --oui » : sudo, fenêtre d'admin, commandes et dossier retirés ; ce qui reste à faire est dit" bash -c "[ ! -e '$T/r/etc/sudoers.d/agents' ] && [ ! -e '$T/r/usr/local/sbin/agents-root' ] && [ ! -e '$T/r/usr/local/bin/gemini-seance' ] && [ ! -e '$T/r/usr/local/bin/gemini-service' ] && [ ! -e '$T/r/usr/local/bin/gemini-jarvis-cle' ] && grep -q 'remote-control stop' '$T/r/lance.log' && [ ! -e '$H' ] && grep -q 'clé de déploiement' '$T/sortie'"
 
 echo; echo "$ok vérifications réussies, $ko en échec"
 [ "$ko" = 0 ]
