@@ -47,9 +47,12 @@ jour, notification JARVIS à chaque envoi.
 
 **Trouvé ensuite (doc `architecture/structure.md`, certain)** : chaque agent a un niveau « Workspace only », « Ask first »
 ou « Full access » ; **« Full access » répond lui-même aux accords d'outils MCP** (la carte Approve n'apparaît pas). L'agent
-« Courrier » doit donc être en « Ask first » (ou « Workspace only ») pour que l'envoi montre Approve. Pas encore vérifié :
-le comportement exact avec le fournisseur Claude Code (la doc détaille surtout Codex). Chantier interrompu ici le 3/12
-(sa question sur la répartition des rôles).
+« Courrier » doit donc être en « Ask first » (ou « Workspace only ») pour que l'envoi montre Approve. **Vérifié le 3/12 au soir dans le code (certain)** : avec le
+fournisseur **Claude**, l'app ne propose que « Espace de travail uniquement » et « Accès complet » (`approvalsInFullAccess: false`,
+`packages/contracts/src/agent-providers.ts`), et l'hôte accepte lui-même tout appel d'outil MCP dans les deux cas (`canUseTool`,
+`src/backend/claude-client.ts` : seules les écritures hors de l'espace de travail demandent). **La carte Approve n'existe donc pas
+avec Claude** : son choix « Approve dans OpenBot » ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
+consigne. Décision à lui reposer (QCM) : garder ainsi, ou l'envoi confirmé dans JARVIS.
 
 ## À construire (après son choix)
 

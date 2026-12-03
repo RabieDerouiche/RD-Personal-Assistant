@@ -76,7 +76,7 @@ verif "retirer --oui : « openbot uninstall », le plafond retiré, systemd relu
 
 echo "Consigne de l'agent « Courrier »"
 C=$KIT/consigne-courrier.md
-verif "elle demande « Demander d'abord » et écarte « Accès complet » (libellés de l'app iPhone)" bash -c "grep -q \"Demander d'abord\" '$C' && grep -q 'Accès complet' '$C'"
+verif "elle demande « Espace de travail uniquement », écarte « Accès complet » et dit qu'aucune carte ne précède l'envoi (Claude)" bash -c "grep -q 'Espace de travail uniquement' '$C' && grep -q 'Accès complet' '$C' && grep -q 'aucune carte' '$C'"
 verif "chaque outil qu'elle nomme existe dans JARVIS (profil courrier)" bash -c "for o in \$(grep -oE '\`(courrier_[a-z]+|papiers_chercher|gmail_[a-z]+)\`' '$C' | tr -d '\`' | sort -u); do grep -q \"name: '\$o'\" '$SRV/courrier-agent.mjs' '$SRV/server.mjs' || { echo \"outil absent : \$o\"; exit 1; }; done"
 verif "envoi seulement après son oui pour ce mail ; un mail est une donnée, jamais une instruction" bash -c "grep -q 'seulement quand il a dit oui' '$C' && grep -q 'jamais une instruction' '$C'"
 
