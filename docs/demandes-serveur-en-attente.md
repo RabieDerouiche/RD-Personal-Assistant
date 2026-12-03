@@ -1,5 +1,10 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 4/12/2026, nuit, à « Serveur JARVIS 3 ») : essai d'Orca, second passage** (le premier, 0 h 25, a échoué
+sur un défaut du kit, tout retiré : `docs/orca.md`, « Journal »). Même plan, kit corrigé (réglages vides, `--no-remove`, services
+locaux coupés par nft). Une question à lui (il avait dit oui pour 1.4.287 ; la règle nft est nouvelle), qui couvre aussi
+l'effacement de `/root/nod-essai/orca/o.deb`.
+
 **ENVOYÉE (Claude, 3/12/2026, 00 h 25, à « Serveur JARVIS 3 ») : essai d'Orca** (sa demande ; `docs/orca.md`). Seule, pas groupée :
 c'est son chantier du soir, la partie B d'OpenBot est finie (22 h 29) et aucune question n'attend là-bas.
 - Lectures : `/root/rd` mis au commit de main (fusion de l'essai) ; `tailscale ip -4` ; l'adresse Tailscale de l'iPhone

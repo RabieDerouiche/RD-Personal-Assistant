@@ -72,8 +72,11 @@ neuf
 
 lancer installer 100.100.1.2 100.90.57.140
 verif "installation simulée : terminée" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q '^== Installé' '$T/sortie'"
-verif "le paquet vérifié est installé par apt (une fois)" bash -c "[ \$(grep -c '^apt-get install -y --no-install-recommends .*/orca-ide_1.4.288_amd64.deb$' '$LOG') = 1 ]"
+verif "le paquet vérifié est installé par apt (une fois), sans jamais retirer de paquet (--no-remove)" bash -c "[ \$(grep -c '^apt-get install -y --no-install-recommends --no-remove .*/orca-ide_1.4.288_amd64.deb$' '$LOG') = 1 ]"
 verif "le dossier d'orca est en 700" bash -c "[ \$(stat -c %a '$H') = 700 ]"
+B=$T/r/etc/orca-jarvis/boucle.nft; UB=$T/r/etc/systemd/system/orca-boucle.service
+verif "services locaux coupés pour orca (demande du serveur, 4/12) : 127.0.0.1 et ::1 en ports bas, autres ports Tailscale ; DNS permis avant" bash -c "grep -q 'meta skuid 1001 ip daddr 127.0.0.0/8 tcp dport 1-32767 reject' '$B' && grep -q 'meta skuid 1001 ip6 daddr ::1 tcp dport 1-32767 reject' '$B' && grep -q 'meta skuid 1001 ip daddr 127.0.0.0/8 udp dport 1-32767 reject' '$B' && grep -q 'meta skuid 1001 ip daddr 100.100.1.2 tcp dport != 6768 reject' '$B' && [ \$(grep -n 'udp dport 53 accept' '$B' | cut -d: -f1) -lt \$(grep -n 'udp dport 1-32767 reject' '$B' | head -1 | cut -d: -f1) ]"
+verif "la règle tient après un redémarrage (unité orca-boucle, activée et lancée) et passe avant le service d'Orca" bash -c "grep -q 'ExecStart=/usr/sbin/nft -f /etc/orca-jarvis/boucle.nft' '$UB' && grep -q 'WantedBy=multi-user.target' '$UB' && grep -qx 'systemctl enable orca-boucle.service' '$LOG' && grep -qx 'systemctl restart orca-boucle.service' '$LOG' && [ \$(grep -n '^== Pare-feu local' '$T/sortie' | cut -d: -f1) -lt \$(grep -n '^== Service orca serve' '$T/sortie' | cut -d: -f1) ]"
 verif "le service : l'adresse Tailscale seulement (--bind), port 6768, adresses publiques refusées" bash -c "grep -qx 'orca-ide serve service install --port 6768 --bind 100.100.1.2 --pairing-address 100.100.1.2 --refuse-public' '$T/orca.log'"
 verif "le linger est posé avant le service (sinon il s'arrête à la déconnexion)" bash -c "grep -qx 'loginctl enable-linger orca' '$LOG'"
 verif "réglages du service : mesures coupées, mémoire plafonnée à 1500M, puis relu et redémarré" bash -c "grep -qx 'Environment=ORCA_TELEMETRY_DISABLED=1' '$AJ' && grep -qx 'MemoryMax=1500M' '$AJ' && grep -q 'systemctl --user daemon-reload' '$LOG' && grep -q 'systemctl --user restart orca-serve.service' '$LOG'"
@@ -86,8 +89,13 @@ assert len(d) == len(set(d))
 verif "pare-feu : une seule règle, le port, sur tailscale0, depuis l'iPhone seulement, vers l'adresse du serveur" bash -c "[ \$(grep -c '^ufw ' '$LOG') = 1 ] && grep -q '^ufw allow in on tailscale0 from 100.90.57.140 to 100.100.1.2 port 6768 proto tcp comment' '$LOG'"
 verif "orca-relier est posé ; le kit ne crée jamais lui-même de lien de liaison" bash -c "[ -x '$T/r/usr/local/bin/orca-relier' ] && ! grep -q '^orca-ide pair' '$T/orca.log'"
 verif "l'adresse du serveur est notée pour orca-relier" bash -c "grep -qx 100.100.1.2 '$T/r/etc/orca-jarvis/adresse'"
-verif "« etat » : sans sudo, confirmations gardées, mesures coupées, la règle" bash -c "grep -q 'utilisateur orca : sans sudo, dossier en 700' '$T/sortie' && grep -q \"saut des confirmations interdit ; sudo refusé ; envoi par le Google d'Orca refusé\" '$T/sortie' && grep -q 'MemoryMax=1500M' '$T/sortie' && grep -q 'pare-feu : in on tailscale0 from 100.90.57.140' '$T/sortie'"
+verif "« etat » : sans sudo, confirmations gardées, mesures coupées, la règle" bash -c "grep -q 'utilisateur orca : sans sudo, dossier en 700' '$T/sortie' && grep -q \"saut des confirmations interdit ; sudo refusé ; envoi par le Google d'Orca refusé\" '$T/sortie' && grep -q 'MemoryMax=1500M' '$T/sortie' && grep -q 'pare-feu : in on tailscale0 from 100.90.57.140' '$T/sortie' && grep -q 'services locaux : coupés pour orca' '$T/sortie'"
 
+# des réglages illisibles : arrêt, le fichier n'est pas écrasé
+cp "$REG" "$T/reg.bon"; printf 'pas du json' > "$REG"
+lancer installer 100.100.1.2 100.90.57.140
+verif "réglages de Claude illisibles : arrêt, le fichier n'est pas écrasé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'illisibles' '$T/sortie' && [ \"\$(cat '$REG')\" = 'pas du json' ]"
+cp "$T/reg.bon" "$REG"
 python3 -c "
 import json; f = '$REG'; c = json.load(open(f)); c['permissions']['deny'].append('Bash(rm -rf:*)'); c['model'] = 'a-lui'; json.dump(c, open(f, 'w'))"
 : > "$LOG"
@@ -109,7 +117,7 @@ verif "orca-relier --nouveau : remplace un lien pas encore utilisé" bash -c "gr
 lancer retirer
 verif "retirer sans --oui : rien n'est retiré" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -e '$T/r/etc/orca-jarvis/regle-ufw' ] && [ ! -s '$LOG' ] && [ ! -s '$T/orca.log' ]"
 lancer retirer --oui
-verif "retirer --oui : service, règle notée, paquet, commande et réglages du kit retirés ; dossier d'orca gardé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'orca-ide serve service uninstall' '$T/orca.log' && grep -q '^ufw delete allow in on tailscale0 from 100.90.57.141 ' '$LOG' && grep -qx 'apt-get purge -y orca-ide' '$LOG' && [ ! -e '$T/r/etc/orca-jarvis' ] && [ ! -e '$T/r/usr/local/bin/orca-relier' ] && [ ! -e '$AJ' ] && [ -f '$REG' ]"
+verif "retirer --oui : service, règle notée, paquet, commande et réglages du kit retirés ; dossier d'orca gardé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'orca-ide serve service uninstall' '$T/orca.log' && grep -q '^ufw delete allow in on tailscale0 from 100.90.57.141 ' '$LOG' && grep -qx 'apt-get purge -y orca-ide' '$LOG' && [ ! -e '$T/r/etc/orca-jarvis' ] && [ ! -e '$T/r/usr/local/bin/orca-relier' ] && [ ! -e '$AJ' ] && [ -f '$REG' ] && grep -qx 'systemctl disable --now orca-boucle.service' '$LOG' && [ ! -e '$T/r/etc/systemd/system/orca-boucle.service' ]"
 lancer retirer --oui --compte
 verif "retirer --oui --compte : l'utilisateur orca et son dossier effacés aussi" bash -c "[ \$(cat '$T/code') = 0 ] && [ ! -e '$H' ] && grep -q 'loginctl terminate-user orca' '$LOG'"
 

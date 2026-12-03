@@ -35,6 +35,8 @@ R=${ORCA_RACINE:-}; SIMU=${ORCA_SIMULER:-}
 U=orca; H=$R/home/$U
 CONF=$R/etc/orca-jarvis
 REGLE=$CONF/regle-ufw
+BOUCLE=$CONF/boucle.nft
+UNITE_BOUCLE=$R/etc/systemd/system/orca-boucle.service
 UNITE=$H/.config/systemd/user/orca-serve.service
 AJOUT=$H/.config/systemd/user/orca-serve.service.d/jarvis.conf
 REGLAGES=$H/.claude/settings.json
@@ -42,7 +44,7 @@ TS='^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$'   # l
 
 dire() { printf '\n== %s\n' "$*"; }
 lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$@"; fi; }
-uidu() { if [ -n "$SIMU" ]; then echo 0; else id -u "$U"; fi; }
+uidu() { if [ -n "$SIMU" ]; then echo 1001; else id -u "$U"; fi; }
 sous() { if [ -n "$SIMU" ]; then ( cd "$H" && HOME="$H" "$@" ); else ( cd "$H" && sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uidu)" "$@" ); fi; }
 orca() { if [ -n "$SIMU" ]; then ( cd "$H" && HOME="$H" "${ORCA_FAUX:?}" "$@" ); else sous env ORCA_TELEMETRY_DISABLED=1 /usr/bin/orca-ide "$@"; fi; }
 
@@ -57,9 +59,18 @@ reglages_claude() {
 import json, os, sys
 f = sys.argv[1]
 try:
-    c = json.load(open(f))
+    texte = open(f).read()
 except FileNotFoundError:
-    c = {}
+    texte = ""
+if not texte.strip():
+    c = {}                     # absent ou vide (mktemp crée un fichier vide : l'échec du 4/12 à 0 h 25)
+else:
+    try:
+        c = json.loads(texte)
+    except ValueError:
+        sys.exit("réglages de Claude illisibles (pas du JSON) : rien n'est écrasé, à regarder")
+    if not isinstance(c, dict):
+        sys.exit("réglages de Claude inattendus (pas un objet JSON) : rien n'est écrasé, à regarder")
 p = c.setdefault("permissions", {})
 p["disableBypassPermissionsMode"] = "disable"
 deny = p.setdefault("deny", [])
@@ -104,6 +115,30 @@ if not u.startswith("https://github.com/stablyai/orca/releases/download/"):
     sys.exit("adresse de téléchargement inattendue : " + u)
 print(v, nom, u, d[7:])
 PY
+}
+
+# les bots d'Orca ne joignent aucun service local (JARVIS, la mémoire Hindsight, SearXNG, Nod…, tous sur 127.0.0.1),
+# ni les autres ports du serveur sur Tailscale (T3 Code) ; le DNS local reste permis. Ports hauts (32768 et plus) laissés à Orca
+# pour ses propres liaisons internes. Demande de la session du serveur, 4/12/2026 (« aucun isolement réseau »).
+boucle_nft() {
+  local uid=$1 adresse=$2
+  cat <<EOF
+# posé par jarvis-os/orca/install.sh : l'utilisateur orca (uid $uid) ne joint aucun service local
+table inet orca_jarvis
+delete table inet orca_jarvis
+table inet orca_jarvis {
+  chain sortie {
+    type filter hook output priority 0; policy accept;
+    meta skuid $uid ip daddr 127.0.0.0/8 tcp dport 53 accept
+    meta skuid $uid ip daddr 127.0.0.0/8 udp dport 53 accept
+    meta skuid $uid ip daddr 127.0.0.0/8 tcp dport 1-32767 reject with tcp reset
+    meta skuid $uid ip daddr 127.0.0.0/8 udp dport 1-32767 reject
+    meta skuid $uid ip6 daddr ::1 tcp dport 1-32767 reject with tcp reset
+    meta skuid $uid ip6 daddr ::1 udp dport 1-32767 reject
+    meta skuid $uid ip daddr $adresse tcp dport != $PORT reject with tcp reset
+  }
+}
+EOF
 }
 
 installer() {
@@ -154,7 +189,7 @@ installer() {
       echo "Arrêt : l'empreinte du paquet ($somme) n'est pas celle que GitHub publie ($attendu). Rien n'a été installé."; exit 1
     fi
     chmod 644 "$dl/$nom"
-    lancer apt-get install -y --no-install-recommends "$dl/$nom"
+    lancer apt-get install -y --no-install-recommends --no-remove "$dl/$nom"   # jamais un paquet retiré (demande du serveur, 4/12)
     rm -rf "$dl"
     echo "installé"
   fi
@@ -163,11 +198,37 @@ installer() {
 
   dire "Claude pour $U : jamais le mode qui saute les confirmations, ni sudo, ni l'envoi par le Google d'Orca"
   sous mkdir -p "$H/.claude"
-  if [ -n "$SIMU" ]; then reglages_claude; else
-    local tmp; tmp=$(mktemp); [ -f "$REGLAGES" ] && cp "$REGLAGES" "$tmp"
-    REGLAGES=$tmp reglages_claude; install -o "$U" -g "$U" -m 600 "$tmp" "$REGLAGES"; rm -f "$tmp"
-  fi
+  # un seul chemin, en simulation comme sur le serveur (le 4/12 à 0 h 25, la branche réelle cassait et le banc ne la passait pas)
+  local tmp; tmp=$(mktemp); [ -f "$REGLAGES" ] && cp "$REGLAGES" "$tmp"
+  if ! REGLAGES=$tmp reglages_claude; then rm -f "$tmp"; echo "Arrêt : $REGLAGES n'est pas touché. Le paquet est installé ; retour arrière : retirer --oui --compte."; exit 1; fi
+  if [ -n "$SIMU" ]; then install -m 600 "$tmp" "$REGLAGES"; else install -o "$U" -g "$U" -m 600 "$tmp" "$REGLAGES"; fi
+  rm -f "$tmp"
   echo "posé : $REGLAGES"
+
+  dire "Pare-feu local : $U ne joint aucun service du serveur (127.0.0.1, ::1, les autres ports Tailscale) ; DNS permis"
+  boucle_nft "$(uidu)" "$adresse" > "$BOUCLE"; chmod 644 "$BOUCLE"
+  if [ -z "$SIMU" ] && ! nft -c -f "$BOUCLE"; then rm -f "$BOUCLE"; echo "Arrêt : nft refuse la règle (ci-dessus). Le paquet est installé ; retour arrière : retirer --oui --compte."; exit 1; fi
+  mkdir -p "$(dirname "$UNITE_BOUCLE")"
+  cat > "$UNITE_BOUCLE" <<EOF
+# posé par jarvis-os/orca/install.sh (essai d'Orca)
+[Unit]
+Description=Orca (essai) : aucun service local pour l'utilisateur orca
+After=nftables.service
+Before=user@$(uidu).service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/orca-jarvis/boucle.nft
+ExecStop=/usr/sbin/nft delete table inet orca_jarvis
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  chmod 644 "$UNITE_BOUCLE"
+  lancer systemctl daemon-reload
+  lancer systemctl enable orca-boucle.service
+  lancer systemctl restart orca-boucle.service
 
   dire "Service orca serve (sous $U) : l'adresse Tailscale seulement, port $PORT"
   lancer loginctl enable-linger "$U"
@@ -213,6 +274,8 @@ print("saut des confirmations", "interdit" if p.get("disableBypassPermissionsMod
 ' "$REGLAGES" 2> /dev/null || echo illisible)"; else echo "Claude pour $U : réglages ABSENTS"; fi
   [ -f "$AJOUT" ] && echo "service : $(grep -E '^(MemoryMax|Environment=ORCA_TELEMETRY_DISABLED)' "$AJOUT" | tr '\n' ' ')" || echo "service : réglages du kit ABSENTS"
   [ -f "$REGLE" ] && echo "pare-feu : $(cat "$REGLE")" || echo "pare-feu : aucune règle notée par le kit"
+  if [ -f "$BOUCLE" ] && [ -f "$UNITE_BOUCLE" ]; then echo "services locaux : coupés pour $U ($(grep -c 'reject' "$BOUCLE") règles)"; else echo "services locaux : ATTEINTS par $U (règle absente)"; fi
+  [ -n "$SIMU" ] || echo "règle chargée : $(nft list table inet orca_jarvis > /dev/null 2>&1 && echo oui || echo NON) ; orca-boucle : $(systemctl is-active orca-boucle.service 2> /dev/null || true)"
   if [ -z "$SIMU" ]; then
     echo "service orca-serve : $(sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uidu)" systemctl --user is-active orca-serve.service 2> /dev/null || true)"
     local ecoute; ecoute=$(ss -tlnH "sport = :$PORT" 2> /dev/null | awk '{print $4}' | tr '\n' ' ')
@@ -228,7 +291,7 @@ retirer() {
   local oui="" compte=""
   for a in "$@"; do case "$a" in --oui) oui=1;; --compte) compte=1;; esac; done
   if [ -z "$oui" ]; then
-    echo "Retirerait : le service orca serve, le paquet orca-ide, sa règle de pare-feu, la commande orca-relier, /etc/orca-jarvis."
+    echo "Retirerait : le service orca serve, le paquet orca-ide, sa règle de pare-feu et sa règle nft (orca-boucle), la commande orca-relier, /etc/orca-jarvis."
     echo "Gardé sauf --compte : l'utilisateur $U et son dossier (ses bots, leur mémoire, sa connexion Claude)."
     echo "Rien n'a été retiré. Pour le faire : retirer --oui [--compte]"; return 0
   fi
@@ -237,6 +300,8 @@ retirer() {
   rm -rf "$(dirname "$AJOUT")"
   if [ -f "$REGLE" ]; then lancer ufw delete allow $(cat "$REGLE") || true; else echo "aucune règle de pare-feu notée par le kit : rien à retirer de ufw"; fi
   if [ -n "$SIMU" ] || dpkg-query -W orca-ide > /dev/null 2>&1; then lancer apt-get purge -y orca-ide || true; fi
+  if [ -n "$SIMU" ] || [ -f "$UNITE_BOUCLE" ]; then lancer systemctl disable --now orca-boucle.service || true; fi
+  rm -f "$UNITE_BOUCLE"; lancer systemctl daemon-reload || true
   rm -rf "$CONF" "$R/usr/local/bin/orca-relier"
   if [ -n "$compte" ]; then
     lancer loginctl disable-linger "$U" || true

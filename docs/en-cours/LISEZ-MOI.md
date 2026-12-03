@@ -45,8 +45,9 @@ le kit (`install.sh`, `OB_VERSION`, SHA-512, SHA-256) en 0.83.0.
 Sa demande (une vidéo, ses QCM) : **essai d'Orca à côté d'OpenBot, une semaine** (jusqu'au 10/12) : bots qui se parlent, courrier
 par JARVIS au profil « exécutant » (brouillons, jamais d'envoi), utilisateur `orca` sans sudo, Tailscale seulement, jamais le
 relais. OpenBot reste en place. Kit `jarvis-os/orca/` (banc `orca`, 43 vérifications), étude et protocole : `docs/orca.md`.
-**Ensuite** : la demande au serveur (une seule, `docs/demandes-serveur-en-attente.md`), puis ses étapes (`docs/orca.md`,
-« L'essai »), puis la comparaison et un QCM le 10/12.
+Premier passage sur le serveur (4/12, 0 h 25) : **échec du kit** (réglages de Claude vides), tout retiré ; kit corrigé, services
+locaux coupés par nft (banc 46). **Ensuite** : second passage (`docs/demandes-serveur-en-attente.md`), puis ses étapes
+(`docs/orca.md`, « L'essai »), puis la comparaison et un QCM le 10/12.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
