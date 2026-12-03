@@ -1,5 +1,59 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 2/12/2026, 17 h (Claude ; branche `claude/keen-fermat-q3ltz3`)
+
+L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.136.0) est en tête de `archives.md`.
+
+**VPS-2 en place** (contrôle de « Serveur JARVIS 3 », 16 h 19, lecture seule) : 4 cœurs, 7,7 Go (5,3 Go libres), disque 75 Go déjà agrandi, aucun service en échec, coffre rouvert à 16 h 13, JARVIS en 0.136.0. Restes vus : la règle ufw 3773 (T3 Code, éteint) toujours ouverte sur Tailscale ; `/root/rd` et `/opt/rd` pas au même commit. **Nod** : une autre session le prépare (sa réponse au QCM) : ne pas y toucher d'ici.
+
+**0.137.0** (fait, bancs verts ; `docs/jarvis-os.md`, 0.137.0 ; `docs/journal-jarvis.md`) : Jeux d'après ses captures (prix PSN lus sur la page publique du jeu, vérifié sur le vrai magasin ; jaquette et prix officiels visibles avant la recherche de Claude ; quatre historiques par source ; carte et fiche refaites) ; « C'est retiré » pour un colis en point relais.
+
+**Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.
+
+**Attend de lui** : « Mettre à jour » dans JARVIS (0.137.0) ; retirer « Antigravity » des assistants reliés et le client OAuth « Gemini-Jarvis » dans Google Cloud.
+
+**Reste, non commencé** :
+- Le modèle mental « Profil » de Hindsight (son oui « après ma mise à jour ») : `install.sh profil` (contrôle `install.sh etat` ; retour `install.sh profil-retirer`), à joindre à la prochaine demande au serveur.
+- Lecture des mails (suite de la 0.134.0) : commandes et initiatives à chaque mail, questions « Est-ce bien X ? » dans « Pour moi » avec notification.
+- JARVIS, sa liste du 30/11 : fluidité des changements de page, proactivité sur ses autres mails, photo de l'article d'une commande.
+- Pas commencé depuis le 28/11 : `CLAUDE.md` ou `.claude/` étranger avant chaque lancement de Claude Code ; trois points de la relecture de sécurité ; relecture de Panier ; son avis sur l'iPad (`/maquettes/ipad/`).
+- À surveiller : la première veille de Jeux à 18 h avec les prix PSN ; décembre, premier dépôt du CRA signé par Hermes.
+
+### 0.140.0, la Veille IA bien affichée (même session, soir du 2/12)
+
+- **Dans `main`** : serveur `veille-ia.mjs` + outil `veille_ia_rendre` (veilleur) + `GET /api/veille-ia` ; app : vue « Veille IA » et sa tuile ; Nod : `digest-ia.md` rend la veille structurée. Bancs verts (serveur 458, veille-ia 12, app segments 140, 86, 90, 91).
+- **0.141.0** (sa demande : la lancer à volonté, garder le dernier résultat manuel ou auto) : « Lancer maintenant » (serveur `nod.mjs`, `relier.sh lancement`), `digest_deja_dit` relit la Veille IA (défaut trouvé), cron `1,4,…,28`.
+- **La session du serveur s'est arrêtée deux fois au point 0** (22 h 53, puis 00 h 02 le 3/12) : JARVIS y sert la 0.138.0 (« Mettre à jour » pas fait). Rien n'a été modifié. Ses remarques du 3/12 prises en compte : 0.142.0 (`ecoute.sh` ne touche l'écoute qui marche qu'après l'essai réussi), installation sous plafond de mémoire et mesure des deux variantes, jeton de Nod chez JARVIS cité dans la question, retour arrière des routines de Nod (`7d9c1e8`). Demande à renvoyer quand il a fait « Mettre à jour » (version locale 0.142.0 attendue).
+- **Fait sur le serveur le 3/12 (0.142.0)** : Jeux « ailleurs » par Nod, « Lancer maintenant » de la Veille IA (jeton de Nod chez JARVIS, accepté), 4 routines de Nod (cron en liste accepté), écoute restée en int8 (« fine » tuée par le plafond de 3 Go). Ménage accepté (QCM du 3/12, « dans la prochaine demande ») : à joindre à la prochaine demande groupée au serveur, pas d'envoi pour ça seul : `parakeet/fine/fp32` (2,4 Go de disque) et `systemctl reset-failed` de l'unité `run-p587536…`.
+- **0.143.0** : « fine » abandonnée (7,5 Go pour la construire, +370 Mo en marche ; il se sert peu de l'écoute) ; `ecoute.sh` prend l'int8 par défaut. Rien à envoyer au serveur pour ça (l'int8 y tourne déjà).
+- **0.144.0** : « Lancer maintenant » refusé par le vrai Nod (nom d'hôte `127.0.0.1` au lieu de `localhost`, pas la clé) ; corrigé dans `nod.mjs`, effectif après « Mettre à jour » dans JARVIS.
+- **Premier « Lancer maintenant » (3/12, 0 h 11)** : la veille a tourné (7 points au Journal) mais sans cartes : la liste des outils de Nod datait d'avant la 0.140.0 (`docs/nod.md`). **0.146.0** : le texte du dernier passage s'affiche quand les cartes manquent (effectif après « Mettre à jour »). Prochaine veille automatique : 4/12, 9 h 10.
+- **0.147.0** : feuille « Suivre un jeu » (sa capture du 3/12) : contact proposé par iOS, « 18 h » coupé, curseur décalé (ce dernier pas vérifié).
+- **Reste ensuite** : changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
+
+### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
+
+- **Nod installé et relié** (Claude, Telegram, JARVIS « Nod Web » Veilleur). **Plus de doublon** (sa demande) : Prix suivis (dim. 9 h), Sorties (jeu. 19 h), Digest (lun. 9 h 10) **en réel chez Nod**, en pause chez Hermes ; bilan du lundi d'Hermes compte « Nod Web ». Premier vrai passage : **jeudi 3/12 à 19 h** (Sorties). Jeton « Hermes Web » à retirer par lui (après jeudi conseillé). Détail : `docs/nod.md`.
+- **0.138.0 dans `main`** (Jeux : « rien trouvé » par plateforme pour « ailleurs », relecture après 1 h s'il manque une plateforme ; son constat sur Phantom Blade Zero, PS5 vide) : il la prend par « Mettre à jour ».
+- **Sa demande** : ne pas garder Hermes « juste pour le réveil », un seul agent résident et sécurisé. Proposé par QCM : le courrier (Veille, Réveil, Bilan) fait par JARVIS lui-même (Claude Code lancé par JARVIS, outils du courrier sans web), Nod pour le web, hermes-portail gardé comme outil à la demande (rien au repos) ; puis retrait d'Hermes.
+- Bancs du soir, hors app : 3 rouges sans lien avec ces changements (écoute vocale `fiab-a6`, canvas `bout`, installeur d'Hermes au banc `portail`) ; la CI repasse tout.
+
+### 0.145.0, espace Hermes allégé et espace Nod complet (3/12/2026, Gemini ; branche `gemini/espace-nod-hermes`)
+
+- **Fusionné dans `main`, CI verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47012593116`, SHA `9a04ec4`) :
+  - **Espace Hermes allégé** : 3 routines actives restantes (`veille-du-matin`, `bilan-hebdo`, `reveil`), les 3 routines web transférées à Nod (`digest-ia`, `prix-suivis`, `sorties-du-week-end`) sorties de la liste active et signalées par un renvoi discret vers Nod ; `routine_fin` conservé pour le brief et santé ajustée.
+  - **Espace Nod (`#nod`)** : tuile dans Espaces, vue à 3 onglets (routines web, tâches, activité « Nod Web »), feuille routine (dernier résultat, lancement manuel, pause/reprise, erreur nettoyée, historique), routes `/api/nod*` derrière `authed` uniquement (aucun outil MCP), dégradation gracieuse.
+  - **CI GitHub Actions 100 % verte** : Serveur et kits (1 612 + 149 + 388), App (632/632, dont `seg(145)`), Serveur navigateur (143/143), Bout en bout (143/143). Attend de lui : « Mettre à jour » dans JARVIS pour prendre la `0.145.0`.
+
+### 0.150.0, alertes trafic PRIM T13 et RER A (3/12/2026, Gemini ; branche `gemini/trafic-prim`)
+
+- **CI GitHub Actions 100 % verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47071489246`, SHA `bb146f9`), fusion dans `main` :
+  - **Serveur (`trafic.mjs`, `server.mjs`)** : API PRIM IDFM `line_reports` v2 sur hôte unique (`prim.iledefrance-mobilites.fr`), Tram T13 et RER A, sans IA, délai 8 s, refus redirections, clé `JARVIS_PRIM_CLE_FICHIER` (`600`, non lien, jamais journalisée) ; jours « sur site » et demi-journées lus depuis `jours.mjs`, alertes push une fois par incident majeur actif matin (6 h 30–9 h 30) et soir (16 h 30–20 h 00), déduplication 7 j (`trafic.json` 600) ; routes `/api/trafic` et `/api/trafic/verifier` derrière `authed` (aucun outil MCP), ligne santé conditionnelle.
+  - **App (`index.html`, bloc 0.150.0 avant `boot()`)** : tuile « Trafic » dans Espaces avant `Veille IA`, vue `#trafic` avec « Vérifier maintenant », état du jour, cartes T13/RER A, historique, charte Hologramme sans texte vert.
+  - **Bancs CI (0 échec)** : Serveur et kits (2 176, dont `trafic.test.mjs` 22 et `server.test.mjs` 464), App (645/645, dont `seg(86)`, `seg(90)`, `seg(91)` et `seg(150)`), Serveur navigateur (143/143), Bout en bout (143/143).
+  - **Demande serveur posée dans `docs/demandes-serveur-en-attente.md`** (non envoyée : à grouper avec la demande de Claude) pour `/home/jarvis/.jarvis/prim.cle` (`600`, `jarvis:jarvis`) et `jarvis.service.d/trafic.conf`.
+  - **Attend de lui** : « Mettre à jour » dans JARVIS pour la `0.150.0`, puis pose de la clé PRIM avec la demande serveur groupée.
+
 ## État au 2/12/2026, 13 h (Claude ; branche `claude/dreamy-cray-blnxpg`)
 
 **Fin de l'essai Gemini** (sa décision du 2/12 : « pas encore le moment de switcher » ; il se fait rembourser Google AI Pro). Ses choix du QCM de 12 h 30 :

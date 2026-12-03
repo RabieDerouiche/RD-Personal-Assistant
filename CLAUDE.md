@@ -72,6 +72,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 
 ## Tes règles
 
+- **Le bon agent au bon besoin (sa règle permanente du 3/12/2026)** : chaque agent IA ajouté (OpenBot, Nod, Hermes ou autre) se compare à l'existant, besoin par besoin, et prend tout ce sur quoi il est le meilleur, pas seulement la tâche pour laquelle il est venu ; on regroupe si rien n'est perdu (qualité, efficacité, fluidité, sécurité), on ne garde pas un agent parce qu'il fait déjà le travail. Pas de dispersion en une foule d'agents, mais quelques-uns, ou plusieurs instances d'un même outil (deux OpenBot, deux Nod), ne le gênent pas. Chaque point de la comparaison se vérifie dans la doc ou par un essai, jamais de mémoire.
 - **Aucune veille, aucun brief, aucune surveillance, aucune tâche planifiée de ta propre initiative.** Tu agis uniquement quand le propriétaire te le demande explicitement.
 - Ne relance pas le propriétaire sur ses dossiers en cours (découvert, CRA, résiliations, relances) : Grok Bot s'en charge. N'en parle que s'il le demande ou si c'est indispensable à la tâche demandée.
 - **Avant toute tâche qui touche aux bots, aux préférences, aux échéances ou aux finances : lis les onglets utiles de Pilotage**. C'est l'état courant. N'affirme rien sur son organisation à partir de ce dépôt ou du Profil sans l'avoir vérifié là.

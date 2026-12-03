@@ -11,6 +11,13 @@
 - **Lecture** : `hotesImages` de `commandes.json` (hôtes seulement, sans chemin), pour compléter la liste des domaines d'images vérifiés.
 - **Après le redémarrage** : `GET /api/nod/frise` répond (200) par le chemin habituel de la session, et `routines.sh --liste` montre les quatre routines.
 
+**EN PRÉPARATION (Claude, 3/12/2026, autre session : branche `claude/nifty-shannon-6be589`) : installation d'OpenBot** (kit `jarvis-os/openbot/`, `docs/openbot.md`), à ajouter à la demande groupée ci-dessus (même envoi) avec l'essai web (Nod contre Hermes), dans une seule demande, après la fusion et son choix sur l'abonnement Claude.
+- Lectures : `install.sh etat` ; mémoire disponible, disque ; version d'Ubuntu (26.04 : la règle AppArmor de bwrap) ; `/root/rd` au commit de la fusion.
+- Modification : `sudo bash /root/rd/jarvis-os/openbot/install.sh installer`.
+- Contrôles : `install.sh etat` (service actif, `MemoryMax` 1,5 Go, bornes de `openbot`), `openbot status` (déconnecté : normal avant son login).
+- Retour arrière : `sudo bash /root/rd/jarvis-os/openbot/install.sh retirer --oui`.
+- Lui ensuite (Termius et l'app, jamais par le canal) : `sudo openbot login`, l'app, Claude, statistiques coupées, jeton Courrier, agent « Ask first ».
+
 **EN ATTENTE (Gemini, 3/12/2026 — à grouper avec la demande de Claude, NE PAS ENVOYER SEULE) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
 - **Prérequis côté propriétaire** (hors conversation, jamais dans un mail ni dans le dépôt) :
   1. Créer ou ouvrir un compte gratuit sur `prim.iledefrance-mobilites.fr` (quota gratuit 1 000 req/jour, largement suffisant pour deux lignes sur les créneaux trajet).

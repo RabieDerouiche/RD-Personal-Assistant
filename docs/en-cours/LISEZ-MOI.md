@@ -12,13 +12,21 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 2/12/2026, 17 h (Claude ; branche `claude/keen-fermat-q3ltz3`)
+## État au 3/12/2026 (Claude ; branche `claude/nifty-shannon-6be589`)
 
-L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.136.0) est en tête de `archives.md`.
+L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.md`.
 
-**VPS-2 en place** (contrôle de « Serveur JARVIS 3 », 16 h 19, lecture seule) : 4 cœurs, 7,7 Go (5,3 Go libres), disque 75 Go déjà agrandi, aucun service en échec, coffre rouvert à 16 h 13, JARVIS en 0.136.0. Restes vus : la règle ufw 3773 (T3 Code, éteint) toujours ouverte sur Tailscale ; `/root/rd` et `/opt/rd` pas au même commit. **Nod** : une autre session le prépare (sa réponse au QCM) : ne pas y toucher d'ici.
+**Sa demande du 3/12** : ses mails « comme Grok Bot » (il dit à qui et pourquoi, l'assistant trouve l'adresse, écrit dans son ton, il lit et envoie). Outil : **OpenBot de nightly-labs** (pas OpenClaw, pas celui de CopilotKit). Ses choix et l'étude : `docs/openbot.md`. Sa règle pour la répartition des rôles : chacun fait ce sur quoi il est le meilleur ; regrouper si rien n'est perdu (qualité, efficacité, fluidité, sécurité).
 
-**0.137.0** (fait, bancs verts ; `docs/jarvis-os.md`, 0.137.0 ; `docs/journal-jarvis.md`) : Jeux d'après ses captures (prix PSN lus sur la page publique du jeu, vérifié sur le vrai magasin ; jaquette et prix officiels visibles avant la recherche de Claude ; quatre historiques par source ; carte et fiche refaites) ; « C'est retiré » pour un colis en point relais.
+**Ordre choisi (QCM) : OpenBot d'abord**, puis les essais comparés. **Risque à lui faire trancher avant la connexion de Claude** : l'abonnement Claude dans OpenBot (sa propre doc le classe « pas clair », Anthropic demande une clé d'API aux produits de l'Agent SDK ; `docs/openbot.md`, dernière partie).
+1. **0.156.0, profil « Courrier »** (fait, bancs verts ; `docs/jarvis-os.md`, 0.156.0) : les outils et les bornes d'envoi côté JARVIS.
+2. **Kit `jarvis-os/openbot/`** (fait, banc 21/21 ; `docs/openbot.md`, « Le kit ») : installation `--user openbot`, `MemoryMax` vers 1500M, mises à jour automatiques et statistiques coupées, agent « Courrier » en « Ask first » (en « Full access », OpenBot répond lui-même aux accords), connecteur JARVIS par un jeton au profil courrier, retrait. Lui ensuite : `openbot login`, l'app iPhone.
+3. **Essai web : Nod contre Hermes** (préparé) : les trois routines du web existent des deux côtés (Hermes en pause, outils `web` sans navigateur ; Nod en réel, navigateur). Un passage de chaque côté : Hermes en « en double » (`routines.sh --double` puis `--lancer`, n'écrit que le Journal), Nod par son API ; leurs textes relus par la session du serveur et notés ici (exactitude, sources, prix TTC datés, oublis). Hermes avec navigateur exige l'outil terminal (Hermes 0.23.3) : une cage à part comme hermes-portail, pas faite tant que l'essai ne le justifie pas ; puis Veille, Réveil et Bilan (Claude Code de JARVIS contre OpenBot contre Hermes). Il veut le meilleur résultat, mesuré.
+4. **Une seule demande au serveur** pour tout (avec celle de la 0.150.0 dans `docs/demandes-serveur-en-attente.md`), après le passage complet des bancs et la fusion.
+
+**Mon numéro de version : 0.156.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
+
+### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
 **Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.
 
