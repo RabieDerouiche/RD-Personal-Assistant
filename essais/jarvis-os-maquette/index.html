@@ -14324,13 +14324,13 @@ void main(){
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
-        say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18 h.',
+        say: achete ? 'Acheté' + (j.achat && j.achat.boutique ? ' chez ' + j.achat.boutique : '') + '. Je ne le surveille plus.' : m ? 'Le meilleur prix : ' + prix(m.prix) + ' chez ' + m.boutique + (j.plateforme === 'les2' ? ' (' + PF[m.plateforme] + ')' : '') + '.' : 'Pas encore de prix : je les cherche, et chaque soir vers 18\u00a0h.',
         extra: () => h('div', {class: 'jx-fiche', 'data-jeu': j.id},
           h('div', {class: 'jx-fiche-tete'}, jaquette(j, 'grand'), h('div', {}, m && !achete ? h('p', {}, h('b', {text: prix(m.prix)}), 'chez ' + m.boutique) : null, pastilles(j.plateforme), achete ? null : vueMaj(j))),
           achete ? null : pfs.map((pf) => { const l = (j.offres || []).filter((o) => o.plateforme === pf), off = l.find((o) => o.sorte === 'officiel');
             return h('section', {class: 'jx-sec', 'data-pf': pf}, h('h4', {text: (pfs.length > 1 ? PF[pf] + ' · ' : '') + 'Où l’acheter (' + l.filter((o) => typeof o.prix === 'number').length + ')'}),
               h('ul', {class: 'jx-offres'}, l.filter((o) => typeof o.prix === 'number').map(offre), off && typeof off.prix !== 'number' ? h('li', {class: 'non', 'data-src': off.source}, h('span', {text: off.boutique}), h('b', {text: '—'}), h('small', {text: 'Introuvable à la dernière veille.'})) : null,
-                !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18 h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
+                !l.some((o) => o.source === 'ailleurs') ? h('li', {class: 'non', 'data-src': 'ailleurs'}, h('span', {text: 'Ailleurs'}), h('b', {text: '—'}), h('small', {text: 'Rien trouvé pour l’instant : la veille de 18\u00a0h cherche chez les enseignes' + (pf === 'pc' ? ', les boutiques officielles et les sites de clés.' : ', en boîte.')})) : null)); }),
           achete ? null : courbes(j),
           achete ? null : h('p', {class: 'jx-note', text: 'Prix officiels lus par ton serveur chez ' + pfs.map((p) => (p === 'ps5' ? 'PlayStation Store' : 'Steam')).join(' et ') + '. Ailleurs : trouvés par une recherche sur le web, à vérifier sur le site avant d’acheter' + (pfs.includes('pc') ? ' ; un site de clés revend des clés : regarde la région et le vendeur.' : '.')}),
           h('div', {class: 'row-actions'},
@@ -14380,15 +14380,15 @@ void main(){
     }
     /* « Ajouter un jeu » : son nom, sa plateforme */
     function ajout() {
-      const F = {pf: ''}, ni = h('input', {class: 'inp', type: 'text', id: 'jx-nom', maxlength: '80', placeholder: 'Ex. le nom du jeu', autocomplete: 'off'}), err = h('p', {class: 'jx-err', hidden: true});
+      const F = {pf: ''}, ni = h('input', {class: 'inp', type: 'text', id: 'jx-jeu', name: 'jeu', maxlength: '80', placeholder: 'Ex. Astro Bot', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done'}), err = h('p', {class: 'jx-err', hidden: true});
       const box = h('div', {class: 'jx-chips', role: 'group', 'aria-label': 'Plateforme'}, ['ps5', 'pc', 'les2'].map((p) => h('button', {type: 'button', 'data-pf': p, 'aria-pressed': 'false', onclick: () => { F.pf = p; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pf === p))); }}, p === 'les2' ? 'Les deux' : PF[p])));
-      openSheet({kicker: 'Jeux', title: 'Suivre un jeu', say: 'Je relève son prix officiel et ailleurs, puis chaque soir vers 18 h.', actions: [],
+      openSheet({kicker: 'Jeux', title: 'Suivre un jeu', say: 'Je relève son prix officiel et ailleurs, puis chaque soir vers 18\u00a0h.', actions: [],
         extra: () => h('form', {class: 'jx-form', onsubmit: async (e) => { e.preventDefault(); err.hidden = true;
           if (ni.value.trim().length < 2) { err.textContent = 'Donne le nom du jeu.'; err.hidden = false; return; } if (!F.pf) { err.textContent = 'Choisis PS5, PC ou les deux.'; err.hidden = false; return; }
           const nom = ni.value.trim(), r = await Promise.resolve(api().ajouter(nom, F.pf)).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
           if (!r || r.ok === false) { err.textContent = (r && r.error) || 'Réessaie.'; err.hidden = false; return; }
           closeSheet(true); if (!jxPrend(r)) await jxLoad(true); toast('Suivi', '« ' + nom + ' » : je cherche ses prix.'); if (TAB === 'jeux') renderView(true); setTimeout(() => jxLoad(true), 9000); }},
-          h('label', {for: 'jx-nom'}, 'Le jeu', ni), h('label', {}, 'Sa plateforme', box), err, h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce jeu')))});
+          h('label', {for: 'jx-jeu'}, 'Le jeu', ni), h('label', {}, 'Sa plateforme', box), err, h('div', {class: 'row-actions'}, h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce jeu')))});
     }
     /* un jeu repéré dans ses achats suivis : il le range dans Jeux (son oui), ou non */
     function propCarte(a) {
@@ -14405,7 +14405,7 @@ void main(){
       if (!jxOn()) { el.append(emptyState('Les jeux arrivent avec la mise à jour de ton serveur.')); return; }
       if (!d) { el.append(emptyState('Lecture de tes jeux…')); return; }
       const v = d.veille || {}, suivis = jeux().filter((j) => j.statut === 'suivi'), achetes = jeux().filter((j) => j.statut === 'achete');
-      el.append(h('div', {class: 'jx-tete'}, h('p', {}, 'Veille chaque soir vers 18 h : ', h('b', {text: 'PlayStation Store, Steam et ailleurs'}), ' (enseignes, boutiques officielles, sites de clés). ',
+      el.append(h('div', {class: 'jx-tete'}, h('p', {}, 'Veille chaque soir vers 18\u00a0h : ', h('b', {text: 'PlayStation Store, Steam et ailleurs'}), ' (enseignes, boutiques officielles, sites de clés). ',
         v.fin ? 'Dernière : ' + quand(v.fin) + (v.relus ? ', ' + v.relus + (v.relus > 1 ? ' jeux relus' : ' jeu relu') : '') + '.' : 'Pas encore faite : la première ' + (v.prochaine ? quand(v.prochaine) : 'ce soir') + '.'),
         btn('Ajouter un jeu', ajout, 'sm main', 'plus')));
       const props = d.aDeplacer || [];
@@ -14503,6 +14503,13 @@ void main(){
         h('div', {class: 'vi-acts'}, btn('Je veux l’essayer', () => essayer(p), 'sm' + (top ? ' main' : ''), 'chat'),
           u ? h('a', {class: 'btn sm ghost', href: u, target: '_blank', rel: 'noopener noreferrer'}, 'Lire la source') : null));
     }
+    /* 0.147.0 (sa capture du 3/12/2026, « Suivre un jeu ») : un trait bleu dans le titre de la feuille, le curseur du champ resté à l'endroit
+       où il était avant que le clavier ne fasse remonter la feuille (iOS ne le redessine pas). Quand le clavier change la zone visible, la
+       sélection du champ actif est reposée telle quelle : iOS redessine alors le curseur à sa place. Pas vérifiable au banc (pas de clavier). */
+    if (window.visualViewport && !window.__RECALE147) { window.__RECALE147 = true; let tR = 0;
+      const recaler = () => { clearTimeout(tR); tR = setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|url|email|tel|)$/.test(a.type || '')))) return;
+        try { a.setSelectionRange(a.selectionStart, a.selectionEnd, a.selectionDirection || 'none'); } catch (e) { /* rien */ } }, 160); };
+      window.visualViewport.addEventListener('resize', recaler); }
     VIEWS['veille-ia'] = (el) => {
       viLoad();
       if (!viOn()) { el.append(emptyState('La Veille IA arrive avec la mise à jour de ton serveur.')); return; }
@@ -14516,11 +14523,15 @@ void main(){
           : sr ? ['La veille lancée à ' + hmV(sr.depuis) + ' n’a rien rendu. Tu peux la relancer.'] : ['Envie de la refaire tout de suite ? Un passage de Nod sur ton forfait.']),
         h('button', {type: 'button', class: 'btn sm' + (ec ? '' : ' main'), disabled: ec ? '' : null, onclick: lancer}, h('span', {class: 'ic', html: icon('etincelle', 16)}), ec ? 'En cours…' : 'Lancer maintenant')));
       if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
-      if (!ps.length) { el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
+      /* 0.146.0 (3/12/2026 : le premier « Lancer maintenant » a rendu 7 points en texte seulement, Nod ne voyait pas encore l'outil des
+         cartes) : le compte rendu complet du dernier passage, s'il est plus récent que les cartes, s'affiche en tête, en texte (jamais en HTML) */
+      const sc = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null;
+      if (sc) el.append(h('section', {class: 'vi-secours'}, h('p', {class: 'vi-quand', text: 'Dernière veille ' + quandP(sc.at) + ' à ' + hmV(sc.at) + ' · en texte : les cartes n’ont pas pu être faites cette fois'}), h('div', {class: 'vi-texte', text: sc.texte})));
+      if (!ps.length) { if (!sc) el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
       if (VI.i >= ps.length) VI.i = 0;
-      if (ps.length > 1) el.append(h('div', {class: 'seg ux-seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, k === 0 ? 'Dernière' : quandP(x.at)))));
+      if (ps.length > 1) el.append(h('div', {class: 'seg ux-seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, k === 0 && !sc ? 'Dernière' : quandP(x.at)))));
       const pa = ps[VI.i], pts = pa.points || [], ia = Number.isInteger(pa.aEssayer) ? pa.aEssayer : null;
-      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
+      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
       if (ia != null && pts[ia]) el.append(carte(pts[ia], true));
       const reste = pts.filter((_, k) => k !== ia), presentes = FILTRES.filter(([k]) => k === 'tout' || reste.some((p) => dansFiltre(p, k)));
       if (!presentes.some(([k]) => k === VI.f)) VI.f = 'tout';
@@ -14537,6 +14548,8 @@ void main(){
       + '.vi-pouls::after{content:"";position:absolute;inset:0;border-radius:50%;background:#22d3ee;animation:vi-pouls 1.6s ease-out infinite;will-change:transform,opacity}'
       + '@keyframes vi-pouls{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}@media (prefers-reduced-motion:reduce){.vi-pouls::after{animation:none;opacity:0}}'
       + '.vi-dates{margin:0 0 10px;flex-wrap:wrap}.vi-quand{margin:0 0 12px;color:var(--dim);font-size:12.5px}'
+      + '.vi-secours{box-sizing:border-box;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(167,139,250,.06) 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(34,211,238,.22)}'
+      + '.vi-secours .vi-quand{margin:0 0 8px}.vi-texte{margin:0;color:var(--fg);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}'
       + '.vi-card{position:relative;overflow:hidden;isolation:isolate;box-sizing:border-box;width:100%;margin:0 0 12px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}'
       + '.vi-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--vc);box-shadow:0 0 14px var(--vc)}'
       + '.vi-card.top{padding:18px 18px 16px;border-color:transparent;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--vc) 22%,transparent),transparent 60%),linear-gradient(160deg,rgba(34,211,238,.10),rgba(167,139,250,.08) 60%,rgba(255,255,255,.02));box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 55%,transparent),0 18px 40px rgba(0,0,0,.45),0 0 34px color-mix(in srgb,var(--vc) 22%,transparent)}'

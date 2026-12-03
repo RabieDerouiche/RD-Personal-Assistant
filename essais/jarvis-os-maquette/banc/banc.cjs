@@ -3151,7 +3151,7 @@ srv.listen(0, async () => {
       ok('0.137 Jeux, carte (ses captures du 2/12) : une partie par plateforme, la pastille en tête de ses prix, les pastilles de même taille et alignées (la classe « pc » prenait le style d’un autre écran) ; aucun libellé de prix coupé',
         [v.a, v.n, v.k].every((c) => c && c.pfAlignes && !c.coupes.length) && v.k.grp.join() === 'ps5,pc' && v.a.grp.join() === 'ps5', JSON.stringify([v.a && [v.a.grp, v.a.coupes], v.k && [v.k.grp, v.k.pfAlignes, v.k.coupes]]));
       ok('0.136 Jeux : la vue « Jeux » (titre, adresse #jeux) ; « Suivis 3 » et « Achetés 1 » ; la veille dite en tête (chaque soir vers 18 h, PlayStation Store, Steam et ailleurs, sa dernière heure)',
-        v.titre === 'Jeux' && v.hash === '#jeux' && v.seg.join() === 'Suivis3:true,Achetés1:false' && /chaque soir vers 18 h/.test(v.tete) && /PlayStation Store, Steam et ailleurs/.test(v.tete) && /Dernière : (aujourd’hui|hier) à 18 h 02, 3 jeux relus/.test(v.tete) && v.ordre.join() === 'jx1,jx2,jx3', JSON.stringify([v.titre, v.hash, v.seg, v.tete, v.ordre]));
+        v.titre === 'Jeux' && v.hash === '#jeux' && v.seg.join() === 'Suivis3:true,Achetés1:false' && /chaque soir vers 18[ \u00a0]h/.test(v.tete) && /PlayStation Store, Steam et ailleurs/.test(v.tete) && /Dernière : (aujourd’hui|hier) à 18 h 02, 3 jeux relus/.test(v.tete) && v.ordre.join() === 'jx1,jx2,jx3', JSON.stringify([v.titre, v.hash, v.seg, v.tete, v.ordre]));
       ok('0.136 Jeux, carte PS5 : la plateforme ; DEUX PRIX, le PlayStation Store (69,99 €) et ailleurs (E.Leclerc, en boîte, 49,99 €), le meilleur mis en avant ; « Au meilleur prix » ouvre le lien tel que rendu (nouvel onglet, sans référent) ; l’heure de la dernière veille',
         !!v.a && v.a.pf.join() === 'PS5' && v.a.lignes.length === 2 && /^psn:PlayStation Store=69,99\s€$/.test(v.a.lignes[0]) && /^\*ailleurs:Ailleurs · E\.Leclerc · boîte=49,99\s€$/.test(v.a.lignes[1]) && v.a.lien === 'https://www.exemple-enseigne.fr/astral-drift-ps5' && v.a.cible === '_blank' && /noopener/.test(v.a.rel) && /noreferrer/.test(v.a.rel)
           && /^Relu (aujourd’hui|hier) à 18 h 02$/.test(v.a.maj) && v.a.etiquette.join() === 'true' && v.n.etiquette.join() === 'true' && v.k.etiquette.join() === 'true', JSON.stringify(v.a));
@@ -3234,7 +3234,7 @@ srv.listen(0, async () => {
       await q.evaluate(() => [...document.querySelectorAll('#view .jx-tete .btn')].find((b) => /Ajouter/.test(b.textContent)).click()); await q.waitForTimeout(600);
       const err = async () => q.evaluate(() => { const e = document.querySelector('#sheet .jx-err'); return e && !e.hidden ? e.textContent : ''; });
       await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(200); const e1 = await err();
-      await q.fill('#jx-nom', 'Orbit Runner'); await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(200); const e2 = await err();
+      await q.fill('#sheet .jx-form input.inp', 'Orbit Runner'); await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(200); const e2 = await err();
       await q.evaluate(() => document.querySelector('#sheet .jx-chips button[data-pf="les2"]').click()); await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(800);
       const o = await q.evaluate(() => { const c = [...document.querySelectorAll('#view .jx-card')].find((x) => x.querySelector('h3').textContent === 'Orbit Runner'); return c ? {pf: [...c.querySelectorAll('.jx-pf')].map((x) => x.textContent), lignes: [...c.querySelectorAll('.jx-prix li')].map((li) => li.querySelector('span').textContent + '=' + li.querySelector('b').textContent), ini: (c.querySelector('.jx-ini') || {}).textContent, maj: c.querySelector('.jx-maj').textContent} : null; });
       ok('0.136 « Ajouter un jeu » : sans nom, puis sans plateforme, la feuille le dit ; ajouté (PS5 et PC), le jeu a déjà ses quatre lignes de prix (« pas encore relu », « rien trouvé pour l’instant ») et ses initiales en attendant sa jaquette',
@@ -3269,7 +3269,7 @@ srv.listen(0, async () => {
           cartes: [...vue.querySelectorAll('.vi-card')].map(carte), nc: [...vue.querySelectorAll('.vi-nc li')].map((x) => x.textContent), dehors}; });
       const v = await lireVue(), c0 = v.cartes[0] || {};
       ok('0.140 Veille IA : la vue (titre, adresse #veille-ia) dit d’où vient la veille et quand (dernière, heure, automatique ou lancée par toi, 5 points, par Nod Web) ; deux passages en haut',
-        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille aujourd’hui à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
+        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
       ok('0.140 Veille IA : « 🎯 À essayer en premier » en tête, en grand : le point choisi par Nod (Agent Exemple 2.0), sa catégorie, son exemple « Chez toi », son scénario, son coût et son risque',
         c0.top && c0.bandeau === '🎯 À essayer en premier' && /^Agent Exemple 2\.0/.test(c0.titre) && c0.cat === 'Agent' && /^Nod pourrait être réveillé/.test(c0.chez) && /webhook/.test(c0.scen) && c0.tags.length === 2 && /^cout:⏱/.test(c0.tags[0]) && /^risque:⚠/.test(c0.tags[1]) && v.cartes.filter((x) => x.top).length === 1, JSON.stringify(c0));
       ok('0.140 Veille IA : sur chaque carte, l’exemple « Chez toi » est le bloc mis en avant (son libellé, un fond, un texte plus grand que « ce qui sort »)',
@@ -3338,6 +3338,40 @@ srv.listen(0, async () => {
       const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 5);
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
+    });
+    await seg(147, async () => {
+      /* 0.147.0 (sa capture du 3/12/2026, « Suivre un jeu ») : iOS proposait « Préremplir le contact » et son nom dans le champ du jeu (le champ
+         s'appelait jx-nom, l'exemple disait « le nom du jeu » : iOS y voit un nom de personne, autocomplete=off n'y fait rien) ; « 18 » et « h. »
+         sur deux lignes (espace ordinaire). Rien dans le champ ne doit évoquer une personne ; « 18 h » ne se coupe plus. */
+      const q = await page('#jeux'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .jx-tete .btn'));
+      await q.evaluate(() => [...document.querySelectorAll('#view .jx-tete .btn')].find((b) => /Ajouter/.test(b.textContent)).click()); await q.waitForTimeout(600);
+      const a = await q.evaluate(() => { const i = document.querySelector('#sheet .jx-form input.inp'), l = i && i.closest('label');
+        const textes = [...document.querySelectorAll('#sheet, #view')].map((x) => x.textContent).join(' | ');
+        return {i: !!i, id: i ? i.id : '', name: i ? i.name || '' : '', ph: i ? i.placeholder : '', ac: i ? i.getAttribute('autocomplete') : '', lab: l ? l.firstChild.textContent : '', lie: !!(l && i && (l.htmlFor === i.id || l.contains(i))),
+          coupe: (textes.match(/\d \s*h\b(?![\s\u00a0]*\d)/g) || []).length}; });   /* l'heure seule (« vers 18[ \u00a0]h ») ; « 18 h 02 » vient du format commun des heures */
+      ok('0.147 « Suivre un jeu » : rien dans le champ n’évoque une personne (ni nom, name, prénom, titre, contact dans son id, son name ou son exemple), autocomplete coupé, l’étiquette reste liée',
+        a.i && !/nom|name|titre|title|contact|personne/i.test([a.id, a.name, a.ph].join(' ')) && a.ac === 'off' && a.lab === 'Le jeu' && a.lie, JSON.stringify(a));
+      ok('0.147 Jeux : « 18 h » ne se coupe plus entre le nombre et « h » (espace insécable, dans la vue et la feuille)', a.coupe === 0, JSON.stringify(a));
+      await q.context().close();
+    });
+    await seg(146, async () => {
+      /* 0.146.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore l'outil des cartes, ses 7 points sont restés en texte) : sa
+         demande du 2/12 (« garder le résultat de la dernière exécution ») vaut aussi sans cartes : le texte du dernier passage, en tête, tel quel */
+      const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, s = document.querySelector('#view .vi-secours'), t = s && s.querySelector('.vi-texte'), r = s && s.getBoundingClientRect(), c = document.querySelector('#view .vi-card');
+        return {sec: !!s, quand: s ? (s.querySelector('.vi-quand') || {}).textContent || '' : '', texte: t ? t.textContent : '', balise: !!(t && t.querySelector('b')), ws: t ? getComputedStyle(t).whiteSpace : '',
+          dedans: !!r && r.left >= 8 && r.right <= W - 8, deborde: document.documentElement.scrollWidth > W, avant: !!(s && c && (s.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)),
+          quandCartes: [...document.querySelectorAll('#view .vi-quand')].filter((x) => !x.closest('.vi-secours')).map((x) => x.textContent)[0] || '', cartes: document.querySelectorAll('#view .vi-card').length,
+          vide: /Pas encore de Veille IA/.test(document.querySelector('#view').textContent)}; });
+      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vi-secours') || document.querySelectorAll('#view .vi-card').length >= 5, null, 6000);
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const a = await vue(q);
+      ok('0.146 Veille IA sans cartes : le texte du dernier passage s’affiche en tête (« Dernière veille … en texte »), tel quel (une balise reste du texte, lignes gardées), dans l’écran ; les cartes d’avant suivent, datées « Veille … »',
+        a.sec && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · en texte/.test(a.quand) && /Claude Code 2\.1\.999 \(exemple inventé\)/.test(a.texte) && /<b>pas une balise<\/b>/.test(a.texte) && !a.balise && a.ws === 'pre-wrap' && a.dedans && !a.deborde && a.avant && /^Veille /.test(a.quandCartes) && a.cartes >= 5, JSON.stringify(a));
+      await q.context().close();
+      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => !!document.querySelector('#view .vi-secours') || /Pas encore/.test(document.querySelector('#view').textContent), null, 6000);
+      const b = await vue(v);
+      ok('0.146 : aucune veille en cartes, seulement le texte : il s’affiche (plus de « Pas encore de Veille IA »)', b.sec && !b.vide && b.cartes === 0 && !b.deborde, JSON.stringify(b));
+      await v.context().close();
     });
     await seg(145, async () => {
       /* 0.145.0 (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où nod est plus efficace. Modifie
