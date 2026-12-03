@@ -49,7 +49,9 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 - **0.148.0 fait** (OCR des papiers, `docs/jarvis-os.md`) : bancs `depot` 48/48 et `ocr` 9/9 ; installation à joindre à la demande groupée (`install/ocr.sh`).
 - **0.149.0 fait** (SearXNG, `docs/searxng.md`) : bancs `recherche` 9/9, `server` 464/464 ; installation et `routines.sh` de Nod à joindre à la demande groupée.
 - **0.151.0 fait** (photo de l'article, prise dans le mail de commande et non par Nod ; `docs/jarvis-os.md`) : bancs `images-mail` 11, `commandes` 72, `server` 467, app segment 151. Rien à installer sur le serveur (« Mettre à jour » suffit) ; à joindre à la demande groupée : lire `hotesImages` de `commandes.json` dans quelques jours (hôtes seulement).
-- **Suivant** : changedetection.io (sans navigateur), puis colis La Poste.
+- **0.152.0 fait** (pages surveillées, `docs/pages-surveillees.md`) : bancs `pages` 13, `server` 468, app segments 152 et 86. Installation (kit `jarvis-os/changedetection/`) et redémarrage de jarvis à joindre à la demande groupée.
+- Passage complet des bancs (code de la 0.151) : tout vert sauf `portail` (rouge connu, installeur d'Hermes, sans rapport).
+- **Suivant** : colis La Poste (API officielle ; clé créée par lui, tapée dans Termius).
 
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 

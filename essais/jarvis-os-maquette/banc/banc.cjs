@@ -2542,7 +2542,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -2554,7 +2554,7 @@ srv.listen(0, async () => {
             for (const e of document.querySelectorAll('#view *')) { const k = e.getBoundingClientRect(), cs = getComputedStyle(e); if (k.width && k.height && k.right > W + 3 && k.left >= 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !hors(e)) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.') + ' ' + Math.round(k.left) + '→' + Math.round(k.right) + '/' + W); }
             return [...new Set(out)].slice(0, 6); });
           if (r.length) dep[v] = r; }
-        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Veille IA, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
+        ok('0.107 : dans chaque vue (accueil, Pour moi, Suivi, Espaces, Travail, Argent, Papiers, Équipe, Nod, Achats, Jeux, Veille IA, Pages, Voyages, Sorties, Automatisations, Réglages, Menu), aucun bloc ne dépasse de l’écran à droite', !Object.keys(dep).length, JSON.stringify(dep));
         const tc = await p.evaluate(async () => { location.hash = '#travail'; await new Promise((z) => setTimeout(z, 1300)); const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .trv-card')].map((c) => { const k = c.getBoundingClientRect(); return [Math.round(k.left), Math.round(W - k.right), getComputedStyle(c).boxSizing]; }); });
         ok('0.107 Travail : chaque carte a la même marge à droite qu’à gauche (elle ne touche plus le bord)', tc.length >= 2 && tc.every((x) => x[2] === 'border-box' && x[0] >= 8 && Math.abs(x[0] - x[1]) <= 2), JSON.stringify(tc));
         await p.context().close(); }
@@ -3338,6 +3338,39 @@ srv.listen(0, async () => {
       const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 5);
       ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
       await n.context().close();
+    });
+    await seg(152, async () => {
+      /* 0.152.0 : « Pages surveillées » (changedetection.io du serveur) : une tuile dans Espaces, la vue (formulaire, cartes : ce qui a changé,
+         une erreur de lecture, Ouvrir, Retirer), l'ajout, le retrait ; « pas installé » et « aucune » dits clairement ; rien ne dépasse */
+      const q = await page('#espaces'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="pages"] .esp-v'), null, 6000);
+      const t = await q.evaluate(() => { const x = document.querySelector('#view .esp-tile[data-go="pages"]'); return x ? [x.querySelector('.esp-v').textContent, x.querySelector('.esp-s').textContent] : null; });
+      ok('0.152 Espaces : une tuile « Pages » dit combien de pages sont surveillées et la dernière qui a changé', !!t && t[0] === '3 surveillées' && /Changée : Inscriptions périscolaires/.test(t[1]), JSON.stringify(t));
+      await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="pages"]').click()); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .pg-card').length >= 3, null, 6000);
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const v = await q.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .pg-card')];
+        return {hash: location.hash, form: !!document.querySelector('#view .pg-form input[type="url"]'), n: cs.length, prem: cs[0] ? cs[0].querySelector('.pg-id b').textContent : '',
+          ajouts: cs[0] ? cs[0].querySelectorAll('.pg-chg li').length : 0, retire: cs[0] ? /1 ligne retirée/.test(cs[0].textContent) : false,
+          err: cs.some((c) => /La dernière lecture a échoué : Got HTTP 403/.test(c.textContent)), sansTitre: cs.some((c) => c.querySelector('.pg-id b').textContent === 'boutique.exemple.org'),
+          ouvrir: cs.every((c) => { const a = c.querySelector('a.btn'); return a && a.target === '_blank' && /noopener/.test(a.rel); }), dedans: cs.every((c) => { const k = c.getBoundingClientRect(); return k.left >= 8 && k.right <= W - 8; }),
+          deborde: document.documentElement.scrollWidth > W}; });
+      ok('0.152 Pages : la vue montre le formulaire et les 3 pages ; la dernière changée en tête avec ses lignes ajoutées et « 1 ligne retirée » ; une erreur de lecture dite ; sans nom, l’hôte ; « Ouvrir » dans un nouvel onglet ; rien ne dépasse',
+        v.hash === '#pages' && v.form && v.n === 3 && v.prem === 'Inscriptions périscolaires' && v.ajouts === 2 && v.retire && v.err && v.sansTitre && v.ouvrir && v.dedans && !v.deborde, JSON.stringify(v));
+      await q.evaluate(() => { const f = document.querySelector('#view .pg-form'); f.querySelector('[name="url"]').value = 'ftp://exemple.fr/x'; f.requestSubmit(); }); await q.waitForTimeout(400);
+      const e1 = await q.evaluate(() => (document.querySelector('#view .pg-msg') || {}).textContent || '');
+      await q.evaluate(() => { const f = document.querySelector('#view .pg-form'); f.querySelector('[name="url"]').value = 'https://club.exemple.fr/planning'; f.querySelector('[name="titre"]').value = 'Planning du club'; f.requestSubmit(); }); await q.waitForTimeout(600);
+      const e2 = await q.evaluate(() => ({n: document.querySelectorAll('#view .pg-card').length, nouveau: [...document.querySelectorAll('#view .pg-card .pg-id b')].some((b) => b.textContent === 'Planning du club'),
+        premiere: [...document.querySelectorAll('#view .pg-card')].some((c) => /Première lecture en cours/.test(c.textContent))}));
+      ok('0.152 Pages : une adresse qui n’est pas une page web est refusée avec la raison ; une adresse valide s’ajoute (« Première lecture en cours… »)', /Adresse invalide/.test(e1) && e2.n === 4 && e2.nouveau && e2.premiere, JSON.stringify([e1, e2]));
+      q.once('dialog', (d) => d.accept());
+      await q.evaluate(() => { const c = [...document.querySelectorAll('#view .pg-card')].find((x) => x.querySelector('.pg-id b').textContent === 'Planning du club'); [...c.querySelectorAll('button')].find((b) => /Retirer/.test(b.textContent)).click(); }); await q.waitForTimeout(600);
+      ok('0.152 Pages : « Retirer » (après confirmation) enlève la page', await q.evaluate(() => document.querySelectorAll('#view .pg-card').length === 3));
+      await q.context().close();
+      const o = await pageWith({pages: 'off'}, '#pages'); await calme(o); await jusqua(o, () => !!document.querySelector('#view .pg-off'), null, 6000);
+      ok('0.152 Pages : pas installé sur le serveur, la vue le dit (et ne montre pas de formulaire)', await o.evaluate(() => !!document.querySelector('#view .pg-off') && !document.querySelector('#view .pg-form')));
+      await o.context().close();
+      const z = await pageWith({pages: 'vide'}, '#pages'); await calme(z); await jusqua(z, () => !!document.querySelector('#view .pg-form'), null, 6000);
+      ok('0.152 Pages : aucune page, la vue le dit sous le formulaire', await z.evaluate(() => /Aucune page surveillée/.test(document.querySelector('#view').textContent) && !document.querySelector('#view .pg-card')));
+      await z.context().close();
     });
     await seg(151, async () => {
       /* 0.151.0 : la photo de l'article, prise dans le mail de commande par le serveur, remplit la vignette de la commande ; sans photo, l'icône */

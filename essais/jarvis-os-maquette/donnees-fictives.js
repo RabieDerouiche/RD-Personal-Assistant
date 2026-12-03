@@ -740,6 +740,12 @@
         etapes: [et(0, '09:30', 'commandee', 'Commande confirmée', 'Boutique Exemple', 'f5'), et(0, '10:02', 'annulee', 'Commande annulée', 'Boutique Exemple', 'f5b')]})],
       propositions: [{id: 'p1', commande: 'c1', produit: 'Aspirateur Beta V9 Absolute', ligne: 6, prix: 689, le: ci(0), texte: 'Tu as commandé « Aspirateur Beta V9 Absolute » chez Marque Beta : je ferme le suivi du prix de « Aspirateur Beta V9 Absolute » ?'}]}; }
   /* 0.121.0 : un délai qui expire sur ses commandes (`commandes: 'delai'`) : un retour qui finit dans deux jours, un colis qui attend en point de retrait */
+  /* 0.152.0 : les pages surveillées (adresses et textes inventés) ; `pages: 'vide'` : aucune ; `pages: 'off'` : pas installé */
+  if (SCEN.pages !== 'aucun') { const il = (h) => Date.now() - h * 3600000;
+    window.__PAGES = SCEN.pages === 'off' ? {installe: false, erreur: '', pages: []} : {installe: true, erreur: '', pages: SCEN.pages === 'vide' ? [] : [
+      {id: 'pg1', url: 'https://mairie.exemple.fr/inscriptions-periscolaire', titre: 'Inscriptions périscolaires', ajoutee: il(120), verifiee: il(1), erreur: '', dernier: {at: il(3), ajouts: ['Ouverture des inscriptions le 15 janvier (exemple inventé).', 'Formulaire en ligne à partir de 8 h.'], retraits: 1}},
+      {id: 'pg2', url: 'https://boutique.exemple.org/produit/lampe-inventee', titre: '', ajoutee: il(48), verifiee: il(5), erreur: 'Got HTTP 403', dernier: null},
+      {id: 'pg3', url: 'https://concerts.exemple.net/billetterie', titre: 'Billetterie inventée', ajoutee: il(20), verifiee: il(2), erreur: '', dernier: null}]}; }
   /* 0.151.0 : la photo de l'article (sur le serveur : prise dans le mail de commande ; ici une image inventée) */
   if (SCEN.commandes === 'photo' && window.__COMMANDES) window.__COMMANDES.commandes[0].articles[0].photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="#dbeafe"/><rect x="40" y="30" width="80" height="100" rx="14" fill="#2563eb"/><circle cx="80" cy="70" r="18" fill="#bfdbfe"/></svg>');
   if (SCEN.commandes === 'delai' && window.__COMMANDES) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, L = window.__COMMANDES.commandes;

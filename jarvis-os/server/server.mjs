@@ -44,7 +44,8 @@ import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {createRecherche} from './recherche.mjs';
-import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
+import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */
+import {createPages} from './pages.mjs';   /* 0.152.0 : les pages surveillées (changedetection.io du serveur) */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
 import {createCommandes} from './commandes.mjs';
@@ -55,7 +56,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.151.0';
+const VERSION = '0.152.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2136,6 +2137,9 @@ const TRAVAIL = createTravail({file: path.join(DATA, 'travail.json'), jours: JOU
    ne fait que proposer, sans aucun outil ; seule la route /api/depot/valider, réservée à un appareil relié, appelle l'envoi. */
 const PAPIERS_PRIVES = process.env.JARVIS_PAPIERS_PRIVES_ID || '13nqA3G6noT67bIneaxBhiJ4TzEWHMHSN';
 /* 0.148.0 : l'OCR (install/ocr.sh, ~/ocr) ; pas installé : une photo garde la proposition par défaut d'avant */
+/* 0.152.0 : les pages surveillées (kit jarvis-os/changedetection : l'adresse et la clé viennent de son fichier root 600, par systemd) */
+const PAGES = createPages({url: process.env.JARVIS_CD_URL || 'http://127.0.0.1:5055', token: process.env.JARVIS_CD_TOKEN || '', file: path.join(DATA, 'pages.json'), log: (t) => console.log(t),
+  push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([]))});
 const OCR_DIR = process.env.JARVIS_OCR_DIR || path.join(os.homedir(), 'ocr');
 const RECHERCHE = createRecherche({url: process.env.JARVIS_SEARXNG_URL || 'http://127.0.0.1:8890'});   /* 0.149.0 : SearXNG (kit jarvis-os/searxng) */
 const OCR = createOcr({py: path.join(OCR_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'ocr', 'ocr_helper.py'), log: (t) => console.log(t)});
@@ -2744,6 +2748,7 @@ const server = http.createServer(async (req, res) => {
       if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
         if (r) return json(res, r.status, r.body); }
+      if (p === '/api/pages' || p.startsWith('/api/pages/')) { const r = await PAGES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.152.0 : mêmes gardes que les commandes (un appareil relié) */
       if (p.startsWith('/api/commandes')) { const r = await COMMANDES.traiter(req.method, p, () => readBody(req));
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }   /* 0.151.0 : la photo d'un article */
         if (r) return json(res, r.status, r.body); }   /* 0.120.0 : mêmes gardes que le Radar (un appareil relié) */   /* Radar (21/11/2026) */
@@ -3139,6 +3144,7 @@ server.listen(PORT, HOST, () => {
      le guetteur cherche les fils récents toutes les 5 minutes et réveille les trois lecteurs de mails dès que l'un bouge (guetteur.mjs) */
   setInterval(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { GUETTEUR.tic(); } catch { /* rien */ } }, 120000).unref();
   setInterval(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 60000).unref(); setTimeout(() => { try { COMMANDES.tic(); } catch { /* rien */ } }, 45000).unref();   /* 0.120.0 : le module lit toutes les 15 minutes */
+  setInterval(() => { try { PAGES.tic(); } catch { /* rien */ } }, 60000).unref();   /* 0.152.0 : le module ne relit changedetection.io que tous les quarts d'heure */
   setInterval(() => { try { JEUX.tic(); } catch { /* rien */ } }, +process.env.JARVIS_JEUX_TICK_MS || 60000).unref();   /* 0.136.0 : la veille des jeux, vers 18 h (heure de Paris) */
   JOURS.demarrer(+process.env.JARVIS_JOURS_TICK_MS || 60000);   /* 0.83.0 : le bilan des jours, le 24 et le dernier jour à midi */
   { const t = setInterval(() => { budgetGoogle().catch(() => {}); }, +process.env.JARVIS_VOIX_BUDGET_MS || 900000); if (t.unref) t.unref(); setTimeout(() => { budgetGoogle().catch(() => {}); }, 60000).unref(); }   /* 0.48.0 : les alertes de budget de Google Cloud */   /* Radar : lecture du matin (6 h 50), notification de la veille (19 h) */
