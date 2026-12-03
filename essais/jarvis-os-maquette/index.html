@@ -6495,9 +6495,11 @@ void main(){
     return lvCall(LV.SHEETS, 'update_values', {spreadsheetId: LV.SHEET, range: "'" + sheet + "'!" + col + it._row, values: [[val]]});
   }});
   /* 0.86.0 : Grok Bot arrêté (onglet Faits, « Grok Bot arrêté le ») : une demande à un bot devient une ligne pour Hermes, lue à son prochain
-     passage, sans sonnette (docs/hermes-deroule.md) ; Claude garde la sienne */
-  const opCanal = (bot, type, msg, objet) => (GOFF.on || bot === 'hermes') && bot !== 'claude' ? ({   /* 0.87.0 : une carte d'Hermes lui répond, sans sonnette, même avant l'arrêt */label: 'une ligne pour Hermes dans le Canal, lue à son prochain passage', ring: null, bot: 'hermes', msg, sig: 'canal|hermes|' + msg, src: 'canal', server: LV.SHEETS,
-    run: () => lvCall(LV.SHEETS, 'append_values', {spreadsheetId: LV.SHEET, range: 'Canal!A1', values: [[lvToday(), 'Rabie', 'Hermes', type, msg, 'À faire', '', objet || '']]})}) : ({label: 'une ligne pour ' + lvName(bot) + ' dans le Canal', ring: bot, bot, msg, sig: 'canal|' + bot + '|' + msg, src: 'canal', server: LV.SHEETS,
+     passage, sans sonnette (docs/hermes-deroule.md) ; Claude garde la sienne.
+     0.158.0 (sa décision du 3/12/2026 : OpenBot reprend le courrier, les relances, la veille, le réveil et le bilan ; Hermes principal s'arrête) :
+     la ligne est pour OpenBot (Pour = « OpenBot ») ; le serveur le réveille par son webhook signé. Une carte d'Hermes ou d'OpenBot aussi. */
+  const opCanal = (bot, type, msg, objet) => (GOFF.on || bot === 'hermes' || bot === 'openbot') && bot !== 'claude' ? ({   /* 0.87.0 : une carte d'Hermes lui répond, sans sonnette, même avant l'arrêt */label: 'une ligne pour OpenBot dans le Canal, JARVIS le réveille', ring: null, bot: 'openbot', msg, sig: 'canal|openbot|' + msg, src: 'canal', server: LV.SHEETS,
+    run: () => lvCall(LV.SHEETS, 'append_values', {spreadsheetId: LV.SHEET, range: 'Canal!A1', values: [[lvToday(), 'Rabie', 'OpenBot', type, msg, 'À faire', '', objet || '']]})}) : ({label: 'une ligne pour ' + lvName(bot) + ' dans le Canal', ring: bot, bot, msg, sig: 'canal|' + bot + '|' + msg, src: 'canal', server: LV.SHEETS,
     run: () => lvCall(LV.SHEETS, 'append_values', {spreadsheetId: LV.SHEET, range: 'Canal!A1', values: [[lvToday(), 'Rabie', lvName(bot), type, msg, 'À faire', '', objet || '']]})});
   const opEchStatus = (it, statut) => ({label: 'statut « ' + statut + ' » dans Échéances', sig: 'ech|' + it._row + '|' + statut, src: 'ech', server: LV.SHEETS, run: async () => {
     const col = lvCol('ech', 'Statut'), sc = lvCol('ech', 'Sujet');
@@ -6936,7 +6938,7 @@ void main(){
     const etat = (o) => (/^attend ton oui/i.test(o.status) ? ['Attend ton oui', 'oui'] : /^en cours/i.test(o.status) ? ['En cours', 'cours'] : [o.status || 'À faire', 'afaire']);
     const nb = (re) => pend.filter((o) => re.test(String(o.status || ''))).length, oui = nb(/^attend ton oui/i), cours = nb(/^en cours/i), reste = pend.length - oui - cours, vieux = pend.reduce((a, o) => Math.min(a, typeof o.n === 'number' ? o.n : 0), 0);
     const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
-    return panel(hermes ? 'En cours chez Hermes' : 'En cours chez tes bots', h('span', {class: 'aside', text: pend.length + ' demande' + (pend.length > 1 ? 's' : '')}),
+    return panel(hermes ? 'En cours chez OpenBot' : 'En cours chez tes bots', h('span', {class: 'aside', text: pend.length + ' demande' + (pend.length > 1 ? 's' : '')}),
       pend.length ? h('div', {class: 'hr9-stats pd-stats'}, st(pend.length + (pend.length > 1 ? ' demandes' : ' demande')), oui ? st(oui + (oui > 1 ? ' attendent ton oui' : ' attend ton oui'), 'ko') : null, cours ? st(cours + ' en cours', 'ok') : null, reste ? st(reste + ' à faire') : null, vieux < -1 ? st('la plus ancienne : ' + (-vieux) + ' j', 'pr') : null) : null,
       h('ul', {class: 'pending pend-x pd-list'}, list.map((o, k) => {
         const steps = pendSteps(o), nxt = steps.findIndex((x) => !x.ok), L = pendLire(o), [et, cls] = etat(o), faits = steps.filter((x) => x.ok).length;
@@ -9011,7 +9013,7 @@ void main(){
     const hi = h('span', {class: 'hud-hi'}), say = h('span'), A = hello() + ', Rabie.';
     const B = (pm ? pm + (pm > 1 ? ' décisions t’attendent' : ' décision t’attend') + (urg ? ', dont ' + urg + (urg > 1 ? ' urgentes' : ' urgente') : '') + '. ' : 'Rien ne t’attend. ')
       + (today.length ? today.length + (today.length > 1 ? ' rendez-vous' : ' rendez-vous') + ' aujourd’hui' + (next ? ', le prochain à ' + next.time.replace('h', ' h ') : '') + '. ' : 'Journée libre dans ton agenda. ')
-      + (GP.on ? 'Grok est en pause' + (GP.until ? ' jusqu’à ' + fmt(GP.until, {weekday: 'long'}) + ' ' + hmFr(GP.until) : '') + '.' : GOFF.on ? 'Hermes et JARVIS font tes routines.' : 'Tes bots sont au travail.');   /* 0.87.0 : après Grok, plus de « bots au travail » */
+      + (GP.on ? 'Grok est en pause' + (GP.until ? ' jusqu’à ' + fmt(GP.until, {weekday: 'long'}) + ' ' + hmFr(GP.until) : '') + '.' : GOFF.on ? 'OpenBot, Nod et JARVIS font tes routines.' : 'Tes bots sont au travail.');   /* 0.87.0 : après Grok, plus de « bots au travail » ; 0.158.0 : OpenBot et Nod */
     const scr = h('section', {class: 'hud', 'aria-label': 'JARVIS'},
       h('div', {class: 'hud-top'}, h('div', {}, h('div', {class: 'hud-clock', id: 'hud-clock', html: hudClock()}), h('div', {class: 'hud-date', html: escH(cap1(fmt(TODAY, {weekday: 'long', day: 'numeric', month: 'long'}))) + (pr ? '<br>' + escH(CODE[pr]) : '')})),
         h('div', {class: 'hud-on'}, h('i'), 'J.A.R.V.I.S', h('small', {text: 'en ligne · ' + (BOTS.length + 1) + ' agents'}))),
@@ -9994,7 +9996,7 @@ void main(){
     /* l'abonnement de cet iPhone est redonné au serveur à chaque ouverture (sans doublon) : il garde la bonne adresse et le bon sujet */
     if (sub) { try { await JS.push.subscribe(sub.toJSON()); } catch (e) { /* rien */ } }
     if (!sub) {
-      card.append(h('p', {class: 'muted', text: "Ton serveur te prévient quand un bot répond ou te demande quelque chose, le matin pour tes échéances et papiers, et quand Grok repart après une pause. Gratuit : ni bot ni Claude. Le contenu est chiffré pour ton iPhone."}),
+      card.append(h('p', {class: 'muted', text: "Ton serveur te prévient quand un assistant répond ou te demande quelque chose, et le matin pour tes échéances et papiers. Gratuit : ni bot ni Claude. Le contenu est chiffré pour ton iPhone."}),
         h('button', {type: 'button', class: 'btn main', onclick: async () => {
           say('Autorisation…');
           try {
@@ -10471,9 +10473,10 @@ void main(){
      « Suspendre » / « Reprendre », « Retirer » (confirmé), et les derniers gestes des exécutants (ce qu'ils ont écrit).
      0.72.0 (« profil veilleur », 23/11/2026) : un troisième profil, pour une routine qui lit le web (rien de privé ne lui est ouvert), et
      « Signe comme » : le jeton écrit dans Pilotage sous le nom d'un exécutant (« Hermes Web » signe « Hermes ») */
-  const MCP_PROFILS = {lecture: 'Lecture et propositions', executant: 'Exécutant : lit Pilotage, Gmail et l’agenda, écrit dans Pilotage, prépare des brouillons, te notifie',
+  /* 0.158.0 : les clés ne changent pas ; les libellés disent qui s'en sert (OpenBot, Hermes du portail) */
+  const MCP_PROFILS = {lecture: 'Lecture et propositions', executant: 'Exécutant (Hermes du portail) : CRA, notes de frais, jamais d’envoi de mail',
     veilleur: 'Veilleur : lit l’onglet Sources, écrit sa ligne du Journal et de l’État, te notifie ; aucun accès à tes mails, ton agenda ni tes dossiers',
-    courrier: 'Courrier : retrouve la personne dans tes mails, copie ton ton, joint un fichier de Papiers, prépare le mail et l’envoie après ton accord'};   /* 0.156.0 (OpenBot) */
+    courrier: 'Assistant (OpenBot) : mails, relances, recherches web, veille du matin, réveil, bilan ; lit et répond au Canal ; lit Pilotage ; envoie un mail seulement après ton accord explicite'};   /* 0.156.0 (OpenBot) ; 0.158.0 : son libellé */
   const MCP_GESTES = {pilotage_ajouter: 'ligne ajoutée', pilotage_etat: 'onglet État', canal_repondre: 'réponse dans le Canal', gmail_brouillon: 'brouillon', jarvis_notifier: 'notification', courrier_brouillon: 'brouillon', courrier_envoyer: 'mail envoyé'};
   /* 0.74.0 (24/11/2026, son choix « Tout dans NordPass ») : le coffre en mémoire du serveur. Après un redémarrage il est verrouillé : son
      gestionnaire de mots de passe (Face ID) remplit la phrase ici, la page la scelle pour le coffre seul et le serveur ne fait que passer
@@ -10609,8 +10612,8 @@ void main(){
       signes();
     };
     /* créer un jeton fixe : un nom, un profil ; le jeton est montré une seule fois */
-    const idn = 'mcp-' + (++SEQ), idp = 'mcp-' + (++SEQ), nomJ = h('input', {class: 'inp', id: idn, type: 'text', maxlength: '40', placeholder: 'ex. Hermes', autocomplete: 'off'});
-    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null, (st.profils || []).includes('courrier') ? h('option', {value: 'courrier', text: 'Courrier'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
+    const idn = 'mcp-' + (++SEQ), idp = 'mcp-' + (++SEQ), nomJ = h('input', {class: 'inp', id: idn, type: 'text', maxlength: '40', placeholder: 'ex. OpenBot', autocomplete: 'off'});
+    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant (Hermes du portail)'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null, (st.profils || []).includes('courrier') ? h('option', {value: 'courrier', text: 'Assistant (OpenBot)'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
     /* 0.72.0 : « Signe comme », pour un veilleur : un des jetons exécutants (le premier par défaut), ou son propre nom ; caché tant qu'il n'y a aucun exécutant */
     const ids = 'mcp-' + (++SEQ), signeJ = h('select', {class: 'inp', id: ids}), signeB = h('div', {class: 'mcp-signe', hidden: ''}, h('label', {for: ids, class: 'pick-label', text: 'Signe comme'}), signeJ);
     function signes() {
@@ -10621,7 +10624,7 @@ void main(){
     }
     signeJ.addEventListener('change', () => { signeJ.dataset.choisi = '1'; });
     profJ.addEventListener('change', () => {
-      profDit.textContent = profJ.value === 'executant' ? MCP_PROFILS.executant + '. Il n’envoie aucun mail, ne supprime rien, ne paie rien ; il signe de son nom ce qu’il écrit.'
+      profDit.textContent = profJ.value === 'executant' ? MCP_PROFILS.executant + '. Il ne supprime rien, ne paie rien ; il signe de son nom ce qu’il écrit.'
         : profJ.value === 'veilleur' ? MCP_PROFILS.veilleur + '. Pour une routine qui lit le web : une page piégée ne peut rien lui faire lire de privé.'
         : profJ.value === 'courrier' ? MCP_PROFILS.courrier + '. JARVIS n’envoie que vers une adresse à qui tu as déjà écrit, 10 mails par jour au plus, et te prévient à chaque mail parti.' : MCP_PROFILS.lecture + '.';
       signes();
@@ -10635,10 +10638,10 @@ void main(){
       const jeton = r.jeton; delete r.jeton; delete r.id; maj(r); nomJ.value = ''; out.classList.remove('is-bad');
       out.replaceChildren(document.createTextNode('Jeton de ' + (n || 'Jeton fixe') + (sg ? ' (il signe « ' + sg + ' »)' : '') + ', montré une seule fois (en-tête « Authorization: Bearer … ») : '), h('code', {class: 'mcp-jeton-neuf', text: jeton}), copier(jeton));
     };
-    card.append(h('p', {class: 'muted', text: 'L’app Claude (et Grok Bot) peut lire JARVIS (ta journée, tes missions, ce qu’il retient, la météo) et te proposer une mission ou un ordre à un bot : la proposition attend ton accord dans Équipe, filtre Demandes. Rien ne part sans toi.'}),
+    card.append(h('p', {class: 'muted', text: 'L’app Claude (et tes assistants reliés) peut lire JARVIS (ta journée, tes missions, ce qu’il retient, la météo) et te proposer une mission ou un ordre à un bot : la proposition attend ton accord dans Équipe, filtre Demandes. Rien ne part sans toi.'}),
       h('div', {class: 'set-uri'}, h('small', {text: 'Adresse à donner (app Claude : Réglages, Connecteurs, « Ajouter un connecteur personnalisé ») :'}), h('code', {text: st.adresse}), copier(st.adresse)),
       dem, rel, jr,
-      h('details', {class: 'mcp-fixe'}, h('summary', {text: 'Jeton fixe, pour un assistant qui accepte un en-tête (Hermes, Grok Bot)'}),
+      h('details', {class: 'mcp-fixe'}, h('summary', {text: 'Jeton fixe, pour un assistant qui accepte un en-tête (OpenBot, Nod, Hermes du portail)'}),
         h('form', {class: 'pick-form mcp-form', onsubmit: creer},
           h('label', {for: idn, class: 'pick-label', text: 'Son nom'}), nomJ,
           neuf ? [h('label', {for: idp, class: 'pick-label', text: 'Son profil'}), profJ, profDit, signeB] : null,
@@ -10660,6 +10663,7 @@ void main(){
     setTimeout(tick, 3000);
     return card;
   }
+  window.__MCP_CARTE = mcpCard;   /* 0.158.0 : le banc de l'app lit les libellés des profils avec un faux serveur (la maquette n'a pas de serveur MCP) */
   /* 0.38.0 (choix du 21/11/2026, « Skills ») : les modes d'emploi relus que les missions de Claude chargent */
   async function skillsCard(JS) {
     const card = h('section', {class: 'card set-card skills-card', id: 'skills-card'}, h('b', {text: 'Skills des missions'}));
@@ -11669,7 +11673,7 @@ void main(){
       return LC1(raw, T);
     };
     /* ================= 0.86.0 : refonte UX du 26/11/2026 (sa demande : « ça commence à être encombré, pas super simple ni intuitif »)
-       et la fin de Grok Bot (arrêté le 3/12/2026 ; ses routines reprises par Hermes et JARVIS). Rien n'est réécrit : ce bloc range ce qui
+       et la fin de Grok Bot (arrêté le 3/12/2026 ; ses routines reprises par Hermes et JARVIS, puis, depuis la 0.158.0, par OpenBot, Nod et JARVIS). Rien n'est réécrit : ce bloc range ce qui
        existe. Avant l'arrêt de Grok, seul le désencombrement s'applique ; l'interrupteur est la ligne « Grok Bot arrêté le » (date) de l'onglet
        Faits : à partir de cette date, tout ce qui ne servait qu'à Grok disparaît, et une demande à un bot devient une ligne pour Hermes. ================= */
     {
@@ -11682,7 +11686,7 @@ void main(){
         const d = row ? lvStamp(String(row['Valeur'] || '')) : null;
         GOFF.le = d; GOFF.on = !!d && d <= new Date();
         if (GOFF.on) { Object.assign(GP, {on: false, manual: null, auto: false, until: null, stale: null, autoEnded: null}); GP.lateBots = []; S.demandes = (S.demandes || []).filter((x) => !(x && x.kind === 'oui' && !yesOk(x))); }
-        TITLES.equipe = GOFF.on ? 'Hermes et ses routines' : TIT_EQ0; TITLES.suivi = TITLES.equipe; TITLES.automatisations = TITLES.equipe;
+        TITLES.equipe = GOFF.on ? 'OpenBot et ses routines' : TIT_EQ0;   /* 0.158.0 */ TITLES.suivi = TITLES.equipe; TITLES.automatisations = TITLES.equipe;
       };
       /* 1. les badges de coût : « gratuit » n'apparaît plus (pas de badge = rien n'est réveillé) ; après Grok, plus de passage ni de chat Grok */
       const CT_UX = costTag;
@@ -11694,11 +11698,11 @@ void main(){
       const CA_UX = coteApply;
       coteApply = function (fresh) { CA_UX(fresh); if (GOFF.on) S.demandes = (S.demandes || []).filter((d) => !(d && d.kind === 'oui' && !yesOk(d))); };
       const SR_UX = sysRows;
-      sysRows = function () { const r = SR_UX(); return GOFF.on ? r.filter((x) => !/^(Grok Bot|Sonnettes)$/.test(x[0])).concat([['Grok Bot', 'Arrêté le ' + dayFr(GOFF.le) + ' : ses routines sont chez Hermes et JARVIS', 'ok']]) : r; };
-      /* une demande à un bot : le texte de confirmation dit ce qui se passe vraiment (une ligne pour Hermes, sans sonnette) */
+      sysRows = function () { const r = SR_UX(); return GOFF.on ? r.filter((x) => !/^(Grok Bot|Sonnettes)$/.test(x[0])).concat([['Grok Bot', 'Arrêté le ' + dayFr(GOFF.le) + ' : ses routines sont chez OpenBot, Nod et JARVIS', 'ok']]) : r; };
+      /* une demande à un bot : le texte de confirmation dit ce qui se passe vraiment (une ligne pour OpenBot, que JARVIS réveille ; 0.158.0) */
       const FIN_UX = finish;
       finish = function (e, ctx) {
-        if (GOFF.on && e && typeof e === 'object' && e.bot !== 'claude' && typeof e.effect === 'string') e.effect = e.effect.replace(/(Une ligne (?:« Réponse » )?pour )[A-ZÀ-Ýa-zà-ÿ]+( dans le Canal)/g, '$1Hermes$2').replace(/,? puis (?:la|sa) sonnette(?: qui le réveille)?/g, ', lue à son prochain passage');
+        if (GOFF.on && e && typeof e === 'object' && e.bot !== 'claude' && typeof e.effect === 'string') e.effect = e.effect.replace(/(Une ligne (?:« Réponse » )?pour )[A-ZÀ-Ýa-zà-ÿ]+( dans le Canal)/g, '$1OpenBot$2').replace(/,? puis (?:la|sa) sonnette(?: qui le réveille)?/g, ', JARVIS le réveille');
         return FIN_UX(e, ctx);
       };
       /* 3. Aujourd'hui : « En ce moment » montre au plus deux demandes en cours chez les bots (avant : quatre) */
@@ -11718,9 +11722,9 @@ void main(){
         if (f === 'tout') { const r = el.querySelector('#pm-rep'); if (r) r.hidden = true; }
         if (GOFF.on) el.querySelectorAll('.pause-b').forEach((x) => x.remove());
       };
-      /* 7. Espaces : une seule porte vers Équipe (la tuile), plus de phrase d'introduction ; après Grok, la tuile dit Hermes */
+      /* 7. Espaces : une seule porte vers Équipe (la tuile), plus de phrase d'introduction ; après Grok, la tuile dit OpenBot (0.158.0) */
       const hermesRoutines = () => ((LV.t.rout && LV.t.rout.rows) || []).filter((x) => /^hermes$/i.test(String(x['Bot'] || '').trim()));
-      const hermesEtat = () => { const r = ((LV.t.etat && LV.t.etat.rows) || []).find((x) => /^hermes$/i.test(String(x['Bot'] || '').trim())); return r ? {dernier: String(r['Dernier passage'] || ''), fait: String(r["Ce que j'ai fait"] || ''), prochain: String(r['Prochain passage'] || '')} : {}; };
+      const hermesEtat = () => { const r = ((LV.t.etat && LV.t.etat.rows) || []).find((x) => /^openbot$/i.test(String(x['Bot'] || '').trim()));   /* 0.158.0 : la ligne d'OpenBot dans l'onglet État */ return r ? {dernier: String(r['Dernier passage'] || ''), fait: String(r["Ce que j'ai fait"] || ''), prochain: String(r['Prochain passage'] || '')} : {}; };
       const VE_UX = VIEWS.espaces;
       VIEWS.espaces = (el) => {
         VE_UX(el);
@@ -11728,19 +11732,19 @@ void main(){
         el.querySelectorAll('.esp-row[data-go="equipe"]').forEach((x) => x.remove());
         if (GOFF.on) { const tl = el.querySelector('.esp-tile[data-go="equipe"]'); if (tl) { const r = hermesRoutines(); tl.classList.remove('amb');
           const n = tl.querySelector('.esp-n'), v = tl.querySelector('.esp-v'), s = tl.querySelector('.esp-s');
-          if (n) n.textContent = 'Hermes'; if (v) v.textContent = r.length ? r.length + (r.length > 1 ? ' routines' : ' routine') : 'Hermes'; if (s) s.textContent = hermesEtat().fait || 'tes routines, à la place de Grok'; } }
+          if (n) n.textContent = 'OpenBot'; if (v) v.textContent = 'OpenBot'; if (s) s.textContent = 'mails, recherches, veille, réveil, bilan'; } }
       };
-      /* 8. Équipe : après Grok, « Hermes et ses routines » ; les filtres Demandes et Routines restent, le coût de Grok part */
-      const ecrireHermes = () => openSheet({kicker: 'Hermes', title: 'Écrire à Hermes', say: 'Une ligne pour lui dans le Canal : il la lit à son prochain passage et répond dans la colonne Réponse.',
-        actions: [act('Écrire', {tone: 'main', pick: {kind: 'text', label: 'Ton message pour Hermes', placeholder: 'Écris, ou dicte avec le micro du clavier'}, go: (v) => ({title: 'Message à Hermes', bot: 'hydra', order: v.txt, effect: 'Une ligne pour Hermes dans le Canal : « ' + v.txt + ' », lue à son prochain passage.', say: 'Noté pour Hermes.'})})]});
+      /* 8. Équipe : après Grok, « OpenBot et ses routines » (0.158.0 ; avant : Hermes) ; les filtres Demandes et Routines restent, le coût de Grok part */
+      const ecrireHermes = () => openSheet({bot: 'openbot', kicker: 'OpenBot', title: 'Écrire à OpenBot', say: 'Une ligne pour lui dans le Canal : JARVIS le réveille, il répond dans la colonne Réponse. Tu peux aussi lui parler directement dans l’app OpenBot de ton iPhone.',
+        actions: [act('Écrire', {tone: 'main', pick: {kind: 'text', label: 'Ton message pour OpenBot', placeholder: 'Écris, ou dicte avec le micro du clavier'}, go: (v) => ({title: 'Message à OpenBot', bot: 'hydra', order: v.txt, effect: 'Une ligne pour OpenBot dans le Canal : « ' + v.txt + ' », JARVIS le réveille.', say: 'Noté pour OpenBot.'})})]});
       function hermesPage() {
-        const E = hermesEtat(), R = hermesRoutines();
-        const hero = h('section', {class: 'card hm-hermes'},
-          h('div', {class: 'hmh-t'}, h('b', {text: 'Hermes'}), h('small', {text: 'gère ton courrier, tes demandes et tes portails sur ton serveur'})),
+        const E = hermesEtat(), R = [];   /* 0.158.0 : la carte d'OpenBot ; ses routines viennent du direct (bloc 0.92.0), jamais de Pilotage */
+        const hero = h('section', {class: 'card hm-hermes hm-openbot'},
+          h('div', {class: 'hmh-t'}, h('b', {text: 'OpenBot'}), h('small', {text: 'ton assistant, dans son app sur ton iPhone : mails, relances, recherches web, veille du matin, réveil, bilan de la semaine'})),
           h('dl', {class: 'hmh-l'}, [['Dernier passage', E.dernier], ['Ce qu’il a fait', E.fait], ['Prochain', E.prochain]].filter((x) => x[1]).map(([k, v]) => h('div', {}, h('dt', {text: k}), h('dd', {text: v})))),
-          h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main', onclick: ecrireHermes}, 'Écrire à Hermes'), h('button', {type: 'button', class: 'btn', onclick: () => go('travail')}, 'Travail : CRA et notes de frais')));
+          h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main', onclick: ecrireHermes}, 'Écrire à OpenBot'), h('button', {type: 'button', class: 'btn', onclick: () => go('travail')}, 'Travail : CRA et notes de frais')));
         const list = R.length ? h('ul', {class: 'hmh-r'}, R.map((x) => h('li', {}, h('b', {text: String(x['Routine'] || '')}), h('small', {text: [x['Moment'], x['État']].filter(Boolean).join(' · ')}))))
-          : h('p', {class: 'empty', text: 'Ses routines apparaissent ici dès qu’elles sont dans l’onglet Routines de Pilotage.'});
+          : h('p', {class: 'empty', text: 'Ses routines apparaissent ici dès que le serveur les a lues.'});
         return [hero, h('section', {class: 'panel'}, h('header', {class: 'panel-h'}, h('h2', {text: 'Ses routines'}), h('span', {class: 'aside', text: String(R.length)})), list)];
       }
       const VEQ_UX = VIEWS.equipe;
@@ -11748,7 +11752,7 @@ void main(){
         VEQ_UX(el); nettoie(el);
         if (!GOFF.on || (typeof AGENT !== 'undefined' && AGENT)) return;
         const seg = el.querySelector('.ux-seg');
-        if (seg) { const c = seg.querySelector('[data-f="cout"]'); if (c) c.remove(); const b = seg.querySelector('[data-f="bots"]'); if (b && b.firstChild) b.firstChild.textContent = 'Hermes'; }
+        if (seg) { const c = seg.querySelector('[data-f="cout"]'); if (c) c.remove(); const b = seg.querySelector('[data-f="bots"]'); if (b && b.firstChild) b.firstChild.textContent = 'OpenBot'; }
         const on = seg && seg.querySelector('[aria-pressed="true"]'), k = on ? on.dataset.f : 'bots';
         if (k === 'bots' || k === 'cout' || !k) { [...el.children].forEach((n) => { if (n !== seg) n.remove(); }); el.append(...hermesPage()); }
         el.querySelectorAll('.pause-b').forEach((x) => x.remove());
@@ -11789,7 +11793,7 @@ void main(){
       function hrLoad(force) {
         const api = hrAPI();
         if (!GOFF.on || HR.loading || (!force && HR.data && Date.now() - HR.at < 30000)) return HR.loading;
-        if (SRV_OS ? !api : !window.__HERMES_ROUTINES) { HR.data = {disponible: false, code: 'source', raison: 'cette page n’a pas de quoi lire les routines d’Hermes'}; HR.at = Date.now(); return null; }
+        if (SRV_OS ? !api : !window.__HERMES_ROUTINES) { HR.data = {disponible: false, code: 'source', raison: 'cette page n’a pas de quoi lire les routines'}; HR.at = Date.now(); return null; }
         const avant = JSON.stringify(HR.data);
         HR.loading = (api ? api() : Promise.resolve(JSON.parse(JSON.stringify(window.__HERMES_ROUTINES))))
           .then((d) => { HR.data = d && typeof d === 'object' && typeof d.disponible === 'boolean' ? d : HR_SANS; }).catch(() => { HR.data = HR_SANS; })
@@ -11799,9 +11803,17 @@ void main(){
       }
       setInterval(() => { if (GOFF.on && !document.hidden && (TAB === 'equipe' || TAB === 'espaces')) hrLoad(); }, 60000);
       /* ce que la page montre : le résumé s'il est frais, sinon « indisponible » et pourquoi ; null = première lecture en cours */
+      /* 0.158.0 (sa décision du 3/12/2026) : la veille du matin, le réveil et le bilan sont chez OpenBot : le serveur les rend dans `openbot`
+         (même forme, `reprisePar: 'openbot'` ; JARVIS tient leur horaire : mêmes gestes que celles d'Hermes), présent même quand le résumé
+         d'Hermes ne l'est pas (Hermes principal arrêté). `routines` ne garde que celles d'Hermes (aucune, normalement). */
       const hrVue = () => { const d = HR.data; if (!d) return null;
-        if (d.disponible && (!Array.isArray(d.routines) || Date.now() - d.at > 35 * 60000)) return {disponible: false, code: 'vieux', raison: 'le résumé lu a plus de 30 minutes'};
-        return d; };
+        const ob = Array.isArray(d.openbot) ? d.openbot : [];
+        if (d.disponible && (!Array.isArray(d.routines) || Date.now() - d.at > 35 * 60000)) return {disponible: false, code: 'vieux', raison: 'le résumé lu a plus de 30 minutes', openbot: ob, at: d.at};
+        return Object.assign({}, d, {openbot: ob}); };
+      const hrOB = (v) => (v && Array.isArray(v.openbot) ? v.openbot : []);
+      const hrHM = (v) => (v && v.disponible && Array.isArray(v.routines) ? v.routines : []);
+      const hrTout = (v) => hrOB(v).concat(hrHM(v));
+      const hrLu = (v) => !!v && (v.disponible || hrOB(v).length > 0);   /* il y a quelque chose à montrer */
       const hrQuand = (iso) => { const d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return '';
         const n = new Date(), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
         return (k === 0 ? 'aujourd’hui' : k === -1 ? 'hier' : k === 1 ? 'demain' : fmt(d, {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '')) + ' à ' + hm(d); };
@@ -11810,9 +11822,9 @@ void main(){
       const hrMaj = (m) => String(m || '').replace(/^./, (c) => c.toUpperCase());
       const HR_PAS = {active: 'en marche', 'arrêtée': 'arrêtée', 'plantée': 'plantée', 'démarre': 'en train de démarrer', inconnue: 'état inconnu'};
       const hrGarde = (g) => (!g ? '' : g.etat === 'coupé' ? 'coupé' + (g.jusqua ? ' jusqu’au ' + fmt(new Date(g.jusqua + 'T12:00:00'), {day: 'numeric', month: 'long'}) : '') : g.etat === 'a arrêté Hermes' ? 'a arrêté Hermes (forfait au-dessus du seuil)' : g.etat === 'actif' ? 'actif' : g.etat === 'arrêté' ? 'arrêté' : 'état inconnu');
-      const hrDernier = (v) => v.routines.filter((r) => r.dernier).sort((a, b) => (a.dernier < b.dernier ? 1 : -1))[0];
-      const hrSuivant = (v) => v.routines.filter((r) => r.active && r.prochain).sort((a, b) => (a.prochain < b.prochain ? -1 : 1))[0];
-      const hrIndispo = (v) => h('p', {class: 'empty hr-indispo', text: v ? 'Routines d’Hermes indisponibles : ' + v.raison + '.' : 'Lecture des routines d’Hermes…'});
+      const hrDernier = (R) => R.filter((r) => r.dernier).sort((a, b) => (a.dernier < b.dernier ? 1 : -1))[0];   /* 0.158.0 : sur une liste (OpenBot, ou Hermes) */
+      const hrSuivant = (R) => R.filter((r) => r.active && r.prochain).sort((a, b) => (a.prochain < b.prochain ? -1 : 1))[0];
+      const hrIndispo = (v) => h('p', {class: 'empty hr-indispo', text: v ? 'Routines indisponibles : ' + v.raison + '.' : 'Lecture des routines…'});
       /* 1. la page « Hermes et ses routines » : sa carte (passerelle, garde du forfait, dernier et prochain passage) et ses routines, en direct */
       /* 0.109.0 (sa capture du 28/11/2026 : « l'affichage des routines est trop fade, il mériterait un revamp afin de montrer ce que ça fait,
          mettre cette page en valeur, et indiquer que ce sont les routines web car on a d'autres routines, travail, etc. ») : chaque routine dit
@@ -11846,53 +11858,66 @@ void main(){
         ? h('div', {class: 'hr9-mig', 'data-hr-mig': String(v.transferees.length)},
             h('span', {}, h('b', {text: 'Reprises par Nod : '}), v.transferees.map((x) => x.libelle || x.nom).join(', ') + '.'),
             h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'nod', onclick: () => go('nod')}, 'Ouvrir Nod ›')) : null);
-      function hr9Tete(pn, v) {
-        const t = pn.querySelector('.panel-h h2'); if (t) t.textContent = 'Routines de l’assistant';
-        const R = v.routines, ok = R.filter((r) => r.resultat === 'ok').length, ko = R.filter((r) => r.resultat === 'erreur').length, pa = R.filter((r) => r.pause || (r.posee && !r.active)).length, s = hrSuivant(v);
+      /* 0.158.0 : la tête du panneau des routines d'OpenBot (titre, phrase, résumé chiffré) */
+      function hr9Tete(pn, R) {
+        const t = pn.querySelector('.panel-h h2'); if (t) t.textContent = 'Routines d’OpenBot';
+        const ok = R.filter((r) => r.resultat === 'ok').length, ko = R.filter((r) => r.resultat === 'erreur').length, pa = R.filter((r) => r.pause || (r.posee && !r.active)).length, s = hrSuivant(R);
         const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
-        return [h('p', {class: 'hr9-intro'}, 'Ce qu’Hermes fait encore dans ta boîte et ton agenda : veille du matin, bilan, courrier. Les veilles web (Veille IA, prix, sorties, jeux) sont dans ',
+        return [h('p', {class: 'hr9-intro'}, 'Ce qu’OpenBot fait pour toi : la veille du matin, le réveil (courrier prioritaire, lignes du Canal) et le bilan de la semaine. JARVIS tient leur horaire : tu les lances, les mets en pause ou changes leur horaire ici ; leur compte rendu arrive aussi dans l’app OpenBot. Les veilles web (Veille IA, prix, sorties, jeux) sont dans ',
             h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'nod', onclick: (e) => { e.stopPropagation(); go('nod'); }}, 'Nod ›'),
-            ' ; tes routines de travail (CRA, notes de frais) sont dans ',
+            ' ; tes routines de travail (CRA, notes de frais), chez Hermes du portail, dans ',
             h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'travail', onclick: (e) => { e.stopPropagation(); go('travail'); }}, 'Travail ›')),
           h('div', {class: 'hr9-stats'}, st(R.length + (R.length > 1 ? ' routines' : ' routine')), ok ? st(ok + (ok > 1 ? ' réussies' : ' réussie'), 'ok') : null, ko ? st(ko + ' en erreur', 'ko') : null, pa ? st(pa + ' en pause', 'pa') : null,
             s ? st('Prochaine : ' + s.libelle + ', ' + hr9Dans(s.prochain), 'pr') : null)]; }
+      /* les routines qu'Hermes aurait encore (aucune depuis son arrêt) : un panneau à part, avec sa passerelle et le garde du forfait */
+      const hrPanHermes = (v, id, titre) => { const HM = hrHM(v); if (!HM.length) return null;
+        const pn = Object.assign(panel(titre, h('span', {class: 'aside', text: HM.length + ' · à jour à ' + hm(new Date(v.at))}),
+          [h('p', {class: 'hr9-intro hr-hm-dit', text: 'Celles qu’Hermes fait encore sur ton serveur : passerelle ' + (HR_PAS[v.passerelle] || 'état inconnu') + ', garde du forfait ' + hrGarde(v.garde) + '.'}), h('ul', {class: 'hmh-r hr-list'}, HM.map(hrLigne))]), {id});
+        const sv = hrSuivant(HM), lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv'); return pn; };
       function hrPage(el) {
         const hero = el.querySelector('.hm-hermes'); if (!hero) return;
         const v = hrVue(), dl = hero.querySelector('.hmh-l'), lignes = [];
         /* de Pilotage, seule sa dernière note reste (datée) : le dernier et le prochain passage viennent du direct */
         const note = {}; if (dl) dl.querySelectorAll('div').forEach((d) => { const k = d.querySelector('dt'), x = d.querySelector('dd'); if (k && x) note[k.textContent] = x.textContent; });
+        const OB = hrOB(v);   /* 0.158.0 : la carte d'OpenBot : son dernier passage, et où se règlent ses horaires */
         if (!v) lignes.push(['En direct', 'lecture en cours…']);
-        else if (!v.disponible) { lignes.push(['En direct', 'indisponible : ' + v.raison]); if (v.passerelle) lignes.push(['Passerelle', HR_PAS[v.passerelle] || 'état inconnu']); if (v.garde) lignes.push(['Garde du forfait', hrGarde(v.garde)]); }
-        else { const d = hrDernier(v), s = hrSuivant(v);
-          lignes.push(['Passerelle', HR_PAS[v.passerelle] || 'état inconnu'], ['Garde du forfait', hrGarde(v.garde)],
-            ['Dernier passage', d ? hrQuand(d.dernier) + ' · ' + d.libelle + ' · ' + hrRes(d)[0] : 'aucun pour le moment'], ['Prochain', s ? hrQuand(s.prochain) + ' · ' + s.libelle : 'aucun de prévu']); }
+        else if (OB.length) { const d = hrDernier(OB), s = hrSuivant(OB);
+          lignes.push(['Dernier passage', d ? hrQuand(d.dernier) + ' · ' + d.libelle + ' · ' + hrRes(d)[0] : 'aucun pour le moment'], ['Prochain', s ? hrQuand(s.prochain) + ' · ' + s.libelle : 'aucun pour le moment']); }
+        else if (!v.disponible) lignes.push(['En direct', 'indisponible : ' + v.raison]);
+        else lignes.push(['En direct', 'aucune routine chez OpenBot pour le moment']);
         if (note['Ce qu’il a fait']) lignes.push(['Sa dernière note', note['Ce qu’il a fait'] + (note['Dernier passage'] ? ' (Pilotage, ' + note['Dernier passage'] + ')' : '')]);
         const neuf = h('dl', {class: 'hmh-l hr-dl'}, lignes.filter((x) => x[1]).map(([k, t]) => h('div', {}, h('dt', {text: k}), h('dd', {text: t}))));
         if (dl) dl.replaceWith(neuf); else hero.querySelector('.hmh-t').after(neuf);
         const pn = [...el.querySelectorAll('section.panel')].find((x) => { const t = x.querySelector('.panel-h h2'); return !!t && t.textContent.trim() === 'Ses routines'; }); if (!pn) return;
         [...pn.children].forEach((n) => { if (!n.classList.contains('panel-h')) n.remove(); });
-        const as = pn.querySelector('.panel-h .aside'), ok = !!v && v.disponible;
-        if (as) as.textContent = ok ? v.routines.length + ' · à jour à ' + hm(new Date(v.at)) : v ? 'indisponible' : '';
+        const as = pn.querySelector('.panel-h .aside'), ok = hrLu(v);
+        if (as) as.textContent = ok ? OB.length + ' · à jour à ' + hm(new Date(v.at || HR.at)) : v ? 'indisponible' : '';
         pn.id = 'hr-routines';
-        if (ok) pn.append(...hr9Tete(pn, v));   /* 0.109.0 */
-        pn.append(ok ? (v.routines.length ? h('ul', {class: 'hmh-r hr-list'}, v.routines.map(hrLigne)) : h('p', {class: 'empty', text: 'Aucune routine posée chez Hermes.'})) : hrIndispo(v));
+        if (ok) pn.append(...hr9Tete(pn, OB));   /* 0.109.0 ; 0.158.0 : celles d'OpenBot */
+        pn.append(ok ? (OB.length ? h('ul', {class: 'hmh-r hr-list'}, OB.map(hrLigne)) : h('p', {class: 'empty', text: 'Aucune routine chez OpenBot pour le moment.'})) : hrIndispo(v));
         if (ok) { const mig = hr9Mig(v); if (mig) pn.append(mig); }
-        const sv = ok ? hrSuivant(v) : null, lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv');   /* la prochaine à passer : son icône bat */
+        const sv = ok ? hrSuivant(OB) : null, lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv');   /* la prochaine à passer : son icône bat */
+        const av = el.querySelector('#hr-hermes'); if (av) av.remove();
+        const ph = hrPanHermes(v, 'hr-hermes', 'Routines d’Hermes'); if (ph) pn.after(ph);
       }
-      /* 2. Équipe › Routines : les lignes d'Hermes viennent du direct (un panneau « Hermes »), plus jamais de Pilotage ; celles de JARVIS restent */
+      /* 2. Équipe › Routines : les lignes d'Hermes viennent du direct (un panneau « Hermes »), plus jamais de Pilotage ; celles de JARVIS restent.
+         0.158.0 : un panneau « OpenBot » (ses routines, cartes sans gestes) ; celui d'Hermes seulement s'il a encore des routines */
       const hrPas = (label, txt, cls) => h('li', {class: 'trk ' + cls}, h('span', {class: 'trk-dot'}), h('div', {}, h('b', {text: label}), h('small', {text: txt})));
       function hrRoutines(el) {
-        const v = hrVue(), ok = !!v && v.disponible, nav = el.querySelector('.auto-jump'), lead = el.querySelector('p.lead');
+        const v = hrVue(), ok = hrLu(v), OB = hrOB(v), HM = hrHM(v), nav = el.querySelector('.auto-jump'), lead = el.querySelector('p.lead');
         if (lead && /^Aucune routine lue dans Pilotage/.test(lead.textContent)) lead.remove();
-        const s = ok ? hrSuivant(v) : null;
-        const puce = h('button', {type: 'button', class: 'aj hr-aj', onclick: () => { const t = document.getElementById('auto-hermes'); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); }},
-          h('span', {}, h('b', {text: 'Hermes'}), h('small', {text: ok ? (v.routines.length > 1 ? v.routines.length + ' routines · ' : '') + (s ? hrQuand(s.prochain) : 'en direct') : v ? 'indisponible' : 'lecture…'})));
+        const vers = (id) => () => { const t = document.getElementById(id); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+        const nb = (n) => n + (n > 1 ? ' routines' : ' routine'), s = hrSuivant(OB);
+        const puces = [h('button', {type: 'button', class: 'aj hr-aj', onclick: vers('auto-openbot')},
+          h('span', {}, h('b', {text: 'OpenBot'}), h('small', {text: ok ? nb(OB.length) + (s ? ' · ' + hrQuand(s.prochain) : '') : v ? 'indisponible' : 'lecture…'})))];
         /* 0.111.0 (son choix au QCM du 28/11/2026 : refaire Hermes › Routines comme la page des routines) : les mêmes cartes que sur la page
            d'Hermes (ce que fait la routine, anneau, « dans … », dernière phrase) à la place de la frise « Programmée / Dernier / Prochain » */
-        const cartes = ok ? [h('ul', {class: 'hmh-r hr-list'}, v.routines.map(hrLigne)), hr9Mig(v)].filter(Boolean) : [hrIndispo(v)];
-        const pn = Object.assign(panel('Hermes', h('span', {class: 'aside', text: ok ? 'en direct · à jour à ' + hm(new Date(v.at)) : v ? 'indisponible' : ''}), cartes), {id: 'auto-hermes'});
-        if (nav) { nav.prepend(puce); nav.after(pn); } else el.append(pn);
-        if (ok) { const sv = hrSuivant(v), lx = sv && pn.querySelector('li[data-hr="' + sv.nom + '"]'); if (lx) lx.classList.add('suiv'); }
+        const cartes = ok ? [OB.length ? h('ul', {class: 'hmh-r hr-list'}, OB.map(hrLigne)) : h('p', {class: 'empty', text: 'Aucune routine chez OpenBot pour le moment.'}), hr9Mig(v)].filter(Boolean) : [hrIndispo(v)];
+        const pns = [Object.assign(panel('OpenBot', h('span', {class: 'aside', text: ok ? nb(OB.length) + ' · à jour à ' + hm(new Date(v.at || HR.at)) : v ? 'indisponible' : ''}), cartes), {id: 'auto-openbot'})];
+        if (ok) { const lx = s && pns[0].querySelector('li[data-hr="' + s.nom + '"]'); if (lx) lx.classList.add('suiv'); }
+        const ph = hrPanHermes(v, 'auto-hermes', 'Hermes');
+        if (ph) { const sh = hrSuivant(HM); pns.push(ph); puces.push(h('button', {type: 'button', class: 'aj hr-aj', onclick: vers('auto-hermes')}, h('span', {}, h('b', {text: 'Hermes'}), h('small', {text: (HM.length > 1 ? nb(HM.length) + ' · ' : '') + (sh ? hrQuand(sh.prochain) : 'en direct')})))); }
+        if (nav) { nav.prepend(...puces); nav.after(...pns); } else el.append(...pns);
       }
       const VEQ92 = VIEWS.equipe;
       VIEWS.equipe = (el) => {
@@ -11903,26 +11928,27 @@ void main(){
         const on = el.querySelector('.ux-seg [aria-pressed="true"]'), k = on ? on.dataset.f : 'bots';
         if (k === 'rout') hrRoutines(el); else if (k !== 'dem') hrPage(el);
       };
-      /* 3. la tuile d'Espaces : le nombre de routines en direct et la prochaine, ce qui cloche d'abord ; ou « Indisponible » et pourquoi */
+      /* 3. la tuile d'Espaces : le nombre de routines en direct et la prochaine, ce qui cloche d'abord ; ou « Indisponible » et pourquoi.
+         0.158.0 : la tuile d'OpenBot : ses routines, et ce qu'il fait (« mails, recherches, veille, réveil, bilan ») */
       const VE92 = VIEWS.espaces;
       VIEWS.espaces = (el) => {
         VE92(el); if (!GOFF.on) return;
         hrLoad();
         const tl = el.querySelector('.esp-tile[data-go="equipe"]'), tv = tl && tl.querySelector('.esp-v'), ts = tl && tl.querySelector('.esp-s'); if (!tv || !ts) return;
-        const v = hrVue(); ts.classList.add('hr-clip');
-        if (!v) { tv.textContent = 'Hermes'; ts.textContent = 'lecture de ses routines…'; return; }
-        if (!v.disponible) { tv.textContent = 'Indisponible'; ts.textContent = v.raison; return; }
-        const n = v.routines.length, err = v.routines.filter((r) => r.resultat === 'erreur'), s = hrSuivant(v);
-        tv.textContent = n + (n > 1 ? ' routines' : ' routine');
-        ts.textContent = v.passerelle !== 'active' ? 'passerelle ' + (HR_PAS[v.passerelle] || 'état inconnu') : err.length ? 'en erreur : ' + err.map((r) => r.libelle).join(', ') : s ? 'prochaine : ' + s.libelle + ', ' + hrQuand(s.prochain) : 'en direct';
+        const v = hrVue(), tn = tl.querySelector('.esp-n'); ts.classList.add('hr-clip'); if (tn) tn.textContent = 'OpenBot';
+        if (!v) { tv.textContent = 'OpenBot'; ts.textContent = 'lecture de ses routines…'; return; }
+        if (!hrLu(v)) { tv.textContent = 'Indisponible'; ts.textContent = v.raison; return; }
+        const OB = hrOB(v), n = OB.length, err = hrTout(v).filter((r) => r.resultat === 'erreur');
+        tv.textContent = n ? n + (n > 1 ? ' routines' : ' routine') : 'OpenBot';
+        ts.textContent = err.length ? 'en erreur : ' + err.map((r) => r.libelle).join(', ') : 'mails, recherches, veille, réveil, bilan';
       };
-      window.__HR92 = {vue: hrVue, load: hrLoad, quand: hrQuand, orbe: hr9Orbe, dans: hr9Dans};   /* 0.96.0 : le bloc suivant (la feuille d'une routine) lit le même résumé */
+      window.__HR92 = {vue: hrVue, load: hrLoad, quand: hrQuand, orbe: hr9Orbe, dans: hr9Dans, tout: hrTout, ob: hrOB};   /* 0.158.0 : tout = OpenBot puis Hermes */   /* 0.96.0 : le bloc suivant (la feuille d'une routine) lit le même résumé */
       document.head.append(h('style', {id: 'ux-0109', text: ''
         + '.hr9-intro{margin:2px 0 10px;font-size:14px;line-height:1.45;color:var(--fg);opacity:.9}.hr9-lien{appearance:none;-webkit-appearance:none;border:0;background:none;padding:2px 0;font:700 14px var(--sans,inherit);color:rgb(var(--c2));cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
         + '.hr9-mig{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:10px 13px;border-radius:14px;border:1px solid rgba(var(--c2),.24);background:rgba(var(--c2),.06);font-size:13px;line-height:1.4;color:var(--muted);box-sizing:border-box}.hr9-mig b{color:var(--fg);font-weight:600}.hr9-mig span{min-width:0;overflow-wrap:anywhere}'
         + '.hr9-stats{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.hr9-st{padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid rgba(var(--c1),.3);background:rgba(var(--c1),.1)}'
         + '.hr9-st.ok{color:rgb(var(--c2));border-color:rgba(var(--c2),.4);background:rgba(var(--c2),.08)}.hr9-st.ko,.hr9-st.pa{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.08)}.hr9-st.pr{border-color:rgba(var(--c4),.5);background:linear-gradient(90deg,rgba(var(--c2),.14),rgba(var(--c4),.16))}'
-        + '#hr-routines .hr-list{gap:12px}'
+        + '#hr-routines .hr-list,#hr-hermes .hr-list{gap:12px}'
         + '.hmh-r li.hr9{position:relative;grid-template-columns:54px minmax(0,1fr);column-gap:13px;row-gap:3px;align-items:start;padding:14px 14px 13px;border-radius:20px;border:1px solid rgba(var(--c1),.28);background:linear-gradient(165deg,rgba(var(--k7),.44),rgba(var(--k1),.84));box-shadow:inset 0 1px 0 rgba(var(--c6),.1),0 10px 26px rgba(0,0,0,.28);overflow:hidden;animation:hr9in .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);cursor:pointer;-webkit-tap-highlight-color:transparent}'
         + '.hmh-r li.hr9>*{grid-column:2;min-width:0}.hmh-r li.hr9>.hr9-orb{grid-column:1;grid-row:1 / span 4}'
         + '.hmh-r li.hr9::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 32%,rgba(var(--c2),.09) 48%,transparent 64%);transform:translateX(-110%);animation:hr9lum 6.5s ease-in-out infinite;animation-delay:calc(var(--i,0)*.7s + 1s);pointer-events:none}'
@@ -12042,6 +12068,9 @@ void main(){
         if (!d) { b.replaceChildren(h('p', {class: 'empty', 'data-ra': 'lecture', text: 'Lecture de la routine…'})); return; }
         if (d.vide) { b.replaceChildren(h('p', {class: 'empty hr-indispo', text: 'Routine illisible : ' + d.raison + '.'})); return; }
         const r = d.routine, o = d.ordre, [et, cls] = raEtat(d), k = [], enPause = d.etat === 'en pause', posee = !!r.posee;
+        /* 0.158.0 : une routine d'OpenBot : JARVIS tient son horaire (lancer, pause, reprendre, horaire, comme pour Hermes) ; OpenBot la fait,
+           et son compte rendu arrive aussi dans l'app OpenBot : une ligne le dit, le titre dit « Routine d'OpenBot » */
+        const ob = d.reprisePar === 'openbot' || r.reprisePar === 'openbot';
         const garde = a && b.contains(a) && a.dataset ? a.dataset.ra || '' : '';
         /* 0.109.0 (sa demande : « une belle popup plus vivante, animée, chaleureuse, et qui contient aussi le dernier résultat de la routine, genre
            la veille ou le dernier bilan de la semaine ») : en tête, l'anneau de la routine et une phrase ; puis son dernier résultat, complet */
@@ -12062,7 +12091,7 @@ void main(){
           else kids.push(h('p', {class: 'ra-note', text: r.mode === 'réel' ? 'Son résultat s’affichera ici après son prochain passage.' : 'En double, la routine ne rend pas son résultat ici : il s’affichera ici quand elle passera en réel.'}));
           k.push(h('section', {class: 'ra-sec ra9-res', 'data-ra-sec': 'resultat'}, h('h3', {}, h('span', {text: 'Dernier résultat'}), src ? h('small', {class: 'ra9-quand', text: P92.quand(new Date(src.at).toISOString())}) : null), kids)); }
         k.push(h('p', {class: 'ra-etat ' + cls, 'data-ra': 'etat', 'data-etat': d.etat}, h('i', {class: 'ra-dot'}), h('span', {text: et})));
-        if (!d.disponible && d.raison) k.push(h('p', {class: 'empty hr-indispo', text: 'Routines d’Hermes indisponibles : ' + d.raison + '.'}));
+        if (!d.disponible && d.raison && !ob) k.push(h('p', {class: 'empty hr-indispo', text: 'Routines d’Hermes indisponibles : ' + d.raison + '.'}));
         k.push(h('dl', {class: 'sheet-facts ra-faits'}, [
           ['Quand', maj(r.moment) + (r.modifie ? ' (horaire modifié ; à l’origine : ' + (r.origine || 'inconnu') + ')' : '')],
           ['Mode', r.mode === 'réel' ? 'en réel' : 'en double (à blanc : rien n’est envoyé)'],
@@ -12074,6 +12103,7 @@ void main(){
         if (RA.envoi) k.push(h('p', {class: 'ra-ordre cours', 'data-ra': 'envoi', role: 'status', text: 'Demande envoyée…'}));
         /* les gestes */
         const peut = d.peut || {lancer: false, raison: ''}, attend = !!o && !o.fini;
+        if (ob) k.push(h('p', {class: 'ra-note ra-ob', 'data-ra': 'openbot', text: 'Lancée par JARVIS, faite par OpenBot ; le compte rendu arrive aussi dans l’app OpenBot.'}));
         k.push(h('div', {class: 'ra-acts', 'data-ra': 'gestes'},
           raConfirme('lancer', 'Lancer maintenant', 'Confirmer : lancer maintenant', 'main', {action: 'lancer'}, {off: !peut.lancer || attend, titre: peut.lancer ? null : peut.raison}),
           enPause ? raBouton('reprendre', 'Reprendre', '', () => raOrdre({action: 'reprendre'}), {off: !posee || attend})
@@ -12102,11 +12132,11 @@ void main(){
         if (garde) { const x = b.querySelector('[data-ra="' + garde + '"], [data-ra="' + garde + '-oui"], [data-ra="' + garde.replace(/-(oui|non)$/, '') + '"]'); if (x && !x.disabled) try { x.focus({preventScroll: true}); } catch (e) { /* rien */ } }
       }
       function raOuvrir(nom) {
-        const v = P92.vue(), r = v && v.disponible ? v.routines.find((x) => x.nom === nom) : null;
-        if (!raAPI()) { toast('Routines d’Hermes', 'Cette page n’a pas de quoi administrer les routines.'); return; }
+        const v = P92.vue(), r = (P92.tout ? P92.tout(v) : v && v.disponible ? v.routines : []).find((x) => x.nom === nom) || null;   /* 0.158.0 : OpenBot puis Hermes */
+        if (!raAPI()) { toast('Routines', 'Cette page n’a pas de quoi lire les routines.'); return; }
         RA.nom = nom; RA.d = null; RA.msg = ''; RA.confirme = ''; RA.envoi = false; RA.hor = null; RA.vus = {};
         RA.boite = h('div', {class: 'ra', id: 'ra', 'data-ra-nom': nom});
-        RA.cfg = {title: r ? r.libelle : nom, kicker: 'Routine d’Hermes', say: '', actions: [], extra: () => RA.boite};
+        RA.cfg = {title: r ? r.libelle : nom, kicker: r && r.reprisePar === 'openbot' ? 'Routine d’OpenBot' : 'Routine d’Hermes', say: '', actions: [], extra: () => RA.boite};
         openSheet(RA.cfg); raPeindre(true); raCharger().then(raSuite);
       }
       window.__RA96 = {ouvrir: raOuvrir};
@@ -12123,9 +12153,9 @@ void main(){
       /* dans la liste : chaque routine s'ouvre d'un appui (ou Entrée) et porte une pastille quand elle n'est pas simplement active */
       const raPastille = (r) => (r.ordre && r.ordre.etat !== 'fait' ? [r.ordre.action === 'lancer' ? 'Lancement demandé' : 'Ordre en route', 'cours'] : r.enCours ? ['En cours', 'cours'] : r.pause || (r.posee && !r.active) ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : null);
       function raListe(el) {
-        const v = P92.vue(); if (!v || !v.disponible) return;
+        const v = P92.vue(), L = P92.tout ? P92.tout(v) : v && v.disponible ? v.routines : []; if (!v || !L.length) return;   /* 0.158.0 : celles d'OpenBot aussi */
         el.querySelectorAll('[data-hr]').forEach((x) => {
-          const r = v.routines.find((y) => y.nom === x.dataset.hr); if (!r || x.dataset.ra96) return;
+          const r = L.find((y) => y.nom === x.dataset.hr); if (!r || x.dataset.ra96) return;
           x.dataset.ra96 = '1'; x.classList.add('ra-ouvre'); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', r.libelle + ' : ouvrir sa feuille');
           const ouvrir = () => raOuvrir(r.nom);
           x.addEventListener('click', ouvrir); x.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
@@ -12133,9 +12163,9 @@ void main(){
           if (ps && tete) { const pst = h('span', {class: 'ra-pst ' + ps[1], 'data-ra-pst': ps[1], text: ps[0]}), nomEl = tete.querySelector('b'); if (nomEl) nomEl.after(pst); else tete.append(pst); }   /* pas la classe « pill » : celle du mode reste la seule de la ligne */
           if (r.modifie) { const m = x.querySelector('.hr-m, .trk small'); if (m && !/modifié/.test(m.textContent)) m.textContent += ' (horaire modifié)'; }
         });
-        /* la carte d'Hermes : tout mettre en pause, tout reprendre */
-        const hero = el.querySelector('.hm-hermes'); if (!hero || hero.querySelector('.ra-tout')) return;
-        const posees = v.routines.filter((r) => r.posee), actives = posees.filter((r) => r.active && !r.pause), pauses = posees.filter((r) => r.pause || !r.active);
+        /* la carte d'Hermes : tout mettre en pause, tout reprendre (0.158.0 : la carte d'OpenBot ; toutes les routines lues, les siennes et celles qu'Hermes aurait encore) */
+        const hero = el.querySelector('.hm-hermes'); if (!hero || hero.querySelector('.ra-tout') || !v.disponible) return;
+        const posees = L.filter((r) => r.posee), actives = posees.filter((r) => r.active && !r.pause), pauses = posees.filter((r) => r.pause || !r.active);
         const tout = (action, n, jusqua) => { const api = raAPI(); if (!api) return; RA.tout = 'envoi'; raListeMaj();
           Promise.resolve(api.tout(action, jusqua)).then((x) => { const f = x && x.ok ? x.faits.length : 0, re = x && x.ok ? x.refus.length : 0;
             RA.tout = x && x.ok ? (action === 'pause' ? 'Pause demandée pour ' : 'Reprise demandée pour ') + f + (f > 1 ? ' routines' : ' routine') + (jusqua && x.reprise ? ', jusqu’au ' + raQuand(x.reprise) : '') + (re ? ' ; ' + re + ' refusée' + (re > 1 ? 's' : '') + ' : ' + x.refus.map((y) => y.libelle).join(', ') : '') + '.' : (x && x.error) || 'Le serveur de JARVIS ne répond pas.'; })
@@ -12150,7 +12180,7 @@ void main(){
       const raListeMaj = () => { const el = $('view'), hero = el && el.querySelector('.hm-hermes'), t = hero && hero.querySelector('.ra-tout'); if (t) t.remove(); if (el) raListe(el); };
       const VEQ96 = VIEWS.equipe;
       VIEWS.equipe = (el) => { VEQ96(el); if (!GOFF.on || (typeof AGENT !== 'undefined' && AGENT)) return; raListe(el); };
-      /* la notification « Hermes : « … » terminée » (ou en erreur) ouvre la feuille de la routine : #voir-routine-<nom> */
+      /* la notification « Hermes : « … » terminée » (0.158.0 : « OpenBot : « … » terminée ») ou en erreur ouvre la feuille de la routine : #voir-routine-<nom> */
       const VOIRURL96 = voirUrl;
       voirUrl = function (hash) {
         const m = String(hash || '').match(/^#voir-routine-([a-z0-9][a-z0-9-]{1,39})$/);
@@ -12181,6 +12211,8 @@ void main(){
     /* ================= 0.87.0 : suite de la refonte UX (ses choix au QCM du 26/11/2026).
        Grok arrêté : les cartes de « Pour moi » des anciens bots sont confiées à Hermes (une ligne « Reprise » pour lui dans le Canal, une seule
        par demande ; elles disent « Hermes ») ; le filtre Routines d'Équipe ne montre que celles d'Hermes et de JARVIS.
+       0.158.0 (sa décision du 3/12/2026) : c'est OpenBot qui reprend (la ligne « Reprise » est pour lui, les cartes disent « OpenBot ») ;
+       ce qui dit qui fait quoi dit OpenBot (Nod pour un prix suivi) ; Équipe › Routines : OpenBot, Nod (son espace) et JARVIS.
        Étape 6 : Achats, Voyages, Argent et Papiers sur le modèle de la maquette (carte phare, un seul filtre collé sous l'en-tête, le secondaire
        replié en bas). Étape 7 : plus de rubrique par-dessus (#app : la présence ouvre l'Agenda, le dépôt ouvre Papiers › Déposer) ; la
        discussion devient la feuille du bas, plein écran. Comme 0.86.0, rien n'est réécrit : ce bloc range ce qui existe. ================= */
@@ -12193,6 +12225,11 @@ void main(){
       NAME2ID.hermes = 'hermes'; ORB_PAL.hermes = ['#0e7490', '#38bdf8', '#e0f2fe', 5.3]; EMB.hermes = ['M5 15c3-1 6-4 7-9 1 5 4 8 7 9', 'M12 6v13'];
       NAMES.hermes = ['Hermes', 'le messager', 'tes routines, sur ton serveur']; OLDNAME.hermes = 'Hermes'; ROUTINES.hermes = []; PRESETS.hermes = [['Où en es-tu ?', 'Point fait.']]; LOGS.hermes = []; BOTJOB.hermes = 'routines'; LV_FOLLOW.hermes = [];
       S.doing.hermes = ''; S.last.hermes = '…'; S.next.hermes = '…';
+      /* 0.158.0 : OpenBot, reconnu de la même façon (une ligne « OpenBot » du Canal, son avatar dans une feuille) */
+      BOT.openbot = {id: 'openbot', name: 'OpenBot', role: 'Ton assistant, dans son app iPhone', obj: '', room: '', c: '#818cf8', d: '#c7d2fe', s: 'rgba(129,140,248,.13)', short: 'Assistant · iPhone', title: 'Ton assistant', myth: 'l’assistant', why: 'tes mails, tes relances, tes recherches', mission: 'Mails, relances, recherches web, veille du matin, réveil et bilan de la semaine, depuis l’app OpenBot.'};
+      NAME2ID.openbot = 'openbot'; ORB_PAL.openbot = ['#3730a3', '#818cf8', '#e0e7ff', 4.9]; EMB.openbot = ['M5 6.5h14v9h-8l-4 3v-3H5z', 'M9 11h6'];
+      NAMES.openbot = ['OpenBot', 'l’assistant', 'tes mails, tes relances, tes recherches']; OLDNAME.openbot = 'OpenBot'; ROUTINES.openbot = []; PRESETS.openbot = [['Où en es-tu ?', 'Point fait.']]; LOGS.openbot = []; BOTJOB.openbot = 'mails, relances'; LV_FOLLOW.openbot = [];
+      S.doing.openbot = ''; S.last.openbot = '…'; S.next.openbot = '…';
       /* les cartes de Chronos (CRA, notes de frais) : Grok arrêté, elles quittent « Pour moi » (hermes-portail les fait déjà, espace Travail) ;
          une seule ligne « CRA et notes de frais : voir Travail » les remplace. Elles ne sont pas confiées à Hermes. */
       const CHR = {n: 0};
@@ -12205,17 +12242,19 @@ void main(){
       };
       const CA87 = coteApply; coteApply = function () { const r = CA87.apply(this, arguments); sansChronos(); return r; };
       const GP87 = grokPause; grokPause = function () { const r = GP87.apply(this, arguments); sansChronos(); return r; };
-      /* ce qui dit qui fait quoi aujourd'hui (« Iris s'en occupe », « Kairos suit », « Athéna · à faire », « Écrire à Iris ») dit « Hermes » ;
+      /* ce qui dit qui fait quoi aujourd'hui (« Iris s'en occupe », « Kairos suit », « Athéna · à faire », « Écrire à Iris ») dit « OpenBot »
+         (0.158.0 ; « Nod suit » pour un prix que suivait Kairos, « Hermes du portail » pour ce que faisait Chronos) ;
          l'historique (« Fait par Chronos », une réponse datée d'un bot, « proposée par Ulysse ») garde son nom */
       const QUI_RE = /\b(Iris|Chronos|Kairos|Ulysse|Athéna|Argus|Plutus)(?=( s’en occupe| s'en occupe| suit\b| · (à faire|en cours|en retard|aujourd|demain|dans \d)))|(?<=\b(Écrire à|Répondre à|Demander à|Dis-le à|Préparer avec|Demande à) )(Iris|Chronos|Kairos|Ulysse|Athéna|Argus|Plutus)\b/g;
       const QUI_T = new RegExp(QUI_RE.source);
       const QUI_NOM = /^\s*(Iris|Chronos|Kairos|Ulysse|Athéna|Argus|Plutus)\s*$/;
+      const QUI_DE = (nom, apres) => (nom === 'Kairos' && (!apres || /^ suit\b/.test(apres)) ? 'Nod' : nom === 'Chronos' ? 'Hermes du portail' : 'OpenBot');   /* 0.158.0 */
       const quiHermes = (root) => {
         if (!GOFF.on || !root) return;
         const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), ts = [];
         const seul = root.id === 'view' && TAB === 'agenda';   /* l'Agenda : le nom seul à côté d'une échéance = qui la suit aujourd'hui */
         for (let n = w.nextNode(); n; n = w.nextNode()) if (QUI_T.test(n.nodeValue) || (seul && QUI_NOM.test(n.nodeValue))) ts.push(n);
-        ts.forEach((n) => { n.nodeValue = seul && QUI_NOM.test(n.nodeValue) ? n.nodeValue.replace(/\S+/, 'Hermes') : n.nodeValue.replace(QUI_RE, 'Hermes'); });
+        ts.forEach((n) => { n.nodeValue = seul && QUI_NOM.test(n.nodeValue) ? n.nodeValue.replace(/\S+/, (m) => QUI_DE(m, '')) : n.nodeValue.replace(QUI_RE, (m, ...a) => QUI_DE(m, a[a.length - 1].slice(a[a.length - 2] + m.length))); });
       };
       const RV87 = renderView; renderView = function () { const r = RV87.apply(this, arguments); quiHermes($('view')); return r; };
       const OS87 = openSheet; openSheet = function () { const r = OS87.apply(this, arguments); quiHermes($('sheet')); return r; };
@@ -12231,14 +12270,14 @@ void main(){
         if (!GOFF.on || !LV.mcp || repBusy || !LV.t.atoi || !LV.t.canal) return;
         /* déjà reprise : une ligne « Reprise » du Canal pour ce sujet, du jour de la demande ou après (une nouvelle demande au même sujet, plus tard, repart) */
         const deja = {};
-        (LV.t.canal.rows || []).filter((r) => lvLow(r['Pour']) === 'hermes' && lvLow(r['Type']) === 'reprise').forEach((r) => { const k = String(r['Objet'] || '').trim(), d = lvFrIso(r['Date']) || ''; if (!deja[k] || d > deja[k]) deja[k] = d; });
+        (LV.t.canal.rows || []).filter((r) => /^(hermes|openbot)$/.test(lvLow(r['Pour'])) && lvLow(r['Type']) === 'reprise').forEach((r) => { const k = String(r['Objet'] || '').trim(), d = lvFrIso(r['Date']) || ''; if (!deja[k] || d > deja[k]) deja[k] = d; });
         const vo = (n) => /^[AEIOUYÉÈÊÂÎaeiouyéèêâî]/.test(n), de = (n) => (vo(n) ? 'd’' : 'de ') + n, que = (n) => (vo(n) ? 'qu’' : 'que ') + n;
         const rows = [], cles = [];
         (LV.t.atoi.rows || []).forEach((r) => {
           const sub = String(r['Sujet'] || '').trim(), raw = String(r['Ce qu\'on attend de toi'] || '').trim(), id = grokId(r['Bot']), dep = lvFrIso(r['Depuis le']) || '', cle = sub + '|' + dep;
           if (!sub || !raw || !id || id === 'medusa' || /^Ton oui dans le chat/i.test(raw) || (sub in deja && deja[sub] >= dep) || REP.has(cle)) return;
           const who = lvName(id), ask = String(lvParse(raw).body || raw).replace(/\s+/g, ' ').trim().slice(0, 400);
-          rows.push([lvToday(), 'Rabie', 'Hermes', 'Reprise', 'À faire : reprends la demande ' + de(who) + ' à Rabie (« ' + sub + ' ») : ' + ask
+          rows.push([lvToday(), 'Rabie', 'OpenBot', 'Reprise', 'À faire : reprends la demande ' + de(who) + ' à Rabie (« ' + sub + ' ») : ' + ask
             + ' | Pourquoi : Grok Bot est arrêté ; ses demandes encore ouvertes te sont confiées. | Comment : elle reste dans « Pour moi » de JARVIS et sa réponse t’arrivera par le Canal ; fais alors ce '
             + que(who) + ' aurait fait, avec tes outils et la Charte, rien de sortant sans son oui. Si elle n’a plus lieu d’être, dis-le dans la Réponse.', 'À faire', '', sub]);
           cles.push(cle);
@@ -12251,14 +12290,14 @@ void main(){
       }
       const LN87 = lvNews;
       lvNews = function () { LN87.apply(this, arguments); clearTimeout(repT); if (GOFF.on) repT = setTimeout(reprise, 1500); };
-      /* leur affichage dit « Hermes » (la carte, sa feuille, ses boutons) */
+      /* leur affichage dit « OpenBot » (la carte, sa feuille, ses boutons ; 0.158.0, avant : Hermes) */
       const aHermes = (d) => GOFF.on && !!d && GROK_IDS.includes(d.bot);
       const PMC87 = pmCard;
       pmCard = function (d) {
         const c = PMC87.apply(this, arguments);
         if (aHermes(d) && c) {
-          const w = c.querySelector('.pm-who'), n = lvName(d.bot); if (w && w.textContent.startsWith(n)) w.textContent = 'Hermes' + w.textContent.slice(n.length);
-          c.querySelectorAll('button').forEach((b) => b.childNodes.forEach((t) => { if (t.nodeType === 3 && t.nodeValue.includes(n)) t.nodeValue = t.nodeValue.split(n).join('Hermes'); }));   /* « Répondre à Hermes » */
+          const w = c.querySelector('.pm-who'), n = lvName(d.bot); if (w && w.textContent.startsWith(n)) w.textContent = 'OpenBot' + w.textContent.slice(n.length);
+          c.querySelectorAll('button').forEach((b) => b.childNodes.forEach((t) => { if (t.nodeType === 3 && t.nodeValue.includes(n)) t.nodeValue = t.nodeValue.split(n).join('OpenBot'); }));   /* « Répondre à OpenBot » */
           c.classList.add('is-hermes');
         }
         return c;
@@ -12269,7 +12308,7 @@ void main(){
       const SD87 = SHEETCFG.demande;
       SHEETCFG.demande = (d) => {
         const c = SD87(d); if (!c || !aHermes(d)) return c;
-        const n = lvName(d.bot), sw = (s) => (typeof s === 'string' ? s.split(n).join('Hermes') : s);
+        const n = lvName(d.bot), sw = (s) => (typeof s === 'string' ? s.split(n).join('OpenBot') : s);
         c.kicker = sw(c.kicker); (c.actions || []).forEach((a) => { if (a) a.label = sw(a.label); });
         if (Array.isArray(c.facts)) c.facts = c.facts.map((f) => (Array.isArray(f) ? [f[0], sw(f[1])] : f));
         return c;
@@ -12913,23 +12952,25 @@ void main(){
       return el;
     };
 
-    /* ---------- 2. Agenda, Grok arrêté : JARVIS ou Hermes à la place des bots ---------- */
+    /* ---------- 2. Agenda, Grok arrêté : JARVIS ou Hermes à la place des bots ----------
+       0.158.0 (sa décision du 3/12/2026) : selon le bot d'origine : OpenBot (relances, courrier, demandes), Nod (un prix que suivait Kairos),
+       Hermes du portail (le CRA et les notes de frais que faisait Chronos) ; la légende : « Fait par tes assistants ». */
     const NAT93 = {bot: NATURE.bot, suivi: NATURE.suivi}, KL93 = {'e-bot': KLABEL['e-bot'], 'e-suivi': KLABEL['e-suivi']};
     const GP93 = grokPause;
     grokPause = function () {
       const r = GP93.apply(this, arguments);
-      Object.assign(NATURE, GOFF.on ? {bot: "Hermes s'en occupe", suivi: 'Hermes suit'} : NAT93);
-      Object.assign(KLABEL, GOFF.on ? {'e-bot': "Hermes s'en occupe", 'e-suivi': 'Hermes suit'} : KL93);
+      Object.assign(NATURE, GOFF.on ? {bot: "OpenBot s'en occupe", suivi: 'Nod suit'} : NAT93);
+      Object.assign(KLABEL, GOFF.on ? {'e-bot': "OpenBot s'en occupe", 'e-suivi': 'Nod suit'} : KL93);
       return r;
     };
-    /* « Écrire à Hermes » depuis une fiche : comme celui d'Équipe (0.86.0), avec le sujet de la fiche dans l'Objet de la ligne */
-    const ecrireHermes93 = (sujet) => openSheet({bot: 'hermes', kicker: 'Hermes', title: 'Écrire à Hermes', say: 'Une ligne pour lui dans le Canal : il la lit à son prochain passage et répond dans la colonne Réponse.',
-      actions: [act('Écrire', {tone: 'main', pick: {kind: 'text', label: 'Ton message pour Hermes', placeholder: 'Écris, ou dicte avec le micro du clavier'},
-        go: (v) => ({title: 'Message à Hermes', bot: 'hydra', objet: sujet || '', order: (sujet ? 'À propos de « ' + sujet + ' » : ' : '') + v.txt, effect: 'Une ligne pour Hermes dans le Canal : « ' + v.txt + ' », lue à son prochain passage.', say: 'Noté pour Hermes.'})})]});
-    const btnHermes = (sujet) => h('button', {type: 'button', class: 'btn talk-bot talk-hermes', style: botVars('hermes'), onclick: () => ecrireHermes93(sujet)}, C('hermes', 26).el,
-      h('span', {}, h('b', {text: 'Écrire à Hermes'}), h('small', {text: 'une ligne dans le Canal, lue à son prochain passage'})));
+    /* « Écrire à OpenBot » depuis une fiche (0.158.0 ; avant : Hermes) : comme celui d'Équipe (0.86.0), avec le sujet de la fiche dans l'Objet de la ligne */
+    const ecrireHermes93 = (sujet) => openSheet({bot: 'openbot', kicker: 'OpenBot', title: 'Écrire à OpenBot', say: 'Une ligne pour lui dans le Canal : JARVIS le réveille, il répond dans la colonne Réponse. Tu peux aussi lui parler directement dans l’app OpenBot.',
+      actions: [act('Écrire', {tone: 'main', pick: {kind: 'text', label: 'Ton message pour OpenBot', placeholder: 'Écris, ou dicte avec le micro du clavier'},
+        go: (v) => ({title: 'Message à OpenBot', bot: 'hydra', objet: sujet || '', order: (sujet ? 'À propos de « ' + sujet + ' » : ' : '') + v.txt, effect: 'Une ligne pour OpenBot dans le Canal : « ' + v.txt + ' », JARVIS le réveille.', say: 'Noté pour OpenBot.'})})]});
+    const btnHermes = (sujet) => h('button', {type: 'button', class: 'btn talk-bot talk-hermes talk-openbot', style: botVars('openbot'), onclick: () => ecrireHermes93(sujet)}, C('openbot', 26).el,
+      h('span', {}, h('b', {text: 'Écrire à OpenBot'}), h('small', {text: 'une ligne dans le Canal ; JARVIS le réveille'})));
     const btnTravail = () => h('button', {type: 'button', class: 'btn talk-bot talk-travail', onclick: () => { closeSheet(true); go('travail'); }}, h('span', {class: 'talk-ic', html: icon('cal', 20)}),
-      h('span', {}, h('b', {text: 'Voir Travail'}), h('small', {text: 'CRA et notes de frais : Hermes les fait sur le portail'})));
+      h('span', {}, h('b', {text: 'Voir Travail'}), h('small', {text: 'CRA et notes de frais : Hermes du portail les fait'})));
     /* les fiches : l'avatar (JARVIS pour ce que la page et le serveur font eux-mêmes : présence, événement, anniversaire ; Hermes pour ce
        que suivait un bot), « Suivi par », et « Écrire à Hermes » à la place de « Écrire à <bot> par le Canal ». Les fiches qui racontent
        le passé (un ordre donné à un bot, la page d'un bot) et celles qui ont déjà leur version d'après Grok ne sont pas touchées. */
@@ -12942,9 +12983,10 @@ void main(){
         if (!GOFF.on || !c) return c;
         const ech = type === 'echeance' && item ? item : null, fait = !!(ech && ech.doneBy), chronos = !!(ech && ech.bot === 'medusa'), kairos = !!(ech && ech.bot === 'unicorn');
         if (!fait) {
-          if (JARVIS93.has(type)) c.bot = 'claude'; else if (estGrok(c.bot)) c.bot = 'hermes';
-          if (ech && estGrok(ech.bot) && Array.isArray(c.facts)) c.facts = c.facts.map((f) => (Array.isArray(f) && f[0] === 'Suivi par' ? ['Suivi par', chronos ? 'Hermes, sur le portail (espace Travail)' : kairos ? 'Hermes suit' : 'Hermes'] : f));
-          if (type === 'prix' && typeof c.kicker === 'string') c.kicker = c.kicker.replace(/Kairos/, 'Hermes suit');
+          if (JARVIS93.has(type)) c.bot = 'claude'; else if (estGrok(c.bot)) c.bot = chronos ? 'hermes' : kairos || type === 'prix' ? 'claude' : 'openbot';   /* 0.158.0 */
+          if (ech && estGrok(ech.bot) && Array.isArray(c.facts)) c.facts = c.facts.map((f) => (Array.isArray(f) && f[0] === 'Suivi par' ? ['Suivi par', chronos ? 'Hermes du portail (espace Travail)' : kairos ? 'Nod' : 'OpenBot'] : f));
+          if (typeof c.kicker === 'string') c.kicker = chronos ? c.kicker.replace(/^OpenBot s'en occupe/, "Hermes du portail s'en occupe") : kairos ? c.kicker.replace(/^OpenBot s'en occupe/, 'Nod suit') : c.kicker;
+          if (type === 'prix' && typeof c.kicker === 'string') c.kicker = c.kicker.replace(/Kairos/, 'Nod suit');
           if (ech && Array.isArray(c.actions)) {
             c.actions = c.actions.filter((a) => !(a && a.label === 'Confier à un autre bot'));   /* il n'y a plus d'autre bot */
             if (chronos) c.actions = [act('Voir Travail', {tone: 'main', cost: 'free', stay: true, go: () => { closeSheet(true); go('travail'); }})].concat(c.actions.map((a) => (a && a.tone === 'main' ? Object.assign({}, a, {tone: 'main2'}) : a)));
@@ -12963,10 +13005,10 @@ void main(){
     const FIN93 = finish;
     finish = function (e, ctx) {
       if (GOFF.on && e && typeof e === 'object') {
-        if (typeof e.effect === 'string') e.effect = e.effect.replace(/ ; Chronos en tient compte\./, ' ; Hermes en tient compte pour le CRA (espace Travail).')
+        if (typeof e.effect === 'string') e.effect = e.effect.replace(/ ; Chronos en tient compte\./, ' ; Hermes du portail en tient compte pour le CRA (espace Travail).')
           .replace(new RegExp('\\b' + QUI93 + '(?= (retire ses rappels|replanifie les rappels|te le rappelle|te la rappelle))', 'g'), 'JARVIS')
-          .replace(new RegExp('\\b' + QUI93 + '(?= (annule la relance|la suit|le suit))', 'g'), 'Hermes').replace(/confiée à Iris\./, 'confiée à Hermes.');
-        if (!e.order && estGrok(e.bot)) e.bot = ctx && JARVIS93.has(ctx.type) ? 'claude' : 'hermes';
+          .replace(new RegExp('\\b' + QUI93 + '(?= (annule la relance|la suit|le suit))', 'g'), (m) => (m === 'Kairos' ? 'Nod' : 'OpenBot')).replace(/confiée à Iris\./, 'confiée à OpenBot.');
+        if (!e.order && estGrok(e.bot)) e.bot = ctx && JARVIS93.has(ctx.type) ? 'claude' : 'openbot';
       }
       return FIN93.apply(this, arguments);
     };
@@ -12976,8 +13018,8 @@ void main(){
       if (GOFF.on && cfg && cfg.smart && typeof cfg.smart.text === 'string') cfg.smart.text = cfg.smart.text.replace(new RegExp('\\b' + QUI93 + '(?= te l[ea] rappelle)', 'g'), 'JARVIS');
       return r;
     };
-    /* les jours : ce que suivait un bot porte l'emblème et le nom d'Hermes (mois, semaine, aujourd'hui, feuille du jour) ; ce qu'un bot a
-       déjà fait garde son nom */
+    /* les jours : ce que suivait un bot porte l'emblème des assistants (mois, semaine, aujourd'hui, feuille du jour) ; ce qu'un bot a
+       déjà fait garde son nom. 0.158.0 : la clé de filtre « b-hermes » reste (identifiant), le texte dit qui s'en occupe */
     const DI93 = dayItems;
     dayItems = function () {
       const l = DI93.apply(this, arguments);
@@ -12990,10 +13032,10 @@ void main(){
       if (!GOFF.on || !el) return el;
       const its = dayItems(iso).filter((x) => x.k !== 'pr'), rows = el.querySelectorAll('.day-list .dl-row');
       its.forEach((x, i) => { const sm = rows[i] && rows[i].querySelector('small'); if (!sm) return;
-        if (x.bot0 === 'unicorn') sm.textContent = 'Hermes suit'; else if (x.bot0 === 'medusa') sm.textContent = 'Hermes · voir Travail'; else if (!x.bot0 && estGrok(x.bot)) sm.textContent = 'fait par ' + lvName(x.bot); });
+        if (x.bot0 === 'unicorn') sm.textContent = 'Nod suit'; else if (x.bot0 === 'medusa') sm.textContent = 'Hermes du portail · voir Travail'; else if (!x.bot0 && estGrok(x.bot)) sm.textContent = 'fait par ' + lvName(x.bot); });
       return el;
     };
-    /* la légende : une seule ligne « Hermes » à la place des sept bots */
+    /* la légende : une seule ligne « tes assistants » à la place des sept bots (0.158.0 : OpenBot, Nod, Hermes du portail) */
     const CAL93 = calendar;
     calendar = function () {
       if (GOFF.on && /^b-/.test(CAL.filter || '') && CAL.filter !== 'b-hermes') CAL.filter = 'b-hermes';
@@ -13002,10 +13044,11 @@ void main(){
       const t = [...box.querySelectorAll('.cal-legend .lg-t')].find((x) => /^Fait par un bot/.test(x.textContent)), row = t && t.nextElementSibling;
       if (t && row) {
         let n = 0; for (let d = 1, nd = new Date(CAL.y, CAL.m + 1, 0).getDate(); d <= nd; d++) n += dayItems(CAL.y + '-' + pad2(CAL.m + 1) + '-' + pad2(d)).filter((x) => x.k === 'b-hermes').length;
-        t.textContent = 'Fait par Hermes, rien à faire pour toi';
+        t.textContent = 'Fait par tes assistants, rien à faire pour toi';
         row.replaceChildren(h('button', {type: 'button', class: 'lg-chip' + (CAL.filter === 'b-hermes' ? ' is-on' : ''), 'aria-pressed': String(CAL.filter === 'b-hermes'), onclick: () => { CAL.filter = CAL.filter === 'b-hermes' ? null : 'b-hermes'; renderView(true); }},
-          kIcon('b-hermes', 14), h('span', {text: 'Hermes · relances, prix suivis, CRA et notes de frais'}), n ? h('b', {text: String(n)}) : null));
+          kIcon('b-hermes', 14), h('span', {text: 'OpenBot, Nod, Hermes du portail : relances, prix, CRA'}), n ? h('b', {text: String(n)}) : null));
       }
+      const fo = box.querySelector('.lg-on'); if (fo && CAL.filter === 'b-hermes') fo.textContent = 'Filtre : tes assistants';
       return box;
     };
 
@@ -13098,9 +13141,9 @@ void main(){
       h('span', {class: 'pm-lie-ic', html: icon(ic, 15)}), h('span', {class: 'pm-lie-tx'}, h('b', {text: titre}), h('small', {text: sous})), h('span', {class: 'pm-lie-go', 'aria-hidden': 'true', text: '›'}));
     /* ce qui est lié au sujet, sauf l'élément déjà affiché : chaque ligne ouvre la feuille de l'élément, avec ses actions */
     function sjLies(g, sauf) {
-      const qui = (d) => (GOFF.on && estGrok(d.bot) ? 'Hermes' : lvName(d.bot)), kd = (d) => PM_KIND[d.kind] || PM_KIND.afaire, rows = [];
+      const qui = (d) => (GOFF.on && estGrok(d.bot) ? 'OpenBot' : lvName(d.bot)), kd = (d) => PM_KIND[d.kind] || PM_KIND.afaire, rows = [];
       g.dem.filter((d) => d !== sauf).forEach((d) => rows.push(sjRow(kd(d)[1], sjCle(d.title) === sjCle(g.nom) ? (cap1(pmAsk(d)) || d.title) : d.title, kd(d)[0] + ' · ' + qui(d) + (d.due != null ? ' · ' + dueTxt(d.due) : ''), d.due != null && d.due <= 3, () => openItem('demande', d), d.id)));
-      g.rep.filter((x) => x !== sauf).forEach((x) => rows.push(sjRow('inbox', 'Réponse reçue de ' + x.mail.from, x.mail.subject, true, () => openSheet({bot: GOFF.on && estGrok(x.k.bot) ? 'hermes' : x.k.bot, kicker: 'Réponse reçue · ' + x.k.title, title: x.mail.subject, say: x.mail.snippet || 'Une réponse est arrivée sur ce dossier.', extra: () => dosReplyCard(x), actions: []}), x.id)));
+      g.rep.filter((x) => x !== sauf).forEach((x) => rows.push(sjRow('inbox', 'Réponse reçue de ' + x.mail.from, x.mail.subject, true, () => openSheet({bot: GOFF.on && estGrok(x.k.bot) ? 'openbot' : x.k.bot, kicker: 'Réponse reçue · ' + x.k.title, title: x.mail.subject, say: x.mail.snippet || 'Une réponse est arrivée sur ce dossier.', extra: () => dosReplyCard(x), actions: []}), x.id)));
       g.br.filter((x) => x !== sauf).forEach((x) => rows.push(sjRow('send', x.subject || 'Brouillon sans objet', 'Brouillon prêt' + ((x.to || []).length ? ' · à ' + x.to[0] : ' · sans destinataire'), false, () => openItem('draft', x), 'b:' + x.id)));
       g.ech.forEach((e) => rows.push(sjRow('cal', e.title, NATURE[e.nature] + ' · ' + late(e.n), e.n <= 3 && !['bot', 'suivi'].includes(e.nature), () => openItem('echeance', e), e.id)));
       return rows.length ? h('div', {class: 'pm-lies'}, h('small', {class: 'pm-lies-t', text: 'Aussi dans ce sujet · ' + rows.length}), rows) : null;
@@ -13409,7 +13452,7 @@ void main(){
         core.addEventListener('pointerup', fin); core.addEventListener('pointercancel', fin); core.addEventListener('pointerleave', fin);
         mesure(); if (ORB.raf) cancelAnimationFrame(ORB.raf); ORB.front = -1; ORB.raf = requestAnimationFrame(image);
       }
-      const COUL = {TRAVAIL: 'var(--c3)', ARGENT: '52,211,153', HERMES: 'var(--c4)', PAPIERS: 'var(--c9)'};
+      const COUL = {TRAVAIL: 'var(--c3)', ARGENT: '52,211,153', HERMES: 'var(--c4)', OPENBOT: 'var(--c4)', PAPIERS: 'var(--c9)'};
       /* Réglages : une roue dans l'en-tête, après le rafraîchissement (une seule fois) */
       { const tools = document.getElementById('top-tools'); if (tools && !document.getElementById('regl-btn')) tools.append(h('button', {type: 'button', class: 'btn icon-btn', id: 'regl-btn', 'aria-label': 'Réglages', title: 'Réglages', onclick: () => go('reglages'), html: icon('gear', 18)})); }
       VIEWS.accueil = (el) => {
@@ -13419,7 +13462,7 @@ void main(){
         const tx = (n, c) => ((n && n.querySelector(c) && n.querySelector(c).textContent) || '').trim(), R = (k) => core.querySelector('.hud-ro[data-k="' + k + '"]');
         const deRo = (k) => { const n = R(k); return n ? {k, b: tx(n, 'b') || '—', sub: tx(n, 'span'), amb: n.classList.contains('amb'), act: () => n.click()} : null; };
         const deEsp = (id, k) => { const t = esp.querySelector('.esp-tile[data-go="' + id + '"]'); return t ? {k, b: tx(t, '.esp-v') || '—', sub: tx(t, '.esp-s'), amb: t.classList.contains('amb'), act: () => go(id)} : null; };
-        const items = [deRo('AGENDA'), deRo('POUR TOI'), deEsp('travail', 'TRAVAIL'), deRo('ARGENT') || deRo('BONS PRIX'), deEsp('equipe', 'HERMES'), deEsp('papiers', 'PAPIERS')].filter(Boolean);
+        const items = [deRo('AGENDA'), deRo('POUR TOI'), deEsp('travail', 'TRAVAIL'), deRo('ARGENT') || deRo('BONS PRIX'), deEsp('equipe', 'OPENBOT'), deEsp('papiers', 'PAPIERS')]   /* 0.158.0 : OpenBot à la place d'Hermes */.filter(Boolean);
         if (items.length < 3) return;
         hud.classList.add('hud-o');
         /* la météo : une ligne sous « en ligne » ; sa tuile sort du globe mais garde son appui */
@@ -13490,14 +13533,16 @@ void main(){
   { const cmdListe = () => {
       const out = [], add = (id, titre, sous, ic, fn, mots) => out.push({id, titre, sous, ic, fn, cle: gsNorm(titre + ' ' + sous + ' ' + (mots || ''))});
       const JS = SRV_OS && window.JarvisServeur ? window.JarvisServeur : null;
-      if (VIEWS.travail) add('cra', 'CRA de la semaine', 'Confirmer, soumettre, relancer Hermes', 'check', () => go('travail'), 'travail semaine soumettre hermes portail');
+      if (VIEWS.travail) add('cra', 'CRA de la semaine', 'Confirmer, soumettre, relancer Hermes du portail', 'check', () => go('travail'), 'travail semaine soumettre hermes portail');
       add('depot', 'Déposer un papier', 'PDF ou photo : JARVIS propose où le ranger', 'up', () => voirUrl('#voir-papiers-depot'), 'papiers ranger drive document scanner');
-      add('sante', 'État des systèmes', 'Serveur, Google, Hermes : tout vérifier', 'pulse', () => voirUrl('#voir-sante'), 'sante controle verifier tester checker panne erreur diagnostic');
+      add('sante', 'État des systèmes', 'Serveur, Google, assistants : tout vérifier', 'pulse', () => voirUrl('#voir-sante'), 'sante controle verifier tester checker panne erreur diagnostic');
       let v = null; try { v = window.__HR92 && window.__HR92.vue ? window.__HR92.vue() : null; } catch (e) { v = null; }
       /* les routines ne sont lues qu'à l'accueil et dans Équipe : ouverte ailleurs, la loupe les demande (une fois) et se redessine */
-      if (!(v && v.disponible) && !cmdListe.demande && window.__HR92 && window.__HR92.load) { cmdListe.demande = true; try { Promise.resolve(window.__HR92.load(true)).then(() => { if (GS.open) gsDraw(); }, () => {}); } catch (e) { /* sans les routines */ } }
+      if (!(v && (v.disponible || (v.openbot || []).length)) && !cmdListe.demande && window.__HR92 && window.__HR92.load) { cmdListe.demande = true; try { Promise.resolve(window.__HR92.load(true)).then(() => { if (GS.open) gsDraw(); }, () => {}); } catch (e) { /* sans les routines */ } }
+      /* 0.158.0 : celles d'OpenBot (JARVIS tient leur horaire : mêmes gestes que celles d'Hermes) */
+      ((v && Array.isArray(v.openbot) && v.openbot) || []).forEach((r) => add('routine-' + r.nom, r.libelle, 'Routine d’OpenBot : lancer, pause, horaire, historique', 'bolt', () => voirUrl('#voir-routine-' + r.nom), 'openbot routine lancer relancer maintenant pause reprendre horaire historique erreur compte rendu ' + r.nom));
       ((v && v.disponible && v.routines) || []).forEach((r) => add('routine-' + r.nom, r.libelle, 'Routine d’Hermes : lancer, pause, horaire, historique', 'bolt', () => voirUrl('#voir-routine-' + r.nom), 'hermes routine lancer relancer maintenant pause reprendre horaire historique erreur ' + r.nom));
-      if (VIEWS.equipe) add('hermes', 'Hermes et ses routines', 'Courrier, demandes et portails', 'bot', () => go('equipe'), 'equipe routines automatisations courrier');
+      if (VIEWS.equipe) add('hermes', 'OpenBot et ses routines', 'Mails, relances, recherches, veille, réveil, bilan', 'bot', () => go('equipe'), 'equipe routines automatisations courrier mails relances recherches openbot');
       if (VIEWS.nod) add('nod', 'Nod et ses routines', 'Veille IA, jeux, prix, sorties', 'nod', () => go('nod'), 'nod web routines veille jeux prix sorties taches');
       { let nd = null; try { nd = window.__ND145 && window.__ND145.vue ? window.__ND145.vue() : null; } catch (e) { nd = null; }
         ((nd && Array.isArray(nd.routines) && nd.routines) || []).forEach((r) => add('nod-' + r.nom, r.libelle, 'Routine Nod : lancer, pause, résultat', 'nod', () => voirUrl('#voir-nod-' + r.nom), 'nod routine web lancer maintenant pause reprendre historique ' + r.nom)); }
@@ -13511,7 +13556,7 @@ void main(){
       if (JS && JS.verrou && JS.verrou.verrouiller) add('verrou', 'Verrouiller maintenant', 'Face ID à la prochaine ouverture', 'lock', () => { JS.verrou.verrouiller(); }, 'verrou face id passkey fermer securite');
       add('notifs', 'Notifications', 'Ce qui te prévient, et quand', 'sound', () => voirUrl('#voir-reglages-notifs'), 'reglages prevenir alerte');
       add('memoire', 'Mémoire de JARVIS', 'Ce qu’il retient de toi', 'brief', () => voirUrl('#voir-reglages-memoire'), 'reglages retenir oublier');
-      add('mcp', 'Assistants reliés', 'Claude, Hermes : leurs accès', 'users', () => voirUrl('#voir-reglages-mcp'), 'reglages mcp jeton acces autoriser retirer');
+      add('mcp', 'Assistants reliés', 'Claude, OpenBot : leurs accès', 'users', () => voirUrl('#voir-reglages-mcp'), 'reglages mcp jeton acces autoriser retirer');
       add('reglages', 'Réglages', 'Tout le reste', 'gear', () => go('reglages'), 'parametres options');
       return out; };
     document.head.append(h('style', {text: '.gs-cmds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.gs-cmd{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;min-height:50px;padding:8px 10px;border-radius:14px;border:1px solid transparent;background:linear-gradient(rgba(6,14,34,.9),rgba(6,14,34,.9)) padding-box,linear-gradient(120deg,rgba(34,211,238,.55),rgba(168,85,247,.5)) border-box;color:var(--fg);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}'
@@ -13541,7 +13586,7 @@ void main(){
     { const b = $('gs-btn'); if (b) { b.setAttribute('aria-label', 'Chercher ou lancer une commande'); b.title = 'Chercher ou lancer une commande'; } }
   }
 
-  /* ================= 0.110.0 (28/11/2026) : les veilles d'Hermes à l'accueil =================
+  /* ================= 0.110.0 (28/11/2026) : les veilles d'Hermes à l'accueil (0.158.0 : « Tes veilles », celles d'OpenBot d'abord) =================
      Sa demande : « intégrer des parties de la veille du matin, voire les autres veilles, dans ton brief du matin selon la pertinence […] celui
      de JARVIS dans la page d'accueil, et la page d'accueil elle-même ». Le serveur dit ce qui remonte (`une`, dans la liste des routines :
      la veille du jour, un courrier qui l'attend, une vraie baisse de prix, le digest et le bilan le jour où ils passent, les sorties du jeudi
@@ -13551,7 +13596,8 @@ void main(){
     const VA110 = VIEWS.accueil, P = () => window.__HR92 || null;
     const ETIQ = {'veille-du-matin': 'Veille de ce matin', reveil: 'Courrier', 'prix-suivis': 'Prix', 'digest-ia': 'Digest de la semaine', 'bilan-hebdo': 'Bilan de la semaine', 'sorties-du-week-end': 'Sorties'};
     const pts = (r) => (Array.isArray(r.points) && r.points.length ? r.points : r.dit ? [r.dit] : []).map((x) => String(x));
-    const unes = () => { const p = P(), v = p && p.vue ? p.vue() : null; return v && v.disponible && Array.isArray(v.routines) ? v.routines.filter((r) => r.une && pts(r).length).sort((a, b) => a.une - b.une).slice(0, 3) : []; };
+    /* 0.158.0 : la veille du matin, le réveil et le bilan viennent d'OpenBot (`openbot`) ; le rang `une` est calculé par le serveur sur les deux listes */
+    const unes = () => { const p = P(), v = p && p.vue ? p.vue() : null, L = p && p.tout ? p.tout(v) : v && v.disponible && Array.isArray(v.routines) ? v.routines : []; return L.filter((r) => r.une && pts(r).length).sort((a, b) => a.une - b.une).slice(0, 3); };
     function poser(el) {
       const hud = el && el.querySelector('.hud'), vieux = el && el.querySelector('#hud-veille'); if (!hud) { if (vieux) vieux.remove(); return; }
       const U = unes(), p = P(); if (!U.length) { if (vieux) vieux.remove(); mot(''); return; }
@@ -13560,7 +13606,7 @@ void main(){
           h('span', {class: 'hud-vc'}, h('span', {class: 'hud-vt'}, h('b', {text: ETIQ[r.nom] || r.libelle}), at && p ? h('small', {text: p.quand(new Date(at).toISOString())}) : null), h('ul', {}, pts(r).slice(0, 2).map((x) => h('li', {text: x})))));
         b.style.setProperty('--i', String(i)); return b; };
       const cle = U.map((r) => r.nom + '|' + (r.renduAt || r.ditAt) + '|' + pts(r).join('¦')).join('#');
-      if (!vieux || vieux.dataset.cle !== cle) { const neuf = h('section', {class: 'hud-vl', id: 'hud-veille', 'aria-label': 'Les veilles d’Hermes', 'data-cle': cle}, h('header', {}, h('h2', {text: 'Les veilles d’Hermes'}), h('span', {class: 'aside', text: 'ce qui compte'})), U.map(ligne)); if (vieux) vieux.replaceWith(neuf); else hud.after(neuf); }
+      if (!vieux || vieux.dataset.cle !== cle) { const neuf = h('section', {class: 'hud-vl', id: 'hud-veille', 'aria-label': 'Tes veilles', 'data-cle': cle}, h('header', {}, h('h2', {text: 'Tes veilles'}), h('span', {class: 'aside', text: 'ce qui compte'})), U.map(ligne)); if (vieux) vieux.replaceWith(neuf); else hud.after(neuf); }
       /* le mot de JARVIS : la première veille à la une, deux points au plus (jamais pendant « lecture » ni sur un message d'erreur) */
       mot((ETIQ[U[0].nom] || U[0].libelle) + ' : ' + pts(U[0]).slice(0, 2).join(' ; ').replace(/[.\s]+$/, '') + '.');
     }
@@ -13618,7 +13664,7 @@ void main(){
         onclick: () => { try { if (coupe()) localStorage.removeItem('jarvis.humourEcrit'); else localStorage.setItem('jarvis.humourEcrit', '0'); } catch (e) { /* stockage refusé : rien ne change */ } renderView(true); }});
       const p = h('section', {class: 'panel', id: 'reg-humour', 'data-onglet': sys ? sys.dataset.onglet || 'general' : 'general'}, h('header', {class: 'panel-h'}, h('h2', {text: 'Personnalité'}), h('span', {class: 'aside', text: coupe() ? 'sobre' : 'sarcastique'})),
         h('div', {class: 'reg-hum'}, h('p', {}, h('b', {text: 'Humour à l’écrit'}), ' : une pique après l’information, dans les réponses de JARVIS, le brief, l’accueil et les écrans vides.',
-          h('small', {text: 'Il n’y en a jamais dans une demande de oui, une erreur, un refus, ni quand il s’agit d’argent, de santé ou de ta famille. Hermes et le brief se règlent sur le serveur.'})), sw));
+          h('small', {text: 'Il n’y en a jamais dans une demande de oui, une erreur, un refus, ni quand il s’agit d’argent, de santé ou de ta famille. Le brief se règle sur le serveur ; OpenBot, dans son app.'})), sw));
       if (sys) { p.hidden = sys.hidden; sys.before(p); } else el.append(p); };
   }
 
@@ -13666,7 +13712,8 @@ void main(){
      - les ordres qui partaient à Kairos (vérifier maintenant, comparer, historique, valeur de l'offre) sont retirés : aucune routine d'Hermes ne
        les lit avec un accès au web (« Prix suivis » relève seule, « Réveil » n'a pas le web) ; restent les actions qui écrivent directement
        dans Pilotage (acheté, seuil, vendeur, pause, ne plus suivre) ; une question libre part à Claude ;
-     - partout dans Achats, « Kairos » devient « Hermes » (c'est lui qui relève les prix depuis le 26/11/2026).
+     - partout dans Achats, « Kairos » devient « Hermes » (c'est lui qui relève les prix depuis le 26/11/2026) ; 0.158.0 : « Nod » (c'est
+       Nod qui relève les prix depuis le 2/12/2026).
      Avant l'arrêt (ligne « Grok Bot arrêté le » absente), rien ne change. ================= */
   {
     document.head.append(h('style', {id: 'ach-119', text: ''
@@ -13681,7 +13728,7 @@ void main(){
       + '.ach-plus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ach-plus .btn{min-height:48px;justify-content:center;text-align:center;white-space:normal;line-height:1.2}.ach-plus .btn.seul{grid-column:1/-1}'
       + '.ach-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.ach-q .inp{min-width:0}'
       + 'details.ach-regles{padding:13px 15px;margin:0 0 14px}details.ach-regles summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 15px var(--display)}details.ach-regles summary::-webkit-details-marker{display:none}details.ach-regles summary::after{content:"›";font:600 18px var(--display);color:var(--muted);transform:rotate(90deg);transition:transform .2s}details.ach-regles[open] summary::after{transform:rotate(-90deg)}details.ach-regles dl{margin:10px 0 0}'}));
-    const sansK = (t) => String(t == null ? '' : t).replace(/\s*Les chiffres exacts restent chez Iris\./, '').replace(/\bKairos\b/g, 'Hermes');
+    const sansK = (t) => String(t == null ? '' : t).replace(/\s*Les chiffres exacts restent chez Iris\./, '').replace(/\bKairos\b/g, 'Nod');
     const GARDE = /^(Reprendre le suivi|J'ai acheté|Changer mon seuil Achat|Ajouter un vendeur|Mettre en pause|Ne plus suivre)$/;
     const ACT119 = ACTIONS.famille;
     ACTIONS.famille = (f) => { const l = ACT119(f); if (!GOFF.on) return l;
@@ -13711,9 +13758,9 @@ void main(){
       if (prix) { prix.querySelectorAll('.var-src').forEach((x) => { x.textContent = x.textContent.replace(/\s*Historique dans le fil ci-dessous\.?/, ''); }); el.append(prix); }
       if (comp) el.append(comp);
       const rel = filOf(key).filter((m) => m.who !== 'toi' && m.who !== 'claude').slice(-3).reverse();
-      el.append(panel('Derniers relevés', h('span', {class: 'aside', text: 'par Hermes'}), rel.length
+      el.append(panel('Derniers relevés', h('span', {class: 'aside', text: 'par Nod'}), rel.length
         ? h('ol', {class: 'ach-rel'}, rel.map((m) => { const li = h('li', {}, h('time', {text: m.d}), h('p', {text: sansK(m.t).replace(/^Relevé\s*:\s*/, '')})); li.addEventListener('click', () => li.classList.toggle('ouvert')); return li; }))
-        : h('p', {class: 'muted', text: 'Pas encore de relevé : Hermes relève les prix avec sa routine « Prix suivis ».'})));
+        : h('p', {class: 'muted', text: 'Pas encore de relevé : Nod relève les prix avec sa routine « Prix suivis ».'})));
       const reste = acts.filter((a) => a !== tete && a !== second);
       if (reste.length) el.append(panel('Régler ce suivi', null, h('div', {class: 'ach-plus'}, reste.map((a, i) => bouton(a, (a.tone === 'danger' ? 'ghost danger' : '') + (reste.length % 2 && i === reste.length - 1 ? ' seul' : ''))))));
       const inp = h('input', {class: 'inp', type: 'text', maxlength: '400', enterkeyhint: 'send', placeholder: 'Une question sur ce produit ?', 'aria-label': 'Question à Claude sur ' + f.title});
@@ -13721,7 +13768,7 @@ void main(){
       const dl = regles && regles.querySelector('dl');
       if (dl && dl.children.length) el.append(h('details', {class: 'card ach-regles'}, h('summary', {text: 'Tes règles pour cet achat'}), dl));
     };
-    /* le reste d'Achats (liste, carte d'en-tête, écrans vides) : c'est Hermes qui relève, plus Kairos */
+    /* le reste d'Achats (liste, carte d'en-tête, écrans vides) : c'est Nod qui relève, plus Kairos */
     const VA119 = VIEWS.achats;
     VIEWS.achats = (el) => { VA119(el); if (!GOFF.on) return;
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/Kairos|chez Iris/.test(n.nodeValue)) n.nodeValue = sansK(n.nodeValue);
@@ -14095,14 +14142,15 @@ void main(){
     const REGLES = [
       [/\s*\|\s*Pourquoi\s*:\s*Grok Bot est arrêté[^|…]*?(?=\s*\||…|$)/g, ''],   /* le texte d'une carte est parfois déjà coupé (« ses de… ») */
       [/Pourquoi\s*:\s*Grok Bot est arrêté[^|…]*(?:\|\s*|…)?/g, ''],
-      [/Grok Bot est arrêté\s*;\s*ses demandes encore ouvertes te sont confiées\.?/g, 'Reprise par Hermes.'],
+      [/Grok Bot est arrêté\s*;\s*ses demandes encore ouvertes te sont confiées\.?/g, 'Reprise par OpenBot.'],
       [new RegExp('reprends la demande (?:d[’\']\\s?|de )' + NOM + '(?: à [A-ZÀ-Ý][\\wà-ÿ-]*)?', 'g'), 'reprends la demande'],
       [new RegExp('\\b([Rr])eprise (?:d[’\']\\s?|de )' + NOM, 'g'), '$1eprise'],
       [new RegExp('(\\S) par ' + NOM, 'g'), '$1'],
       [new RegExp('^(\\s*)[Pp]ar ' + NOM + '\\s*', 'g'), '$1'],
       [/\s*(?:jusqu[’']à l[’']arrêt de Grok(?: Bot)?|à la reprise de Grok)/g, ''],
-      [new RegExp('(^|[^\\wà-ÿ])' + NOM, 'g'), '$1Hermes'],
-      [/\b(d|qu)e Hermes\b/g, '$1’Hermes'], [/\bHermes(\s*·\s*Hermes)+\b/g, 'Hermes'], [/\bGrok Bot\b/g, 'l’ancien assistant'], [/\bGrok\b(?!\s+[A-ZÀ-Ý])/g, 'l’ancien assistant']];
+      /* 0.158.0 : selon le bot d'origine : Nod pour ce que faisaient Kairos et Argus (prix, web), Hermes du portail pour Chronos, OpenBot sinon */
+      [new RegExp('(^|[^\\wà-ÿ])(' + NOM + ')', 'g'), (m, a, n) => a + (/^(Kairos|Argus)$/.test(n) ? 'Nod' : /^(Chronos|Medusa)$/.test(n) ? 'Hermes du portail' : 'OpenBot')],
+      [/\b(d|qu)e Hermes\b/g, '$1’Hermes'], [/\bHermes(\s*·\s*Hermes)+\b/g, 'Hermes'], [/\b(d|qu)e OpenBot\b/g, '$1’OpenBot'], [/\bOpenBot(\s*·\s*OpenBot)+\b/g, 'OpenBot'], [/\bNod(\s*·\s*Nod)+\b/g, 'Nod'], [/\bGrok Bot\b/g, 'l’ancien assistant'], [/\bGrok\b(?!\s+[A-ZÀ-Ý])/g, 'l’ancien assistant']];
     const propre = (t) => { let v = t; for (const [re, by] of REGLES) v = v.replace(re, by); return v; };
     const horsJeu = (el) => !!(el && el.closest('script,style,textarea,input,[contenteditable],.mic-trans'));
     const fix = (n) => { const v = n.nodeValue; if (!v || !TEST.test(v) || horsJeu(n.parentElement)) return; const nv = propre(v); if (nv !== v) n.nodeValue = nv; };
@@ -15035,9 +15083,9 @@ void main(){
       const st = (txt, cls) => h('span', {class: 'hr9-st' + (cls ? ' ' + cls : ''), text: txt});
       const pn = h('section', {class: 'panel', id: 'nd-routines'},
         h('header', {class: 'panel-h'}, h('h2', {text: 'Routines web'}), h('span', {class: 'aside', text: d.disponible && d.at ? rs.length + ' · à jour à ' + hm(new Date(d.at)) : !d.relie ? 'non relié' : 'indisponible'})),
-        h('p', {class: 'hr9-intro'}, 'Ce que Nod fait seul sur le web : veille IA, jeux, prix suivis, sorties. Le courrier et les demandes restent dans ',
-          h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'equipe', onclick: () => go('equipe')}, 'Hermes ›'),
-          ' ; les portails (CRA, notes de frais) dans ',
+        h('p', {class: 'hr9-intro'}, 'Ce que Nod fait seul sur le web : veille IA, jeux, prix suivis, sorties. Le courrier, les demandes et les recherches sont chez ',
+          h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'equipe', onclick: () => go('equipe')}, 'OpenBot ›'),
+          ' (son app iPhone) ; les portails (CRA, notes de frais) dans ',
           h('button', {type: 'button', class: 'hr9-lien', 'data-vers': 'travail', onclick: () => go('travail')}, 'Travail ›')),
         rs.length ? h('div', {class: 'hr9-stats'},
           st(rs.length + (rs.length > 1 ? ' routines' : ' routine')),
@@ -15208,7 +15256,7 @@ void main(){
       + '.nd-outil{flex:0 0 auto;padding:2px 8px;border-radius:999px;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:rgb(var(--c2));background:rgba(var(--c2),.09);border:1px solid rgba(var(--c2),.28);max-width:100%;overflow-wrap:anywhere}'
       + '.nd-adet{margin:0;font-size:13px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.nd-acte small{font-size:12px;color:var(--dim)}'}));
 
-    /* la tuile d'Espaces : juste après Hermes (Sorties reste à l'index 5, Veille IA reste dernière) */
+    /* la tuile d'Espaces : juste après celle d'Équipe (OpenBot depuis la 0.158.0 ; Sorties reste à l'index 5, Veille IA reste dernière) */
     { const VE145 = VIEWS.espaces;
       VIEWS.espaces = (el) => {
         VE145(el); ndLoad();
