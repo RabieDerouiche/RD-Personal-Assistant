@@ -199,3 +199,7 @@ Sa demande : « fais des recherches là-dessus, on ne se prononce pas avant ». 
 app, le Courrier isolé). Ne jamais inviter le compte du serveur web sur le Courrier. Pour Claude dans le conteneur web : une clé
 d'API avec plafond de dépense plutôt que son abonnement (le jeton de l'abonnement y serait lisible par un agent détourné, et
 l'abonnement est commun à JARVIS, Hermes et Claude Code).
+
+**Ses choix (QCM du 3/12/2026, 17 h 40)** : compte OpenBot **à part + invitation de son compte principal comme admin** ; Claude
+par **son abonnement, risque accepté** (un particulier peut ouvrir la console Anthropic à son nom et plafonner par 10 USD prépayés
+sans recharge : proposé, écarté). Installation du serveur web suspendue le 3/12 à 17 h 20, en attendant la mesure de la mémoire.
