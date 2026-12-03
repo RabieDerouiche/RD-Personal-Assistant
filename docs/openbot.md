@@ -82,6 +82,12 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
   par JARVIS (0.156.0).
 - Consigne de l'agent : `jarvis-os/openbot/consigne-courrier.md` (à coller dans l'app ; niveau « Ask first »).
 
+**Installé sur le serveur le 3/12/2026 à 16 h 33** (session « Serveur JARVIS 3 », kit au commit `2ec1a1b`, 76 s) : 0.82.0, service actif,
+`MemoryMax=1572864000`, bornes ✓, écoute sur 127.0.0.1 seulement, règle AppArmor de bwrap posée pour tous ; 1 Go de mémoire pris
+avant toute connexion, échange (swap) à 1 698/2 047 Mo : à surveiller. **Défaut du kit vu là** : le `trap` de nettoyage lisait une
+variable locale disparue (`set -u`), d'où un code 1 après une installation réussie et 909 Mo laissés dans `/var/tmp/openbot-kit.*` ;
+corrigé (dossier de travail global, contrôle du banc vu rouge avec l'ancien `trap`). Le dossier laissé est à effacer sur le serveur.
+
 ## L'abonnement Claude dans OpenBot (sa doc, `docs/provider-terms.md`, lue le 3/12/2026)
 
 OpenBot fait tourner le programme `claude` d'Anthropic (non modifié) par l'Agent SDK ; la connexion se fait sur la page
@@ -89,3 +95,82 @@ d'Anthropic. Sa propre doc classe le risque « pas clair » pour un usage person
 passe par l'app vers un serveur ; elle cite la page d'Anthropic : les produits bâtis sur l'Agent SDK doivent utiliser une clé d'API,
 et Anthropic peut agir sans prévenir. Son abonnement sert aussi JARVIS, Hermes, Nod et la mémoire. Alternative documentée :
 `ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui (QCM)** avant la connexion de Claude.
+
+## Répartition, après l'inventaire du 3/12/2026 (sa règle : le bon agent au bon besoin)
+
+Constats vérifiés dans le code d'OpenBot (certain) : les connecteurs MCP sont communs au serveur (`docs/architecture/agents.md` :
+« MCP servers are host-global ») et leurs en-têtes sont gardés en clair dans `openbot.db` (`src/backend/mcp-server-store.ts`,
+`headers_json`) ; tous les agents tournent sous le même compte ; « Workspace only » ne borne que l'écriture
+(`src/backend/agent/developer-instructions.ts` : « You can read files anywhere, run local commands, and use the network ») ;
+Computer Use est donné à chaque agent. **Donc aucun agent qui lit le web dans l'instance du courrier.** Deux installations systemd
+sur une machine : impossible ; une seconde instance en Docker (`docs/docker.md`, kit `docker/instances/` avec pare-feu) : possible.
+
+Ses choix (QCM du 3/12) :
+- Claude dans OpenBot : **son abonnement**, risque accepté.
+- OpenBot « Courrier » prend aussi : **relances de dossiers** et **démarches crédit/assurance** (les chiffres restent dans ses
+  conversations, sur le serveur ; jamais dans JARVIS, Pilotage ou la mémoire). Pas le mail de candidature (pièces : Papiers seulement).
+  **Fait en 0.157.0** : `pilotage_lire` lui ouvre Dossiers et Échéances (lecture seule) ; consigne complétée (relance dans le fil).
+- Nod prend en plus : **pages en JavaScript**, **projets de voyage** (prévenir, jamais réserver), **flux d'actualités** (Miniflux),
+  **colis des autres transporteurs** (JARVIS lui passe le numéro et le transporteur, jamais le mail).
+- Recherche web à la demande depuis l'iPhone : **essai comparé** Nod (Telegram) contre un second OpenBot en Docker, sans JARVIS.
+
+## Second OpenBot (web), dans Docker (kit `jarvis-os/openbot-web/`, 3/12/2026)
+
+Pour l'essai comparé à Nod : la recherche sur le web à la demande depuis l'iPhone (« trouve-moi », vols, promos). Cette
+instance ne joint que l'Internet public : ni JARVIS, ni la machine, ni les réseaux privés ; aucun jeton, aucune clé de JARVIS.
+Docker parce qu'une seconde installation systemd est impossible et que l'instance du courrier garde son jeton lisible par ses agents.
+
+- `install.sh installer | etat | retirer --oui`, en root depuis `/root/rd` (refus depuis `/opt/rd`). Banc :
+  `essais/openbot-web/kit.test.sh` (51 contrôles, simulé par une fausse commande `docker`/`nft`… ; 13 verrous vus rouges en
+  les retirant), lancé par `node essais/bancs.mjs openbot-web`.
+- **Ce que fait le kit**, dans cet ordre : profil seccomp de la version (téléchargé au tag `v0.82.0`, SHA-256 écrit dans le kit) ;
+  image tirée **par empreinte** et version relue ; **pare-feu chargé avant tout** (table nft `inet openbot_web`, remise au
+  démarrage avant Docker ; s'il ne se charge pas, `openbot-web-arret.service` arrête le conteneur) : tout ce qui entre par le
+  pont `br-obweb` vers la machine est jeté (passerelle, adresse publique, Tailscale/Meshnet, donc JARVIS), et vers les plages de
+  `docker/instances/openbot-firewall` (RFC 1918, 100.64/10, 127/8, 169.254/16 dont les métadonnées, multidiffusion…), d'un
+  conteneur à l'autre et en IPv6 aussi ; réseau `openbot-web` à lui (pont, sans trafic entre conteneurs, sans IPv6) ; `/data`
+  = image ext4 de 8 Go montée par `/etc/fstab` (disque borné) ; conteneur `openbot-web` : aucun port publié, `unless-stopped`,
+  1 Go sans échange (`OBW_MEMOIRE`), 1 CPU (`OBW_CPUS`), 1 024 processus, système en lecture seule (tmpfs comptés dans la
+  mémoire), `no-new-privileges`, un seul montage, résolveurs publics, aucune variable d'environnement.
+- **`etat`** relit tout cela et **sonde depuis l'intérieur du conteneur** (`sonde.sh`, bash `/dev/tcp`) : passerelle du pont et
+  chaque adresse de la machine sur 22, 80, 443, 3456 (pont de Nod) et 8787 (JARVIS), 127.0.0.1:8787, 169.254.169.254, les autres
+  conteneurs : tous doivent être « coupés » ; 1.1.1.1:443, `api.openbot.run` et le DNS : joignables ; aucune IPv6 globale.
+- **Essai réel** (bac à sable de cette session, Docker 29.9.3, réseau et table du kit, sonde du kit dans un conteneur Debian,
+  un faux JARVIS sur `0.0.0.0:8787`) : **sans la table**, la passerelle et les deux autres adresses de la machine répondaient
+  sur 8787, et 169.254.169.254 aussi ; **avec**, tout est coupé, Internet et le DNS restent bons. L'image d'OpenBot n'y a pas tourné.
+
+Certain (doc et registre lus le 3/12) :
+- Image `ghcr.io/nightly-labs/openbot`, index `sha256:3426c43c…3994c` = tag `0.82.0` (même version que le premier ; `latest` y
+  pointait ce jour-là), révision 109ed89, 1,4 Go compressée. `seccomp.json` et `docker/instances/` identiques entre `v0.82.0` et `main`.
+- Mises à jour : `docs/docker.md` « OpenBot does not update itself in a container » et « A container started with
+  docker/compose.yaml or docker run has no request folders, so it offers no update in the app » : rien à couper ; une nouvelle
+  version passe par le kit (empreinte relue, banc), mêmes données. Ne jamais revenir à une version plus ancienne (base migrée).
+- Statistiques : actives par défaut, à couper dans General settings (`ANALYTICS.md`) ; le kit écrit avant le premier démarrage,
+  sous l'UID du conteneur et sans réseau, la préférence `openbot-analytics-preference-v1.json` `{"enabled":false,"keepOff":true}`
+  (format lu dans `src/main/analytics-preference-store.ts`, identique en 0.82.0 ; `keepOff` empêche le compte de la rallumer).
+- « All agents run as UID 1000 … Put agents that must not share keys in different containers » ; « Host networking removes the
+  network isolation » (d'où jamais `--network host`, au prix d'une connexion parfois par TURN, plus lente).
+- iPhone : « The phone then shows all servers of the account » (`docs/self-hosted-server.md`) ; un compte peut avoir plusieurs
+  serveurs (la liste des serveurs ; 50 pour les serveurs hébergés, `MAX_SERVERS_PER_ACCOUNT`).
+
+Pas certain (à voir au premier `installer`, puis `etat`) :
+- **AppArmor d'Ubuntu** : `docs/docker.md` dit non testés les hôtes qui restreignent les espaces de noms utilisateur (Ubuntu 23.10
+  et plus) : le conteneur « peut demander un profil AppArmor qui permet userns ». Si le journal (`docker logs openbot-web`) dit
+  « cannot make a user namespace », il faudra ce profil (à écrire, banc, son oui).
+- `openbot login` dans un conteneur et l'usage à distance d'un conteneur depuis l'app : « Not tested » (doc).
+- 1 Go : OpenBot, Chromium et le `claude` d'un tour ; la doc prévoit 2 tours de front jusqu'à 5 Gio. À mesurer
+  (`openbot status`) ; `OBW_MEMOIRE=1536m` puis `installer` sinon.
+- Pas de `userns-remap` (réglage de tout Docker : Nod, SearXNG et changedetection disparaîtraient) : l'UID 1000 du conteneur est
+  l'UID 1000 de la machine (`installer` dit lequel). Pas de LXCFS : le conteneur voit les 4 cœurs.
+- **Même compte ou compte à part** : avec le même compte, les deux serveurs sont dans la même app (certain). Mais `/data` garde
+  « your account session » (doc), lisible par un agent qu'une page piégée détournerait ; ce que cette session permet sur
+  l'autre serveur (celui du courrier) n'est pas documenté. Le plus sûr : un **compte à part** (autre adresse) pour cette instance ;
+  l'app iPhone change alors de compte (plusieurs comptes à la fois dans l'app : pas documenté), ou il invite son compte principal
+  comme membre de ce serveur (invitations documentées, 3 membres sans licence ; pas essayé). **À trancher par lui (QCM).**
+- La connexion de Claude dans ce conteneur y laisse le jeton de son abonnement, lisible par ses agents (même règle que plus
+  haut, `docs/provider-terms.md`) ; alternative : une clé d'API à plafond de dépense.
+
+Ce qu'il fera lui-même (Termius, puis l'app) : `sudo docker exec -it openbot-web openbot login` (le compte choisi, code par mail),
+`sudo docker exec openbot-web openbot name Recherche-web` ; l'app iPhone (le serveur apparaît dans la liste du compte, ou
+`openbot mobile-connect`) ; « Connect » sur la ligne Claude ; vérifier « Share product analytics » coupé ; un agent « Recherche »
+en « Ask first », **sans connecteur JARVIS**. Retour arrière : `install.sh retirer --oui` (données gardées dans `data.img`).

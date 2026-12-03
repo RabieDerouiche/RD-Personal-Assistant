@@ -24,7 +24,11 @@ L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.
 3. **Essai web : Nod contre Hermes** (préparé) : les trois routines du web existent des deux côtés (Hermes en pause, outils `web` sans navigateur ; Nod en réel, navigateur). Un passage de chaque côté : Hermes en « en double » (`routines.sh --double` puis `--lancer`, n'écrit que le Journal), Nod par son API ; leurs textes relus par la session du serveur et notés ici (exactitude, sources, prix TTC datés, oublis). Hermes avec navigateur exige l'outil terminal (Hermes 0.23.3) : une cage à part comme hermes-portail, pas faite tant que l'essai ne le justifie pas ; puis Veille, Réveil et Bilan (Claude Code de JARVIS contre OpenBot contre Hermes). Il veut le meilleur résultat, mesuré.
 4. **Une seule demande au serveur** pour tout (avec celle de la 0.150.0 dans `docs/demandes-serveur-en-attente.md`), après le passage complet des bancs et la fusion.
 
-**Mon numéro de version : 0.156.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
+**Ses choix du QCM de fin d'après-midi** (`docs/openbot.md`, « Répartition ») : abonnement pour OpenBot ; Courrier + relances et démarches ; Nod + pages JS, voyages, flux, colis ; essai web iPhone Nod contre 2e OpenBot Docker. **0.156.0 fusionnée (PR #379).**
+
+**0.157.0** (fait, banc serveur 471 vert) : l'agent Courrier lit Dossiers et Échéances (relances, démarches crédit/assurance). **Demande au serveur envoyée le 3/12** (installation d'OpenBot + essai web Nod contre Hermes ; texte : le bloc « installation d'OpenBot » de `docs/demandes-serveur-en-attente.md`) : attend son oui dans « Serveur JARVIS 3 », puis le retour. **En cours** : kit du 2e OpenBot en Docker (essai web iPhone contre Nod).
+
+**Mes numéros de version : 0.156.0, 0.157.0** (0.151 à 0.155 pris par l'autre session, branche `claude/great-edison-q5rdzc`). Ma demande au serveur s'ajoute à sa demande groupée (`docs/demandes-serveur-en-attente.md`) : un seul envoi.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

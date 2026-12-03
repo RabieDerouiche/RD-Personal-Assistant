@@ -59,6 +59,7 @@ verif "« openbot » dans docker (root déguisé) : refus" bash -c "[ \$(cat '$T
 
 neuf; lancer "$T/kit-accorde.sh" installer
 verif "installation : le script d'OpenBot est lancé avec l'utilisateur openbot, sans --auth-api-url" bash -c "[ \$(cat '$T/code') = 0 ] && grep -Eq '^bash .*/resources/hosting/openbot-server-setup openbot .*/squashfs-root$' '$T/r/lance.log'"
+verif "installation : le dossier de travail (909 Mo sur le serveur) est effacé à la sortie, sans erreur du nettoyage (code 0)" bash -c "[ \$(cat '$T/code') = 0 ] && ! ls -d '$T/r/var/tmp/'openbot-kit* > /dev/null 2>&1 && ! grep -q 'unbound variable' '$T/sortie'"
 verif "installation : plafond de mémoire 1500M posé, systemd relu, OpenBot redémarré" bash -c "grep -qx 'MemoryMax=1500M' '$DROP' && grep -q '^\[Service\]' '$DROP' && grep -qx 'systemctl daemon-reload' '$T/r/lance.log' && grep -qx 'systemctl restart openbot.service' '$T/r/lance.log'"
 verif "installation : bornes vérifiées, et la suite à faire par lui (login, Claude, statistiques, jeton Courrier, Ask first)" bash -c "grep -q \"n'ouvre aucun de\" '$T/sortie' && grep -q 'sudo openbot login' '$T/sortie' && grep -q 'Share product analytics' '$T/sortie' && grep -q 'profil « Courrier »' '$T/sortie' && grep -q 'Ask first' '$T/sortie'"
 
