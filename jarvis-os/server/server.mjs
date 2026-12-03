@@ -19,6 +19,7 @@ import {createComparatifs} from './comparatif.mjs';
 import {createJeux, sourcesJeux, AILLEURS_SYSTEM} from './jeux.mjs';
 import {createVeilleIA} from './veille-ia.mjs';   /* 0.141.0 : « Lancer maintenant » réveille la routine de Nod */
 import {createNod} from './nod.mjs';   /* 0.140.0 : la Veille IA rendue structurée par Nod, affichée par l'app */   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
+import {createNodEspace, lireRoutinesNod} from './nod-espace.mjs';   /* 0.145.0 : espace Nod (routines web, tâches, activité) */
 import {BOT_IDS, BOT_NOMS, BOT_LISTE} from './bots.mjs';
 import {createEcoute, createTour, wavOk, intention, quand, meteoPhrase, meteoUrl, heurePhrase, datePhrase, nrm, diction} from './voix.mjs';
 import {profilTexte, interdit} from './memoire.mjs';   /* 0.129.0 : il n'en reste que le Profil (sans finances) et le filtre du bancaire */
@@ -51,7 +52,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.146.0';
+const VERSION = '0.147.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1245,12 +1246,15 @@ const AVIS_RELANCE = createAvisRelance({dir: process.env.JARVIS_RELANCE_AVIS || 
 setInterval(() => { AVIS_RELANCE.tick().catch(() => {}); }, +process.env.JARVIS_LIMITE_TICK_MS || 60000).unref();
 /* 0.92.0 : les routines d'Hermes en direct : le résumé assaini que root (hermes-relance) écrit toutes les 10 minutes, relu et revalidé à
    chaque demande (GET /api/hermes/routines, ligne « Routines d'Hermes » de la santé) ; JARVIS n'écrit jamais dans ce dossier */
-const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json', now});
+const NOD_ROUTINES_CONF = process.env.JARVIS_NOD_ROUTINES_CONF || path.join(HERE, '..', 'nod', 'routines.conf');
+let nodNomsCache = {at: 0, noms: []};
+const routinesNodNoms = () => { if (now() - nodNomsCache.at < 60000 && nodNomsCache.noms.length) return nodNomsCache.noms; const noms = lireRoutinesNod(NOD_ROUTINES_CONF).map((x) => x.nom); nodNomsCache = {at: now(), noms}; return noms; };
+const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json', now, transferees: routinesNodNoms});
 /* 0.96.0 : administrer les routines d'Hermes depuis l'app. JARVIS pose un ordre (lancer, pause, reprendre, horaire) dans un sous-dossier du
    seul dossier hors de chez lui où son service écrit déjà (/var/lib/jarvis-reveil) ; root le lit, agit, et écrit le résultat, l'historique
    et l'erreur nettoyée dans le dossier du résumé, que JARVIS relit et revalide. Un passage lancé à la main qui se termine : une notification. */
 const HERMES_ADMIN = createHermesAdmin({routines: HERMES_ROUT, dossierEtat: path.dirname(process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json'),
-  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), log: (t) => console.log(t),
+  dossierOrdres: process.env.JARVIS_HERMES_ORDRES || '/var/lib/jarvis-reveil/ordres', S, save, now, push: PUSH, connues: () => routinesHermes(), sain: (t) => !interdit(t), attente: () => AVIS_RELANCE.etat(), transferees: routinesNodNoms, log: (t) => console.log(t),
   /* 0.120.0 : la remise à zéro de la semaine, lue dans ce que le garde du forfait écrit (pour « en pause jusqu'à la remise à zéro ») */
   remise: () => { try { const f = process.env.JARVIS_HERMES_USAGE || '/var/lib/hermes-garde/usage.json', st = fs.lstatSync(f); return st.isFile() && st.size < 65536 ? remiseDe(JSON.parse(fs.readFileSync(f, 'utf8')), now()) : null; } catch { return null; } }});
 setInterval(() => { HERMES_ADMIN.tick().catch(() => {}); }, +process.env.JARVIS_HERMES_ORDRES_TICK_MS || 20000).unref();
@@ -1289,6 +1293,8 @@ const SANTE = createSante({S, save, push: PUSH, checks: {
   },
   /* 0.92.0 : les routines d'Hermes en direct (nombre, dernière écriture du résumé de root), ou « résumé indisponible » ; une information */
   hermesRoutines: async () => HERMES_ROUT.sante(),
+  /* 0.145.0 : les routines de Nod en direct (information seule, rien si Nod n'est pas relié) */
+  nodRoutines: async () => NOD_ESPACE.sante(),
   notifications: async () => { const l = S.push && S.push.last; if (!l || !l.total) return null; return {nom: 'Notifications', ok: l.ok > 0, detail: l.ok > 0 ? 'reçues' : 'refusées par le service (' + (l.detail || '?') + ') : Réglages, Notifications.', pousser: false}; }
 }});
 { const ms = +process.env.JARVIS_SANTE_TICK_MS || 600000; setTimeout(() => { SANTE.tick().catch(() => {}); setInterval(() => { SANTE.tick().catch(() => {}); }, ms).unref(); }, Math.min(ms, 120000)).unref(); }
@@ -2128,7 +2134,21 @@ const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, mod
    suivis d'un jeu qu'il déplace dans Jeux (son oui), la ligne relue et vérifiée par son nom avant d'écrire. */
 const VEILLE_IA = createVeilleIA({file: path.join(DATA, 'veille-ia.json'), now, log: (t) => console.log(t), interdit, lancer: NOD.relie ? () => NOD.lancer(process.env.JARVIS_NOD_VEILLE || 'JARVIS : Veille IA (tous les 3 jours)') : null,
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
-  secours: () => HERMES_ADMIN.renduDe('digest-ia')   /* 0.145.0 : le compte rendu de routine_fin quand les cartes manquent */});
+  secours: () => HERMES_ADMIN.renduDe('digest-ia')   /* 0.146.0 : le compte rendu de routine_fin quand les cartes manquent */});
+/* 0.145.0 : l'espace Nod (routines web, tâches, activité « Nod Web ») ; derrière authed uniquement, aucun outil MCP */
+async function lireNoteNod() {
+  if (!pilLie()) return null;
+  try {
+    const g = await sheetRead(exePlage('État', 'A1:E40'));
+    const hd = (g[0] || []).map(exeCle), iB = hd.indexOf('bot'), iD = hd.indexOf('dernier passage'), iF = hd.indexOf("ce que j'ai fait");
+    if (iB < 0 || iF < 0) return null;
+    const row = g.slice(1).find((r) => /^nod\b/i.test(String((r && r[iB]) || '').trim()));
+    if (!row) return null;
+    const fait = String(row[iF] || '').trim(), quand = iD >= 0 ? String(row[iD] || '').trim() : '';
+    return fait ? (quand ? fait + ' (' + quand + ')' : fait) : null;
+  } catch { return null; }
+}
+const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, now, veilleIA: VEILLE_IA, jeuxParNod: process.env.JARVIS_JEUX_AILLEURS === 'nod', pilotageNote: lireNoteNod, sain: (t) => !interdit(t), log: (t) => console.log(t)});
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
@@ -2700,6 +2720,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/souvenirs/oublier' && req.method === 'POST') { const b = await readBody(req), r = await HIND.oublier(String(b.id || '')); return json(res, r.ok ? 200 : 404, r); }
       if (p.startsWith('/api/initiatives')) { const r = await INITIATIVES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.121.0 : mêmes gardes que le Radar */
       if (p === '/api/veille-ia' || p === '/api/veille-ia/lancer') { const r = await VEILLE_IA.traiter(req.method, p); if (r) return json(res, r.status, r.body); }   /* 0.140.0 : mêmes gardes que les Jeux */
+      if (p === '/api/nod' || p.startsWith('/api/nod/')) { const r = await NOD_ESPACE.traiter(req, p, url, {readBody}); if (r) return json(res, r.status, r.body); }   /* 0.145.0 : espace Nod (appareil relié, verrou passé) */
       if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
         if (r) return json(res, r.status, r.body); }

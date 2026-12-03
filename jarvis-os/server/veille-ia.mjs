@@ -14,7 +14,7 @@ const CATEGORIES = ['modele', 'agent', 'skill', 'plugin', 'mcp', 'outil', 'abonn
 const lienOk = (u) => { try { const x = new URL(String(u || '')); return /^https?:$/.test(x.protocol) && !x.username && !x.password ? x.href.slice(0, 500) : ''; } catch { return ''; } };
 const MAX_POINTS = 12, MAX_PASSAGES = 30, EN_COURS_MAX = 45 * 60000;
 
-/* 0.145.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore veille_ia_rendre, ses points sont restés dans le compte rendu
+/* 0.146.0 (3/12/2026, premier « Lancer maintenant » : Nod ne voyait pas encore veille_ia_rendre, ses points sont restés dans le compte rendu
    de routine_fin) : `secours()` rend le dernier compte rendu de la routine ({at, texte}, gardé par hermes-admin) ; s'il est plus récent que la
    dernière veille en cartes, l'état le donne (l'app l'affiche en texte), et une veille lancée qui l'a rendu n'est plus « en cours ». */
 export function createVeilleIA({file, now = Date.now, push = async () => [], interdit = () => false, log = () => {}, lancer = null, secours = () => null}) {

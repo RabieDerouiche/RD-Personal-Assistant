@@ -286,9 +286,10 @@ print("lien posé dans %d dossier(s) de T3 Code" % n)
   copie rd-gemini "Gemini (T3 Code)" "gemini-t3@users.noreply.github.com"
   [ -d "$H/rd" ] && echo "ATTENTION : ~/rd existe encore à côté de ~/rd-gemini : à regarder, rien n'a été effacé"
 
-  dire "Commandes : gemini-seance, gemini-google, gemini-service, claude-rappel-jeton"
+  dire "Commandes : gemini-seance, gemini-google, gemini-jarvis-cle, gemini-service, claude-rappel-jeton"
   install -m 755 "$KIT/gemini-seance" "$R/usr/local/bin/gemini-seance"
   install -m 755 "$KIT/gemini-google" "$R/usr/local/bin/gemini-google"
+  install -m 755 "$KIT/gemini-jarvis-cle" "$R/usr/local/bin/gemini-jarvis-cle"
   install -m 755 "$KIT/claude-rappel-jeton" "$R/usr/local/bin/claude-rappel-jeton"
   install -m 755 "$KIT/gemini-service" "$R/usr/local/bin/gemini-service"   # la page d'Antigravity : retirée le 1/12/2026, remise le 3/12/2026 à sa demande
 
@@ -367,7 +368,7 @@ print(", ".join(n + (" (client posé)" if "oauth" in v else "") for n, v in sort
 retirer() {
   racine_exigee retirer
   if [ "${1:-}" != "--oui" ]; then
-    echo "Retirerait : les processus de $U, son dossier (connexions de Claude et de Google, connecteurs, clé du dépôt, les deux copies), son sudo, gemini-seance, gemini-google et gemini-service (la machine est désinscrite de la page d'Antigravity). Retire d'abord T3 Code (jarvis-os/t3code/install.sh retirer --oui)."
+    echo "Retirerait : les processus de $U, son dossier (connexions de Claude et de Google, connecteurs, clé du dépôt, les deux copies), son sudo, gemini-seance, gemini-google, gemini-jarvis-cle et gemini-service (la machine est désinscrite de la page d'Antigravity). Retire d'abord T3 Code (jarvis-os/t3code/install.sh retirer --oui)."
     echo "Rien n'a été retiré. Pour le faire : retirer --oui"; return 0
   fi
   dire "Retrait"
@@ -376,7 +377,7 @@ retirer() {
   lancer loginctl disable-linger "$U" || true
   lancer deluser --remove-home "$U" || true
   [ -n "$SIMU" ] && rm -rf "$H"
-  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/gemini-service" "$R/usr/local/bin/claude-rappel-jeton"
+  rm -f "$R/etc/sudoers.d/$U" "$R/etc/sudoers.d/agents-root" "$R/usr/local/sbin/agents-root" "$R/usr/local/bin/gemini-seance" "$R/usr/local/bin/gemini-google" "$R/usr/local/bin/gemini-service" "$R/usr/local/bin/gemini-jarvis-cle" "$R/usr/local/bin/claude-rappel-jeton"
   echo "Retiré. Reste au propriétaire : la clé de déploiement (GitHub), le client OAuth (Google Cloud), « Antigravity » dans les assistants reliés de JARVIS, et l'accès dans son compte Google (applications tierces)."
 }
 
