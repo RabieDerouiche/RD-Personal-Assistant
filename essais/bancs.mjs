@@ -7,7 +7,7 @@
      node essais/bancs.mjs --quoi       dit seulement ce qui tournerait, et pourquoi
      node essais/bancs.mjs --sur-place  sans copie figée (les bancs lisent le dépôt lui-même)
      node essais/bancs.mjs --sauf portail   tous sauf celui-là (plusieurs : séparés par des virgules)
-     node essais/bancs.mjs app radar    ceux-là seulement (noms : app, bout, ecran, portail, ordres, relance, garde, routines-conf, note, memoire,
+     node essais/bancs.mjs app radar    ceux-là seulement (noms : app, bout, ecran, portail, ordres, relance, garde, routines-conf, note, lancer, memoire,
                                         et chaque banc du serveur par son nom de fichier sans « .test.mjs » : server, jours, travail, radar…)
      node essais/bancs.mjs app --seg "0\.101"    le banc de l'app, seulement les segments dont le code contient cette expression (essai rapide
                                                  pendant qu'on écrit ; ne compte pas comme un passage vert)
@@ -85,7 +85,7 @@ bancs.push({nom: 'ecran', sorte: 'serveur', poids: POIDS.navigateur, cmd: ['node
 const copies = ['jours', 'reponses', 'signe', 'signe-controle', 'radar', 'notify', 'pdf', 'bots', 'google'].map((m) => SERVEUR + '/' + m + '.mjs');
 bancs.push({nom: 'portail', sorte: 'hermes', poids: POIDS.attente, defaut: 900000, cmd: ['bash', 'essais/hermes/portail.test.sh'], entrees: [HERMES + '/portail', HERMES + '/limite.py', 'essais/hermes'].concat(copies)});
 /* les petits bancs d'Hermes et celui de la mémoire partagent des dossiers du système : un seul à la fois (verrou « hermes ») */
-for (const n of ['ordres', 'relance', 'garde', 'routines-conf', 'note']) bancs.push({nom: n, sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/hermes/' + n + '.test.sh'], entrees: [HERMES, 'essais/hermes'].concat(n === 'ordres' ? [SERVEUR + '/hermes-admin.mjs', SERVEUR + '/hermes-routines.mjs'] : [])});
+for (const n of ['ordres', 'relance', 'garde', 'routines-conf', 'note', 'lancer']) bancs.push({nom: n, sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/hermes/' + n + '.test.sh'], entrees: [HERMES, 'essais/hermes'].concat(n === 'ordres' ? [SERVEUR + '/hermes-admin.mjs', SERVEUR + '/hermes-routines.mjs'] : [])});
 bancs.push({nom: 'memoire', sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/memoire/install.test.sh'], entrees: ['jarvis-os/memoire', 'essais/memoire']});   /* 30/11/2026 : le kit de la mémoire (Hindsight), simulé */
 bancs.push({nom: 'agents', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/agents/kit.test.sh'], entrees: ['jarvis-os/agents', 'essais/agents']});   /* 1/12/2026 : le kit du compte agents (Claude et Gemini sous T3 Code ; ancien kit d'Antigravity), simulé */
 bancs.push({nom: 't3code', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/t3code/kit.test.sh'], entrees: ['jarvis-os/t3code', 'essais/t3code']});   /* 1/12/2026 : le kit de T3 Code (politique imposée, adresse Meshnet seulement), simulé */

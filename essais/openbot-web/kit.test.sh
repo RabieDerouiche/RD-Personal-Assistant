@@ -47,7 +47,7 @@ verif "lancé depuis /opt/rd : refus, rien n'est lancé ni écrit" bash -c "[ \$
 neuf; FAUX_DOCKER_ABSENT=1 lancer "$T/kit-accorde.sh" installer
 verif "Docker ne répond pas : refus (le kit ne l'installe pas)" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'Docker ne répond pas' '$T/sortie'"
 neuf; OBW_DISPO=1200 lancer "$T/kit-accorde.sh" installer
-verif "1 200 Mo de mémoire disponibles pour un plafond de 1 Go : refus, rien n'est installé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'il en faut 1524' '$T/sortie'" && verif "  … ni pare-feu, ni réseau, ni conteneur, ni disque" rien_installe
+verif "1 200 Mo de mémoire disponibles pour un plafond de 1,5 Go : refus, rien n'est installé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'il en faut 2036' '$T/sortie'" && verif "  … ni pare-feu, ni réseau, ni conteneur, ni disque" rien_installe
 neuf; OBW_LIBRE=5000 lancer "$T/kit-accorde.sh" installer
 verif "5 000 Mo de disque libres : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'il en faut 6000' '$T/sortie'"
 neuf; FAUX_ROUTE=172.29.250.0/24 lancer "$T/kit-accorde.sh" installer
@@ -71,7 +71,7 @@ verif "pare-feu : tout ce qui entre par le pont vers la machine est jeté ; d'un
 verif "pare-feu : plages coupées vers l'extérieur (RFC 1918, 100.64/10, boucle, liens locaux et métadonnées, multidiffusion)" bash -c "grep -q 'iifname \"br-obweb\" ip daddr @coupees drop' '$NFT' && for p in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 224.0.0.0/4 0.0.0.0/8; do grep -q \"\$p\" '$NFT' || exit 1; done"
 verif "pare-feu : remis à chaque démarrage avant Docker ; s'il échoue, le conteneur est arrêté" bash -c "U='$T/r/etc/systemd/system'; grep -q '^Before=docker.service' \"\$U/openbot-web-pare-feu.service\" && grep -q '^OnFailure=openbot-web-arret.service' \"\$U/openbot-web-pare-feu.service\" && grep -q 'docker update --restart=no openbot-web; docker stop' \"\$U/openbot-web-arret.service\" && grep -q '^systemctl enable --quiet openbot-web-pare-feu.service' '$T/r/lance.log'"
 verif "réseau : pont br-obweb, sans trafic entre conteneurs, sans IPv6, sous-réseau à lui" bash -c "grep '^docker network create' '$T/r/lance.log' | grep -q -- '--driver bridge --subnet 172.29.250.0/24 --ipv6=false --opt com.docker.network.bridge.name=br-obweb --opt com.docker.network.bridge.enable_icc=false openbot-web'"
-verif "conteneur : réseau openbot-web, redémarrage unless-stopped, 1 Go sans échange, 1 CPU, processus bornés" bash -c "RUN=\$(grep '^docker run -d' '$T/r/lance.log'); case \"\$RUN\" in *'--restart unless-stopped'*'--network openbot-web'*'--memory 1g --memory-swap 1g --cpus 1 --pids-limit 1024'*) ;; *) exit 1;; esac"
+verif "conteneur : réseau openbot-web, redémarrage unless-stopped, 1,5 Go sans échange, 1 CPU, processus bornés" bash -c "RUN=\$(grep '^docker run -d' '$T/r/lance.log'); case \"\$RUN\" in *'--restart unless-stopped'*'--network openbot-web'*'--memory 1536m --memory-swap 1536m --cpus 1 --pids-limit 1024'*) ;; *) exit 1;; esac"
 verif "conteneur : seccomp de la version, no-new-privileges, lecture seule, tmpfs bornés, un seul montage (/data), résolveurs publics, image par empreinte" bash -c "RUN=\$(grep '^docker run -d' '$T/r/lance.log'); case \"\$RUN\" in *'seccomp=/etc/openbot-web/seccomp.json'*'no-new-privileges:true'*'--read-only'*'size=512m'*'type=bind,source=/srv/openbot-web/data,target=/data'*'ghcr.io/nightly-labs/openbot@sha256:'*) ;; *) exit 1;; esac; [ \$(printf '%s' \"\$RUN\" | grep -o -- '--mount' | wc -l) = 1 ] && printf '%s' \"\$RUN\" | grep -q -- '--dns 1.1.1.1 --dns 9.9.9.9'"
 verif "conteneur : aucun port publié, aucune variable d'environnement (ni jeton, ni clé de JARVIS), pas le réseau de la machine" bash -c "RUN=\$(grep '^docker run -d' '$T/r/lance.log'); [ -n \"\$RUN\" ] && ! printf '%s' \"\$RUN\" | grep -Eq -- ' -p | --publish| -e | --env|--env-file|--network host|JARVIS|/home/|/root'"
 verif "disque : image ext4 de 8G (racine à l'UID 1000), montée par /etc/fstab (loop, nofail, nosuid, nodev, avant Docker)" bash -c "grep -q '^fallocate --length 8G .*/srv/openbot-web/data.img' '$T/r/lance.log' && grep -q '^mkfs.ext4 -q -m 0 -E nodiscard,root_owner=1000:1000' '$T/r/lance.log' && grep -qx '/srv/openbot-web/data.img /srv/openbot-web/data ext4 loop,nofail,nosuid,nodev,x-systemd.before=docker.service,X-fstrim.notrim 0 2' '$T/r/etc/fstab' && grep -q '^mount .*/srv/openbot-web/data' '$T/r/lance.log'"
@@ -115,7 +115,7 @@ echange=1073741824
 cpus=1000000000
 lecture_seule=true
 privilegie=false
-securite=seccomp=/etc/openbot-web/seccomp.json no-new-privileges:true
+securite=seccomp=@ no-new-privileges:true
 montages=/srv/openbot-web/data:/data
 env=PATH=/usr/bin LANG=C.UTF-8
 FIN
@@ -126,6 +126,11 @@ inspect echange 2147483648;    verif "échange permis au-delà du plafond : ✗"
 inspect image ghcr.io/nightly-labs/openbot:latest; verif "image « latest » au lieu de l'empreinte : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '✗ image' '$T/sortie'"
 inspect montages "/srv/openbot-web/data:/data /var/run/docker.sock:/var/run/docker.sock "; verif "un montage de plus (socket Docker) : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '✗ montages' '$T/sortie'"
 inspect env "PATH=/usr/bin JARVIS_JETON=x"; verif "une variable qui ressemble à un jeton de JARVIS : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'ressemble à une clé' '$T/sortie'"
+inspect securite "seccomp=@autre no-new-privileges:true"; verif "un autre profil seccomp que celui de la version (Docker en garde le texte) : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'options de sécurité : seccomp=autre' '$T/sortie'"
+inspect securite "no-new-privileges:true"; verif "aucun profil seccomp : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '✗ options de sécurité' '$T/sortie'"
+rm -f "$T/e/conteneur"; FAUX_INSPECT= lancer "$T/kit-accorde.sh" etat
+verif "conteneur absent : l'erreur de Docker est dite telle quelle (plus d'erreur cachée)" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'No such container' '$T/sortie'"
+: > "$T/e/conteneur"
 rm -f "$T/e/table"; lancer "$T/kit-accorde.sh" etat
 verif "table du pare-feu absente : ✗" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'openbot_web » absente' '$T/sortie'"
 
