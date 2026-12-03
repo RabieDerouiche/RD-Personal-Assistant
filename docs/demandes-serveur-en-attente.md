@@ -7,7 +7,34 @@
 - **SearXNG (0.149.0)** : `bash /root/rd/jarvis-os/searxng/install.sh installer` (après `git pull` de `/root/rd`) ; attendu « SearXNG répond : N résultats » (N > 0) et « Port 8890 sur 127.0.0.1 seulement » ; lecture : `install.sh etat`, `free -m`. Puis les consignes de Nod : `bash /root/rd/jarvis-os/nod/routines.sh` (comme le 3/12). Retour arrière : `install.sh desinstaller`.
 - **Pages surveillées (0.152.0)** : `bash /root/rd/jarvis-os/changedetection/install.sh installer` ; attendu « changedetection.io répond », les pages d'exemple retirées, `/etc/jarvis-changedetection/jarvis.env` (600) et le drop-in `jarvis.service.d/changedetection.conf` ; puis **redémarrer jarvis** (`systemctl restart jarvis`, pour lire la clé) ; contrôle : `install.sh essai`, `GET /api/pages` d'un appareil relié rend `installe: true`. Lecture : `install.sh etat`, `free -m`. Retour arrière : `install.sh desinstaller`, retirer le drop-in, `daemon-reload`, redémarrer jarvis.
 - **Colis La Poste (0.153.0)** : rien à faire par la session : il tape lui-même `sudo bash /root/rd/jarvis-os/laposte/cle.sh poser` dans Termius (après `git pull` de `/root/rd`) ; la session redémarre jarvis ensuite, ou une seule fois pour pages surveillées et La Poste. Lecture : `cle.sh etat` (n'affiche jamais la clé).
-- (à venir : réglage PRIM de Gemini, lecture de `hotesImages` de `commandes.json` (hôtes seulement) après quelques jours)
+- **Trafic PRIM (0.150.0, Gemini)** : le bloc ci-dessous, à joindre à la même demande (un seul redémarrage de jarvis pour pages surveillées, La Poste et PRIM).
+- (à venir : lecture de `hotesImages` de `commandes.json` (hôtes seulement) après quelques jours)
+
+**EN ATTENTE (Gemini, 3/12/2026 — à grouper avec la demande de Claude, NE PAS ENVOYER SEULE) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
+- **Prérequis côté propriétaire** (hors conversation, jamais dans un mail ni dans le dépôt) :
+  1. Créer ou ouvrir un compte gratuit sur `prim.iledefrance-mobilites.fr` (quota gratuit 1 000 req/jour, largement suffisant pour deux lignes sur les créneaux trajet).
+  2. Menu personnel › *Mes jetons d'authentification* › onglet *API* › *Générer un jeton* (vérifier l'accès à l'API *Messages Info Trafic* / `idfm-navitia-line_reports-v2`).
+  3. Poser la clé dans `/home/jarvis/.jarvis/prim.cle` (par ex. via Termius), en droits `600`, propriétaire `jarvis:jarvis`.
+- **Lectures préalables** :
+  - Vérifier que JARVIS est bien en `0.150.0`+ (après « Mettre à jour » dans l'app).
+  - Vérifier `/etc/systemd/system/jarvis.service.d/` (`hardening.conf`, `pilotage.conf`, `sources.conf` : ne jamais les écraser).
+  - Vérifier la présence, le type (fichier ordinaire, non lien symbolique) et les droits `600` (`jarvis:jarvis`) de `/home/jarvis/.jarvis/prim.cle` — **sans jamais afficher ni journaliser son contenu**.
+- **Modification (un seul oui, groupé avec la demande de Claude)** :
+  1. Vérifier les droits du fichier de clé posé par le propriétaire : `chown jarvis:jarvis /home/jarvis/.jarvis/prim.cle && chmod 600 /home/jarvis/.jarvis/prim.cle` (dans `/home/jarvis`, déjà accessible en lecture par `hardening.conf`, aucun `ReadWritePaths` à ajouter).
+  2. Créer `/etc/systemd/system/jarvis.service.d/trafic.conf` (`root:root`, `644`) contenant :
+     ```ini
+     [Service]
+     Environment=JARVIS_PRIM_CLE_FICHIER=/home/jarvis/.jarvis/prim.cle
+     ```
+  3. Recharger et redémarrer : `systemctl daemon-reload && systemctl restart jarvis`.
+- **Contrôles attendus** :
+  - `ls -la /home/jarvis/.jarvis/prim.cle` (`-rw-------`, `jarvis:jarvis`, pas de lien symbolique) ;
+  - `systemctl show -p Environment jarvis | grep JARVIS_PRIM_CLE_FICHIER` (chemin seulement, jamais la clé) ;
+  - `systemctl is-active jarvis` (`active`) ;
+  - `journalctl -u jarvis -n 30` sans erreur trafic ni clé affichée ;
+  - depuis l'app JARVIS : ouvrir Espaces › Trafic et cliquer « Vérifier maintenant ».
+- **Retour arrière** : `rm -f /etc/systemd/system/jarvis.service.d/trafic.conf && systemctl daemon-reload && systemctl restart jarvis` (et supprimer `/home/jarvis/.jarvis/prim.cle` si souhaité).
+- **Note** : ne pas envoyer cette demande seule à la session serveur ; Claude la groupera avec sa demande serveur.
 
 **ENVOYÉE (Claude, 2/12/2026, 23 h 45, à « Serveur JARVIS 3 ») : remise en place de l'essai Antigravity / T3 Code / Tailscale** (sa demande ; détail : `docs/antigravity.md`, « Remise en place »). **FAIT le 3/12 à 0 h 43** (compte rendu : `docs/antigravity.md`, « Remise en place »).
 

@@ -14678,8 +14678,8 @@ void main(){
         VE152(el); pgLoad();
         const g = el.querySelector('.esp-grid'); if (!g || !pgOn()) return;
         const ps = (PG.data && PG.data.pages) || [], chg = ps.filter((x) => x.dernier).sort((a, b) => b.dernier.at - a.dernier.at)[0];
-        g.append(h('button', {type: 'button', class: 'esp-tile', 'data-go': 'pages', onclick: () => go('pages')}, h('span', {class: 'esp-ic', html: icon('oeil', 18)}), h('span', {class: 'esp-n', text: 'Pages'}),
-          h('b', {class: 'esp-v', text: !PG.data ? 'Pages' : ps.length ? ps.length + (ps.length > 1 ? ' surveillées' : ' surveillée') : 'Aucune'}), h('span', {class: 'esp-s', text: chg ? 'Changée : ' + (chg.titre || hote(chg.url)) : 'Te prévient d’un changement'})));
+        g.insertBefore(h('button', {type: 'button', class: 'esp-tile', 'data-go': 'pages', onclick: () => go('pages')}, h('span', {class: 'esp-ic', html: icon('oeil', 18)}), h('span', {class: 'esp-n', text: 'Pages'}),
+          h('b', {class: 'esp-v', text: !PG.data ? 'Pages' : ps.length ? ps.length + (ps.length > 1 ? ' surveillées' : ' surveillée') : 'Aucune'}), h('span', {class: 'esp-s', text: chg ? 'Changée : ' + (chg.titre || hote(chg.url)) : 'Te prévient d’un changement'})), g.querySelector('.esp-tile[data-go="veille-ia"]'));   /* avant Veille IA, qui reste la dernière (segments 140, 145, 150) */
       }; }
     const VU152 = voirUrl;
     voirUrl = function (hash) { if (String(hash || '') === '#pages') pgLoad(true); return VU152(hash); };
@@ -15071,6 +15071,351 @@ void main(){
     };
     window.__ND145 = {load: ndLoad, vue: () => ND.data, ouvrir: ndOuvrir};
     if (ndOn()) setTimeout(() => ndLoad(true), 2450);
+  }
+
+  /* ===== JARVIS OS 0.150.0 : alerte trafic PRIM (T13 et RER A) ===== */
+  {
+    TITLES.trafic = 'Trafic'; NAVLBL.trafic = 'Trafic';
+    ICONS.trafic = '<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 10.5h14M9 14h.01M15 14h.01M8 20l2-3M16 20l-2-3"/>';
+    const TR = {data: null, at: 0, loading: null, busy: false, msg: '', msgErr: false};
+    const trSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.trafic ? window.JarvisServeur.trafic : null);
+    const trOn = () => (SRV_OS ? !!trSrv() : !!(window.__TRAFIC_ADMIN || window.__TRAFIC));
+    const trApi = () => trSrv() || window.__TRAFIC_ADMIN || (window.__TRAFIC ? {
+      lire: () => Promise.resolve(JSON.parse(JSON.stringify(window.__TRAFIC))),
+      verifier: () => Promise.resolve(JSON.parse(JSON.stringify(window.__TRAFIC)))
+    } : null);
+    const TR_SANS = {
+      ok: false, configure: false, cleEtat: null, jour: null, creneau: null,
+      creneaux: {matin: ['06:30', '09:30'], soir: ['16:30', '20:00']},
+      enCours: false, dernierControle: null, dernierMode: null,
+      erreur: 'Le serveur de JARVIS ne répond pas.', lignes: [], historique: []
+    };
+    const TR_DEF_LIGNES = [
+      {code: 'T13', nom: 'Tram T13', id: 'line:IDFM:C02344', etat: 'inconnu', majeures: 0, mineures: 0, erreur: '', incidents: []},
+      {code: 'RERA', nom: 'RER A', id: 'line:IDFM:C01742', etat: 'inconnu', majeures: 0, mineures: 0, erreur: '', incidents: []}
+    ];
+    const trParseDate = (v) => {
+      if (v == null || v === '') return null;
+      if (typeof v === 'number') { const d = new Date(v); return isNaN(d) ? null : d; }
+      const s = String(v).trim();
+      const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/.exec(s);
+      if (m) {
+        const d = m[7]
+          ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]))
+          : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+        return isNaN(d) ? null : d;
+      }
+      const d = new Date(s);
+      return isNaN(d) ? null : d;
+    };
+    const trHm = (d) => d.getHours() + '\u00A0h\u00A0' + pad2(d.getMinutes());
+    const trQuand = (v) => {
+      const d = trParseDate(v); if (!d) return '';
+      const n = new Date(), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+      return (k === 0 ? 'aujourd’hui' : k === -1 ? 'hier' : k === 1 ? 'demain' : fmt(d, {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '')) + ' à ' + trHm(d);
+    };
+    const trHeureStr = (s) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
+      return m ? (+m[1]) + '\u00A0h\u00A0' + m[2] : String(s || '');
+    };
+    const trCreneauxTxt = (c) => {
+      const m = (c && Array.isArray(c.matin) && c.matin.length >= 2) ? c.matin : ['06:30', '09:30'];
+      const s = (c && Array.isArray(c.soir) && c.soir.length >= 2) ? c.soir : ['16:30', '20:00'];
+      return 'Matin ' + trHeureStr(m[0]) + '–' + trHeureStr(m[1]) + ' · Soir ' + trHeureStr(s[0]) + '–' + trHeureStr(s[1]) + ' · sans IA, API PRIM';
+    };
+    const trPlage = (debut, fin) => {
+      const a = trParseDate(debut), b = trParseDate(fin);
+      if (!a && !b) return '';
+      const memeJour = (x, y) => x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+      const n = new Date();
+      if (a && b) {
+        if (memeJour(a, b) && memeJour(a, n)) return 'De ' + trHm(a) + ' à ' + trHm(b);
+        if (memeJour(a, b)) return fmt(a, {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '') + ', de ' + trHm(a) + ' à ' + trHm(b);
+        return 'Du ' + trQuand(a) + ' au ' + trQuand(b);
+      }
+      if (b) return 'Jusqu’à ' + (memeJour(b, n) ? trHm(b) : trQuand(b));
+      return 'Depuis ' + (memeJour(a, n) ? trHm(a) : trQuand(a));
+    };
+    const trMajCount = (l) => (l ? (+l.majeures || (Array.isArray(l.incidents) ? l.incidents.filter((x) => x && x.majeure).length : 0)) : 0);
+    const trTotalMaj = (d) => ((d && Array.isArray(d.lignes)) ? d.lignes.reduce((s, l) => s + trMajCount(l), 0) : 0);
+    const trCodeLbl = (code) => (String(code || '').toUpperCase() === 'RERA' ? 'RER A' : String(code || ''));
+    const trCleMsg = (cleEtat) => {
+      if (cleEtat === 'droits_trop_larges') return 'Clé PRIM refusée : droits du fichier trop larges (mode 600 requis sur JARVIS_PRIM_CLE_FICHIER).';
+      if (cleEtat === 'lien_refuse') return 'Clé PRIM refusée : un lien symbolique n’est pas autorisé pour le fichier secret.';
+      if (cleEtat === 'illisible') return 'Clé PRIM illisible sur le serveur (vérifie le fichier JARVIS_PRIM_CLE_FICHIER).';
+      return '';
+    };
+    const trEtatPill = (etat) => (etat === 'majeure' ? ['Perturbation majeure', 'maj']
+      : etat === 'mineure' ? ['Info trafic', 'min']
+      : etat === 'normal' ? ['Fluide', 'ok']
+      : etat === 'erreur' ? ['Indisponible', 'err']
+      : ['En attente', 'inc']);
+
+    function trLoad(force) {
+      const api = trApi();
+      if (!trOn() || !api || TR.loading || (!force && TR.data && Date.now() - TR.at < 30000)) return TR.loading;
+      const avant = JSON.stringify(TR.data);
+      TR.loading = Promise.resolve(api.lire())
+        .then((d) => { TR.data = d && typeof d === 'object' && Array.isArray(d.lignes) ? d : TR_SANS; })
+        .catch(() => { TR.data = TR_SANS; })
+        .finally(() => {
+          TR.at = Date.now(); TR.loading = null;
+          try { window.__SIG120 && window.__SIG120.porte(); } catch (e) { /* rien */ }
+          const a = document.activeElement;
+          if (JSON.stringify(TR.data) !== avant && (TAB === 'trafic' || TAB === 'espaces') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderView(true);
+        });
+      return TR.loading;
+    }
+    setInterval(() => { if (!document.hidden && trOn() && (TAB === 'trafic' || TAB === 'espaces')) trLoad(); }, 60000);
+
+    function trVerifier() {
+      const api = trApi();
+      if (!api || TR.busy) return Promise.resolve(null);
+      TR.busy = true; TR.msg = ''; TR.msgErr = false;
+      if (TAB === 'trafic') renderView(true);
+      return Promise.resolve(api.verifier())
+        .then((r) => {
+          const next = r && Array.isArray(r.lignes) ? r : (r && r.etat && Array.isArray(r.etat.lignes) ? r.etat : null);
+          if (next) {
+            TR.data = next; TR.at = Date.now();
+            const errMsg = r && r.ok === false ? String(r.error || r.erreur || '') : '';
+            if (errMsg && errMsg !== String(next.erreur || '')) { TR.msg = errMsg; TR.msgErr = true; }
+          } else if (r && r.ok === false) {
+            TR.msg = String(r.error || r.erreur || 'Vérification impossible pour le moment.'); TR.msgErr = true;
+          } else if (r && r.ok) {
+            return trLoad(true);
+          } else {
+            TR.msg = 'Le serveur de JARVIS ne répond pas.'; TR.msgErr = true;
+          }
+          return TR.data;
+        })
+        .catch(() => { TR.msg = 'Le serveur de JARVIS ne répond pas.'; TR.msgErr = true; return null; })
+        .finally(() => {
+          TR.busy = false;
+          try { window.__SIG120 && window.__SIG120.porte(); } catch (e) { /* rien */ }
+          if (TAB === 'trafic' || TAB === 'espaces') renderView(true);
+        });
+    }
+
+    function trHeroEtat(d) {
+      const maj = trTotalMaj(d);
+      if (!d.configure && !d.cleEtat) return ['Indisponible', 'warn'];
+      if (!d.configure) return [d.cleEtat === 'absente' ? 'Clé PRIM à poser' : 'Clé à revoir', 'warn'];
+      if (maj > 0) return [maj === 1 ? '1 perturbation majeure' : maj + ' perturbations majeures', 'maj'];
+      if (d.erreur || (d.lignes || []).some((l) => l.etat === 'erreur')) return ['Indisponible', 'warn'];
+      if (d.jour && d.jour.surSite === false) return ['En veille', 'veille'];
+      if ((d.lignes || []).some((l) => l.etat === 'mineure' || (+l.mineures || 0) > 0)) return ['Info trafic', 'min'];
+      if ((d.lignes || []).some((l) => l.etat === 'normal')) return ['Fluide', 'ok'];
+      return ['En attente', 'inc'];
+    }
+
+    function trIncidentEl(inc, majeure) {
+      const plage = trPlage(inc.debut, inc.fin);
+      const notifQ = inc.notifie && inc.notifieA ? trQuand(inc.notifieA) : '';
+      const meta = [plage, notifQ ? 'Notifiée ' + notifQ : ''].filter(Boolean).join(' · ');
+      return h('li', {class: 'tr-inc ' + (majeure ? 'is-maj' : 'is-min'), 'data-tr-inc': majeure ? 'majeure' : 'mineure'},
+        h('div', {class: 'tr-ih'},
+          h(majeure ? 'h4' : 'b', {class: 'tr-ititre', text: String(inc.titre || (majeure ? 'Perturbation majeure' : 'Information trafic'))}),
+          h('div', {class: 'tr-ipills'},
+            majeure && inc.severite ? h('span', {class: 'tr-pill tr-pill-sev', text: String(inc.severite)}) : null,
+            majeure && inc.notifie ? h('span', {class: 'tr-pill tr-pill-notif', text: 'Alerte envoyée'}) : null,
+            !majeure ? h('span', {class: 'tr-pill tr-pill-info', text: 'Info · non notifiée'}) : null)),
+        inc.message ? h('p', {class: 'tr-imsg', text: String(inc.message)}) : null,
+        meta ? h('small', {class: 'tr-imeta', text: meta}) : null);
+    }
+
+    function trLigneCard(l, d) {
+      const code = String(l.code || '').toUpperCase();
+      const [etatTxt, etatCls] = trEtatPill(l.etat);
+      const incs = Array.isArray(l.incidents) ? l.incidents : [];
+      const majeurs = incs.filter((x) => x && x.majeure);
+      const mineurs = incs.filter((x) => x && !x.majeure);
+      return h('article', {class: 'card tr-line is-' + etatCls, 'data-tr-ligne': code},
+        h('header', {class: 'tr-lh'},
+          h('div', {class: 'tr-lid'},
+            h('span', {class: 'tr-code', 'data-code': code, text: trCodeLbl(code)}),
+            h('h3', {class: 'tr-nom', text: String(l.nom || trCodeLbl(code))})),
+          h('span', {class: 'tr-etat is-' + etatCls, 'data-tr-etat': String(l.etat || 'inconnu'), text: etatTxt})),
+        l.erreur ? h('p', {class: 'tr-lerr', text: String(l.erreur)}) : null,
+        majeurs.length ? h('ul', {class: 'tr-incs'}, majeurs.map((inc) => trIncidentEl(inc, true))) : null,
+        mineurs.length ? h('ul', {class: 'tr-incs tr-mins'}, mineurs.map((inc) => trIncidentEl(inc, false))) : null,
+        !l.erreur && !majeurs.length && !mineurs.length
+          ? h('p', {class: 'tr-vide', text: l.etat === 'normal' ? 'Trafic normal, aucune perturbation signalée.' : !d.configure ? (d.cleEtat ? 'Clé PRIM requise pour consulter cette ligne.' : 'Serveur JARVIS indisponible.') : 'En attente du prochain contrôle PRIM.'})
+          : null);
+    }
+
+    VIEWS.trafic = (el) => {
+      trLoad();
+      if (!trOn()) { el.append(emptyState('Le suivi trafic arrive avec la mise à jour de ton serveur.')); return; }
+      if (!TR.data) { el.append(emptyState('Lecture du trafic T13 et RER A…')); return; }
+      const d = TR.data, [hTxt, hCls] = trHeroEtat(d), enCours = TR.busy || !!d.enCours;
+      const jourLbl = (d.jour && d.jour.libelle) ? String(d.jour.libelle) : 'Présence non déterminée';
+      const creneauLbl = d.creneau === 'matin' ? ' · créneau matin actif' : d.creneau === 'soir' ? ' · créneau soir actif' : '';
+      const modeLbl = d.dernierMode === 'manuel' ? ' · manuel' : d.dernierMode === 'auto' ? ' · automatique' : '';
+      const ctrlTxt = d.dernierControle ? trQuand(d.dernierControle) + modeLbl : 'Aucun contrôle pour le moment';
+      el.append(h('section', {class: 'card tr-hero is-' + hCls, 'data-tr': 'hero'},
+        h('div', {class: 'tr-hh'},
+          h('div', {class: 'tr-ht'},
+            h('b', {text: 'Tram T13 & RER A'}),
+            h('small', {text: 'Alertes sur perturbations majeures uniquement'})),
+          h('span', {class: 'tr-etat is-' + hCls, 'data-tr': 'hero-etat', text: hTxt})),
+        h('dl', {class: 'tr-dl'},
+          h('div', {}, h('dt', {text: 'Présence'}), h('dd', {'data-tr': 'presence', text: jourLbl + creneauLbl})),
+          h('div', {}, h('dt', {text: 'Alertes auto'}), h('dd', {'data-tr': 'horaires', text: trCreneauxTxt(d.creneaux)})),
+          h('div', {}, h('dt', {text: 'Dernier contrôle'}), h('dd', {'data-tr': 'dernier', text: ctrlTxt}))),
+        d.configure ? h('div', {class: 'tr-acts'},
+          h('button', {type: 'button', class: 'btn main sm tr-btn', 'data-tr': 'verifier', disabled: enCours ? '' : null, onclick: trVerifier},
+            h('span', {class: 'ic', html: icon('refresh', 16)}), enCours ? 'Vérification…' : 'Vérifier maintenant')) : null,
+        TR.msg ? h('p', {class: 'tr-msg' + (TR.msgErr ? ' is-err' : ''), 'data-tr': 'msg', role: TR.msgErr ? 'alert' : 'status', text: TR.msg}) : null));
+
+      if (!d.configure && d.cleEtat === 'absente') {
+        el.append(h('section', {class: 'card tr-cfg', 'data-tr': 'sans-cle'},
+          h('b', {text: 'Clé API PRIM à configurer sur le serveur'}),
+          h('p', {text: 'Les alertes trafic interrogent directement l’API PRIM d’Île-de-France Mobilités (sans IA). Dépose ton jeton PRIM dans le fichier secret du serveur (JARVIS_PRIM_CLE_FICHIER, droits 600, hors dépôt) pour activer les contrôles automatiques et la vérification manuelle.'})));
+      } else if (!d.configure && d.cleEtat && d.cleEtat !== 'ok') {
+        el.append(h('p', {class: 'tr-banner is-warn', 'data-tr': 'cle-erreur', role: 'alert', text: trCleMsg(d.cleEtat) || String(d.erreur || '') || 'Clé API PRIM invalide sur le serveur.'}));
+      } else if (d.erreur) {
+        el.append(h('p', {class: 'tr-banner is-err', 'data-tr': 'erreur', role: 'alert', text: String(d.erreur)}));
+      }
+      if (d.configure && d.jour && d.jour.surSite === false) {
+        el.append(h('p', {class: 'tr-note', 'data-tr': 'veille', text: 'Alertes automatiques en veille aujourd’hui (hors journée sur site). Tu peux tout de même lancer une vérification manuelle ci-dessus.'}));
+      }
+
+      const lignes = Array.isArray(d.lignes) && d.lignes.length ? d.lignes : TR_DEF_LIGNES;
+      el.append(h('section', {class: 'tr-lines', id: 'tr-lignes', 'aria-label': 'Lignes surveillées'}, lignes.map((l) => trLigneCard(l, d))));
+
+      const hist = Array.isArray(d.historique) ? d.historique : [];
+      if (hist.length) {
+        el.append(h('section', {class: 'panel tr-hist', id: 'tr-historique'},
+          h('header', {class: 'panel-h'},
+            h('h2', {text: 'Alertes envoyées'}),
+            h('span', {class: 'aside', text: String(hist.length)})),
+          h('ul', {class: 'tr-hlist'}, hist.map((x) => h('li', {class: 'tr-hitem'},
+            h('div', {class: 'tr-hhead'},
+              h('span', {class: 'tr-code sm', 'data-code': String(x.code || '').toUpperCase(), text: trCodeLbl(x.code || x.ligne)}),
+              h('b', {class: 'tr-htitre', text: String(x.titre || 'Perturbation majeure')}),
+              x.notifieA ? h('small', {class: 'tr-hquand', text: trQuand(x.notifieA)}) : null),
+            x.message ? h('p', {class: 'tr-hmsg', text: String(x.message)}) : null)))));
+      }
+    };
+
+    document.head.append(h('style', {id: 'trafic-150', text: ''
+      + 'html.theme-holo :is(.esp-tile,.esp-row)[data-go="trafic"]{--tint:#38bdf8}'
+      + '.tr-hero,.tr-hero *,.tr-cfg,.tr-cfg *,.tr-line,.tr-line *,.tr-hist,.tr-hist *,.tr-banner,.tr-note{box-sizing:border-box}'
+      + '.tr-hero{width:100%;margin:0 0 12px;padding:16px;display:grid;gap:12px;min-width:0;overflow:hidden}'
+      + '.tr-hero.is-maj{border-color:rgba(251,113,133,.5);box-shadow:0 0 22px rgba(251,113,133,.14)}'
+      + '.tr-hh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}'
+      + '.tr-ht{display:grid;gap:3px;min-width:0;flex:1 1 160px}.tr-ht b{font-size:17px;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}'
+      + '.tr-ht small{font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
+      + '.tr-dl{margin:0;display:grid;gap:8px;min-width:0}'
+      + '.tr-dl > div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0;padding-top:7px;border-top:1px solid rgba(var(--c1),.14)}'
+      + '.tr-dl dt{font-size:12.5px;color:var(--muted);flex:0 0 auto}.tr-dl dd{margin:0;font-size:13.5px;font-weight:500;color:var(--fg);text-align:right;flex:1 1 170px;min-width:0;overflow-wrap:anywhere}'
+      + '.tr-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.tr-btn{display:inline-flex;align-items:center;gap:7px}.tr-acts .btn.sm,.btn.sm.tr-btn{min-height:42px}'
+      + '.tr-msg{margin:0;font-size:13px;line-height:1.4;color:rgb(var(--c2));overflow-wrap:anywhere}.tr-msg.is-err{color:#fca5a5}'
+      + '.tr-cfg{width:100%;margin:0 0 12px;padding:15px 16px;display:grid;gap:6px;border-color:rgba(var(--c1),.32);background:linear-gradient(160deg,rgba(var(--k2),.55),rgba(var(--k1),.82))}'
+      + '.tr-cfg b{font-size:15px;color:var(--fg);overflow-wrap:anywhere}.tr-cfg p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}'
+      + '.tr-banner{width:100%;margin:0 0 12px;padding:12px 14px;border-radius:16px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}'
+      + '.tr-banner.is-warn{color:#fde68a;background:rgba(var(--warn),.10);border:1px solid rgba(var(--warn),.42)}'
+      + '.tr-banner.is-err{color:#fca5a5;background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.40)}'
+      + '.tr-note{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:16px;font-size:13px;line-height:1.45;color:#bae6fd;background:rgba(var(--c1),.09);border:1px solid rgba(var(--c1),.26);overflow-wrap:anywhere}'
+      + '.tr-lines{display:grid;gap:12px;margin:0 0 14px;min-width:0}'
+      + '.tr-line{width:100%;margin:0;padding:15px 16px;display:grid;gap:10px;min-width:0;overflow:hidden}'
+      + '.tr-line.is-maj{border-color:rgba(251,113,133,.52);box-shadow:0 0 18px rgba(251,113,133,.12)}'
+      + '.tr-line.is-err{border-color:rgba(var(--warn),.45)}'
+      + '.tr-lh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}'
+      + '.tr-lid{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 140px}'
+      + '.tr-nom{margin:0;font-size:16px;font-weight:700;line-height:1.25;color:var(--fg);min-width:0;overflow-wrap:anywhere}'
+      + '.tr-code{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:3px 10px;border-radius:999px;font:700 12px/1.2 var(--display,var(--sans));letter-spacing:.03em;color:#e0f2fe;background:rgba(var(--c1),.18);border:1px solid rgba(var(--c2),.48)}'
+      + '.tr-code[data-code="RERA"]{color:#f5d0fe;background:rgba(var(--c3),.18);border-color:rgba(var(--c3),.52)}'
+      + '.tr-code.sm{padding:2px 8px;font-size:11px}'
+      + '.tr-etat{flex:0 0 auto;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:600 12px/1.25 var(--sans);white-space:nowrap;border:1px solid rgba(var(--c1),.3)}'
+      + '.tr-etat.is-ok{color:rgb(var(--c2));background:rgba(var(--c2),.10);border-color:rgba(var(--c2),.45)}'
+      + '.tr-etat.is-maj{color:#fca5a5;background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.5)}'
+      + '.tr-etat.is-min{color:#bae6fd;background:rgba(var(--c1),.10);border-color:rgba(var(--c1),.36)}'
+      + '.tr-etat.is-err,.tr-etat.is-warn{color:#fde68a;background:rgba(var(--warn),.12);border-color:rgba(var(--warn),.45)}'
+      + '.tr-etat.is-veille,.tr-etat.is-inc{color:var(--muted);background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}'
+      + '.tr-lerr{margin:0;padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.4;color:#fde68a;background:rgba(var(--warn),.09);border:1px solid rgba(var(--warn),.32);overflow-wrap:anywhere}'
+      + '.tr-vide{margin:0;font-size:13.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}'
+      + '.tr-incs{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}'
+      + '.tr-inc{padding:11px 12px;border-radius:14px;display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}'
+      + '.tr-inc.is-maj{background:linear-gradient(155deg,rgba(251,113,133,.11),rgba(var(--warn),.06));border:1px solid rgba(251,113,133,.36)}'
+      + '.tr-inc.is-min{background:rgba(255,255,255,.03);border:1px solid rgba(var(--c1),.18)}'
+      + '.tr-ih{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}'
+      + '.tr-ititre{margin:0;font-size:14.5px;font-weight:700;line-height:1.35;color:var(--fg);min-width:0;flex:1 1 170px;overflow-wrap:anywhere}'
+      + '.tr-inc.is-min .tr-ititre{font-size:13.5px;font-weight:600;color:#e0f2fe}'
+      + '.tr-ipills{display:flex;flex-wrap:wrap;gap:5px;flex:0 0 auto;max-width:100%}'
+      + '.tr-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:600 11px/1.25 var(--sans);max-width:100%;overflow-wrap:anywhere}'
+      + '.tr-pill-sev{color:#fca5a5;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.42)}'
+      + '.tr-pill-notif{color:#fde68a;background:rgba(var(--warn),.14);border:1px solid rgba(var(--warn),.44)}'
+      + '.tr-pill-info{color:#bae6fd;background:rgba(var(--c1),.10);border:1px solid rgba(var(--c1),.28)}'
+      + '.tr-imsg{margin:0;font-size:13.5px;line-height:1.45;color:var(--fg);opacity:.92;overflow-wrap:anywhere}'
+      + '.tr-inc.is-min .tr-imsg{font-size:13px;color:var(--muted)}'
+      + '.tr-imeta{font-size:12px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}'
+      + '.tr-hist{min-width:0}.tr-hlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}'
+      + '.tr-hitem{padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--c1),.2);background:rgba(255,255,255,.03);display:grid;gap:4px;min-width:0}'
+      + '.tr-hhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}'
+      + '.tr-htitre{font-size:13.5px;font-weight:600;color:var(--fg);min-width:0;flex:1 1 150px;overflow-wrap:anywhere}'
+      + '.tr-hquand{font-size:12px;color:var(--dim);flex:0 0 auto}'
+      + '.tr-hmsg{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}'}));
+
+    /* Tuile Espaces : insérée juste avant Veille IA (travail=0, sorties=5, nod=equipe+1, veille-ia=dernier) */
+    { const VE150 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE150(el); trLoad();
+        const g = el.querySelector('.esp-grid'); if (!g || !trOn()) return;
+        const d = TR.data, maj = trTotalMaj(d), ls = (d && d.lignes) || [];
+        const errL = ls.some((l) => l.etat === 'erreur');
+        const cleAbs = !!(d && !d.configure && d.cleEtat === 'absente');
+        const cleErr = !!(d && !d.configure && d.cleEtat && d.cleEtat !== 'absente' && d.cleEtat !== 'ok');
+        const srvIndispo = !!(d && !d.configure && !d.cleEtat);
+        const vTxt = !d ? 'Trafic'
+          : srvIndispo ? 'Indisponible'
+          : cleAbs ? 'À configurer'
+          : cleErr ? 'Clé à revoir'
+          : maj > 0 ? (maj === 1 ? '1 alerte' : maj + ' alertes')
+          : (d.erreur || errL) ? 'Indisponible'
+          : (d.jour && d.jour.surSite === false) ? 'En veille'
+          : ls.some((l) => l.etat === 'mineure' || (+l.mineures || 0) > 0) ? 'Info trafic'
+          : 'Fluide';
+        const sTxt = !d ? 'T13 & RER A'
+          : srvIndispo ? 'Serveur indisponible'
+          : cleAbs ? 'Clé PRIM à poser'
+          : cleErr ? 'Clé PRIM à vérifier'
+          : maj > 0 ? (maj === 1 ? '1 perturbation majeure' : maj + ' perturbations majeures')
+          : (d.erreur || errL) ? 'API PRIM indisponible'
+          : (d.jour && d.jour.surSite === false) ? 'En veille · ' + (/télétravail/i.test(d.jour.libelle || '') ? 'télétravail' : /congé/i.test(d.jour.libelle || '') ? 'congé' : /week-end/i.test(d.jour.libelle || '') ? 'week-end' : /férié/i.test(d.jour.libelle || '') ? 'férié' : 'hors site')
+          : 'Fluide · T13 & RER A';
+        const isAmb = maj > 0 || cleErr || srvIndispo || !!(d && d.configure && (d.erreur || errL));
+        const b = h('button', {type: 'button', class: 'esp-tile' + (isAmb ? ' amb' : ''), 'data-go': 'trafic', onclick: () => go('trafic')},
+          h('span', {class: 'esp-ic', html: icon('trafic', 18)}), h('span', {class: 'esp-n', text: 'Trafic'}),
+          h('b', {class: 'esp-v', text: vTxt}), h('span', {class: 'esp-s hr-clip', text: sTxt}));
+        const vi = g.querySelector('[data-go="veille-ia"]');
+        if (vi) vi.before(b); else g.append(b);
+        try {
+          const sg = window.__SIG120 && window.__SIG120.lire('trafic');
+          if (sg && sg.toi) b.append(h('span', {class: 'esp-sig lui', 'aria-label': sg.toi + (sg.toi > 1 ? ' perturbations majeures' : ' perturbation majeure'), text: String(sg.toi)}));
+          else if (sg && sg.neuf) b.append(h('span', {class: 'esp-sig neuf', role: 'img', 'aria-label': 'alerte récente'}));
+        } catch (e) { /* rien */ }
+      }; }
+    (SEL.signaux = SEL.signaux || {}).trafic = () => {
+      const d = TR.data, maj = trTotalMaj(d);
+      const ms = (x) => { const dt = trParseDate(x); return dt ? +dt : 0; };
+      const neuf = Math.max(0, ...((d && d.historique) || []).map((x) => ms(x.notifieA)));
+      return {toi: maj, neuf};
+    };
+    const VU150 = voirUrl;
+    voirUrl = function (hash) {
+      const s = String(hash || '');
+      if (s === '#trafic') { trLoad(true); return VU150(hash); }
+      if (/^#voir-trafic(?:-|$)/.test(s)) {
+        try { history.replaceState(null, '', '#trafic'); } catch (e) { /* rien */ }
+        go('trafic'); trLoad(true);
+        return true;
+      }
+      return VU150(hash);
+    };
+    window.__TR150 = {load: trLoad, verifier: trVerifier, etat: () => TR.data};
+    if (trOn()) setTimeout(() => trLoad(true), 2550);
   }
 
   boot();
