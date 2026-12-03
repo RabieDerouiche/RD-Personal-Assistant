@@ -174,3 +174,28 @@ Ce qu'il fera lui-même (Termius, puis l'app) : `sudo docker exec -it openbot-we
 `sudo docker exec openbot-web openbot name Recherche-web` ; l'app iPhone (le serveur apparaît dans la liste du compte, ou
 `openbot mobile-connect`) ; « Connect » sur la ligne Claude ; vérifier « Share product analytics » coupé ; un agent « Recherche »
 en « Ask first », **sans connecteur JARVIS**. Retour arrière : `install.sh retirer --oui` (données gardées dans `data.img`).
+
+### Quel compte pour le second OpenBot (recherche du 3/12/2026, code d'OpenBot 0.82.0, clone `eb9764d`)
+
+Sa demande : « fais des recherches là-dessus, on ne se prononce pas avant ». Constats (certain = lu dans le code ou la doc) :
+- **Un serveur garde la session complète de son propriétaire** (certain) : `openbot-central-auth-v1.bin` dans le dossier de données
+  (`src/main/account-service-access.ts`), chiffré par le trousseau, dont la clé est elle aussi dans `/data` en Docker ; la doc le dit :
+  les agents « already have full access to its files, its keyring » (`docs/self-hosted-server.md`). Cette session **n'expire pas**
+  (`apps/auth-api/src/server/session-policy.ts`).
+- **Elle vaut pour tout le compte, pas pour ce serveur** (certain) : aucune portée dans `auth_sessions` ; `POST /v2/remote/sessions`
+  ouvre une session distante vers tout serveur dont le compte est membre (`remote-control-plane.ts`). Avec le même compte, une page
+  piégée qui fait lire `/data` donne la main, en propriétaire, sur l'OpenBot Courrier : écrire aux agents, répondre aux cartes
+  « Approve », gérer les connecteurs. Elle permet aussi d'ajouter un téléphone et d'inviter des membres. Seule parade : la révoquer
+  dans « Account sessions ».
+- **L'app iPhone ne tient qu'un compte à la fois** (certain, `apps/mobile/.../mobile-auth.ts`), mais elle montre tous les serveurs
+  dont le compte est membre.
+- **Invitations** (certain) : propriétaire, admin, membre ; 3 membres sans licence. La session d'un compte B n'ouvre que les serveurs
+  dont B est membre.
+- **La connexion Claude reste locale au serveur** (certain) : `~/.claude/.credentials.json` en clair dans `/data`, lisible par les
+  agents du conteneur, quel que soit le compte OpenBot.
+- Aucune synchronisation de serveur à serveur (agents, mémoires, connecteurs, secrets) trouvée (`docs/architecture/sync.md`).
+
+**Recommandation** : compte OpenBot à part pour le serveur web, puis inviter le compte principal comme admin de ce serveur (une seule
+app, le Courrier isolé). Ne jamais inviter le compte du serveur web sur le Courrier. Pour Claude dans le conteneur web : une clé
+d'API avec plafond de dépense plutôt que son abonnement (le jeton de l'abonnement y serait lisible par un agent détourné, et
+l'abonnement est commun à JARVIS, Hermes et Claude Code).
