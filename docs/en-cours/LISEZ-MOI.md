@@ -20,14 +20,14 @@ L'état d'avant (3/12, 18 h 30) est en tête de `archives.md`.
 matin, le Réveil et le Bilan (« Basculer sans essai ») ; **Nod** garde les routines du web ; **hermes-portail** les CRA et notes de
 frais ; **Hermes principal s'arrête** (et Telegram). Détail : `docs/openbot.md`, « 0.158.0 ».
 
-**En cours (0.158.0, pas encore fusionnée)** : serveur fait et vert ici (profil `courrier` = exécutant + envoi ; **JARVIS tient
-l'horaire** des trois routines d'OpenBot, son QCM : `openbot-routines.mjs`, Lancer, Pause, Horaire, notifications ; webhooks signés
-posés par `webhook.sh <routine>` ; textes `jarvis-os/openbot/routines.md` ; copie d'Hermes en pause ; kit du second OpenBot retiré). **L'app** (tous les écrans qui nommaient Hermes) est faite par un
-agent dans une copie isolée : à relire, fusionner dans la branche, passer le banc complet de l'app, puis CI et fusion dans main.
+**Fait (0.158.0, dans main, PR #382, CI verte)** : profil `courrier` = exécutant + envoi ; **JARVIS tient l'horaire** des trois
+routines d'OpenBot (`openbot-routines.mjs` : Lancer, Pause, Horaire, notifications ; webhooks signés posés par
+`webhook.sh <routine>`) ; textes `jarvis-os/openbot/routines.md` ; l'app dit OpenBot partout ; kit du second OpenBot retiré.
 
-**Ensuite, une seule demande au serveur** (une fois la 0.158.0 dans main et JARVIS mis à jour) : `routines.sh` relancé (les trois
-routines d'Hermes en pause), arrêt d'Hermes principal et de son Telegram (hermes-portail intact), `systemctl daemon-reload` (unité
-de montage du second OpenBot).
+**Ensuite, une seule demande au serveur, quand il dit que les webhooks sont posés** : `/root/rd` au commit de main ;
+`routines.sh --pause` pour chaque routine dont `webhook.sh etat` dit « posé » ; les trois posées : arrêt et désactivation
+d'Hermes principal (`hermes-gateway`, son Telegram avec lui) après avoir vérifié que ni `hermes-relance` ni le garde ne le
+relancent (hermes-portail intact) ; `systemctl daemon-reload` (unité de montage du second OpenBot).
 
 **Lui** : les étapes de connexion d'OpenBot (inchangées, plus bas dans `docs/openbot.md`), puis créer les trois routines dans
 OpenBot avec `routines.md` (déclencheur Webhook seulement) et poser chaque webhook avec
