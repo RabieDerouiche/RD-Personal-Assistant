@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 /* Routines de Grok Bot reprises (26/11/2026, sa décision par QCM : « JARVIS surveille ») : le courrier traité à son arrivée.
    Grok Bot s'arrête le 3/12/2026 et ses adresses de bots avec lui : plus de filtre Gmail vers un alias. Toutes les 5 minutes, JARVIS
    cherche dans sa boîte, sans IA, les mails des expéditeurs de l'onglet Expéditeurs de Pilotage dont l'urgence est « Immédiat »
@@ -78,4 +79,43 @@ export function createReveil({fichier, fs, now = Date.now, log = () => {}}) {
     try { fs.writeFileSync(fichier, JSON.stringify({raison: String(raison || '').slice(0, 20), at: t}) + '\n'); dernier = t; return true; }
     catch (e) { if (!prevenu) { prevenu = true; log('réveil d’Hermes impossible (' + ((e && e.code) || e) + ') : ' + fichier); } return false; }
   };
+}
+
+/* 0.158.0 (sa décision du 3/12/2026 : la Veille, le Réveil et le Bilan passent d'Hermes à OpenBot) : réveiller la routine « Réveil »
+   d'OpenBot par son webhook. Appel signé comme OpenBot le vérifie (src/main/webhook-security.ts, 0.82.0) : en-têtes
+   X-OpenBot-Timestamp, X-OpenBot-Delivery-Id, X-OpenBot-Signature = « sha256= » + HMAC-SHA256 hexadécimal, clé = le secret tel
+   quel, octets signés « horodatage.identifiant.corps ». Le corps ne porte que la raison (« courrier », « canal ») : jamais un mail,
+   jamais un nom. L'adresse et le secret sont lus dans un fichier du serveur (`config()`, jamais dans le dépôt) ; sans lui, rien
+   ne part. Au plus un réveil par minute, comme pour Hermes ; un échec est dit une fois dans le journal, sans le secret. */
+export function createReveilOpenBot({config, fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), log = () => {}, delaiMs = 10000}) {
+  let dernier = -Infinity, prevenu = '';
+  const dire = (t) => { if (prevenu !== t) { prevenu = t; log(t); } };
+  return function reveiller(raison) {
+    const c = config(); if (!c) return false;
+    const t = now(); if (t - dernier < 60e3) return false;
+    dernier = t;
+    const body = JSON.stringify({type: 'jarvis.reveil', occurredAt: new Date(t).toISOString(), data: {raison: String(raison || '').slice(0, 20)}});
+    const ts = String(Math.floor(t / 1000)), d = id();
+    const sig = 'sha256=' + crypto.createHmac('sha256', c.secret).update(ts + '.' + d + '.' + body).digest('hex');
+    const ac = new AbortController(), minuterie = setTimeout(() => ac.abort(), delaiMs);
+    Promise.resolve().then(() => f(c.url, {method: 'POST', body, signal: ac.signal, redirect: 'error',
+      headers: {'content-type': 'application/json', 'x-openbot-timestamp': ts, 'x-openbot-delivery-id': d, 'x-openbot-signature': sig}}))
+      .then((r) => { if (r && r.ok) prevenu = ''; else dire('réveil d’OpenBot refusé (' + (r ? r.status : '?') + ')'); })
+      .catch((e) => dire('réveil d’OpenBot impossible (' + ((e && (e.name || e.code)) || 'erreur') + ')'))
+      .finally(() => clearTimeout(minuterie));
+    return true;
+  };
+}
+/* le fichier de réglage du réveil d'OpenBot : {url, secret} ; https seulement, secret au format d'OpenBot (whsec_…) ; relu s'il change */
+export function lireReglageOpenBot(fs, fichier) {
+  let st; try { st = fs.statSync(fichier); } catch { return null; }
+  const cle = st.mtimeMs + ':' + st.size;
+  if (lireReglageOpenBot.cache && lireReglageOpenBot.cache.cle === fichier + cle) return lireReglageOpenBot.cache.val;
+  let val = null;
+  try {
+    const j = JSON.parse(fs.readFileSync(fichier, 'utf8')), u = new URL(String(j.url || ''));
+    if (u.protocol === 'https:' && !u.username && !u.password && /^whsec_[A-Za-z0-9+/=_-]{20,200}$/.test(String(j.secret || ''))) val = {url: u.href, secret: String(j.secret)};
+  } catch { val = null; }
+  lireReglageOpenBot.cache = {cle: fichier + cle, val};
+  return val;
 }

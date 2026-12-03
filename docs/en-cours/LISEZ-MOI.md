@@ -12,27 +12,27 @@ Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 3/12/2026, 18 h 30 (Claude ; branche `claude/nifty-shannon-6be589`)
+## État au 3/12/2026, soir (Claude ; branche `claude/nifty-shannon-6be589`)
 
-L'état d'avant (2/12, 17 h, avec 0.137.0 à 0.150.0) est en tête de `archives.md`.
+L'état d'avant (3/12, 18 h 30) est en tête de `archives.md`.
 
-**Sa demande** : ses mails et ses recherches web « comme Grok Bot », avec **un seul assistant, une seule app, un seul compte**
-(il ne veut plus jongler ; il accepte le risque de Grok Bot, réduit au minimum). Étude et décision finale : `docs/openbot.md`.
+**Décision (ses QCM du 3/12)** : un seul assistant, **OpenBot**, pour ses mails, ses relances, ses recherches web, et la Veille du
+matin, le Réveil et le Bilan (« Basculer sans essai ») ; **Nod** garde les routines du web ; **hermes-portail** les CRA et notes de
+frais ; **Hermes principal s'arrête** (et Telegram). Détail : `docs/openbot.md`, « 0.158.0 ».
 
-**Fait (dans main, PR #379 à #381 ; JARVIS servi en 0.157.0)** : profil « Courrier » de JARVIS (bornes d'envoi tenues par JARVIS) ;
-lecture de Dossiers et Échéances pour les relances ; OpenBot 0.82.0 installé sur le serveur (`openbot`, plafond 1,5 Go), **pas encore
-connecté** ; consigne de l'assistant unique (mails + web) ; échange porté à 4 Go ; second OpenBot essayé puis retiré et effacé ;
-correctifs : `routines.sh --lancer` (routine en pause), kit `openbot-web` (`etat` en JSON, seccomp comparé) ; skills sans Hydra ni
-Unicorn. Web en coulisse : **Nod** (verdict confirmé sans nouvel essai : navigateur, jeton Veilleur ; Hermes web en pause, mode réel).
+**En cours (0.158.0, pas encore fusionnée)** : serveur fait et vert ici (profil `courrier` = exécutant + envoi ; liste `openbot`
+des routines ; réveil par webhook signé ; `reveil.sh` ; textes des trois routines `jarvis-os/openbot/routines.md` ; copie d'Hermes
+en pause dans `routines.conf` ; kit du second OpenBot retiré). **L'app** (tous les écrans qui nommaient Hermes) est faite par un
+agent dans une copie isolée : à relire, fusionner dans la branche, passer le banc complet de l'app, puis CI et fusion dans main.
 
-**Lui (une fois)** : `sudo openbot login` (Termius) ; app OpenBot : même compte, Claude « Connect », couper « Share product
-analytics » ; JARVIS › Réglages › Assistants reliés : jeton « OpenBot » au profil Courrier ; OpenBot : connecteur MCP « JARVIS »
-(`https://<serveur>/mcp`, `Authorization: Bearer <jeton>`) ; un agent, « Ask first », consigne collée ; « always allow » pour la
-recherche web à la première demande, jamais pour l'envoi.
+**Ensuite, une seule demande au serveur** (une fois la 0.158.0 dans main et JARVIS mis à jour) : `routines.sh` relancé (les trois
+routines d'Hermes en pause), arrêt d'Hermes principal et de son Telegram (hermes-portail intact), `systemctl daemon-reload` (unité
+de montage du second OpenBot).
 
-**Reste, plus tard (rien pour lui)** : Veille IA de Nod rend un passage sans texte (à comprendre) ; Nod en plus (pages JavaScript,
-voyages, flux, colis), non commencé ; essai Veille, Réveil, Bilan (Claude Code de JARVIS contre Hermes) ; unité de montage
-`srv-openbot\x2dweb-data.mount` inactive (un `daemon-reload` la retire, à joindre à la prochaine demande).
+**Lui** : les étapes de connexion d'OpenBot (inchangées, plus bas dans `docs/openbot.md`), puis créer les trois routines dans
+OpenBot avec `routines.md` et poser le webhook du Réveil avec `sudo bash /root/rd/jarvis-os/openbot/reveil.sh`.
+
+**Reste, plus tard** : Veille IA de Nod sans texte ; Nod en plus (pages JavaScript, voyages, flux, colis).
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

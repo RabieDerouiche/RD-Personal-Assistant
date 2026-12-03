@@ -292,6 +292,28 @@ try {
       trRep.status === 200 && trRep.body.faits.length === 3 && trRep.body.faits.every((x) => !TR.includes(x.nom)),
       JSON.stringify(trRep.body));
     T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); }
+  /* ---------- 0.158.0 : Veille du matin, Réveil et Bilan faits par OpenBot (sa décision du 3/12/2026) ---------- */
+  { T = Date.UTC(2026, 11, 3, 9, 0, 0); vider();
+    const TR = ['digest-ia', 'prix-suivis', 'sorties-du-week-end'], OBR = {'veille-du-matin': {libelle: 'Veille du matin', moment: '7 h 40, en semaine'}, reveil: {libelle: 'Réveil', moment: '9 h 15, 13 h 15, 18 h 15, et quand JARVIS l’appelle'}, 'bilan-hebdo': {libelle: 'Bilan de la semaine', moment: 'le lundi à 8 h 50'}};
+    const pause = {active: false, pause: {depuis: iso(T - 864e5), par: 'hermes'}};
+    ROUT = Object.entries(NOMS).map(([nm, lb]) => rt(nm, lb, TR.includes(nm) || OBR[nm] ? pause : {})); resume();
+    const hr = createHermesRoutines({fichier: path.join(HD, 'routines.json'), now, transferees: () => [...TR, ...Object.keys(OBR)]});
+    const S3 = {push: {subs: [1]}};
+    const adm = createHermesAdmin({routines: hr, dossierEtat: HD, dossierOrdres: HO, S: S3, save: () => {}, now, push: {send: async () => [{ok: true}]}, connues: () => NOMS, sain: () => true, attente: () => null, transferees: () => TR, openbot: () => OBR});
+    adm.noterResume('veille-du-matin', 'Veille envoyée : 2 points.'); adm.noterRendu('veille-du-matin', 'Veille du matin\n- Rendez-vous à 10 h\n- Un mail attend ta réponse');
+    const li = adm.liste(), ob = li.openbot || [], vm = ob.find((x) => x.nom === 'veille-du-matin') || {}, d = adm.detail('veille-du-matin'), o = adm.poser({nom: 'reveil', action: 'lancer'}), tp = adm.tout('reprendre');
+    ok('0.158 OpenBot : ses trois routines forment liste.openbot (active, reprisePar openbot, son horaire, ses comptes rendus, rang à l’accueil), hors de routines et de transferees',
+      ob.length === 3 && ob.every((x) => x.reprisePar === 'openbot' && x.active === true && x.posee === true) && vm.dit === 'Veille envoyée : 2 points.' && vm.points && vm.points.length === 2 && vm.une === 1 && vm.moment === '7 h 40, en semaine'
+      && li.routines.every((x) => !OBR[x.nom]) && (li.transferees || []).every((x) => !OBR[x.nom]) && (li.transferees || []).length === 3,
+      JSON.stringify([ob, li.routines.map((x) => x.nom), li.transferees]));
+    ok('0.158 OpenBot : sa feuille dit où elle se règle (aucun geste), son historique = ses comptes rendus ; un ordre est refusé (409 openbot) ; « Tout reprendre » l’ignore ; la santé ne la compte pas',
+      d.status === 200 && d.body.reprisePar === 'openbot' && d.body.peut.lancer === false && /app OpenBot/.test(d.body.peut.raison) && d.body.historique.length === 1 && d.body.historique[0].resume === 'Veille envoyée : 2 points.'
+      && o.status === 409 && o.body.code === 'openbot' && poses().length === 0 && tp.status === 200 && tp.body.faits.length === 0 && hr.sante().ok === true,
+      JSON.stringify([d.body.peut, o, tp.body, hr.sante()]));
+    ok('0.158 OpenBot : le brief du matin prend sa veille ; Hermes arrêté (état indisponible), ses routines restent dans liste.openbot',
+      /Veille du matin : Rendez-vous à 10 h/.test(adm.veilles()) && (() => { fs.rmSync(path.join(HD, 'routines.json')); const l2 = adm.liste(); return l2.disponible === false && (l2.openbot || []).length === 3 && /Veille du matin/.test(adm.veilles()); })(),
+      adm.veilles());
+    T = Date.UTC(2026, 10, 27, 13, 2, 0); vider(); resume(); }
   ok('le module n’exécute rien (ni child_process, ni spawn, ni exec) et n’écrit que dans le dossier des ordres (jamais dans celui de root)', !/child_process|spawn|execFile|execSync/.test(src) && (src.match(/writeFileSync|renameSync|mkdirSync/g) || []).length === 3 && !/writeFileSync\([^)]*dossierEtat/.test(src));
   fs.rmSync(HO, {recursive: true, force: true}); fs.symlinkSync(DIR, HO);
   ok('dossier des ordres remplacé par un lien : rien n’est posé (503)', neuf().adm.poser({nom: 'reveil', action: 'pause'}).status === 503 && !fs.readdirSync(DIR).some((x) => /^ordre-/.test(x)));
