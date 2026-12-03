@@ -55,7 +55,37 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
 
 1. **Fait (0.151.0)** : profil de jeton « courrier » (pas « exécutant ») : retrouver la personne, exemples de ses mails,
    chercher dans Papiers, brouillon avec pièces de Papiers, envoi borné par JARVIS (détail : `docs/jarvis-os.md`, 0.151.0).
-2. Kit `jarvis-os/openbot/` : installation (`--user openbot`), `MemoryMax`, connexion Claude Code du compte de service,
-   connecteur JARVIS (jeton « OpenBot », profil courrier), consigne de l'agent « Courrier » (retrouver la personne, copier le
-   ton de ses mails envoyés, envoyer seulement après son Approve ; niveau « Ask first »), retrait.
+2. **Fait (3/12)** : kit `jarvis-os/openbot/` (voir « Le kit » plus bas).
 3. Bancs, fusion, une demande au serveur ; lui : `openbot login`, l'app iPhone, le jeton dans JARVIS.
+
+## Le kit (`jarvis-os/openbot/`, 3/12/2026)
+
+- `install.sh installer | etat | retirer --oui`, lancé en root depuis `/root/rd` (refus depuis `/opt/rd`). Banc :
+  `essais/openbot/kit.test.sh` (21 contrôles, simulé ; verrous vus rouges en les retirant), lancé par `node essais/bancs.mjs openbot`.
+- **Version figée** : OpenBot 0.82.0 (manifeste du 2/12/2026), SHA-512 écrit dans le kit. L'installeur d'OpenBot
+  (`install-server.sh`) prend « la dernière » et croit le manifeste : le kit fait ses deux étapes lui-même (téléchargement,
+  vérification, dépliage), puis lance `openbot-server-setup` de la version.
+- **Scripts relus** : ceux qui tournent en root (`openbot-server-setup`, `openbot-hosted-update`, `openbot`,
+  `openbot-hosted-keyring`) ont été lus dans l'AppImage 0.82.0 le 3/12 ; leurs SHA-256 sont dans le kit, un écart arrête tout.
+  Ce qu'ils font (certain, lu) : paquets de `packages.txt` (Xvfb, D-Bus, trousseau, Openbox, bubblewrap, socat, git…), jamais
+  de retrait ; utilisateur `openbot` créé sans groupe (`useradd --system`, dossier `/var/lib/openbot`) ; `/opt/OpenBot` ;
+  profil AppArmor `openbot-hosted` ; six unités systemd (service, minuterie des mises à jour toutes les heures, en root) ;
+  `/usr/local/bin/openbot`. **Sur Ubuntu 26.04 seulement** (profil `bwrap-userns-restrict` chargé) : une règle AppArmor ajoutée
+  **pour tous les utilisateurs** (bac à sable de Claude) ; `etat` dit si elle est posée, `retirer` l'enlève.
+- **Mises à jour** : la minuterie prépare la version suivante ; elle ne s'installe qu'au redémarrage du serveur, sur l'action de
+  l'app (Server Settings › Updates), si l'interrupteur automatique est mis (coupé par défaut), ou si OpenBot tourne en boucle au
+  démarrage. Une nouvelle version passe par ce kit (version et empreintes relues), pas par `sudo openbot update`.
+- **Bornes ajoutées** : `MemoryMax=1500M` (90 % par défaut) ; refus si `openbot` est dans sudo, docker, adm, lxd, le groupe d'un
+  autre agent, ou s'il ouvre `/root`, `/home/jarvis`, `/home/hermes*`, `/home/agents`, `/home/nod`, `/etc/jarvis`.
+- **Pas borné (dit tel quel)** : le réseau sortant d'OpenBot est ouvert (son service de compte, le relais du téléphone, Anthropic,
+  GitHub, npm) ; ses agents lisent tout ce que le compte `openbot` garde, jeton de JARVIS compris ; d'où les bornes d'envoi tenues
+  par JARVIS (0.151.0).
+- Consigne de l'agent : `jarvis-os/openbot/consigne-courrier.md` (à coller dans l'app ; niveau « Ask first »).
+
+## L'abonnement Claude dans OpenBot (sa doc, `docs/provider-terms.md`, lue le 3/12/2026)
+
+OpenBot fait tourner le programme `claude` d'Anthropic (non modifié) par l'Agent SDK ; la connexion se fait sur la page
+d'Anthropic. Sa propre doc classe le risque « pas clair » pour un usage personnel et « plus élevé » quand le code de connexion
+passe par l'app vers un serveur ; elle cite la page d'Anthropic : les produits bâtis sur l'Agent SDK doivent utiliser une clé d'API,
+et Anthropic peut agir sans prévenir. Son abonnement sert aussi JARVIS, Hermes, Nod et la mémoire. Alternative documentée :
+`ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui (QCM)** avant la connexion de Claude.
