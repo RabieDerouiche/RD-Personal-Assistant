@@ -72,6 +72,19 @@ ok('pas relié : lancer répond sans appeler personne', (await N3.lancer(TITRE))
     !s2.ok && !loff.ok && loff.status === 503 && !toff.ok && toff.status === 503 && !eoff.ok && eoff.status === 503 && !/secret-nod/.test(J_([s2, loff, toff, eoff])),
     J_([s2, loff, toff, eoff]));
 }
+/* 0.155.0 : régler l'horaire d'une routine (PATCH {cron, timeZone, expectedRevision}) */
+{ let corps = null, code = 200; const L = [{id: ID, title: TITRE, enabled: true, revision: 4, cron: '10 9 * * *', timeZone: 'Europe/Paris', nextRun: null}];
+  const f3 = async (url, o = {}) => { const u = new URL(url);
+    if (u.pathname === '/api/schedules' && (o.method || 'GET') === 'GET') return new Response(JSON.stringify(L), {status: 200});
+    if (u.pathname === '/api/schedules/' + ID && o.method === 'PATCH') { corps = JSON.parse(o.body); if (code !== 200) return new Response('{}', {status: code}); return new Response(JSON.stringify({...L[0], cron: corps.cron, revision: 5, nextRun: '2026-12-04T18:05:00.000Z'}), {status: 200}); }
+    return new Response('{}', {status: 404}); };
+  const N3 = createNod({url: 'http://127.0.0.1:4310', token: 'secret-nod-r', fetch: f3});
+  const a = await N3.regler(TITRE, '5 19 * * *'); code = 409; const b = await N3.regler(TITRE, '5 19 * * *'); const c = await N3.regler('JARVIS : inconnue', '5 19 * * *');
+  const d = await N3.regler(TITRE, '5 19 * * * ; rm'), off = await createNod({url: '', token: '', fetch: f3}).regler(TITRE, '5 19 * * *');
+  ok('0.155 client : regler envoie {cron, timeZone Europe/Paris, expectedRevision} ; 409 dit « modifiée » ; routine absente 404 ; cron piégé refusé sans appel ; non relié 503',
+    a.ok && a.schedule.cron === '5 19 * * *' && corps.timeZone === 'Europe/Paris' && corps.expectedRevision === 4 && Object.keys(corps).sort().join() === 'cron,expectedRevision,timeZone'
+    && !b.ok && b.status === 409 && /modifiée/.test(b.error) && !c.ok && c.status === 404 && !d.ok && d.status === 400 && !off.ok && off.status === 503 && !/secret-nod/.test(J_([a, b, c, d, off])), J_([a, b, c, d, off, corps]));
+}
 /* le kit : `relier.sh lancement` remet l'adresse et le jeton à JARVIS (fichier 600, dossier 700, drop-in systemd) ; `lancement-retirer` défait tout.
    Le script ne tourne qu'en root (comme sur le serveur) : ailleurs, ce contrôle est dit sauté. */
 { const {execFileSync} = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), {fileURLToPath} = await import('node:url');

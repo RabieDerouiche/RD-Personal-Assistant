@@ -2178,7 +2178,10 @@ async function lireNoteNod() {
     return fait ? (quand ? fait + ' (' + quand + ')' : fait) : null;
   } catch { return null; }
 }
-const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, now, veilleIA: VEILLE_IA, jeuxParNod: process.env.JARVIS_JEUX_AILLEURS === 'nod', pilotageNote: lireNoteNod, sain: (t) => !interdit(t), log: (t) => console.log(t)});
+const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, now, veilleIA: VEILLE_IA, jeuxParNod: process.env.JARVIS_JEUX_AILLEURS === 'nod', pilotageNote: lireNoteNod, sain: (t) => !interdit(t), log: (t) => console.log(t),
+  /* 0.155.0 : ses outils (profil « veilleur », celui de son jeton « Nod Web ») et l'horaire choisi dans JARVIS, relu par routines.sh */
+  outils: () => MCP_OUTILS.filter((o) => (o.profils || []).includes('veilleur')).map((o) => ({nom: o.name, quoi: o.title || String((o.selon && o.selon.veilleur && o.selon.veilleur.description) || o.description || '').split(/[.:]/)[0]})),
+  horairesFile: path.join(DATA, 'nod-horaires.json')});
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
