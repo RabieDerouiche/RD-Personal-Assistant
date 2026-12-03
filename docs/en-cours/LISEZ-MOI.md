@@ -43,6 +43,12 @@ L'état d'avant (13 h, avec ses demandes 1 à 5 de l'après-midi : 0.133.0 à 0.
 - **0.147.0** : feuille « Suivre un jeu » (sa capture du 3/12) : contact proposé par iOS, « 18 h » coupé, curseur décalé (ce dernier pas vérifié).
 - **Reste ensuite** : changedetection.io + SearXNG (tâche 9), OCR des photos de papiers (tâche 10).
 
+### Plan « Nod + outils » (3/12/2026, matin ; branche `claude/great-edison-q5rdzc`)
+
+Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR des papiers, 2 SearXNG, 3 photos des commandes par Nod (liste de domaines vérifiés), 4 PRIM trafic T13 / RER A (**Gemini**, 0.150.0, segment 150, branche `gemini/trafic-prim` : ne pas toucher à ses blocs), 5 changedetection.io sans navigateur, 6 colis par l'API La Poste (pas par Nod) ; plus tard Voyages et Miniflux. Moi : à la suite, sans agent en parallèle. **Une seule demande au serveur à la fin** (préparée dans `docs/demandes-serveur-en-attente.md`, en tête).
+- **0.148.0 fait** (OCR des papiers, `docs/jarvis-os.md`) : bancs `depot` 48/48 et `ocr` 9/9 ; installation à joindre à la demande groupée (`install/ocr.sh`).
+- **Suivant** : SearXNG (0.149.0).
+
 ### Nod et Jeux (autre session, 19 h ; branche `claude/great-edison-q5rdzc`, fusionnée)
 
 - **Nod installé et relié** (Claude, Telegram, JARVIS « Nod Web » Veilleur). **Plus de doublon** (sa demande) : Prix suivis (dim. 9 h), Sorties (jeu. 19 h), Digest (lun. 9 h 10) **en réel chez Nod**, en pause chez Hermes ; bilan du lundi d'Hermes compte « Nod Web ». Premier vrai passage : **jeudi 3/12 à 19 h** (Sorties). Jeton « Hermes Web » à retirer par lui (après jeudi conseillé). Détail : `docs/nod.md`.

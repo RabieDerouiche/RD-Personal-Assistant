@@ -42,6 +42,7 @@ import {createVerrou} from './verrou.mjs';   /* 0.75.0 : le verrou de l'app par 
 import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /* 0.88.0 : Pilotage hébergé par JARVIS (son choix du 26/11/2026) */
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
+import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
 import {createCommandes} from './commandes.mjs';
@@ -52,7 +53,7 @@ import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la
 import {createHermesRoutines} from './hermes-routines.mjs';   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.147.0';
+const VERSION = '0.148.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2120,7 +2121,11 @@ const TRAVAIL = createTravail({file: path.join(DATA, 'travail.json'), jours: JOU
    Jamais dans « Papiers privés » (hors RD Assistant), jamais de partage. Aucun outil MCP, aucune mission et aucun Claude n'y écrit : Claude
    ne fait que proposer, sans aucun outil ; seule la route /api/depot/valider, réservée à un appareil relié, appelle l'envoi. */
 const PAPIERS_PRIVES = process.env.JARVIS_PAPIERS_PRIVES_ID || '13nqA3G6noT67bIneaxBhiJ4TzEWHMHSN';
+/* 0.148.0 : l'OCR (install/ocr.sh, ~/ocr) ; pas installé : une photo garde la proposition par défaut d'avant */
+const OCR_DIR = process.env.JARVIS_OCR_DIR || path.join(os.homedir(), 'ocr');
+const OCR = createOcr({py: path.join(OCR_DIR, 'venv', 'bin', 'python'), helper: path.join(HERE, 'ocr', 'ocr_helper.py'), log: (t) => console.log(t)});
 const DEPOT = createDepot({dir: path.join(DATA, 'depot'), fichier: path.join(DATA, 'depot.json'), racine: PAPIERS, prives: PAPIERS_PRIVES, drive: GOOGLE.papiers, now, log: (t) => console.log(t),
+  ocr: Object.assign((a) => OCR.lire(a), {pret: OCR.pret}),
   claude: (prompt, system) => { const box = path.join(DATA, 'depot-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
     return runClaude({kind: 'depot', titre: 'Papiers : proposition de rangement', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 90000, effort: 'low', settings: guardSettings('chat'),
       tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task']}}); },

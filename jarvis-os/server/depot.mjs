@@ -8,7 +8,9 @@
    - pas validé au bout de 30 jours : effacé (ménage au tic de la santé du serveur) ;
    - la proposition : des règles d'abord (nom du fichier, texte du PDF lu par pdf.mjs), et Claude sans aucun outil seulement quand les
      règles n'ont rien reconnu et que le PDF a du texte ; un document de banque, d'impôts ou de salaire n'est jamais donné à Claude ;
-     une image n'est pas lue (pas de lecture d'image sur le serveur) : « À trier » et un nom daté ;
+     une image, ou un PDF scanné sans texte, est lue en fond par l'OCR du serveur quand il est installé (0.148.0, ocr.mjs : un fichier
+     à la fois, jamais quand la mémoire libre de JARVIS manque) ; son texte passe par les mêmes règles, le même filtre des papiers privés
+     et le même Claude sans outil qu'un PDF ; sans OCR, ou s'il échoue : « À trier » et un nom daté ;
    - à la validation, l'arbre de Papiers est relu : le dossier doit en faire partie ; « Papiers privés » (hors RD Assistant) est refusé
      par son identifiant et par son nom, lui et tout ce qu'il contient ; jamais de partage (aucun appel « permissions », voir google.mjs) ;
    - aucun outil MCP, aucune mission, aucun Claude n'appelle `valider` : seule la route du serveur réservée à un appareil relié. */
@@ -189,7 +191,7 @@ export function proposer({nom, texte = '', type, dossiers = [], quand = Date.now
   const nomme = dossiers.filter((d) => d !== racine && d !== trier && norm(d.nom).length >= 4 && motEntier(nNom, norm(d.nom))).sort((a, b) => b.chemin.length - a.chemin.length || norm(b.nom).length - norm(a.nom).length)[0];
   if (nomme) return rend(nomme, base, 'Le nom du fichier contient « ' + nomme.nom + ' ».', 'regles', false);
   if (qui && combien(nNom, norm(qui.nom))) return rend(qui, base, 'Le nom du fichier contient « ' + qui.nom + ' ».', 'regles', false);
-  return defaut(type.genre === 'PDF' ? (tout.length >= 40 ? 'Rien reconnu dans le nom ni dans le texte : proposition par défaut.' : 'PDF sans texte lisible (un scan ?) : proposition par défaut.') : 'Une image n’est pas lue : proposition par défaut.');
+  return defaut(type.genre === 'PDF' || tout.length >= 40 ? (tout.length >= 40 ? 'Rien reconnu dans le nom ni dans le texte : proposition par défaut.' : 'PDF sans texte lisible (un scan ?) : proposition par défaut.') : 'Une image n’est pas lue : proposition par défaut.');
 }
 
 /* ---------- Claude, sans outil : seulement quand les règles n'ont rien reconnu ---------- */
@@ -233,7 +235,7 @@ const NOM_GARDE = /^[0-9a-f]{24}\.(pdf|jpg|png|heic|heif)$/;
 
 /* drive : {portee(), lie(), arbre(racine), existe(dossier, nom), envoyer({dossier, nom, mime, octets})} (google.mjs, `papiers`).
    claude : (prompt, system) → {ok, text} sans aucun outil, ou null. push : (message) → Promise, ou null. */
-export function createDepot({dir, fichier, racine, prives = '', drive, claude = null, push = null, now = Date.now, log = () => {},
+export function createDepot({dir, fichier, racine, prives = '', drive, claude = null, ocr = null, push = null, now = Date.now, log = () => {},
   max = MAX_OCTETS, gardeMs = GARDE_JOURS * JOUR, maxAttente = MAX_ATTENTE, maxTotal = MAX_TOTAL, arbreMs = 300000}) {
   let E = null, arbre = {at: 0, dossiers: null};
   const enCours = new Set();
@@ -291,7 +293,26 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     /* Claude, en fond, seulement si les règles n'ont rien reconnu, que le PDF a du texte et que ce n'est pas un papier privé ;
        rendu comme une suite à lancer une fois le fichier noté dans l'état */
     if (claude && d.length && p.par === 'defaut' && !p.prive && texte.trim().length >= 200) { x.reflexion = now(); return () => { fileClaude = fileClaude.then(() => reflechir(x, texte, d)).catch(() => {}); }; }
+    /* 0.148.0 : une image, ou un PDF sans texte (un scan), que les règles n'ont pas reconnue par son nom : lue par l'OCR, en fond */
+    if (ocr && (typeof ocr.pret !== 'function' || ocr.pret()) && p.par === 'defaut' && !p.prive && (x.type.ext !== 'pdf' || texte.trim().length < 40)) { x.reflexion = now(); return () => { fileOcr = fileOcr.then(() => lireScan(x, d)).catch(() => {}); }; }
     return () => {};
+  }
+  let fileOcr = Promise.resolve();   /* une lecture à la fois : l'OCR prend plusieurs centaines de Mo */
+  async function lireScan(x, d) {
+    let r = null;
+    try { r = await ocr({chemin: chemin(x), ext: x.type.ext}); } catch (e) { r = {ok: false, raison: String((e && e.message) || e).slice(0, 80)}; }
+    const y = etat().attente.find((z) => z.id === x.id); if (!y) return;
+    const t = r && r.ok && typeof r.texte === 'string' ? r.texte.slice(0, 20000) : '', quoi = y.type.ext === 'pdf' ? 'Le scan' : 'La photo';
+    if (y.corrige) { delete y.reflexion; garder(); return; }
+    if (t.replace(/\s/g, '').length < 8) {
+      delete y.reflexion; y.proposition = {...y.proposition, raison: quoi + ' n’a pas pu être lue' + (t ? ' (presque pas de texte)' : r && r.raison ? ' (' + String(r.raison).slice(0, 80) + ')' : '') + ' : proposition par défaut.'};
+      log('[jarvis] dépôt : OCR sans texte (' + String((r && r.raison) || 'vide').slice(0, 60) + ')'); garder(); return;
+    }
+    let dd = d; if (!dd.length) { try { if (drive.lie()) dd = await dossiers(false); } catch { dd = []; } }
+    const p = proposer({nom: y.recu, texte: t, type: y.type, dossiers: dd, quand: y.at});
+    y.proposition = {...p, raison: (y.type.ext === 'pdf' ? 'Scan lu sur le serveur. ' : 'Photo lue sur le serveur. ') + p.raison}; y.sansArbre = !dd.length;
+    if (claude && dd.length && p.par === 'defaut' && !p.prive && t.trim().length >= 200) { garder(); return reflechir(y, t, dd); }
+    delete y.reflexion; garder();
   }
   let fileClaude = Promise.resolve();   /* un seul Claude à la fois : dix PDF déposés d'un coup ne lancent pas dix Claude sur le serveur */
   async function reflechir(x, texte, d) {
