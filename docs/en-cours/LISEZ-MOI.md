@@ -107,7 +107,8 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 
 ### 0.159.0, Veille IA : scroll, accès aux articles et fluidité (3/12/2026, Gemini ; branche `gemini/veille-ia-scroll-perf`)
 
-- **En cours de CI** (poussée sur `gemini/veille-ia-scroll-perf`, base `b21c007`) :
+- **Fusionné dans `main`, CI 100 % verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47214504539`, SHA `96523bb`) :
   - **Front (`essais/jarvis-os-maquette/index.html`, `donnees-fictives.js`, `banc/banc.cjs`)** : suppression de la collision CSS `.vi-card.top` vs `.top` sticky (`vi-card vi-une`), retrait de `ux-seg` sur `.vi-dates` + copie `ps.slice()` sans mutation de `VI.data.passages` (`essayer(p, pa)` sur `pa.at`), `versPoint()` via `scrollToEl` + retrait `.ux-rv`, `.vi-eclat` en `opacity` GPU (`::after`), fluidité iPhone (exclusion `.vi-liste` / blocs hauts de `.ux-rv`, `.fav-bar` sans `backdrop-filter` en Hologramme, `.ux-sky` en `translate3d`), durcissement de `rangerTexte()` (retrait `—` finaux, espace avant `;`, dates ISO, gras, sous-listes `Scénario`, `Coût`/`Risque`), tuile Espaces clampée 3 lignes + signal `secours.at`.
   - **Serveur (`jarvis-os/server/veille-ia.mjs`, `server.mjs` `0.159.0`, `veille-ia.test.mjs`, `server.test.mjs`)** : fenêtre `MEME_PASSAGE = 10 min` dans `texteSecours()` pour ignorer le `routine_fin` du même passage après `veille_ia_rendre` tout en servant un vrai secours plus tardif ou après relance manuelle.
-  - **Contrôles locaux verts** : `veille-ia.test.mjs` (30/30, TDD rouge → vert), `server.test.mjs` (vert complet), `node --check`, `vm.Script` (7/7 scripts inline) et 19/19 assertions `rangerTexte()`. En attente de la CI GitHub Actions (4 jobs dont `seg(159)` dans `banc.cjs`).
+  - **CI GitHub Actions 100 % verte (4/4 jobs)** : Serveur et kits, App Chromium (dont `seg(159)`), Serveur navigateur Chromium, Bout en bout Chromium.
+  - **Attend de lui** : « Mettre à jour » dans JARVIS pour prendre la `0.159.0`.
