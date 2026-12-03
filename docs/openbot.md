@@ -89,3 +89,20 @@ d'Anthropic. Sa propre doc classe le risque « pas clair » pour un usage person
 passe par l'app vers un serveur ; elle cite la page d'Anthropic : les produits bâtis sur l'Agent SDK doivent utiliser une clé d'API,
 et Anthropic peut agir sans prévenir. Son abonnement sert aussi JARVIS, Hermes, Nod et la mémoire. Alternative documentée :
 `ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui (QCM)** avant la connexion de Claude.
+
+## Répartition, après l'inventaire du 3/12/2026 (sa règle : le bon agent au bon besoin)
+
+Constats vérifiés dans le code d'OpenBot (certain) : les connecteurs MCP sont communs au serveur (`docs/architecture/agents.md` :
+« MCP servers are host-global ») et leurs en-têtes sont gardés en clair dans `openbot.db` (`src/backend/mcp-server-store.ts`,
+`headers_json`) ; tous les agents tournent sous le même compte ; « Workspace only » ne borne que l'écriture
+(`src/backend/agent/developer-instructions.ts` : « You can read files anywhere, run local commands, and use the network ») ;
+Computer Use est donné à chaque agent. **Donc aucun agent qui lit le web dans l'instance du courrier.** Deux installations systemd
+sur une machine : impossible ; une seconde instance en Docker (`docs/docker.md`, kit `docker/instances/` avec pare-feu) : possible.
+
+Ses choix (QCM du 3/12) :
+- Claude dans OpenBot : **son abonnement**, risque accepté.
+- OpenBot « Courrier » prend aussi : **relances de dossiers** et **démarches crédit/assurance** (les chiffres restent dans ses
+  conversations, sur le serveur ; jamais dans JARVIS, Pilotage ou la mémoire). Pas le mail de candidature (pièces : Papiers seulement).
+- Nod prend en plus : **pages en JavaScript**, **projets de voyage** (prévenir, jamais réserver), **flux d'actualités** (Miniflux),
+  **colis des autres transporteurs** (JARVIS lui passe le numéro et le transporteur, jamais le mail).
+- Recherche web à la demande depuis l'iPhone : **essai comparé** Nod (Telegram) contre un second OpenBot en Docker, sans JARVIS.
