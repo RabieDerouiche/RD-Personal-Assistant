@@ -14500,7 +14500,8 @@ void main(){
     const etiquette = (cls, ic, t) => (t ? h('span', {class: 'vi-tag ' + cls}, h('span', {class: 'vi-tag-ic', 'aria-hidden': 'true', text: ic}), t) : null);
     function carte(p, top) {
       const c = CAT[p.categorie] || CAT.autre, u = lienSur(p.lien);
-      return h('article', {class: 'vi-card' + (top ? ' top' : ''), style: '--vc:' + c[1], 'data-cat': p.categorie},
+      const ec = VI.eclat && p.n && VI.eclat.n === p.n && Date.now() < VI.eclat.t;   /* 0.154.0 : l'éclat survit à un nouveau rendu de la vue */
+      return h('article', {class: 'vi-card' + (top ? ' top' : '') + (ec ? ' vi-eclat' : ''), style: '--vc:' + c[1], 'data-cat': p.categorie, 'data-n': p.n ? String(p.n) : null},
         top ? h('div', {class: 'vi-top', text: '🎯 À essayer en premier'}) : null,
         h('div', {class: 'vi-meta'}, h('span', {class: 'vi-cat', text: c[0]}), h('span', {class: 'vi-src', text: [p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ')})),
         h('h3', {class: 'vi-titre', text: p.titre}),
@@ -14518,6 +14519,63 @@ void main(){
       const recaler = () => { clearTimeout(tR); tR = setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|url|email|tel|)$/.test(a.type || '')))) return;
         try { a.setSelectionRange(a.selectionStart, a.selectionEnd, a.selectionDirection || 'none'); } catch (e) { /* rien */ } }, 160); };
       window.visualViewport.addEventListener('resize', recaler); }
+    /* 0.154.0 (sa capture du 3/12/2026, 10 h 34 : « le texte de la veille n'est pas bien organisé et mis en valeur et manque d'interactivité ») :
+       quand Nod n'a rendu que du texte (0.146.0), JARVIS le range lui-même en cartes, sans IA : « 1. Titre », puis « - Ce qui sort : … »,
+       « - Chez toi : … », « - Scénario : … Coût : … Risque : … », « 🎯 À essayer en premier : … », « Non contrôlé : … ». La date de sortie et
+       le lien sont repris de « Ce qui sort » ; la catégorie est devinée sur le titre. Moins de deux points reconnus (ou un seul sans « Chez toi ») :
+       le texte reste tel quel. Le texte est une donnée : jamais du HTML, liens http(s) seulement (lienSur). */
+    const plat = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const catDe = (t) => { const x = plat(t);
+      return /securit|faille|cve|vulnerab|injection/.test(x) ? 'securite' : /\.net\b|dotnet|c#|visual studio|blazor/.test(x) ? 'dotnet' : /\bmcp\b/.test(x) ? 'mcp' : /skill/.test(x) ? 'skill' : /plugin|extension/.test(x) ? 'plugin'
+        : /agent/.test(x) ? 'agent' : /modele|model|opus|sonnet|haiku|gpt|gemini|llama|mistral|qwen|deepseek/.test(x) ? 'modele' : /abonnement|forfait|tarif/.test(x) ? 'abonnement' : /outil|cli|app|code|ide|navigateur/.test(x) ? 'outil' : 'autre'; };
+    function rangerTexte(sc) {
+      const L = String(sc.texte || '').slice(0, 20000).split('\n'), pts = [], nc = []; let p = null, champ = null, top = '', enNC = false;
+      const URL_RE = /https?:\/\/[^\s)>\]"'<]+/g, net = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+      for (const l0 of L) {
+        const l = l0.trim(); if (!l) { enNC = false; continue; }
+        let m = /^(?:#+\s*)?(\d{1,2})[.)]\s+(.{3,})$/.exec(l);
+        if (m && !enNC) { p = {n: +m[1], titre: m[2], quoi: '', chezToi: '', scenario: '', cout: '', risque: '', lien: '', sortie: ''}; pts.push(p); champ = 'quoi'; continue; }
+        m = /essayer en premier\s*:?\s*(.*)$/i.exec(l); if (m) { top = m[1]; p = null; continue; }
+        m = /^(?:⚠️?\s*)?non contr[oô]l[ée]e?s?\s*:?\s*(.*)$/i.exec(l); if (m) { enNC = true; p = null; nc.push(...m[1].split(/\s*;\s*/).filter(Boolean)); continue; }
+        if (enNC) { nc.push(l.replace(/^[-•*]\s*/, '')); continue; }
+        if (!p) continue;
+        m = /^[-•*–]\s*([^:]{2,32}?)\s*:\s*(.*)$/.exec(l);
+        if (m) { const k = plat(m[1]);
+          champ = /sort|quoi|nouveau|annonce|fait/.test(k) ? 'quoi' : /chez (toi|moi)|pour toi|exemple|chez nous/.test(k) ? 'chezToi' : /scenario|mettre en place|essai|comment|plan/.test(k) ? 'scenario'
+            : /cout/.test(k) ? 'cout' : /risque/.test(k) ? 'risque' : /source|lien/.test(k) ? 'lien' : null;
+          if (champ) p[champ] = net(p[champ] + ' ' + m[2]); else { champ = 'quoi'; p.quoi = net(p.quoi + ' ' + m[1] + ' : ' + m[2]); }
+          continue; }
+        p[champ || 'quoi'] = net(p[champ || 'quoi'] + ' ' + l.replace(/^[-•*–]\s*/, ''));
+      }
+      for (const x of pts) {
+        for (const k of ['titre', 'quoi', 'chezToi', 'scenario', 'cout', 'risque', 'lien']) { const us = String(x[k]).match(URL_RE) || [];
+          for (const u of us) { const v = u.replace(/[.,;:!?]+$/, ''); if (!x.lienOk && lienSur(v)) { x.lien = v; x.lienOk = true; } }
+          if (k !== 'lien') x[k] = net(String(x[k]).replace(URL_RE, '').replace(/\s+([.,;])/g, '$1').replace(/[\s,;:]+$/, '')); }
+        if (!x.lienOk) x.lien = ''; delete x.lienOk;
+        const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[,:–-]?\s*/.exec(x.quoi); if (d) { x.sortie = d[3] + '-' + d[2].padStart(2, '0') + '-' + d[1].padStart(2, '0'); x.quoi = x.quoi.slice(d[0].length); }
+        if (x.quoi) x.quoi = x.quoi.charAt(0).toUpperCase() + x.quoi.slice(1);
+        const mc = /\s*Co[uû]t\s*:\s*([^.]+?)\s*(?:\.|$)/i.exec(x.scenario); if (mc && !x.cout) { x.cout = mc[1]; x.scenario = x.scenario.replace(mc[0], ' '); }
+        const mr = /\s*Risque\s*:\s*(.+)$/i.exec(x.scenario); if (mr && !x.risque) { x.risque = mr[1].replace(/\.$/, ''); x.scenario = x.scenario.replace(mr[0], ''); }
+        x.scenario = net(x.scenario).replace(/[\s,;:]+$/, '');
+        if (x.cout) x.cout = 'Coût : ' + x.cout; if (x.risque) x.risque = 'Risque : ' + x.risque;
+        try { x.source = x.lien ? new URL(x.lien).hostname.replace(/^www\./, '') : ''; } catch (e) { x.source = ''; }
+        x.categorie = catDe(x.titre + ' ' + x.quoi);
+        for (const k of ['titre', 'quoi', 'chezToi', 'scenario', 'cout', 'risque']) x[k] = String(x[k]).slice(0, k === 'titre' ? 160 : 700);
+      }
+      if (pts.length < 2 && !(pts.length === 1 && pts[0].chezToi)) return null;
+      let ia = null; const t = plat(top), nt = /^(\d{1,2})\b/.exec(t);
+      if (nt) ia = pts.findIndex((x) => x.n === +nt[1]); if ((ia == null || ia < 0) && t) ia = pts.findIndex((x) => { const a = plat(x.titre).slice(0, 18); return a.length >= 6 && (t.includes(a) || a.includes(t.slice(0, 18))); });
+      return {at: sc.at, par: 'Nod Web', points: pts, aEssayer: ia >= 0 ? ia : null, nonControle: nc.slice(0, 8).map((x) => String(x).slice(0, 300)), manuel: false, range: true};
+    }
+    const rangee = () => { const sc = VI.data && VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null; if (!sc) return null;
+      if (VI.rg && VI.rg.sc === sc) return VI.rg.r; const r = rangerTexte(sc); VI.rg = {sc, r}; return r; };
+    function versPoint(n) {
+      if (VI.f !== 'tout') { VI.f = 'tout'; renderView(true); }
+      setTimeout(() => { const c = document.querySelector('#view .vi-card[data-n="' + n + '"]'); if (!c) return;
+        c.scrollIntoView({block: 'start', behavior: 'auto'}); window.scrollBy(0, -96);
+        VI.eclat = {n, t: Date.now() + 2200}; c.classList.remove('vi-eclat'); void c.offsetWidth; c.classList.add('vi-eclat');
+        setTimeout(() => { VI.eclat = null; document.querySelectorAll('#view .vi-eclat').forEach((x) => x.classList.remove('vi-eclat')); }, 2200); }, 60);
+    }
     VIEWS['veille-ia'] = (el) => {
       viLoad();
       if (!viOn()) { el.append(emptyState('La Veille IA arrive avec la mise à jour de ton serveur.')); return; }
@@ -14533,13 +14591,18 @@ void main(){
       if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
       /* 0.146.0 (3/12/2026 : le premier « Lancer maintenant » a rendu 7 points en texte seulement, Nod ne voyait pas encore l'outil des
          cartes) : le compte rendu complet du dernier passage, s'il est plus récent que les cartes, s'affiche en tête, en texte (jamais en HTML) */
-      const sc = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null;
+      const sc0 = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null, rg = sc0 ? rangee() : null, sc = rg ? null : sc0;
+      if (rg) ps.unshift(rg);   /* 0.154.0 : le texte rangé en cartes passe en premier */
       if (sc) el.append(h('section', {class: 'vi-secours'}, h('p', {class: 'vi-quand', text: 'Dernière veille ' + quandP(sc.at) + ' à ' + hmV(sc.at) + ' · en texte : les cartes n’ont pas pu être faites cette fois'}), h('div', {class: 'vi-texte', text: sc.texte})));
       if (!ps.length) { if (!sc) el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
       if (VI.i >= ps.length) VI.i = 0;
       if (ps.length > 1) el.append(h('div', {class: 'seg ux-seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, k === 0 && !sc ? 'Dernière' : quandP(x.at)))));
       const pa = ps[VI.i], pts = pa.points || [], ia = Number.isInteger(pa.aEssayer) ? pa.aEssayer : null;
-      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ' + pts.length + (pts.length > 1 ? ' points' : ' point') + (pa.par ? ' · par ' + pa.par : '')}));
+      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.range ? 'par ' + (pa.par || 'Nod') + ' · ' : (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ') + pts.length + (pts.length > 1 ? ' points' : ' point')
+        + (pa.range ? ' · rangée par JARVIS (Nod l’a rendue en texte)' : pa.par ? ' · par ' + pa.par : '')}));
+      /* 0.154.0 : un sommaire numéroté : toucher un point amène sa carte (et la fait briller) */
+      if (pts.length >= 3) el.append(h('nav', {class: 'vi-som', 'aria-label': 'Sommaire de la veille'}, pts.map((p, k) => { if (!p.n) p.n = k + 1; const c = CAT[p.categorie] || CAT.autre;
+        return h('button', {type: 'button', style: '--vc:' + c[1], onclick: () => versPoint(p.n)}, h('span', {class: 'vi-som-n', text: String(p.n)}), h('span', {class: 'vi-som-t', text: p.titre.split(/\s+[:–—-]\s+/)[0]}), k === ia ? h('span', {class: 'vi-som-top', 'aria-label': 'à essayer en premier', text: '🎯'}) : null); })));
       if (ia != null && pts[ia]) el.append(carte(pts[ia], true));
       const reste = pts.filter((_, k) => k !== ia), presentes = FILTRES.filter(([k]) => k === 'tout' || reste.some((p) => dansFiltre(p, k)));
       if (!presentes.some(([k]) => k === VI.f)) VI.f = 'tout';
@@ -14547,6 +14610,7 @@ void main(){
       const vus = reste.filter((p) => dansFiltre(p, VI.f));
       if (vus.length) el.append(h('div', {class: 'vi-liste'}, vus.map((p) => carte(p, false))));
       if ((pa.nonControle || []).length) el.append(h('div', {class: 'vi-nc'}, h('b', {text: '⚠️ Non contrôlé'}), h('ul', {}, pa.nonControle.map((x) => h('li', {text: x})))));
+      if (pa.range && sc0) el.append(h('details', {class: 'vi-secours'}, h('summary', {text: 'Le texte d’origine de Nod'}), h('div', {class: 'vi-texte', text: sc0.texte})));
     };
     document.head.append(h('style', {id: 'veille-ia-140', text: ''
       + '.vi-intro{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.45}.vi-intro b{color:var(--fg);font-weight:600}'
@@ -14557,6 +14621,12 @@ void main(){
       + '@keyframes vi-pouls{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}@media (prefers-reduced-motion:reduce){.vi-pouls::after{animation:none;opacity:0}}'
       + '.vi-dates{margin:0 0 10px;flex-wrap:wrap}.vi-quand{margin:0 0 12px;color:var(--dim);font-size:12.5px}'
       + '.vi-secours{box-sizing:border-box;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(167,139,250,.06) 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(34,211,238,.22)}'
+      + '.vi-som{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px 0}.vi-som::-webkit-scrollbar{display:none}'
+      + '.vi-som button{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;max-width:240px;min-height:42px;padding:0 12px 0 6px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:13px;text-align:left}'
+      + '.vi-som-n{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--vc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vc) 55%,transparent);color:var(--vc);font-weight:700;font-size:12.5px}'
+      + '.vi-som-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vi-som-top{flex:0 0 auto}'
+      + '.vi-card.vi-eclat{animation:vi-eclat 2s ease-out}@keyframes vi-eclat{0%,30%{box-shadow:0 0 0 2px var(--vc),0 0 26px color-mix(in srgb,var(--vc) 45%,transparent)}100%{box-shadow:none}}@media (prefers-reduced-motion:reduce){.vi-card.vi-eclat{animation:none;outline:2px solid var(--vc)}}'
+      + 'details.vi-secours{padding:0;margin:6px 0 18px}details.vi-secours summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:13.5px;list-style:none}details.vi-secours summary::before{content:"▸";margin-right:8px;transition:transform .2s}details.vi-secours[open] summary::before{transform:rotate(90deg)}details.vi-secours summary::-webkit-details-marker{display:none}details.vi-secours .vi-texte{padding:0 16px 14px;color:var(--muted);font-size:13px}'
       + '.vi-secours .vi-quand{margin:0 0 8px}.vi-texte{margin:0;color:var(--fg);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}'
       + '.vi-card{position:relative;overflow:hidden;isolation:isolate;box-sizing:border-box;width:100%;margin:0 0 12px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}'
       + '.vi-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--vc);box-shadow:0 0 14px var(--vc)}'
@@ -14585,7 +14655,7 @@ void main(){
       VIEWS.espaces = (el) => {
         VE140(el); viLoad();
         const g = el.querySelector('.esp-grid'); if (!g || !viOn()) return;
-        const d = VI.data && VI.data.dernier, pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];
+        const d = (VI.data && rangee()) || (VI.data && VI.data.dernier), pts = (d && d.points) || [], top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : pts[0];   /* 0.154.0 : la veille rangée depuis le texte compte */
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'veille-ia', onclick: () => go('veille-ia')}, h('span', {class: 'esp-ic', html: icon('etincelle', 18)}), h('span', {class: 'esp-n', text: 'Veille IA'}),
           h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : d ? pts.length + (pts.length > 1 ? ' points' : ' point') : 'Bientôt'}), h('span', {class: 'esp-s', text: VI.data && VI.data.enCours ? 'Nod cherche…' : top ? '🎯 ' + top.titre : 'Tous les 3 jours'}));
         g.append(b);   /* en fin de grille : les tuiles de tous les jours (Sorties, Papiers…) ne bougent pas */
@@ -14595,7 +14665,7 @@ void main(){
     (SEL.signaux = SEL.signaux || {})['veille-ia'] = () => ({toi: 0, neuf: (VI.data && VI.data.dernier && VI.data.dernier.at) || 0});
     const VU140 = voirUrl;
     voirUrl = function (hash) { if (String(hash || '') === '#veille-ia') viLoad(true); return VU140(hash); };
-    window.__VI140 = {load: viLoad, etat: () => VI.data, lancer};
+    window.__VI140 = {load: viLoad, etat: () => VI.data, lancer, rangee: () => (VI.data ? rangee() : null)};
     if (viOn()) setTimeout(() => viLoad(true), 2600);
   }
   /* ========== 0.152.0 (son choix du QCM du 2/12/2026 : « changedetection.io » ; plan du 3/12 : « sans navigateur d'abord ») : « Pages
@@ -14889,7 +14959,9 @@ void main(){
         h('div', {class: 'hr9-fil'}, h('i', {class: 'hr9-b'}, h('i')), dans ? h('span', {class: 'hr9-dans', text: dans}) : null),
         h('small', {class: 'hr-d'}, 'Dernier passage : ' + (r.dernier ? ndQuand(r.dernier) + ' · ' : ''), h('span', {class: 'hr-res ' + cls, text: res})),
         h('small', {class: 'hr-p', text: 'Prochain passage : ' + ndProchain(r, dispo)}),
-        r.dit ? h('p', {class: 'hr9-dit', text: r.dit}) : (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null));
+        /* 0.154.0 (sa capture du 3/12 : « incohérences ») : Nod dit avoir publié ses points alors que la Veille n'a reçu que du texte : la ligne dit ce que JARVIS a vraiment */
+        ((dit) => dit ? h('p', {class: 'hr9-dit', text: dit}) : null)(r.nom === 'digest-ia' && window.__VI140 && window.__VI140.rangee && window.__VI140.rangee() ? 'Rendue en texte (Nod n’a pas pu faire les cartes) : JARVIS l’a rangée en ' + window.__VI140.rangee().points.length + ' points dans Veille IA.' : r.dit)
+          || (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null));
       li.style.setProperty('--p', Math.round(part * 100) + '%'); li.style.setProperty('--i', String(i || 0));
       const ouvrir = () => ndOuvrir(r.nom);
       li.addEventListener('click', ouvrir);
