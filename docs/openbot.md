@@ -41,6 +41,16 @@ Ce qui tient : OpenBot écrit le brouillon (profil « exécutant » de JARVIS, j
 JARVIS** (notification « Brouillon prêt pour X », la carte du mail, « Envoyer ce mail », puis « Oui, envoyer ») : le
 seul bouton que l'IA ne peut pas presser. Choix à lui faire valider (QCM du 3/12).
 
+**Son choix (QCM du 3/12) : Approve dans OpenBot**, risque dit et accepté. Encadrement côté JARVIS prévu : l'outil d'envoi
+n'envoie qu'un brouillon créé par le jeton d'OpenBot (moins de 24 h), à des adresses à qui il a déjà écrit, plafond par
+jour, notification JARVIS à chaque envoi.
+
+**Trouvé ensuite (doc `architecture/structure.md`, certain)** : chaque agent a un niveau « Workspace only », « Ask first »
+ou « Full access » ; **« Full access » répond lui-même aux accords d'outils MCP** (la carte Approve n'apparaît pas). L'agent
+« Courrier » doit donc être en « Ask first » (ou « Workspace only ») pour que l'envoi montre Approve. Pas encore vérifié :
+le comportement exact avec le fournisseur Claude Code (la doc détaille surtout Codex). Chantier interrompu ici le 3/12
+(sa question sur la répartition des rôles).
+
 ## À construire (après son choix)
 
 1. Profil exécutant : `gmail_brouillon` avec pièce jointe prise dans Papiers (recherche et lecture limitées à ce dossier),
