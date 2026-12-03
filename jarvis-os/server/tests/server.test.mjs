@@ -1321,9 +1321,15 @@ try {
           ok('0.141.0 : « Lancer maintenant » réveille la Veille IA chez Nod (liste puis lancement, jeton en Bearer) ; en cours ; le passage rendu ensuite est « lancé par toi » ; refusé sans appareil relié',
             vl0.lancable === true && vl.status === 200 && vl.body.enCours && nvN.length === 2 && nvN[1].m === 'POST' && /\/api\/schedules\/11111111-1111-4111-8111-111111111111\/run$/.test(nvN[1].u) && nvN.every((x) => x.auth === 'Bearer jeton-nod-du-banc') && JSON.parse(nvN[1].b).expectedRevision === 2
               && !vi3.err && vl2.dernier.manuel === true && !vl2.enCours && vln.status === 401, JSON.stringify([vl0.lancable, vl.status, nvN, vl2.dernier && vl2.dernier.manuel, vln.status]));
-          /* 0.146.0 : le compte rendu de routine_fin (routine digest-ia) plus récent que la dernière veille structurée est servi en secours */
+          /* 0.159.0 : routine_fin juste après veille_ia_rendre (même passage) ne masque pas les cartes ; après une nouvelle demande sans cartes (0.146.0), il est servi en secours */
+          await ov('routine_fin', {routine: 'digest-ia', resume: 'Veille IA : même passage.', rendu: 'Veille IA du banc (même passage)\n\n1. Déjà en cartes'});
+          const vs0 = (await call('/api/veille-ia', {headers: A})).body;
+          ok('0.159.0 : routine_fin du même passage (juste après veille_ia_rendre) ne produit pas de secours par GET /api/veille-ia', vs0.secours === null && !!vs0.dernier, JSON.stringify(vs0.secours));
+          await new Promise((r) => setTimeout(r, 10));
+          const vl3 = await call('/api/veille-ia/lancer', {method: 'POST', headers: A, body: '{}'});
+          await new Promise((r) => setTimeout(r, 10));
           await ov('routine_fin', {routine: 'digest-ia', resume: 'Veille IA : 7 points.', rendu: 'Veille IA du banc\n\n1. Un outil inventé'}); const vs = (await call('/api/veille-ia', {headers: A})).body;
-          ok('0.146.0 : le compte rendu de la routine digest-ia (routine_fin), plus récent que la dernière veille en cartes, est servi en secours par GET /api/veille-ia', vs.secours && vs.secours.texte === 'Veille IA du banc\n\n1. Un outil inventé' && vs.dernier && vs.secours.at >= vs.dernier.at, JSON.stringify(vs.secours));
+          ok('0.146.0 : après une nouvelle demande sans cartes, le compte rendu de routine_fin (digest-ia) est servi en secours par GET /api/veille-ia', vl3.status === 200 && vs.secours && vs.secours.texte === 'Veille IA du banc\n\n1. Un outil inventé' && vs.dernier && vs.secours.at >= vs.dernier.at && !vs.enCours, JSON.stringify([vl3.status, vs.secours, vs.enCours]));
           /* 0.150.0 : alertes trafic T13 + RER A (PRIM IDFM) — routes derrière authed (refus sans auth, invité, MCP), clé 600 jamais exposée */
           { const invT = await call('/api/invites', {method: 'POST', headers: A, body: JSON.stringify({nom: 'TraficInv'})}), IT = {authorization: 'Bearer ' + (invT.body && invT.body.cle)};
             const refusT = [

@@ -3276,7 +3276,7 @@ srv.listen(0, async () => {
       const lireVue = async () => { await posees(); return lireVue0(); };
       const lireVue0 = () => q.evaluate(() => { const W = document.documentElement.clientWidth, vue = document.getElementById('view');
         const carte = (c) => { const k = c.getBoundingClientRect(), ch = c.querySelector('.vi-chez p'), qu = c.querySelector('.vi-quoi'), a = c.querySelector('.vi-acts a');
-          return {top: c.classList.contains('top'), bandeau: (c.querySelector('.vi-top') || {}).textContent || '', cat: (c.querySelector('.vi-cat') || {}).textContent || '', titre: c.querySelector('.vi-titre').textContent,
+          return {top: c.classList.contains('vi-une'), bandeau: (c.querySelector('.vi-top') || {}).textContent || '', cat: (c.querySelector('.vi-cat') || {}).textContent || '', titre: c.querySelector('.vi-titre').textContent,
             chez: ch ? ch.textContent : '', chezLbl: (c.querySelector('.vi-chez b') || {}).textContent || '', chezPx: ch ? parseFloat(getComputedStyle(ch).fontSize) : 0, quoiPx: qu ? parseFloat(getComputedStyle(qu).fontSize) : 0,
             chezFond: ch ? getComputedStyle(ch.parentElement).backgroundImage !== 'none' : false, scen: (c.querySelector('.vi-scen p') || {}).textContent || '', tags: [...c.querySelectorAll('.vi-tag')].map((x) => x.classList[1] + ':' + x.textContent),
             lien: a ? a.href : '', cible: a ? a.target : '', rel: a ? a.rel : '', marges: [Math.round(k.left), Math.round(W - k.right)], boutons: [...c.querySelectorAll('.btn')].map((b) => Math.round(b.getBoundingClientRect().height))}; };
@@ -3305,7 +3305,7 @@ srv.listen(0, async () => {
       await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[0].click()); await calme(q);
       /* « Je veux l'essayer » : la question est prête dans la discussion, rien n'est envoyé (pas de forfait dépensé sans son geste) */
       const moi0 = await q.evaluate(() => document.querySelectorAll('#chat .msg.me').length);
-      await q.evaluate(() => document.querySelector('#view .vi-card.top .vi-acts .btn').click()); await q.waitForTimeout(600);
+      await q.evaluate(() => document.querySelector('#view .vi-card.vi-une .vi-acts .btn').click()); await q.waitForTimeout(600);
       const e = await q.evaluate(() => ({v: (document.getElementById('chat-in') || {}).value || '', moi: document.querySelectorAll('#chat .msg.me').length}));
       ok('0.140 « Je veux l’essayer » : la discussion avec Claude s’ouvre, la question prête (le point, l’exemple chez lui, vérifier la sortie, coût, risque, mission) ; rien n’est envoyé',
         /« Agent Exemple 2\.0/.test(e.v) && /L’idée chez moi : Nod pourrait/.test(e.v) && /Vérifie d’abord que c’est bien sorti/.test(e.v) && /propose la mission/.test(e.v) && e.moi === moi0, JSON.stringify(e));
@@ -3424,7 +3424,7 @@ srv.listen(0, async () => {
          JARVIS range ce texte en cartes, comme celles que Nod rend d'habitude (« Chez toi » mis en avant, coût et risque en étiquettes, la source,
          « Je veux l'essayer ») ; un sommaire numéroté mène à chaque carte ; le texte d'origine reste dépliable, en texte (une balise reste du texte) */
       const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, V = document.querySelector('#view'), cs = [...V.querySelectorAll('.vi-card')], t = V.querySelector('.vi-secours .vi-texte');
-        const top = V.querySelector('.vi-card.top'), som = [...V.querySelectorAll('.vi-som button')];
+        const top = V.querySelector('.vi-card.vi-une'), som = [...V.querySelectorAll('.vi-som button')];
         return {quand: (V.querySelector('.vi-quand') || {}).textContent || '', cartes: cs.length, titres: cs.map((c) => (c.querySelector('.vi-titre') || {}).textContent), cats: [...V.querySelectorAll('.vi-som button')].map((x) => { const n = x.querySelector('.vi-som-n').textContent; return (V.querySelector('.vi-card[data-n="' + n + '"]') || {dataset: {}}).dataset.cat; }),
           top: top ? top.querySelector('.vi-titre').textContent : '', chez: cs.filter((c) => c.querySelector('.vi-chez')).length, tags: V.querySelectorAll('.vi-tag.cout').length,
           liens: cs.filter((c) => { const a = c.querySelector('a.btn'); return a && /^https:\/\/exemple\.org\//.test(a.href) && a.rel.includes('noopener'); }).length,
@@ -3459,6 +3459,81 @@ srv.listen(0, async () => {
       const dit = await n.evaluate(() => (document.querySelector('#view [data-nd="digest-ia"] .hr9-dit') || {}).textContent || '');
       ok('0.154 Nod : quand la veille n’est arrivée qu’en texte, la routine Veille IA le dit (et combien de points JARVIS en a tirés) au lieu de reprendre « 5 points rendus »', /^Rendue en texte .*rangée en 3 points dans Veille IA/.test(dit), dit);
       await n.context().close();
+    });
+    await seg(159, async () => {
+      /* 0.159.0 (captures iPhone 3/12/2026 : « ca bugge lors du scroll on peut pas passer sur les autres articles… et on sent que ca rame beaucoup ») :
+         la carte vedette (.vi-card.vi-une) ne porte plus .top (ne colle plus en sticky z-index:40 par-dessus l'en-tête et les cartes 2..N),
+         .vi-dates n'est plus sticky/floutée et ne se duplique plus sur secoursSeul, .vi-som défile #scroller sous l'en-tête,
+         le titre est nettoyé (sans tiret final ni date brute) et la tuile Espaces est bornée à 3 lignes. */
+      const p = await page('#veille-ia'); await calme(p); await jusqua(p, () => document.querySelectorAll('#view .vi-card').length >= 5, null, 6000);
+      const st = await p.evaluate(() => {
+        const une = document.querySelector('#view .vi-card.vi-une'), dat = document.querySelector('#view .vi-dates');
+        const su = une ? getComputedStyle(une) : null, sd = dat ? getComputedStyle(dat) : null;
+        return {
+          pasTop: !!une && !une.classList.contains('top'),
+          pos: su ? su.position : '', z: su ? su.zIndex : '', bg: su ? su.backgroundImage !== 'none' : false,
+          datPos: sd ? sd.position : '', datBlur: sd ? (sd.backdropFilter || sd.webkitBackdropFilter || 'none') : '',
+          listeRv: !!document.querySelector('#view .vi-liste.ux-rv')
+        };
+      });
+      ok('0.159 Veille IA : la carte vedette (.vi-une) ne colle plus en sticky/z-index:40 et garde son fond Hologramme ; .vi-dates n’est ni sticky ni floutée ; .vi-liste hors .ux-rv 3D',
+        st.pasTop && st.pos === 'relative' && st.z === 'auto' && st.bg && st.datPos !== 'sticky' && st.datBlur === 'none' && !st.listeRv, JSON.stringify(st));
+      const scr = await p.evaluate(async () => {
+        const sc = document.getElementById('scroller'), hd = document.querySelector('header.top'), fav = document.querySelector('.fav-bar');
+        const cs = [...document.querySelectorAll('#view .vi-card')], W = document.documentElement.clientWidth;
+        const tester = async (idx) => {
+          const c = cs[idx], hr = hd.getBoundingClientRect();
+          sc.scrollTop = Math.max(0, sc.scrollTop + c.getBoundingClientRect().top - hr.bottom - 14);
+          await new Promise((z) => setTimeout(z, 250));
+          const r = c.getBoundingClientRect(), h2 = hd.getBoundingClientRect(), f2 = fav.getBoundingClientRect();
+          const hitHd = document.elementFromPoint(W / 2, h2.top + h2.height / 2);
+          const yCard = Math.max(h2.bottom + 12, Math.min(f2.top - 12, r.top + Math.min(44, r.height / 2)));
+          const hitC = document.elementFromPoint(W / 2, yCard);
+          return {idx, op: getComputedStyle(c).opacity, hdOk: !!(hitHd && hitHd.closest('header.top')), cardOk: !!(hitC && c.contains(hitC)), top: Math.round(r.top)};
+        };
+        return [await tester(1), await tester(cs.length - 1)];
+      });
+      ok('0.159 Veille IA : au défilement réel (sans neutraliser .ux-rv), l’en-tête reste devant et les cartes 2 et dernière sont visibles et cliquables (jamais masquées par la carte 1)',
+        scr.every((x) => x.op === '1' && x.hdOk && x.cardOk), JSON.stringify(scr));
+      await p.context().close();
+
+      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
+      const s0 = await v.evaluate(async () => {
+        const x = [...document.querySelectorAll('#view .vi-som button')].pop(); x.click();
+        await new Promise((z) => setTimeout(z, 1000));
+        const hd = document.querySelector('header.top').getBoundingClientRect(), fav = document.querySelector('.fav-bar').getBoundingClientRect();
+        const c = [...document.querySelectorAll('#view .vi-card')].find((k) => /pas une balise/.test(k.textContent)), r = c.getBoundingClientRect();
+        const yCard = Math.max(hd.bottom + 10, Math.min(fav.top - 10, r.top + 36));
+        const hit = document.elementFromPoint(document.documentElement.clientWidth / 2, yCard);
+        return {top: Math.round(r.top), hdB: Math.round(hd.bottom), favT: Math.round(fav.top), op: getComputedStyle(c).opacity, hitOk: !!(hit && c.contains(hit)), eclat: c.classList.contains('vi-eclat')};
+      });
+      ok('0.159 Veille IA : un appui sur le sommaire (.vi-som) défile #scroller sous l’en-tête, la carte cible est visible, non recouverte et brille (.vi-eclat)',
+        s0.top >= s0.hdB - 2 && s0.top < s0.favT - 60 && s0.op === '1' && s0.hitOk && s0.eclat, JSON.stringify(s0));
+      const d2 = await v.evaluate(async () => {
+        if (window.__uxRerender) { window.__uxRerender(); window.__uxRerender(); }
+        await new Promise((z) => setTimeout(z, 300));
+        const une = document.querySelector('#view .vi-card.vi-une');
+        const titre = une ? une.querySelector('.vi-titre').textContent : '';
+        const src = une ? (une.querySelector('.vi-src') || {}).textContent || '' : '';
+        const cout = une ? (une.querySelector('.vi-tag.cout') || {}).textContent || '' : '';
+        const dates = document.querySelectorAll('#view .vi-dates button').length;
+        une.querySelector('.vi-acts .btn').click();
+        await new Promise((z) => setTimeout(z, 450));
+        const chatVal = (document.getElementById('chat-in') || {}).value || '';
+        return {dates, titre, src, cout, chatOk: /Modèle Exemple 8/.test(chatVal)};
+      });
+      ok('0.159 Veille IA (secoursSeul) : zéro onglet dupliqué après double re-rendu, titre sans « — » ni date brute, date extraite en source, espace avant « ; » gardé, « Je veux l’essayer » ouvre la discussion',
+        d2.dates === 0 && !/[—–-]\s*$/.test(d2.titre) && !/\(2026-12-01\)/.test(d2.titre) && /1\/12/.test(d2.src) && /forfait ; 15 minutes/.test(d2.cout) && d2.chatOk, JSON.stringify(d2));
+      await v.context().close();
+
+      const e = await pageWith({veilleIA: 'secoursSeul'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s'), null, 6000);
+      const te = await e.evaluate(() => {
+        const s = document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s'), cs = getComputedStyle(s);
+        return {clamp: cs.webkitLineClamp || cs.lineClamp || '', ov: cs.overflow, txt: s.textContent};
+      });
+      ok('0.159 Espaces : la tuile Veille IA borne son sous-titre à 3 lignes (hr-clip) et ne finit pas par « — »',
+        te.clamp === '3' && te.ov === 'hidden' && !/[—–-]\s*$/.test(te.txt), JSON.stringify(te));
+      await e.context().close();
     });
     await seg(145, async () => {
       /* 0.145.0 (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où nod est plus efficace. Modifie
