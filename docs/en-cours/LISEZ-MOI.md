@@ -40,6 +40,14 @@ le kit (`install.sh`, `OB_VERSION`, SHA-512, SHA-256) en 0.83.0.
 
 **Reste, plus tard** : Veille IA de Nod sans texte ; Nod en plus (pages JavaScript, voyages, flux, colis).
 
+### Essai d'Orca (3/12, 23 h ; Claude, branche `claude/charming-cannon-iknppu`)
+
+Sa demande (une vidéo, ses QCM) : **essai d'Orca à côté d'OpenBot, une semaine** (jusqu'au 10/12) : bots qui se parlent, courrier
+par JARVIS au profil « exécutant » (brouillons, jamais d'envoi), utilisateur `orca` sans sudo, Tailscale seulement, jamais le
+relais. OpenBot reste en place. Kit `jarvis-os/orca/` (banc `orca`, 43 vérifications), étude et protocole : `docs/orca.md`.
+**Ensuite** : la demande au serveur (une seule, `docs/demandes-serveur-en-attente.md`), puis ses étapes (`docs/orca.md`,
+« L'essai »), puis la comparaison et un QCM le 10/12.
+
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
 **Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.

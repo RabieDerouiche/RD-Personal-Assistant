@@ -14,6 +14,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | Hermes, ses routines, les portails | `docs/hermes.md`, `docs/hermes-deroule.md`, `docs/hermes-portail.md` |
 | Nod (n8n Labs) : les routines du web, en réel depuis le 2/12/2026 | `docs/nod.md` (kit `jarvis-os/nod/`, banc `essais/nod/banc.sh`) |
 | **OpenBot** : son assistant unique depuis le 3/12/2026 (mails, relances, recherches web, Veille du matin, Réveil, Bilan ; app iPhone OpenBot, jeton JARVIS au profil `courrier`) | `docs/openbot.md` (kit `jarvis-os/openbot/` : consigne, routines, `webhook.sh` ; JARVIS tient l’horaire de ses routines ; banc `essais/openbot/kit.test.sh`) |
+| **Orca** (Stably AI) : essai à côté d'OpenBot depuis le 3/12/2026, une semaine (bots qui se parlent, utilisateur `orca` sans sudo, Tailscale seulement, courrier par JARVIS au profil « exécutant ») | `docs/orca.md` (kit `jarvis-os/orca/`, banc `essais/orca/kit.test.sh`) |
 | Qui fait quoi (verdict du 2/12/2026) ; le courrier fait par JARVIS (Claude Code) à la place d'Hermes | `docs/courrier-jarvis.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
