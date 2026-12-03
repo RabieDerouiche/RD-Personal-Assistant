@@ -109,6 +109,9 @@ case "${1:-}" in
     ident=$(poses | awk -F'\t' -v n="jarvis-$2" '$2 == n {print $1}' | head -1)
     [ -n "$ident" ] || { echo "Routine non posée : $2 (sudo bash $0)"; exit 1; }
     if pause_jarvis "$2"; then echo "  ✗ $2 : en pause depuis JARVIS (Hermes et ses routines) : la reprendre là-bas d'abord"; exit 1; fi
+    # 3/12/2026 : Hermes accepte « cron run » sur une routine en pause mais ne la fait pas passer ; ne plus dire « passage lancé »
+    if [ "$(poses | awk -F'\t' -v n="jarvis-$2" '$2 == n {print $3}' | head -1)" = pause ]; then
+      echo "  ✗ $2 : en pause chez Hermes : « hermes cron run » ne la ferait pas passer. Un passage unique : $0 --reprendre $2, puis $0 --lancer $2, et $0 --pause $2 une fois le passage fini"; exit 1; fi
     if hx hermes cron run "$ident" >/dev/null 2>&1; then echo "  ▶ $2 : passage lancé (mode $(mode_de "$2" || true))"; exit 0; fi
     echo "  ✗ $2 : Hermes a refusé le passage (hermes cron run $ident)"; exit 1 ;;
 esac

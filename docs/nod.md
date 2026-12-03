@@ -162,3 +162,11 @@ est remplacé.
 - **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers()`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
 
 **Recherche web privée (0.149.0, 3/12/2026)** : Nod cherche d'abord par l'outil `web_rechercher` de JARVIS (SearXNG du serveur, `docs/searxng.md`), puis ouvre les pages trouvées dans son navigateur.
+
+## Essai web Nod contre Hermes (3/12/2026, l'après-midi)
+
+Lancé par « Serveur JARVIS 3 » avec son oui (six passages prévus, un de chaque côté pour Veille IA, Prix suivis, Sorties).
+**Côté Hermes, aucun passage** : ses trois routines étaient en pause dans son cron, et `routines.sh --lancer` répondait
+« passage lancé » alors qu'Hermes ne fait pas passer une routine en pause (`last_run_at` resté vide). Corrigé : `--lancer` refuse
+désormais une routine en pause chez Hermes et dit la marche à suivre pour un passage unique (`--reprendre`, `--lancer`, puis
+`--pause` une fois le passage fini) ; banc `essais/hermes/lancer.test.sh` (vu rouge sur l'ancien code). La comparaison est à refaire.
