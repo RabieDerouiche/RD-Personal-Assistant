@@ -100,9 +100,12 @@ installer() {
   fi
 
   dire "2. Téléchargement de la version figée ($OB_VERSION) et vérification"
-  local work
-  if [ -n "$SIMU" ]; then work=$R/var/tmp/openbot-kit; mkdir -p "$work"; cp "$OB_FAUX_APPIMAGE" "$work/OpenBot.AppImage"
-  else work=$(mktemp -d /var/tmp/openbot-kit.XXXXXX); trap 'rm -rf "$work"' EXIT
+  # dossier de travail global (pas « local ») : le trap EXIT le lit après la fin de la fonction (sous set -u, une variable locale
+  # disparue faisait sortir en code 1 et laissait 909 Mo dans /var/tmp, vu sur le serveur le 3/12/2026)
+  mkdir -p "$R/var/tmp"; TRAVAIL=$(mktemp -d "$R/var/tmp/openbot-kit.XXXXXX"); trap 'rm -rf "${TRAVAIL:-}"' EXIT
+  local work=$TRAVAIL
+  if [ -n "$SIMU" ]; then cp "$OB_FAUX_APPIMAGE" "$work/OpenBot.AppImage"
+  else
     curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --silent --show-error --retry 3 -o "$work/OpenBot.AppImage" "$URL"; fi
   [ "$(openssl dgst -sha512 -binary "$work/OpenBot.AppImage" | openssl base64 -A)" = "$OB_SHA512" ] ||
     { echo "Refus : le fichier téléchargé n'a pas l'empreinte SHA-512 de la version $OB_VERSION écrite dans ce kit. Rien n'a été installé."; exit 1; }

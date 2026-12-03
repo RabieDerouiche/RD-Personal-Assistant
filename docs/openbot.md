@@ -82,6 +82,12 @@ le comportement exact avec le fournisseur Claude Code (la doc détaille surtout 
   par JARVIS (0.156.0).
 - Consigne de l'agent : `jarvis-os/openbot/consigne-courrier.md` (à coller dans l'app ; niveau « Ask first »).
 
+**Installé sur le serveur le 3/12/2026 à 16 h 33** (session « Serveur JARVIS 3 », kit au commit `2ec1a1b`, 76 s) : 0.82.0, service actif,
+`MemoryMax=1572864000`, bornes ✓, écoute sur 127.0.0.1 seulement, règle AppArmor de bwrap posée pour tous ; 1 Go de mémoire pris
+avant toute connexion, échange (swap) à 1 698/2 047 Mo : à surveiller. **Défaut du kit vu là** : le `trap` de nettoyage lisait une
+variable locale disparue (`set -u`), d'où un code 1 après une installation réussie et 909 Mo laissés dans `/var/tmp/openbot-kit.*` ;
+corrigé (dossier de travail global, contrôle du banc vu rouge avec l'ancien `trap`). Le dossier laissé est à effacer sur le serveur.
+
 ## L'abonnement Claude dans OpenBot (sa doc, `docs/provider-terms.md`, lue le 3/12/2026)
 
 OpenBot fait tourner le programme `claude` d'Anthropic (non modifié) par l'Agent SDK ; la connexion se fait sur la page
