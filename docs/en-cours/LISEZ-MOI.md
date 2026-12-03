@@ -24,14 +24,19 @@ frais ; **Hermes principal s'arrête** (et Telegram). Détail : `docs/openbot.md
 routines d'OpenBot (`openbot-routines.mjs` : Lancer, Pause, Horaire, notifications ; webhooks signés posés par
 `webhook.sh <routine>`) ; textes `jarvis-os/openbot/routines.md` ; l'app dit OpenBot partout ; kit du second OpenBot retiré.
 
-**Ensuite, une seule demande au serveur, quand il dit que les webhooks sont posés** : `/root/rd` au commit de main ;
-`routines.sh --pause` pour chaque routine dont `webhook.sh etat` dit « posé » ; les trois posées : arrêt et désactivation
-d'Hermes principal (`hermes-gateway`, son Telegram avec lui) après avoir vérifié que ni `hermes-relance` ni le garde ne le
-relancent (hermes-portail intact) ; `systemctl daemon-reload` (unité de montage du second OpenBot).
+**Fait par lui (3/12, 22 h)** : OpenBot connecté (connecteur JARVIS, agent, consigne, 3 routines, 3 webhooks posés : lu par la
+session du serveur ; JARVIS en 0.158.0 ; `/root/rd` à `6cafbbc`). Libellés vérifiés de l'app : `routines.md`, `consigne-courrier.md`.
+**Avec Claude, aucune carte d'accord avant l'envoi** (vérifié dans le code d'OpenBot) ; son QCM : « Garder comme ça ».
 
-**Lui** : les étapes de connexion d'OpenBot (inchangées, plus bas dans `docs/openbot.md`), puis créer les trois routines dans
-OpenBot avec `routines.md` (déclencheur Webhook seulement) et poser chaque webhook avec
-`sudo bash /root/rd/jarvis-os/openbot/webhook.sh <routine>`.
+**En cours (22 h 25) : demande au serveur, partie B** (une question à lui, dans la session du serveur) : `routines.sh` (les 6
+copies d'Hermes en pause ; sans ça, la Veille passe deux fois le 4/12 à 7 h 40) ; `disable --now` + `reset-failed` de
+`hermes-gateway` (`limite.py` de la relance ne la relance que si `failed`) ; `stop openbot-web-pare-feu` + `daemon-reload`.
+Retour arrière : `/root/rd` à `bfaee42`, `routines.sh`, `enable --now hermes-gateway`.
+
+**OpenBot passé seul en 0.83.0** (22 h 13, depuis l'app). Scripts root relus dans la source (tags v0.82.0 → v0.83.0) : seuls
+`openbot` (refuse de piloter si le propriétaire du socket est illisible) et `openbot.service` (`Delegate=yes`) changent ;
+`openbot-server-setup`, `openbot-hosted-update`, `openbot-hosted-keyring`, AppArmor, `packages.txt` identiques. Reste : passer
+le kit (`install.sh`, `OB_VERSION`, SHA-512, SHA-256) en 0.83.0.
 
 **Reste, plus tard** : Veille IA de Nod sans texte ; Nod en plus (pages JavaScript, voyages, flux, colis).
 
