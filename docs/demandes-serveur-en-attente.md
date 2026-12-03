@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 3/12/2026, 23 h, à « Serveur JARVIS 3 ») : essai d'Orca** (sa demande ; `docs/orca.md`). Seule, pas groupée :
+**ENVOYÉE (Claude, 3/12/2026, 00 h 25, à « Serveur JARVIS 3 ») : essai d'Orca** (sa demande ; `docs/orca.md`). Seule, pas groupée :
 c'est son chantier du soir, la partie B d'OpenBot est finie (22 h 29) et aucune question n'attend là-bas.
 - Lectures : `/root/rd` mis au commit de main (fusion de l'essai) ; `tailscale ip -4` ; l'adresse Tailscale de l'iPhone
   (`/etc/t3code/regle-ufw`, ou la ligne iOS de `tailscale status`) ; `free -m`, `df -h /` ; `ufw status verbose` ; port 6768 libre ;
