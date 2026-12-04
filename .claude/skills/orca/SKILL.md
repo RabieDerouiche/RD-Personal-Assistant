@@ -1,6 +1,6 @@
 ---
 name: orca
-description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS au profil exécutant (brouillons, jamais d'envoi) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
+description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS (brouillons, et envoi avec une carte d’accord dans Orca depuis le 4/12) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
 ---
 
 # Orca (essai)
@@ -25,8 +25,12 @@ bots, une mémoire, des tâches planifiées ; T3 Code ne fait que piloter des ag
 
 ## Les points qui comptent
 
-- **Jamais le Google d'Orca, jamais le relais** (`orca auth login`) : le courrier passe par JARVIS, jeton fixe « Orca » au profil
-  exécutant (brouillons seulement). Le bouton « Envoyer » reste dans Gmail ou JARVIS.
+- **Jamais le Google d'Orca, jamais le relais** (`orca auth login`) : le courrier passe par JARVIS. Depuis son choix du 4/12
+  (QCM : l'envoi « si le bouton est bien dans Orca lui-même ») : jeton fixe « Orca courrier » au profil « Assistant (OpenBot) »
+  (`courrier_brouillon`, `courrier_envoyer`, bornes de JARVIS par jeton) ; le kit pose une règle `ask` sur
+  `mcp__jarvis__courrier_envoyer` : une carte d'accord dans l'app Orca à chaque envoi, même en « Approuver pour moi ». Le
+  SOUL.md de Courrier dit la méthode une fois (`courrier_brouillon`, mail montré en entier, `courrier_envoyer` après son accord) ;
+  ensuite il lui parle en langage naturel.
 - **Connecteurs claude.ai coupés chez `orca`** : une connexion par abonnement apporte tous les connecteurs du compte (Gmail qui
   envoie compris). `sudo -u orca -H claude mcp list` ne doit montrer que `jarvis`, « connected ».
 - « Full access » d'Orca désactivé par le réglage de Claude du kit : le bot passe seul en « Approuver pour moi ».

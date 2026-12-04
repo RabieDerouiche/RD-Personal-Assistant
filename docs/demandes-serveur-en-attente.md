@@ -1,5 +1,9 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 4/12/2026, 4 h, à « Serveur JARVIS 4 ») : Orca, accord à chaque envoi** (`docs/orca.md`, Journal, 3 h 30).
+`/root/rd` au commit de main, copie de `~orca/.claude/settings.json`, `install.sh installer` (mêmes adresses ; le kit arrête
+lui-même son service), contrôle `etat` (« envoi par JARVIS : demandé à chaque mail ») ; retour arrière : la copie remise.
+
 **FAIT (4/12/2026, 2 h 30 ; compte rendu : `docs/orca.md`, Journal) : Orca, connecteurs claude.ai coupés** (`docs/orca.md`, Journal, 2 h).
 - Lectures : `/root/rd` au commit de main ; où est `claude` pour `orca` ; `claude mcp list` sous `orca` ; l'entrée `jarvis` de
   `~orca/.claude.json` (adresse, présence de l'en-tête, longueur du jeton : jamais sa valeur) ; dans JARVIS, les jetons fixes (nom et

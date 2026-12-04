@@ -50,7 +50,9 @@ seulement, services locaux coupés. **Attend de lui** : ses étapes (`docs/orca.
 « Orca », app reliée par `orca-relier`, bots « Chef » et « Courrier »). Puis la comparaison et un QCM le 10/12. **4/12, 2 h : défaut trouvé** (Courrier lisait la boîte par les
 connecteurs claude.ai, Gmail qui envoie compris) ; kit corrigé (connecteurs coupés chez `orca`) ; fait à 2 h 30 (vérifié : plus
 aucun connecteur claude.ai chez `orca`). **Attend de lui** : recoller le jeton « Orca » avec son en-tête (il manquait), puis une
-nouvelle discussion avec Courrier. Kit : version épinglée (1.4.288), relance possible avec son service en marche.
+nouvelle discussion avec Courrier. Kit : version épinglée (1.4.288), relance possible avec son service en marche. **3 h 30** : retest réussi ; son choix, l'envoi depuis
+Orca (carte d'accord dans l'app) : kit avec règle `ask` sur `courrier_envoyer`, demande au serveur (relancer le kit), puis lui :
+jeton « Orca courrier » au profil Assistant, premier envoi à lui-même.
 
 ### Essai de MausBot (4/12, 3 h ; Claude, branche `claude/youthful-wright-ousjgo`)
 
