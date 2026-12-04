@@ -425,6 +425,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 4/12/2026 : 0.161.0, le profil « Bot de recherche (OpenBot) » dans Réglages › Assistants reliés
+- **Pourquoi** : les bots spécialisés d'OpenBot (voyage, sorties, achats, recherche web) ont chacun leur jeton, au profil « recherche » (serveur : `docs/jarvis-os.md`, 0.161.0).
+- **Fait** : `MCP_PROFILS.recherche` (libellé de la ligne du jeton), l'option « Bot de recherche (OpenBot) » du choix de profil (seulement si le serveur annonce `recherche` dans `profils`), et sa phrase sous le choix. Aucun autre écran ne change.
+- **Vérifié au banc** : segment 158, contrôle « 0.161 : Réglages › Assistants reliés » (vu rouge sur la page d'avant, vert ensuite).
+- **Reste** : rien sur la page ; ses propositions arrivent dans Voyages et Sorties comme celles d'un bot.
+
 ### 4/12/2026 : 0.160.0, l'outil d'envoi s'appelle `courrier_send`
 - **Pourquoi** : son QCM du 4/12 (essai de MausBot à côté d'OpenBot) : MausBot ne reconnaît un envoi qu'à un verbe anglais dans le nom de l'outil. Serveur : `docs/jarvis-os.md`, 0.160.0 ; `docs/mausbot.md`.
 - **Page** : une seule ligne, `MCP_GESTES` : `courrier_send: 'mail envoyé'` ajouté à côté de `courrier_envoyer` (les gestes déjà notés gardent leur libellé). Aucun écran ne change.
