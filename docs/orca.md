@@ -115,6 +115,11 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 ## Journal
 
+- **4/12/2026, 6 h 11 : kit relancé sur le serveur au commit `e2965c3`** (avant la correction du nom, #407) : la règle `ask` vise
+  `courrier_envoyer`, ce qui **tient aujourd'hui** (le JARVIS en service, `3438f84`, appelle encore l'outil ainsi) mais **tombera** à
+  « Mettre à jour » vers la 0.160.0 (`courrier_send`). Relancer le kit au commit de main (≥ `39656b3`) **avant ou avec** cette mise à
+  jour. Réglages d'avant : `/root/nod-essai/orca/settings.avant-ask.json`.
+
 - **4/12/2026, 4 h 30 : défaut du kit trouvé avant son passage sur le serveur, corrigé.** La règle `ask` visait
   `mcp__jarvis__courrier_envoyer`, nom d'avant JARVIS 0.160.0 ; l'outil s'appelle `courrier_send` : la carte d'accord ne serait jamais
   apparue (envoi seul en « Approuver pour moi », dans les bornes de JARVIS). Le kit vise les deux noms ; le banc lit le nom réel dans

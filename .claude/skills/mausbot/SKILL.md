@@ -7,8 +7,9 @@ description: Tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) su
 
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
 **sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.
-**Installé sur le serveur le 4/12 (3 h 20)**, pas encore relié (ni Claude, ni jeton JARVIS) ; 6 écarts relevés par le serveur,
-corrigés dans le **kit v2** (4/12, 3 h 40 ; journal de `docs/mausbot.md`), à repasser sur le serveur (`installer` relancé, `niveaux`). Comparatif écrit des trois outils : Google Doc « Comparatif OpenBot, MausBot, Orca
+**Kit v2 posé sur le serveur le 4/12 (6 h 11)** : bac à sable des bots exigé, bot en « Approuver à ma place », 177 Mo ; pas encore
+relié (ni Claude, ni jeton JARVIS). Avant de relier : `nested-userns-blocked` (self-check 33/34) et passerelle à prouver dans un vrai
+tour de bot ; la carte d'envoi n'existe qu'après « Mettre à jour » de JARVIS (0.160.0, `courrier_send`). Journal : `docs/mausbot.md`. Comparatif écrit des trois outils : Google Doc « Comparatif OpenBot, MausBot, Orca
 (4/12/2026) » dans `RD Assistant/`. Sans lien avec
 OpenBot (nightly-labs). Sa décision du 4/12 : s'il manque de la mémoire, arrêter Hermes principal, rien d'autre.
 

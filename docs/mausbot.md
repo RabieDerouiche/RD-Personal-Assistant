@@ -124,3 +124,16 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   regarder (repli possible, avec son oui : `OMB_BOT_BOX=0`).
 - 4/12/2026, 3 h 45 : comparatif des trois outils (Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) », `RD Assistant/`) :
   MausBot 2e, derrière OpenBot (en service, routines, iPhone), devant Orca ; meilleur garde-fou d'envoi, rien de mesuré sur ses mails.
+- 4/12/2026, 6 h 11 : **kit v2 posé sur le serveur** (« Serveur JARVIS 4 », son oui ; clone `e2965c3` ; compte rendu non transmis par la
+  session du serveur, faute d'appareil de confiance, relu dans ses événements). `installer` 29 s, `niveaux` 9 s : le bot « MausBot »
+  passe en « Approuver à ma place ». `etat` : bac à sable des bots exigé, 12 règles nft, aucun « ATTENTION », Claude non connecté.
+  Démarrage : « bot box: on (bubblewrap, socat bridges, credential broker, seccomp on) », **self-check 33/34** (échec :
+  `nested-userns-blocked`, « a bot can make user namespaces » ; rien assoupli). Essais : openbot et orca ne joignent plus MausBot (IPv4 et
+  IPv6) ; root le joint partout (écart 4 corrigé) ; mausbot ne joint ni 8791, 8787, le postgres de Nod, 169.254.169.254, ni Orca. Mémoire
+  **177 Mo** (pic 303). Pas conclu : l'essai de la passerelle hors du service (`--exec` demande `OMB_DATA_DIR` ; ensuite tout à 000,
+  example.com compris). **Avant de relier un jeton JARVIS** : expliquer ou corriger `nested-userns-blocked`, prouver la passerelle dans un
+  vrai tour de bot. **À savoir** : le JARVIS en service (`3438f84`) expose encore `courrier_envoyer` : la carte d'envoi de MausBot
+  (verbe « send ») n'existe qu'après « Mettre à jour » vers la 0.160.0.
+- 4/12/2026, 7 h 30 : le classement du comparatif ne change pas (OpenBot, MausBot, Orca) ; écart réduit sur la sécurité et la mémoire
+  (Google Doc mis à jour).
+
