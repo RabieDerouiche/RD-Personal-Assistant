@@ -225,3 +225,12 @@ et d'Antigravity relues) : faux « Terminé » sans brouillon, adresse recopiée
 `install.sh retirer --oui --compte` (utilisateur `orca` et ses bots effacés), dans la demande au serveur du 4/12 (en tête de
 `docs/demandes-serveur-en-attente.md`). À faire par lui : révoquer les jetons « Orca » et « Orca courrier » dans JARVIS, supprimer
 l'app de l'iPhone. Le kit reste dans le dépôt pour le remettre.
+
+**Fait sur le serveur le 4/12/2026, 16 h 30** (« Serveur JARVIS 4 », clone `e970afb`) : `retirer --oui --compte` en 11 s ; paquet
+`orca-ide` purgé, règle ufw et table nft retirées, port de l'app libre. **Défaut du kit** : le compte `orca` et son dossier (576 Mo)
+restaient alors que le kit annonçait « effacés » (`userdel` lancé juste après `terminate-user`, erreur masquée) ; effacé à la main
+par la session du serveur, `id orca` échoue ensuite. **Corrigé** (kit d'Orca et de MausBot, même code) : attente de la fin des
+processus de l'utilisateur, puis contrôle ; s'il reste, ✗ et code 1 (contrôle du banc vu rouge sur l'ancien kit). Mémoire
+disponible : 3 936 → 4 383 Mo ; échange 2 969 → 2 481 Mo. **Restes** : 12 paquets installés avec Orca (xdotool, xclip,
+libnotify4…), gardés : pas d'`apt autoremove`, qui pourrait retirer une bibliothèque dont se sert l'app d'OpenBot (AppImage, hors
+dpkg) ; trois copies de réglages dans `/root/nod-essai/orca/` (petites, sans secret). Jeton « Orca courrier » à suspendre par lui.

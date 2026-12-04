@@ -157,3 +157,5 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
 - 4/12/2026, après-midi : **verdict** (analyses de ChatGPT et d'Antigravity croisées avec ces essais) : OpenBot reste l'assistant en
   service ; **MausBot reste installé, sans date**, sans routines ; Orca retiré. Les deux points ouverts (qualité du courrier et du
   web, texte dans la notification) ne se revoient que s'il est remis en balance. Rien ne change sur le serveur pour MausBot.
+- 4/12/2026, 17 h : `retirer --compte` corrigé (même défaut que celui vu au retrait d'Orca : `userdel` en échec masqué, « effacés »
+  annoncé à tort) : attente de la fin des processus, contrôle, ✗ et code 1 s'il reste ; banc 56, contrôle vu rouge sur l'ancien kit.
