@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 4/12/2026, 01 h 00, à « Serveur JARVIS 3 ») : essai d'Orca, second passage** (le premier, 0 h 25, a échoué
+**FAIT (4/12/2026, 1 h, Orca 1.4.287 installé et actif ; compte rendu : `docs/orca.md`, « Journal ») : essai d'Orca, second passage** (le premier, 0 h 25, a échoué
 sur un défaut du kit, tout retiré : `docs/orca.md`, « Journal »). Même plan, kit corrigé (réglages vides, `--no-remove`, services
 locaux coupés par nft). Une question à lui (il avait dit oui pour 1.4.287 ; la règle nft est nouvelle), qui couvre aussi
 l'effacement de `/root/nod-essai/orca/o.deb`.

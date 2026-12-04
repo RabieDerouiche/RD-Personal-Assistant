@@ -100,6 +100,17 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 ## Journal
 
+- **4/12/2026, 1 h : second passage, installé et actif** (Orca 1.4.287, empreinte conforme, rien retiré par apt). `serve service
+  install` a accepté `--bind` et `--refuse-public` ; le service lance `orca-ide serve --supervise --no-pairing --port 6768 --bind
+  <Tailscale> --pairing-address <Tailscale> --refuse-public`. `etat` : écoute sur l'adresse Tailscale seulement, sans sudo, saut
+  des confirmations interdit, services locaux coupés (règle chargée, `orca-boucle` actif), ufw depuis l'iPhone seulement. Essais
+  de la règle : sous `orca`, 127.0.0.1:8791 refusé ; en root, joint ; DNS permis. Orca prend deux ports internes hauts sur
+  127.0.0.1 (laissés par la règle). Mémoire au repos : 889 Mio d'après systemd (pic 1 157, plafond 1 500).
+  **Liaison** (lu dans le code, certain) : `--no-pairing` ne coupe que le lien affiché au démarrage
+  (`serve-pairing-readiness.ts`) ; `orca pair` passe par le service en marche (`pairing-admin`) ; un `--bind` fixé n'est jamais
+  élargi (`runtime-rpc-network-exposure.ts` : « A pinned bind is the operator's exposure choice: never widen it »).
+  Reste ouvert (dit par le serveur) : `orca` joint encore les ports locaux hauts, l'adresse publique et Docker.
+
 - **4/12/2026, 0 h 25 : premier passage sur le serveur, échec du kit, tout retiré.** Orca 1.4.287 téléchargé, empreinte
   conforme, 8 paquets (610 Mo), puis arrêt dans `reglages_claude` : `mktemp` crée un fichier vide, lu comme du JSON
   (`JSONDecodeError`). Le banc ne passait pas par ce chemin (simulation). Retrait fait (paquet purgé, `orca` effacé) ; restent
