@@ -108,6 +108,12 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 ## Journal
 
+- **4/12/2026, 1 h 30 : bot « Courrier » créé depuis l'iPhone.** Pas de choix « Ordinateur » (un seul : le serveur). La
+  connexion de Claude a échoué au premier lancement ; l'app l'a renvoyé vers un terminal, il s'est reconnecté, puis tout a
+  marché. Vérifié en vrai : Orca affiche « Claude's settings turn off Full access (permissions.disableBypassPermissionsMode),
+  so Claude uses Approve for me instead » : le verrou du kit tient, et le bot passe seul en « Approuver pour moi » (aucun réglage
+  à faire). Sa discussion d'accueil s'appelle « Principal ».
+
 - **4/12/2026, 1 h : second passage, installé et actif** (Orca 1.4.287, empreinte conforme, rien retiré par apt). `serve service
   install` a accepté `--bind` et `--refuse-public` ; le service lance `orca-ide serve --supervise --no-pairing --port 6768 --bind
   <Tailscale> --pairing-address <Tailscale> --refuse-public`. `etat` : écoute sur l'adresse Tailscale seulement, sans sudo, saut
