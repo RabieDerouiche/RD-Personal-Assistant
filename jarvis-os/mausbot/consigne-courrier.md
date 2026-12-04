@@ -4,6 +4,12 @@ Sa demande du 4/12/2026 : MausBot à côté d'OpenBot, **les mêmes droits**, po
 Ce texte est celui d'OpenBot (`jarvis-os/openbot/consigne-courrier.md`), mot pour mot, sauf deux points : **pas de routine** (elles
 restent dans OpenBot) et le nom de MausBot. Garder les deux textes identiques pendant l'essai, sinon la comparaison ne vaut rien.
 
+Libellés anglais (vérifiés le 4/12/2026 dans `locale-en` du paquet npm `openmausbot` 0.1.194 ; l'app web a un réglage « Language »,
+traduction partielle ; le code de l'app iPhone n'est pas publié) : niveau = Bot settings › Permissions › « Approve for me » (jamais
+« Full access ») ; connecteur = Plugins › « MCP servers » › « Add server » › « Connect to a URL », « Server name », « Server URL »,
+« Headers » (« Header name » / « Value ») ; consigne = Bot settings › « Soul » ; modèle = « Model » ; « Usage analytics » coupé ;
+carte d'envoi = « Allow once » (jamais « Allow for this session » ni « Always allow »).
+
 Réglages du bot (libellés de l'app web de MausBot en français, `src/locales/fr.json` lu le 4/12 ; ceux de l'app iPhone peuvent
 différer, son code n'est pas publié) :
 - **Niveau** : « Approuver à ma place » (`auto`). Recherches web sans carte (règle de MausBot, `server/auto-approve.ts`) ;
