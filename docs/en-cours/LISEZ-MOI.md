@@ -83,8 +83,10 @@ MausBot : `nested-userns-blocked` expliqué (A4 : bwrap dans bwrap passe, à cau
 pour tous) ; reste à la cantonner sans casser le bac à sable d'OpenBot. OpenBot relancé à 7 h 37 par autre chose que la session du
 serveur, avec « OpenBot database is not initialized » en listant les routines (la Veille a tourné) : à lire. **À lui** (donné dans la
 session du 4/12, 9 h) : OpenBot (recoller la consigne), MausBot (étapes 1 à 5 de `docs/mausbot.md`), Orca (jeton au profil
-Assistant, premier envoi). **À Claude** (une demande au serveur, sur son oui) : règle AppArmor cantonnée, erreur de base d'OpenBot,
-kit OpenBot 0.83.0, `/var/tmp/openbot-kit.*`.
+Assistant, premier envoi). **8 h 30** : docs sans ses choix ni ses phrases (règle dans `CLAUDE.md`, PR #411) ; kit OpenBot en **0.83.0** (AppImage
+téléchargée, SHA-512 recalculé, `resources/hosting` comparé à 0.82.0) ; règle AppArmor **gardée** (remise par l'updater d'OpenBot à
+chaque mise à jour ; « avertissement seulement » chez MausBot) ; demande au serveur : lectures OpenBot (erreur de base, relance de
+7 h 37) et ménage de `/var/tmp/openbot-kit.*` (`docs/demandes-serveur-en-attente.md`, en tête).
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

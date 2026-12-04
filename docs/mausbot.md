@@ -131,9 +131,13 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   `nested-userns-blocked`, « a bot can make user namespaces » ; rien assoupli). Essais : openbot et orca ne joignent plus MausBot (IPv4 et
   IPv6) ; root le joint partout (écart 4 corrigé) ; mausbot ne joint ni 8791, 8787, le postgres de Nod, 169.254.169.254, ni Orca. Mémoire
   **177 Mo** (pic 303). Pas conclu : l'essai de la passerelle hors du service (`--exec` demande `OMB_DATA_DIR` ; ensuite tout à 000,
-  example.com compris). **Avant de relier un jeton JARVIS** : expliquer ou corriger `nested-userns-blocked`, prouver la passerelle dans un
+  example.com compris). **Avant de relier un jeton JARVIS** (fait le 4/12, voir 8 h 30) : expliquer ou corriger `nested-userns-blocked`, prouver la passerelle dans un
   vrai tour de bot. **À savoir** : le JARVIS en service (`3438f84`) expose encore `courrier_envoyer` : la carte d'envoi de MausBot
   (verbe « send ») n'existe qu'après « Mettre à jour » vers la 0.160.0.
 - 4/12/2026, 7 h 30 : le classement du comparatif ne change pas (OpenBot, MausBot, Orca) ; écart réduit sur la sécurité et la mémoire
   (Google Doc mis à jour).
-
+- 4/12/2026, 8 h 30 : **`nested-userns-blocked` expliqué, gardé** : la règle AppArmor d'OpenBot vaut pour tous et `openbot-hosted-update`
+  la remet à chaque mise à jour (`docs/openbot.md`, « Le kit ») ; MausBot classe ce contrôle en « avertissement seulement »
+  (`BOX_WARN_ONLY_CHECKS`, 0.1.194) et ne passe pas `--disable-userns` à bwrap. Le jeton de JARVIS reste hors du bac à sable (broker).
+  Liaison : ses étapes lui sont données dans la session (connexion Claude, app, jeton « MausBot », consigne) ; la passerelle se
+  prouve à son premier tour (lecture seule).
