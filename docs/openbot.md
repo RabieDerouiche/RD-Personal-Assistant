@@ -314,3 +314,11 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Effet de bord : les autres Claude du serveur (session d'administration comprise) lisent aussi ce fichier et ne peuvent plus lire la
   base d'OpenBot ni sa connexion Claude ; le garde (service systemd) n'est pas touché.
 
+## 4/12/2026, soir : essai du verrou réussi ; consignes des bots raccourcies
+
+- Essai du verrou (agent jetable sans consigne, « Espace de travail uniquement », aucun connecteur) : la lecture de `openbot.db` par
+  l'outil de lecture et `head -c 15` par une commande sont refusées tous les deux (résultat attendu) ; pas d'erreur de réglages.
+- L'app refuse plus de 2000 caractères dans le champ d'instructions qu'il remplit à la création d'un agent : les consignes de
+  `bots/` sont réécrites sous 2000 caractères (mêmes règles, méthode resserrée) ; contrôle de longueur dans `essais/openbot/kit.test.sh`,
+  vu rouge sur les anciennes consignes. Le même texte va aussi dans Infos › Connaissances › Fichier d'instructions.
+
