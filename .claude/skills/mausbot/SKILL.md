@@ -8,10 +8,11 @@ description: Tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) su
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
 **sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.
 **Kit v2 posé sur le serveur le 4/12 (6 h 11)** : bac à sable des bots exigé, bot en « Approuver à ma place », 177 Mo ; pas encore
-relié (ni Claude, ni jeton JARVIS). Avant de relier : `nested-userns-blocked` (self-check 33/34) et passerelle à prouver dans un vrai
-tour de bot ; la carte d'envoi n'existe qu'après « Mettre à jour » de JARVIS (0.160.0, `courrier_send`). Journal : `docs/mausbot.md`. Comparatif écrit des trois outils : Google Doc « Comparatif OpenBot, MausBot, Orca
+relié le 4/12 au matin (ni Claude, ni jeton JARVIS ; ses étapes lui sont données dans la session). `nested-userns-blocked`
+(self-check 33/34) expliqué et gardé (règle AppArmor d'OpenBot, remise à chaque mise à jour ; « avertissement seulement » pour
+MausBot) ; passerelle à prouver à son premier tour. JARVIS en 0.160.0 depuis le 4/12, 7 h 41 : carte à chaque `courrier_send`. Journal : `docs/mausbot.md`. Comparatif écrit des trois outils : Google Doc « Comparatif OpenBot, MausBot, Orca
 (4/12/2026) » dans `RD Assistant/`. Sans lien avec
-OpenBot (nightly-labs). Sa décision du 4/12 : s'il manque de la mémoire, arrêter Hermes principal, rien d'autre.
+OpenBot (nightly-labs). S'il manque de la mémoire : arrêter Hermes principal, rien d'autre.
 
 ## Avant d'agir
 

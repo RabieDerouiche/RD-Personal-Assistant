@@ -65,11 +65,19 @@ consigne. **Son choix** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'e
 
 - `install.sh installer | etat | retirer --oui`, lancé en root depuis `/root/rd` (refus depuis `/opt/rd`). Banc :
   `essais/openbot/kit.test.sh` (21 contrôles, simulé ; verrous vus rouges en les retirant), lancé par `node essais/bancs.mjs openbot`.
-- **Version figée** : OpenBot 0.82.0 (manifeste du 2/12/2026), SHA-512 écrit dans le kit. L'installeur d'OpenBot
+- **Version figée** : OpenBot 0.83.0 depuis le 4/12/2026 (0.82.0 avant ; SHA-512 recalculé sur l'AppImage téléchargée, égal au manifeste), écrit dans le kit. L'installeur d'OpenBot
   (`install-server.sh`) prend « la dernière » et croit le manifeste : le kit fait ses deux étapes lui-même (téléchargement,
   vérification, dépliage), puis lance `openbot-server-setup` de la version.
 - **Scripts relus** : ceux qui tournent en root (`openbot-server-setup`, `openbot-hosted-update`, `openbot`,
   `openbot-hosted-keyring`) ont été lus dans l'AppImage 0.82.0 le 3/12 ; leurs SHA-256 sont dans le kit, un écart arrête tout.
+  0.83.0 comparée à 0.82.0 le 4/12 (les deux AppImage dépliées, `resources/hosting`) : parmi ces quatre, seul `openbot` change
+  (refuse de piloter sous sudo quand le propriétaire du socket est illisible : `sudo -u openbot -H openbot …` à la place) ;
+  `openbot.service` gagne `Delegate=yes` ; `move-from-boat.sh`, `openbot-hosted-server`, `openbot-pool-wait` changent (leur
+  hébergement, pas ce serveur).
+- **Règle AppArmor pour tous** (`priority=1 allow pix /** -> &bwrap,` dans `local/bwrap-userns-restrict`) : **remise à chaque mise à
+  jour** par `openbot-hosted-update` (`allow_sandbox_capabilities`, lu le 4/12) ; la retirer à la main ne tiendrait pas. Effet vu le
+  4/12 : dans le bac à sable de MausBot, un bot peut créer un espace de noms (`nested-userns-blocked`), que MausBot classe lui-même
+  en « avertissement seulement » (`BOX_WARN_ONLY_CHECKS`, npm `openmausbot` 0.1.194). Gardée telle quelle.
   Ce qu'ils font (certain, lu) : paquets de `packages.txt` (Xvfb, D-Bus, trousseau, Openbox, bubblewrap, socat, git…), jamais
   de retrait ; utilisateur `openbot` créé sans groupe (`useradd --system`, dossier `/var/lib/openbot`) ; `/opt/OpenBot` ;
   profil AppArmor `openbot-hosted` ; six unités systemd (service, minuterie des mises à jour toutes les heures, en root) ;

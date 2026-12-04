@@ -75,7 +75,7 @@ verif "règle nft : mausbot ne joint aucun réseau privé (conteneurs Nod, autre
 verif "règle nft : seules les connexions nouvelles sont filtrées (les réponses de MausBot passent), et c'est la première ligne" bash -c "[ \"\$(grep -m1 -A1 'policy accept' '$B' | tail -1 | xargs)\" = 'ct state established,related accept' ]"
 verif "règle nft : aucun autre utilisateur ne joint MausBot par l'adresse IPv6 de Tailscale non plus" bash -c "grep -q 'meta skuid != { 0, 1002 } ip6 daddr fd7a:115c:a1e0::/48 tcp dport { 8799, 8800 } reject' '$B' && [ \$(grep -n 'fd7a:115c:a1e0::/48' '$B' | cut -d: -f1) -lt \$(grep -n 'skuid 1002 .*accept' '$B' | head -1 | cut -d: -f1) ]"
 # la règle chargée pour de vrai (noyau), si la machine le permet : un texte de règle juste ne prouve pas qu'elle filtre juste
-if [ "$(id -u)" = 0 ] && command -v nft ip setpriv curl > /dev/null 2>&1 && unshare -n true 2> /dev/null; then
+if [ "$(id -u)" = 0 ] && ( for c in nft ip setpriv curl; do command -v "$c" > /dev/null || exit 1; done ) && unshare -n true 2> /dev/null; then
   awk '/^boucle_nft\(\) \{/{f=1} f{print} f&&/^EOF$/{e=1} e&&/^}$/{exit}' "$S" > "$T/fonction.sh"
   ( PORT=8799; PORT_WEBHOOK=8800; . "$T/fonction.sh"; boucle_nft 65534 100.100.1.2 ) > "$T/regle-reelle.nft"
   unshare -n bash "$ICI/regle-reelle.sh" "$T/regle-reelle.nft" > "$T/reel" 2>&1

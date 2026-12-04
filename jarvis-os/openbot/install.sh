@@ -20,12 +20,12 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.82.0
-OB_SHA512=TbbLYUg//syKWWfCylVVDvPfhXUKiBTL5EE3H+tkSl5/ojQeIvwMhKMV7JGap3BK7i6GvYTDy4xjS+Ign0RHWw==   # manifeste du 2/12/2026, vérifié le 3/12
-# les scripts de la version qui tournent en root, relus le 3/12/2026 (resources/hosting de l'AppImage 0.82.0)
+OB_VERSION=0.83.0
+OB_SHA512=se2Q6SSGjQcmaJCN+UmIwL6evVXKHyOO/YsBXxsdu5EBPp7rLkMqgxEV0MBQI2oT75DFlPzSoltw3P025WuphQ==   # manifeste du 3/12/2026, vérifié le 4/12 (téléchargé, SHA-512 recalculé)
+# les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change
 RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc290cdf974016
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
-openbot=d5de8bef0e4b9a76af9af409ebe6e0f787c3475fd8315be583cb08d1e7d59082
+openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
 MEMOIRE=1500M                    # plafond d'OpenBot (Hindsight a 3 Go, JARVIS et Nod le reste)
 SEUIL_DISPO=1800                 # Mo disponibles exigés avant d'installer
