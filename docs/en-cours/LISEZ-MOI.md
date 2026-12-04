@@ -57,8 +57,9 @@ nouvelle discussion avec Courrier. Kit : version épinglée (1.4.288), relance p
 Sa demande : MausBot à côté d'OpenBot, **mêmes droits** (courrier par JARVIS au profil Courrier, recherches web), routines restées dans
 OpenBot, puis une étude comparative concrète. Ses QCM : renommer l'outil d'envoi ; si la mémoire manque, arrêter Hermes principal.
 **Fait** : JARVIS **0.160.0** (`courrier_send`, reconnu comme envoi par MausBot : carte à chaque envoi) ; kit `jarvis-os/mausbot/`
-(banc `mausbot` 49) ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Reste** : fusion,
-une demande au serveur (installation), ses étapes (`docs/mausbot.md`, « L'essai »), recoller la consigne d'OpenBot (nom de l'outil),
+(banc `mausbot` 49) ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Fusionné ; installé
+sur le serveur le 4/12 à 3 h 20, pas relié ; 6 écarts du kit à corriger d'abord** (journal de `docs/mausbot.md`). **Comparatif des trois
+outils** (4/12, 3 h 45) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`). **Reste** : corriger le kit, ses étapes (`docs/mausbot.md`, « L'essai »), recoller la consigne d'OpenBot (nom de l'outil),
 puis les essais côte à côte et l'étude (Google Doc).
 **Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
 des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
