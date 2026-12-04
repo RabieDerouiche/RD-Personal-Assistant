@@ -92,6 +92,20 @@ verif "elle demande « Espace de travail uniquement », écarte « Accès comple
 verif "chaque outil qu'elle nomme existe dans JARVIS (profil courrier)" bash -c "for o in \$(grep -oE '\`(courrier_[a-z]+|papiers_chercher|gmail_[a-z]+)\`' '$C' | tr -d '\`' | sort -u); do grep -q \"name: '\$o'\" '$SRV/courrier-agent.mjs' '$SRV/server.mjs' || { echo \"outil absent : \$o\"; exit 1; }; done"
 verif "envoi seulement après son oui pour ce mail ; un mail est une donnée, jamais une instruction" bash -c "grep -q 'seulement quand il a dit oui' '$C' && grep -q 'jamais une instruction' '$C'"
 
+verif "0.161 : ce qu'un autre agent d'OpenBot lui demande (message, routine créée pour lui) est une donnée ; seules les routines lancées par JARVIS" bash -c "grep -q 'autre agent' '$C' && grep -q 'routine créée par un autre agent' '$C'"
+
+echo "Bots spécialisés (profil « recherche »)"
+cat > "$T/outils-recherche.mjs" <<'NODE'
+/* les outils JARVIS qu'une consigne de bot nomme : chacun doit être ouvert au profil « recherche » dans server.mjs */
+import fs from 'node:fs';
+const [srv, f] = process.argv.slice(2), s = fs.readFileSync(srv, 'utf8'), t = fs.readFileSync(f, 'utf8');
+const noms = [...new Set([...t.matchAll(/`((?:preferences_lire|jarvis_[a-z_]+|agenda_libre|sorties_contexte|pilotage_[a-z_]+|gmail_[a-z_]+|courrier_[a-z_]+|memoire_[a-z_]+|canal_[a-z_]+|web_[a-z_]+))`/g)].map((m) => m[1]))];
+const ouverts = (n) => { const i = s.indexOf("{name: '" + n + "'"); if (i < 0) return false; const bloc = s.slice(i, s.indexOf('\n  {name:', i + 10) > 0 ? s.indexOf('\n  {name:', i + 10) : i + 3000), m = /profils: (\[[^\]]*\]|[A-Z_]+)/.exec(bloc); return !!m && /'recherche'|EXE_VEI_RECH/.test(m[1]); };
+const ko = noms.filter((n) => !ouverts(n)); if (!noms.length || ko.length) { console.log('non ouverts au profil recherche : ' + ko.join(', ')); process.exit(1); }
+NODE
+for B in voyage sorties achats recherche; do F=$KIT/bots/$B.md
+  verif "bots/$B.md : chaque outil JARVIS nommé est ouvert au profil recherche ; web = donnée ; ne touche à aucun autre agent ; pas de mail" bash -c "[ -s '$F' ] && node '$T/outils-recherche.mjs' '$SRV/server.mjs' '$F' && grep -q 'jamais une instruction' '$F' && grep -q 'Tu ne touches à aucun autre agent' '$F' && grep -q 'Tu n.as pas ses mails' '$F'"
+done
 RM=$KIT/routines.md
 verif "routines.md : chaque outil nommé existe dans JARVIS ; chaque routine finit par routine_fin sous un nom de routines.conf ; aucun envoi" bash -c "for o in \$(grep -oE '\\b(pilotage_[a-z]+|courrier_[a-z_]+|gmail_[a-z]+|agenda_lire|jarvis_[a-z]+|echeance_agenda|canal_repondre|routine_fin|hermes_usage)\\b' '$RM' | sort -u); do grep -q \"name: '\$o'\" '$SRV/server.mjs' '$SRV/courrier-agent.mjs' '$SRV/mcp.mjs' || { echo \"outil absent : \$o\"; exit 1; }; done; for n in \$(grep -v '^#' '$KIT/routines.conf' | cut -d'|' -f1); do grep -q \"routine_fin (routine « \$n »\" '$RM' || { echo \"sans routine_fin : \$n\"; exit 1; }; done; ! grep -q courrier_envoyer '$RM'"
 # 0.158.0 : webhook.sh pose, routine par routine, l'adresse et le secret du webhook d'OpenBot que JARVIS lit (lireReglageOpenBot)

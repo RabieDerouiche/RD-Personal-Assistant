@@ -22,7 +22,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   ni sa consigne). Un bot de recherche piégé par une page pourrait donc faire travailler l'Assistant (profil courrier). Côté
   JARVIS, l'envoi reste borné (adresses déjà écrites, 10 par jour, notification) **sauf la réponse sans pièce jointe aux
   participants d'un fil**, qui part vers une adresse inconnue.
-- À faire : docs OpenBot et skill, passage complet des bancs, fusion ; sa décision (QCM) sur le durcissement de l'envoi et sur un
+- Fait aussi : consignes des bots et de l'Assistant durcies (aucun autre agent touché), banc du kit ; `docs/openbot.md` (bots,
+  défaut, pas d'agent « atelier », réglages d'OpenBot) ; skill `openbot`.
+- À faire : passage complet des bancs, fusion ; sa décision (QCM) sur le durcissement de l'envoi et sur un
   bot « atelier » ; une demande au serveur (essai de lecture de `openbot.db` par un agent, puis verrou).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; refus des bornes d'envoi non gardés dans JARVIS ; retrait
   de MausBot demandé au serveur (en tête de `docs/demandes-serveur-en-attente.md`).
