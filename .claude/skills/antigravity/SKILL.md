@@ -27,7 +27,7 @@ reproposer).
 ## Les points qui comptent
 
 - Le client OAuth « Gemini-Jarvis » existe encore dans Google Cloud : **ne pas le supprimer** sans sa demande.
-- Sans AI Pro payant, Gemini 4 Neon ne répond plus : après le 1er janvier, ne rien « réparer » ; proposer le rangement (QCM).
+- Sans AI Pro payant, Gemini 4 Neon ne répond plus : après le 1er janvier, ne rien « réparer » ; proposer le rangement.
 - Un seul agent qui lit Gmail : chaque commande risquée attend son oui ; pas de root (voir skill `t3code`).
 
 ## Tenir cette skill

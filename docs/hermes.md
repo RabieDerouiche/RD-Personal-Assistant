@@ -4,7 +4,7 @@
 `essais/hermes/banc.sh`. Rien de personnel ici (ni identifiant Telegram, ni adresse du serveur, ni jeton) :
 tout cela reste sur le serveur.
 
-## Pourquoi, et ce qui a été décidé (QCM du 23/11/2026)
+## Pourquoi, et ce qui a été décidé
 
 Sa demande : mettre en place Hermes sur le serveur, « de la bonne façon » (sécurité, fiabilité, optimisation),
 puis le configurer sur son Telegram ensemble et le relier à JARVIS, étape par étape. Rappel fait d'abord :
@@ -19,7 +19,7 @@ nouveau n'était noté dans Pilotage ; c'est sa décision de faire l'essai quand
 | Bot Telegram | **Un nouveau bot** (le jeton de l'ancien bot d'octobre est resté sur l'ancien serveur ; à supprimer chez @BotFather) |
 | Connexion Claude (QCM après le rappel de la zone grise : plugin officiel d'Hermes mais pas approuvé par Anthropic, qui préfère une clé d'API) | **Garder le plugin** ; la clé d'API des crédits inclus dans Max reste le plan B |
 | Pouvoirs | Aucun au départ. **Depuis sa demande du 23/11/2026 au soir** (« droits équivalents à Grok Bot », routines pour alléger Grok Bot, relier à JARVIS) : Pilotage, Gmail et l'agenda **par les outils du serveur MCP de JARVIS** (profil « exécutant »), des routines posées depuis le dépôt, des skills ; toujours ni web, ni terminal, ni fichiers, ni jeton Google. Tout le déroulé : `docs/hermes-deroule.md` |
-| Garde du forfait | Seuil de **85 %** (QCM) ; **sur la semaine seulement** (sa demande du 23/11/2026, une fois Telegram en place : il remplit lui-même la fenêtre de 5 heures en testant JARVIS OS). **Coupé du 26/11 au 3/12/2026** (sa décision par QCM du 26/11 : « période de mise en place, ignore les limites ; j'ai un reset gratuit ») : le fichier `/etc/hermes/garde.coupe` porte la date de fin (`2026-12-03`) ; la minuterie tourne, le garde ne décide rien jusqu'à cette date, puis **reprend seul le lendemain** et le dit une fois sur Telegram (0.89.0 ; `/etc` est en lecture seule pour le service : le fichier reste, une date passée vaut « pas de coupure », pour le garde, `limite.py` et `diagnostic.sh`). Un `garde.coupe` sans date coupe le garde jusqu'à son retrait (`install.sh` laisse alors la minuterie arrêtée). Le seuil reste 85 %. Le garde écrit aussi le dernier usage lu dans `/var/lib/hermes-garde/usage.json` (chiffres seulement) pour le bilan de la semaine d'Hermes (outil `hermes_usage`) |
+| Garde du forfait | Seuil de **85 %** ; **sur la semaine seulement** (sa demande du 23/11/2026, une fois Telegram en place : il remplit lui-même la fenêtre de 5 heures en testant JARVIS OS). **Coupé du 26/11 au 3/12/2026** (sa décision par) : le fichier `/etc/hermes/garde.coupe` porte la date de fin (`2026-12-03`) ; la minuterie tourne, le garde ne décide rien jusqu'à cette date, puis **reprend seul le lendemain** et le dit une fois sur Telegram (0.89.0 ; `/etc` est en lecture seule pour le service : le fichier reste, une date passée vaut « pas de coupure », pour le garde, `limite.py` et `diagnostic.sh`). Un `garde.coupe` sans date coupe le garde jusqu'à son retrait (`install.sh` laisse alors la minuterie arrêtée). Le seuil reste 85 %. Le garde écrit aussi le dernier usage lu dans `/var/lib/hermes-garde/usage.json` (chiffres seulement) pour le bilan de la semaine d'Hermes (outil `hermes_usage`) |
 
 ## L'abonnement Claude dans Hermes : ce qui est permis (vérifié le 23/11/2026)
 
@@ -140,12 +140,12 @@ Verdict (Likely) : **le VPS-1 suffit pour l'étape 1**.
 - Seul le cumul des pics (session d'administration ouverte, mission de JARVIS et réponse d'Hermes en même
   temps) peut descendre sous 900 Mo. JARVIS ne prépare alors pas Sonnet d'avance : la première réponse
   vocale est un peu plus lente, rien ne casse (échange de 2 Go, Hermes tué avant JARVIS).
-- Selon sa règle (« VPS-2 seulement si on est sûr que ce sera bridé »), on reste en VPS-1 et on mesure.
+- Selon sa règle, on reste en VPS-1 et on mesure.
 - Pour la mesure : depuis JARVIS 0.70.1, chaque retenue de JARVIS faute de mémoire est notée dans son
   journal, et `diagnostic.sh` les compte sur 7 jours.
 - Plafond d'Hermes resserré pour le VPS-1 : `MemoryHigh=650M`, `MemoryMax=800M`.
 
-### Le forfait partagé (sa demande : « Hermes et JARVIS doivent bien fonctionner »)
+### Le forfait partagé (sa demande)
 
 - (certain, code du plugin) La réserve du plugin (`extra_usage_reserve_percent`, arrêt avant X % de la
   fenêtre) n'agit que si l'usage supplémentaire payant est activé sur le compte. Il est coupé, et doit le
@@ -204,7 +204,7 @@ côté d'ufw, Claude Code sous le filtre d'appels système. `diagnostic.sh` cont
 ### Relance automatique après la limite du forfait (26/11/2026)
 
 Le 26/11/2026 au matin, la limite de 5 heures du forfait partagé a coupé en même temps Hermes, JARVIS et les
-sessions. Sa demande : « Fais en sorte que la relance soit automatique ». Trois morceaux, une seule règle de
+sessions. Sa demande. Trois morceaux, une seule règle de
 reconnaissance (`limite.py` côté Hermes et hermes-portail, `jarvis-os/server/limite.mjs` côté JARVIS, mêmes
 exemples aux bancs : « resets 10:40am (UTC) », « resets Dec 2, 7pm (Europe/Paris) », « usage limit reached|<époque> »,
 « retry-after: 120s » ; sans heure : 30 minutes après l'échec).
@@ -266,7 +266,7 @@ peut pas lire le cron d'Hermes (`/home/hermes` en 0700) : c'est root qui lui en 
   `last_error`, `last_delivery_error`, `last_failure` `{at, detail}`. Le banc d'Hermes écrit le résumé à partir d'un vrai
   `jobs.json` (une routine passée, une en pause).
 - JARVIS le relit et le revalide (`jarvis-os/server/hermes-routines.mjs`, `docs/jarvis-os.md`, 0.92.0) : au-delà de 30 minutes
-  sans écriture, il dit « indisponible ». `diagnostic.sh` montre les droits, l'âge et le nombre de routines du résumé.
+  sans écriture, il dit. `diagnostic.sh` montre les droits, l'âge et le nombre de routines du résumé.
 
 Bancs : `bash essais/hermes/relance.test.sh` (80 vérifications), `sudo bash essais/hermes/banc.sh --neuf` (88).
 
@@ -402,7 +402,7 @@ retirer : `sudo bash /opt/rd/jarvis-os/hermes/desinstaller.sh` (`--tout` efface 
   diagnostic « Confortable » (2,75 Go disponibles, aucune retenue de JARVIS, 1 identifiant, 4 outils, score 1,4).
   **Étape 2 faite.** Prochaine : étape 3 (relier à JARVIS), sur sa demande. Ensuite, le diagnostic et
   `install.sh` affichent le dernier message du garde avec son heure (et non la ligne de fin de systemd).
-- 23/11/2026 au soir, sa demande (« mets en place le workflow idéal », droits équivalents à Grok Bot, routines,
+- 23/11/2026 au soir, sa demande, droits équivalents à Grok Bot, routines,
   liaison à JARVIS, skills) : `docs/hermes-deroule.md`. Kit : politique des étapes 3 et 4 (`@MCP@`,
   `politique-jarvis.yaml`), `relier-jarvis.sh`, `routines.conf` et `routines.sh`, skills `pilotage`,
   `supervision`, `semaine-a-venir`, consigne refaite, diagnostic (liaison, skills, routines), plafond mémoire
@@ -419,9 +419,9 @@ retirer : `sudo bash /opt/rd/jarvis-os/hermes/desinstaller.sh` (`--tout` efface 
 - 24/11/2026 : essai du web prêt (JARVIS 0.72.0, second jeton « Veilleur », routine `digest-ia` seule à avoir l'outil web) ; banc 84 sur 84. Le groupe d'outils « safe » contient le web : le couper coupe le web. Détail : `docs/hermes-deroule.md`.
 - 24/11/2026 (nuit) : **le catalogue des plugins a avancé** (plugin de l'abonnement Claude : `610da68` au lieu de `72eb3b8`, huit correctifs du jour même, dont le partage de la connexion entre profils). Vu par le banc depuis zéro (une vérification en échec). Le serveur n'est pas touché (plugin déjà installé), mais une installation neuve suivait le catalogue : `install.sh` impose maintenant `--ref` (`PLUGIN_COMMIT`). Changer de version du plugin = changer cette ligne, après lecture des correctifs et banc.
 
-## Étude comparative du 2/12/2026 (sa demande : « Hermes est un poids mort »)
+## Étude comparative du 2/12/2026 (sa demande)
 
-Rapport rendu dans la conversation (sa demande : « ici même »). **Refaite le même jour** : « Node » voulait dire
+Rapport rendu dans la conversation (sa demande). **Refaite le même jour** : « Node » voulait dire
 **Nod**, l'agent personnel de n8n Labs (sorti le 10/11/2026, préversion de recherche, 0.10.x fin novembre), pas
 NanoClaw. Comparés sur les versions du jour : Nod, NanoClaw 2026.10.0, Hermes Agent 0.23.6 (nous : 0.23.3),
 OpenClaw 2026.11.13, Grok Bot (Premium 30 $), n8n 2.49.x. Critères : apport réel, sécurité, adéquation (Claude,
@@ -449,7 +449,7 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
 - Constat du Journal (24/11 au 2/12) : 15 des 37 passages d'Hermes (40 %) sont des Réveils qui ne trouvent rien ;
   la Veille du 30/11 est passée à 12 h ; le garde n'a jamais rendu l'usage au bilan. Chez Hermes, Claude tourne
   sans outils (`claude -p --tools ''`).
-- **Son choix (QCM du 2/12/2026) : « Rien pour l'instant ».** Ni essai de Nod ou de NanoClaw, ni allègement d'Hermes ; rien ne change sur le serveur. Ne pas relancer le sujet de lui-même.
+- **Son choix.** Ni essai de Nod ou de NanoClaw, ni allègement d'Hermes ; rien ne change sur le serveur. Ne pas relancer le sujet de lui-même.
 
 ### Suite du 2/12/2026 : Nod sur l'abonnement, et les crédits d'API de Max (sa demande)
 
@@ -466,7 +466,7 @@ JARVIS) ×2 ; économie, iPhone, entretien ×1 (sur 45).
   chaque cycle, **non reportés**, dépensés avant les crédits achetés ; à zéro, les requêtes s'arrêtent, rien n'est
   facturé. Couvrent l'API (Messages, Batches), Managed Agents, l'Agent SDK et `claude -p` **avec une clé de
   l'organisation liée** ; pas Claude Code en interactif, ni l'usage supplémentaire. Solde :
-  platform.claude.com/settings/billing. **Sa formule : Max, donc 100 $ par mois** (QCM du 2/12). Mesure du coût réel des routines d'Hermes sur 7 jours demandée à « Serveur JARVIS 3 » le 2/12 (lecture seule).
+  platform.claude.com/settings/billing. **Sa formule : Max, donc 100 $ par mois**. Mesure du coût réel des routines d'Hermes sur 7 jours demandée à « Serveur JARVIS 3 » le 2/12 (lecture seule).
 - **Mesure du coût réel d'Hermes (2/12/2026, « Serveur JARVIS 3 », lecture seule)** : pas de transcription (le plugin
   passe `no-session-persistence`) ; source : table `session_model_usage` de `state.db` (Hermes et Hermes du portail).
   Du 23/11 21 h 57 au 2/12 12 h 15 (UTC), Hermes : 323 appels, presque tout en Sonnet, **16,29 $ au prix public de
@@ -500,7 +500,7 @@ partage d'usage allumé par défaut.
 - **Recommandation** : pas de migration complète maintenant ; un pilote de Nod limité aux routines du web (Prix
   suivis, Sorties, Digest : pas de mails, pas de portail) sur un VPS à part, en double avec Hermes deux semaines ;
   portails jamais migrés avant un cycle mensuel complet en double (pas en décembre). Plan complet et durées dans la
-  conversation du 2/12. **Son choix (QCM du 2/12) : « Rien pour l'instant »** : ni pilote, ni commande de VPS, ni allègement d'Hermes. Ne pas relancer le sujet de soi-même.
+  conversation du 2/12. **Son choix** : ni pilote, ni commande de VPS, ni allègement d'Hermes. Ne pas relancer le sujet de soi-même.
 
 ### Pas de VPS-2 à commander (2/12/2026, son constat) : les autres voies
 
@@ -516,4 +516,4 @@ partage d'usage allumé par défaut.
   « Veilleur » (le connecteur JARVIS de claude.ai n'a pas `prix_relever`, `sorties_contexte`, `digest_deja_dit`).
 - Écartés : faire de la place sur le VPS-1 (déjà plein) ; Oracle Always Free réduit à 2 cœurs et 12 Go Arm depuis le
   15/06/2026 (Likely), possible pour Nod seul mais nouveau fournisseur.
-- **Son choix (QCM du 2/12) : « Évoluer le VPS d'abord »** : il regarde le bouton d'évolution dans son espace client OVH ; si un VPS-2 est proposé, on reprend le pilote de Nod limité au web sur ce serveur. Rien d'autre en attendant (pas de tâches planifiées de Claude).
+- **Son choix** : il regarde le bouton d'évolution dans son espace client OVH ; si un VPS-2 est proposé, on reprend le pilote de Nod limité au web sur ce serveur. Rien d'autre en attendant (pas de tâches planifiées de Claude).

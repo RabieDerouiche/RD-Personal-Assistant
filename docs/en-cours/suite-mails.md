@@ -14,7 +14,7 @@
 | Objet du mail de prolongation cherché sans remplir le modèle (`{FIN}` cherché tel quel si le modèle en porte) | l'objet réel est gardé à la préparation (`mailProlong.objet`), sinon refait avec la fin lue | `jours.test.mjs` : « suivi : les deux brouillons préparés gardent leur objet… » |
 | Erreur avalée : la recherche « déjà envoyé ? » en échec (quota) valait « pas envoyé » → brouillon préparé à tort, notification « Mail du CRA prêt » | l'erreur est écrite au journal du serveur, rien n'est préparé, nouvel essai 5 minutes après (et non chaque minute) | `jours.test.mjs` : « recherche « déjà envoyé ? » en échec (quota)… » |
 | Quota de Gmail non géré : Travail lançait 3 recherches de 10 fils (jusqu'à 33 appels d'un coup) à chaque ouverture ; un 429 faisait échouer la lecture telle quelle | Travail : 0 appel ; suivi : identifiants seuls, fil relu seulement s'il a changé, 4 recherches par passage, pause de 15 minutes sur quota ; `google.mjs` : une lecture refusée (429) réessayée une fois | `jours.test.mjs` : « suivi : 4 recherches Gmail au plus… », « un fil que Gmail dit inchangé n’est pas relu », « quota de Gmail atteint… » ; `server.test.mjs` : « Google : un quota atteint (429)… » |
-| Surveillant du courrier : seul le dernier message du fil comptait (un brouillon posé dans le fil, ou un tiers en copie, cachait le mail de l'expéditeur surveillé : jamais mis dans la file) | fil lu message par message ; brouillon ignoré ; sa réponse après = « déjà répondu » (comportement gardé) | `courrier.test.mjs` : « fil lu message par message… » |
+| Surveillant du courrier : seul le dernier message du fil comptait (un brouillon posé dans le fil, ou un tiers en copie, cachait le mail de l'expéditeur surveillé : jamais mis dans la file) | fil lu message par message ; brouillon ignoré ; sa réponse après = (comportement gardé) | `courrier.test.mjs` : « fil lu message par message… » |
 
 **À décider (non fait), avec mon avis**
 
@@ -68,7 +68,7 @@
 - **Sur l'iPhone** : « Ouvrir le mail » ouvre `https://mail.google.com/mail/#all/<fil>` (comme le Radar le fait déjà) ; l'ouverture
   dans l'app Gmail plutôt que dans Safari dépend du téléphone (**deviné**).
 - **Fusion avec les autres chantiers** : `index.html` (rendu de la carte dans le bloc 0.85.0, bloc 0.94.0 en fin de script, juste avant
-  `boot()`), `server.mjs` (câblage de JOURS, TRAVAIL, COURRIER, `journalJarvis`, une ligne dans `/api/tool`), `google.mjs` (fonction `api`
+  `boot`), `server.mjs` (câblage de JOURS, TRAVAIL, COURRIER, `journalJarvis`, une ligne dans `/api/tool`), `google.mjs` (fonction `api`
   seulement). La ligne de Travail dans « Pour moi » est posée au même endroit que celle de la 0.87.0 : à revoir si le regroupement des
   cartes de « Pour moi » change cet endroit.
 - **Le service worker** : `sw.js` non touché ; la nouvelle app arrive par la mise à jour habituelle.

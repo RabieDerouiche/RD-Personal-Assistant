@@ -1,11 +1,11 @@
 # OpenBot (nightly-labs) pour le courrier façon Grok Bot (étude du 3/12/2026)
 
-Sa demande du 3/12/2026 : « l'expérience la plus proche possible de Grok Bot, peu importe l'outil » pour ses mails :
+Sa demande du 3/12/2026 pour ses mails :
 il dit à qui et pourquoi, l'assistant comprend de qui il parle, trouve l'adresse, écrit dans le ton de ses mails
 précédents, il lit et touche « Envoyer ». « OpenBot » = **nightly-labs/openbot** (openbot.run), pas OpenClaw ni
 l'OpenBot de CopilotKit (il l'a redit). Rien de personnel ici.
 
-## Ses choix (QCM du 3/12/2026)
+## Ses choix
 
 - Outil : OpenBot ; **installé directement sur le serveur** (pas d'essai au bac à sable avant).
 - Droits : **borné** (utilisateur à part sans sudo, il ne voit que son dossier ; son seul connecteur est JARVIS : lire
@@ -39,9 +39,9 @@ un mail piégé suffirait. Le bouton d'OpenBot n'est un verrou que pour un agent
 
 Ce qui tient : OpenBot écrit le brouillon (profil « exécutant » de JARVIS, jamais d'envoi) ; **l'envoi se fait dans
 JARVIS** (notification « Brouillon prêt pour X », la carte du mail, « Envoyer ce mail », puis « Oui, envoyer ») : le
-seul bouton que l'IA ne peut pas presser. Choix à lui faire valider (QCM du 3/12).
+seul bouton que l'IA ne peut pas presser. Choix à lui faire valider.
 
-**Son choix (QCM du 3/12) : Approve dans OpenBot**, risque dit et accepté. Encadrement côté JARVIS prévu : l'outil d'envoi
+**Son choix : Approve dans OpenBot**, risque dit et accepté. Encadrement côté JARVIS prévu : l'outil d'envoi
 n'envoie qu'un brouillon créé par le jeton d'OpenBot (moins de 24 h), à des adresses à qui il a déjà écrit, plafond par
 jour, notification JARVIS à chaque envoi.
 
@@ -51,8 +51,8 @@ ou « Full access » ; **« Full access » répond lui-même aux accords d'outil
 fournisseur **Claude**, l'app ne propose que « Espace de travail uniquement » et « Accès complet » (`approvalsInFullAccess: false`,
 `packages/contracts/src/agent-providers.ts`), et l'hôte accepte lui-même tout appel d'outil MCP dans les deux cas (`canUseTool`,
 `src/backend/claude-client.ts` : seules les écritures hors de l'espace de travail demandent). **La carte Approve n'existe donc pas
-avec Claude** : son choix « Approve dans OpenBot » ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
-consigne. **Son choix (QCM du 3/12 au soir) : « Garder comme ça »** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'envoi part sur son oui dans le chat d'OpenBot, dans les bornes de JARVIS ; risque dit et accepté.
+avec Claude** : son choix ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
+consigne. **Son choix** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'envoi part sur son oui dans le chat d'OpenBot, dans les bornes de JARVIS ; risque dit et accepté.
 
 ## À construire (après son choix)
 
@@ -97,7 +97,7 @@ OpenBot fait tourner le programme `claude` d'Anthropic (non modifié) par l'Agen
 d'Anthropic. Sa propre doc classe le risque « pas clair » pour un usage personnel et « plus élevé » quand le code de connexion
 passe par l'app vers un serveur ; elle cite la page d'Anthropic : les produits bâtis sur l'Agent SDK doivent utiliser une clé d'API,
 et Anthropic peut agir sans prévenir. Son abonnement sert aussi JARVIS, Hermes, Nod et la mémoire. Alternative documentée :
-`ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui (QCM)** avant la connexion de Claude.
+`ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui** avant la connexion de Claude.
 
 ## Répartition, après l'inventaire du 3/12/2026 (sa règle : le bon agent au bon besoin)
 
@@ -108,7 +108,7 @@ Constats vérifiés dans le code d'OpenBot (certain) : les connecteurs MCP sont 
 Computer Use est donné à chaque agent. **Donc aucun agent qui lit le web dans l'instance du courrier.** Deux installations systemd
 sur une machine : impossible ; une seconde instance en Docker (`docs/docker.md`, kit `docker/instances/` avec pare-feu) : possible.
 
-Ses choix (QCM du 3/12) :
+Ses choix :
 - Claude dans OpenBot : **son abonnement**, risque accepté.
 - OpenBot « Courrier » prend aussi : **relances de dossiers** et **démarches crédit/assurance** (les chiffres restent dans ses
   conversations, sur le serveur ; jamais dans JARVIS, Pilotage ou la mémoire). Pas le mail de candidature (pièces : Papiers seulement).
@@ -139,10 +139,10 @@ du dépôt (0.158.0).
 
 ## 0.158.0 (3/12/2026, soir) : OpenBot reprend la Veille du matin, le Réveil et le Bilan ; JARVIS tient l'horaire
 
-Sa décision (QCM : « Basculer sans essai ») après la comparaison besoin par besoin : ces trois routines lisent ses mails et
+Sa décision après la comparaison besoin par besoin : ces trois routines lisent ses mails et
 Pilotage, comme l'assistant qu'il emploie tous les jours ; les avoir dans OpenBot met tout au même endroit (plus de Telegram,
 Hermes principal s'arrête). Nod garde les routines du web (navigateur, jeton Veilleur : plus sûr sans surveillance) ;
-hermes-portail garde les CRA et les notes de frais. Puis (sa question : « pourquoi Lancer, Pause, Horaire refusés ? » ; QCM
+hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
 « JARVIS (Recommandé) ») : **JARVIS tient l'horaire** ; dans OpenBot, chaque routine n'a qu'un déclencheur, son webhook.
 
 - **Droits** : le profil `courrier` hérite de ceux de l'exécutant (`HERITE` dans `mcp.mjs`) : Pilotage sous son nom, courrier

@@ -105,7 +105,7 @@ vraie routine avec le navigateur.
 - 2/12/2026, 17 h 37 : cache du pont passé à `1h` sur le serveur (`install.sh` 44 s, contrôles bons). Le pont reçoit
   `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
 
-## Sa décision du 2/12/2026 (QCM) : « Garder les deux »
+## Sa décision du 2/12/2026
 
 Claude recommandait Hermes seul (Nod ne peut pas être le seul agent : pas de déclencheur entrant, pas de séparation
 courrier / web, portails à reprouver ; la partie web réduite à Sorties et Digest depuis que les jeux sont dans JARVIS).
@@ -119,7 +119,7 @@ Son choix : **Nod fait le web, Hermes le courrier et les portails.** Le plan :
 | lun. 7/12 après midi | comparaison (Journal « Nod Web » contre « Hermes ») et sa décision de bascule, par QCM |
 | à la bascule | routines de Nod en réel (texte commun « en réel » : Sorties, Relevés, `prix_relever`, notification, `routine_fin`) ; `digest-ia`, `prix-suivis`, `sorties-du-week-end` retirées de `jarvis-os/hermes/routines.conf` ; jeton « Hermes Web » retiré ; le bilan du lundi d'Hermes lit aussi les lignes « Nod Web » ; la vue « routines en direct » de JARVIS ne voit pas Nod (lecture du Journal à ajouter) |
 
-### Plus de doublon (sa demande du 2/12/2026 au soir : « on enlève les doublons »)
+### Plus de doublon (sa demande du 2/12/2026 au soir)
 
 Bascule sans attendre la comparaison, à sa demande : **les trois routines du web passent en réel chez Nod**, aux
 heures d'Hermes (Prix suivis dimanche 9 h, Sorties jeudi 19 h, Digest lundi 9 h 10). Texte commun « en réel »
@@ -133,7 +133,7 @@ semaine, tous les 3 jours, du lundi au vendredi) : JARVIS l'envoie à Nod et le 
 `routines.sh` reprend cet horaire (cron simple revérifié, sinon celui de `routines.conf`) et remet en pause une routine qui
 l'était. Banc : `jarvis-os/server/tests/nod-routines.test.mjs` (faux Nod en HTTP).
 
-## Verdict définitif (2/12/2026 au soir, sa demande : « tu analyses qui est le meilleur, pas des essais en parallèle »)
+## Verdict définitif (2/12/2026 au soir, sa demande)
 
 Nod garde **le web** ; **pas de « Nod Travail »** (le courrier va à Claude Code lancé par JARVIS, les portails restent à
 hermes-portail). Le tableau et le plan : `docs/courrier-jarvis.md`. Le plan « entraînement par manches » qui était ici
@@ -159,7 +159,7 @@ est remplacé.
   `relier.sh lancement-retirer`. Nod relit la liste des outils de JARVIS toutes les 10 min au plus (`catalogMs`) : un outil
   nouveau de JARVIS (jeux, `veille_ia_rendre`) lui arrive sans relier de nouveau.
 
-- **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers()`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
+- **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
 
 **Recherche web privée (0.149.0, 3/12/2026)** : Nod cherche d'abord par l'outil `web_rechercher` de JARVIS (SearXNG du serveur, `docs/searxng.md`), puis ouvre les pages trouvées dans son navigateur.
 
