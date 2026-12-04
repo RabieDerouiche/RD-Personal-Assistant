@@ -60,6 +60,8 @@ const BUDGET = +process.env.BANCS_PARTS || Math.max(2, Math.min(COEURS, Math.flo
 const POIDS = {navigateur: 1, node: 0.5, attente: 0.5};
 if (!opt('--quoi') && !opt('--sur-place')) { const copie = path.join(JOURNAUX, 'code'); fs.mkdirSync(copie);
   for (const n of fs.readdirSync(DEPOT)) { if (['.git', '.claude', 'node_modules'].includes(n)) continue; fs.cpSync(path.join(DEPOT, n), path.join(copie, n), {recursive: true, filter: (src) => !/(^|\/)(node_modules|__pycache__)(\/|$)/.test(src)}); }
+  /* .claude/ reste hors de la copie, sauf les skills (banc « skills », 4/12/2026) */
+  if (fs.existsSync(path.join(DEPOT, '.claude', 'skills'))) fs.cpSync(path.join(DEPOT, '.claude', 'skills'), path.join(copie, '.claude', 'skills'), {recursive: true});
   RACINE = copie; }
 const APP = 'essais/jarvis-os-maquette', SERVEUR = 'jarvis-os/server', HERMES = 'jarvis-os/hermes';
 
@@ -92,6 +94,7 @@ bancs.push({nom: 't3code', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cm
 bancs.push({nom: 'orca', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/orca/kit.test.sh'], entrees: ['jarvis-os/orca', 'essais/orca']});   /* 3/12/2026 : le kit de l'essai d'Orca (Tailscale seulement, utilisateur sans sudo), simulé */
 bancs.push({nom: 'mausbot', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/mausbot/kit.test.sh'], entrees: ['jarvis-os/mausbot', 'essais/mausbot']});   /* 4/12/2026 : le kit de l'essai de MausBot (versions figées, Tailscale seulement, ports à lui seul), simulé */
 bancs.push({nom: 'openbot', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/openbot/kit.test.sh'], entrees: ['jarvis-os/openbot', 'essais/openbot', SERVEUR + '/courrier-agent.mjs', SERVEUR + '/courrier.mjs', SERVEUR + '/server.mjs', SERVEUR + '/mcp.mjs']});   /* 3/12/2026 : le kit d'OpenBot (version figée, scripts relus, utilisateur borné), simulé */
+bancs.push({nom: 'skills', sorte: 'hermes', poids: POIDS.node, defaut: 5000, cmd: ['node', 'essais/skills/skills.test.mjs'], entrees: ['.claude/skills', 'essais/skills', 'CLAUDE.md', 'docs', 'jarvis-os']});   /* 4/12/2026 : une skill par agent IA, à jour (chemins cités, dossiers d'agent, tableau de CLAUDE.md) */
 /* les bancs trouvent Playwright par NODE_PATH : s'il manque, celui de la machine */
 const ENV = {}; if (!process.env.NODE_PATH) for (const d of ['/opt/node-tools/node_modules', '/usr/local/lib/node_modules_global']) if (!ENV.NODE_PATH && fs.existsSync(path.join(d, 'playwright'))) ENV.NODE_PATH = d;
 
