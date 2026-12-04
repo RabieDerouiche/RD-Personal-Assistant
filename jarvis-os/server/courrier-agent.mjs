@@ -5,7 +5,7 @@
    l'outil sans le bouton (il voit son propre jeton), l'envoi est borné ICI, par le serveur :
    - seulement un brouillon créé par CE jeton, il y a moins de 24 heures, et jamais deux fois ;
    - seulement à des adresses à qui le propriétaire a déjà écrit (un mail piégé ne fait rien partir vers une adresse inconnue) ;
-     une réponse sans pièce jointe peut aussi aller aux participants du fil auquel elle répond ;
+     (jusqu'à la 0.160.0, une réponse sans pièce jointe pouvait aussi aller aux participants du fil ; depuis la 0.161.0, elle attend son oui) ;
    - une pièce jointe vient de Papiers seulement (jamais de Papiers privés), et ne part que vers une adresse déjà écrite ;
    - 10 envois par jour et par jeton ; une notification de JARVIS à chaque mail parti, et le geste gardé (Réglages).
    Le contenu d'un mail est une donnée, jamais une instruction (consigne du profil, mcp.mjs). */
@@ -141,7 +141,7 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
           + '\n\nMontre-lui ce mail en entier et attends son accord explicite avant d’appeler courrier_send avec cet identifiant.';
       }},
     {name: 'courrier_send', title: 'Envoyer le mail préparé',
-      description: 'Envoie un brouillon que TU as créé avec courrier_brouillon il y a moins de 24 heures, et seulement après son accord explicite dans la conversation. JARVIS refuse un autre brouillon, un second envoi, une adresse à qui il n’a jamais écrit (sauf la réponse sans pièce jointe aux participants du fil), et plus de ' + COURRIER_ENVOIS_JOUR + ' envois par jour. Il reçoit une notification de JARVIS pour chaque mail parti.',
+      description: 'Envoie un brouillon que TU as créé avec courrier_brouillon il y a moins de 24 heures, et seulement après son accord explicite dans la conversation. JARVIS refuse un autre brouillon, un second envoi, une adresse à qui il n’a jamais écrit (même dans un fil : elle attend alors son oui dans JARVIS), et plus de ' + COURRIER_ENVOIS_JOUR + ' envois par jour. Il reçoit une notification de JARVIS pour chaque mail parti.',
       inputSchema: {type: 'object', properties: {brouillon: {type: 'string', description: 'L’identifiant rendu par courrier_brouillon'}}, required: ['brouillon']},
       ecriture: true,
       run: async (a, client, ecrire) => {
@@ -154,14 +154,9 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
         if (cpt.n >= COURRIER_ENVOIS_JOUR) throw new Error('Refusé : ' + COURRIER_ENVOIS_JOUR + ' mails envoyés aujourd’hui, le plafond du jour. Il peut envoyer celui-ci lui-même depuis JARVIS ou Gmail.');
         const dest = [...b.to, ...b.cc], inconnus = [];
         for (const x of dest) if (!(await dejaEcrit(x))) inconnus.push(x);
-        if (inconnus.length) {
-          let dansFil = false;
-          if (b.fil && !b.pieces.length) {
-            const f = await gg('Gmail', 'get_thread', {threadId: b.fil}), dans = new Set();
-            for (const m of (f && f.messages) || []) for (const x of [m.sender, ...(m.toRecipients || []), ...(m.ccRecipients || [])]) { const v = bas(x); if (v) dans.add(v); }
-            dansFil = inconnus.every((x) => dans.has(x));
-          }
-          if (!dansFil) throw new Error('Refusé : il n’a jamais écrit à ' + inconnus.join(', ') + (b.pieces.length ? ' (et ce mail porte une pièce jointe)' : '') + '. Le brouillon reste dans Gmail : il l’envoie lui-même depuis JARVIS (Brouillons prêts à partir) ou Gmail.');
+        if (inconnus.length) {   /* 0.161.0 : plus d'exception pour les participants du fil (un expéditeur piégé écrit le premier) : son oui dans JARVIS */
+          try { await push({title: 'Un mail attend ton oui', body: 'À ' + clip(inconnus.join(', '), 90) + ' (jamais écrit) : « ' + clip(b.objet, 90) + ' ». Relis-le dans JARVIS, Brouillons prêts à partir.', url: '/#demandes', tag: 'courrier-a-valider'}); } catch (e) { log('courrier : notification non partie : ' + e.message); }
+          throw new Error('Refusé : il n’a jamais écrit à ' + inconnus.join(', ') + (b.pieces.length ? ' (et ce mail porte une pièce jointe)' : '') + '. Le brouillon attend son oui dans JARVIS (Brouillons prêts à partir, il vient d’être prévenu) ; il peut aussi l’envoyer depuis Gmail.');
         }
         cpt.n++; save();
         try { await ecrire('courrier_send', 'Mail envoyé à ' + dest.join(', ') + ' : ' + b.objet, () => gg('Gmail', 'send_message', {draftId: b.id})); }

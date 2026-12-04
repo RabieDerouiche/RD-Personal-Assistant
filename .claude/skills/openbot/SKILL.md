@@ -30,7 +30,8 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
 | Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
 | Profil de jeton `courrier` (bornes d'envoi) | `jarvis-os/server/mcp.mjs`, `jarvis-os/server/courrier.mjs` |
-| Consignes des bots spécialisés (voyage, sorties, achats, recherche web) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
+| Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
+| Garde des routines (root, lecture seule de la base, avis par JARVIS) | `jarvis-os/openbot/garde.sh`, `jarvis-os/openbot/garde.py` |
 
 ## Comment on change quelque chose
 
@@ -54,8 +55,8 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
   (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
   `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
 - **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, `create_routine` avec `agentId`) : les
-  consignes l'interdisent, ce n'est pas un mur. Jamais le jeton `courrier` à un bot qui lit le web ; pas d'agent « atelier » qui
-  modifie les autres (`docs/openbot.md`, « Les bots spécialisés »).
+  consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
+  en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 
 ## Tenir cette skill
 

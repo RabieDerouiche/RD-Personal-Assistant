@@ -239,8 +239,9 @@ Pour une équipe de bots spécialisés dans la même app (voyage, sorties, achat
 
 ## 4/12/2026, nuit : les bots spécialisés (profil « recherche », JARVIS 0.161.0)
 
-**Quatre agents de plus dans OpenBot**, chacun sa consigne dans `jarvis-os/openbot/bots/` : `voyage.md`, `sorties.md`,
-`achats.md`, `recherche.md`. Réglages communs (en tête de chaque fichier) : Claude Sonnet, raisonnement moyen, « Espace de travail
+**Cinq agents de plus dans OpenBot**, chacun sa consigne dans `jarvis-os/openbot/bots/` : `voyage.md`, `sorties.md`,
+`achats.md`, `recherche.md`, et `atelier.md` (lecture seule, sans connecteur ni web : il lit les autres agents et propose des
+retouches de consigne, transmises à Claude ; il ne change rien). Réglages communs (en tête de chaque fichier) : Claude Sonnet, raisonnement moyen, « Espace de travail
 uniquement », Computer Use coupé, Vault vide, relecture de la mémoire activée ; **un jeton JARVIS par bot, au profil « recherche »**,
 donné à ce bot seul (Marketplace › JARVIS › Agents). L'Assistant garde seul le jeton `courrier` et n'a pas de relecture de mémoire.
 
@@ -250,6 +251,7 @@ donné à ce bot seul (Marketplace › JARVIS › Agents). L'Assistant garde seu
 | Sorties | sorties en famille (météo, créneaux libres, âge de l'enfant) | une sortie dans Sorties, « Proposée » |
 | Achats | comparatifs, vrais prix, fausses promos | rien : il donne la ligne à ajouter dans JARVIS › Achats |
 | Recherche | toute question à chercher sur le web | rien |
+| Atelier | lit les autres agents, signale une routine inconnue, propose des retouches | rien (aucun connecteur) |
 
 Profil « recherche » (outils, refus, retour arrière) : `docs/jarvis-os.md`, 0.161.0. Banc des consignes : `essais/openbot/kit.test.sh`
 (chaque outil nommé est ouvert au profil ; web = donnée ; aucun autre agent touché ; pas de mail).
@@ -260,16 +262,14 @@ l'agent). `update_profile` change le modèle, l'effort, le nom ou les notificati
 ni changer sa consigne. Aucun réglage ne coupe ces outils agent par agent (cherché dans le code). Conséquence : une page piégée lue par
 un bot de recherche peut faire travailler l'Assistant. Ce qui tient quand même : JARVIS borne l'envoi (adresses déjà écrites, 10 par
 jour, notification) ; la consigne de l'Assistant n'envoie rien dans une routine et ignore une routine créée par un autre agent ;
-celles des bots interdisent de toucher un autre agent. **Ce qui ne tient pas** : la réponse sans pièce jointe aux participants d'un fil
-part vers une adresse jamais écrite (un expéditeur piégé qui écrit le premier) ; et une consigne n'est pas un mur.
-Pistes, à sa décision : carte d'accord dans JARVIS pour cette réponse-là ; JARVIS qui signale une routine d'OpenBot qui n'est pas
-un webhook (les siennes le sont toutes, 0.158.0). Le jeton `courrier` reste lisible dans `openbot.db` par tout agent : essai du
+celles des bots interdisent de toucher un autre agent. Fermé en 0.161.0 : la réponse à une adresse jamais écrite, même dans un fil, attend son oui dans JARVIS ; le **garde des routines**
+(`garde.sh`, `garde.py`, root, lecture seule) signale par JARVIS toute routine, routine de canal ou flux nouveau ou changé. Une
+consigne reste une consigne : le garde est le filet. Le jeton `courrier` reste lisible dans `openbot.db` par tout agent : essai du
 verrou demandé au serveur.
 
-**Pas d'agent « atelier » (le Dr Eggbot de Grok Bot) dans OpenBot** : le rôle demande de changer les autres agents (consignes,
-routines, skills), soit précisément le pouvoir sans carte décrit plus haut, et il lirait leurs conversations, donc ce qu'ils ont lu
-du web. La santé des routines est déjà tenue par JARVIS (santé, `routine_fin`, relance après la limite) ; la retouche des consignes
-se fait ici, dans le dépôt, avec banc.
+**L'Atelier (l'équivalent du Dr Eggbot de Grok Bot) est en lecture seule** : changer les autres agents est précisément le pouvoir sans
+carte décrit plus haut. Risque gardé : il lit leurs conversations, donc ce qu'ils ont lu du web ; d'où aucun connecteur, pas de web,
+et le garde des routines derrière lui.
 
 ## 4/12/2026, nuit : réglages d'OpenBot 0.84.0 qui le rendent meilleur, sans coût ni risque de plus
 
@@ -286,3 +286,14 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 | Skills | apprentissage des skills sur « Demander d'abord » | une skill ne s'installe qu'avec son accord |
 | Grok Bot | Réglages du serveur › Import : consignes, avatars, skills, souvenirs d'un agent exporté de Grok | routines à ne pas importer (Nod et JARVIS les tiennent) ; pas les bots finances ; relire les souvenirs avant |
 | Apparence | thèmes, couleur de discussion, fond vidéo, polices, animations ; tableau de bord (0.84) | rien côté serveur |
+
+## 4/12/2026, nuit : lectures du serveur (verrou, phase 1)
+
+- **OpenBot tourne en 0.83.0** (la 0.84.0 est seulement prête à installer) ; la relecture du code a porté sur la 0.84.0 : ce qu'elle dit
+  des routines entre agents est à revérifier sur la 0.83.0 par l'essai (probable : même code).
+- Base : `/var/lib/openbot/.config/OpenBot/openbot.db` (600, openbot) ; dossier personnel d'openbot : `/var/lib/openbot` (750).
+- Les agents Claude d'OpenBot lancent sa propre copie de la CLI (`~/.config/OpenBot/provider-runtimes/claude/…/bin/claude`,
+  2.1.336), pas `/usr/bin/claude`. Aucun `/etc/claude-code/managed-settings.json`, aucun `~openbot/.claude/settings.json`.
+- Verrou proposé (phase 2) : `/etc/claude-code/managed-settings.json` (nouveau fichier) qui interdit la lecture de `openbot.db*` et de
+  `~openbot/.claude/.credentials.json` aux outils des agents (règles `Read` refusées et `sandbox.filesystem.denyRead`). Essai : un bot
+  à qui l'on demande `head -c 15` de la base doit refuser. Retour arrière : effacer ce fichier (il n'existait pas).

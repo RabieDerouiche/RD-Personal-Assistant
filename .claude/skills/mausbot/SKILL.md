@@ -5,9 +5,9 @@ description: MausBot, arrêté le 4/12/2026 (test décisif raté) ; tenir ce qu'
 
 # MausBot (arrêté le 4/12/2026)
 
-**Verdict du 4/12/2026, soir : MausBot arrêté, retrait demandé au serveur** (test décisif raté sur la page officielle, 403 sans
+**Verdict du 4/12/2026, soir : MausBot arrêté, retiré du serveur le 4/12 à 18 h 31 (`retirer --oui --compte`, contrôles bons)** (test décisif raté sur la page officielle, 403 sans
 navigateur, et sur la notification, texte des mails sur l'écran verrouillé : `docs/mausbot.md`, Journal). OpenBot reste l'assistant
-en service. Le kit reste dans le dépôt pour le remettre ; après le retrait, cette skill dit ce qui reste sur le serveur.
+en service. Le kit reste dans le dépôt pour le remettre. Sur le serveur, il ne reste que bubblewrap, socat et la règle AppArmor de bwrap (servent à OpenBot) ; côté JARVIS, le jeton « MausBot » est à suspendre.
 
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
 **sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.
