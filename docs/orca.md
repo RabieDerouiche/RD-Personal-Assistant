@@ -82,6 +82,9 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
    Sans `--header` (son premier essai, 4/12), `jarvis` reste « Needs authentication » : `claude mcp remove jarvis -s user`, puis
    la commande entière.
    Contrôle (lui ou le serveur) : `sudo -u orca -H claude mcp list` montre `jarvis` « connected » et **aucun** « claude.ai … ».
+   **Envoi (son choix du 4/12)** : un second jeton « Orca courrier », profil « Assistant (OpenBot) », l'ancien « Orca »
+   suspendu ; `claude mcp remove jarvis -s user` puis la même commande avec le nouveau jeton. Chaque `courrier_envoyer` montre
+   une carte d'accord dans l'app Orca (règle `ask` du kit).
 3. Tailscale allumé sur l'iPhone ; app « Orca IDE » (App Store) ; Termius : `orca-relier`, puis « Pair » dans l'app, coller le lien.
 4. Dans l'app (libellés vérifiés dans `mobile/src/i18n/locales/fr.json`, 4/12) : à l'accueil, « Comment ouvrir les sessions ? »
    → **« Utiliser le chat »** (modifiable dans Paramètres → Chat ; il avait choisi « Conserver le terminal »). La permission par
@@ -111,6 +114,17 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 3 h 30 : retest réussi, puis son choix : l'envoi depuis Orca « si le bouton est bien dans Orca lui-même »**
+  (QCM). Retest : brouillon vraiment dans Gmail (vérifié par Claude : bon fil, adresse exacte), texte rendu en entier, plus de
+  faux « Terminé ». **Le bouton (lu dans le code, certain)** : le mode « Approuver pour moi » d'Orca lance Claude en
+  `--permission-mode auto` (`tui-agent-permissions.ts`) ; l'app iPhone affiche les demandes d'accord de l'agent en cartes à
+  choix (`mobile/src/bots/items/`, « Allow … ? ») ; la doc de Claude Code (permission-modes, « Actions no mode
+  auto-approves ») : un outil visé par une règle `ask` n'est approuvé seul dans **aucun** mode. Donc : jeton au profil
+  « Assistant » (celui d'OpenBot : `courrier_brouillon`, `courrier_envoyer`, bornes de JARVIS par jeton : brouillon de ce jeton
+  de moins de 24 h, adresses déjà écrites, 10 envois par jour, notification à chaque envoi) et règle `ask` sur
+  `mcp__jarvis__courrier_envoyer` posée par le kit (contrôle vu rouge). Même risque accepté que pour OpenBot : l'agent voit
+  son jeton et pourrait appeler JARVIS sans la carte ; ce sont les bornes de JARVIS qui tiennent. Premier envoi : à lui-même.
 
 - **4/12/2026, 3 h 06 : second test Chef → Courrier, faux « Terminé ».** Jeton « Orca » enfin présenté (`jarvis` « Connected »,
   plus aucun connecteur claude.ai). Courrier a fait 11 appels à JARVIS (`gmail_chercher` × 9, `gmail_lire`, `jarvis_memoire`),

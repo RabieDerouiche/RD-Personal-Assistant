@@ -101,6 +101,10 @@ assert c['disableClaudeAiConnectors'] is True
 assert c['env']['ENABLE_CLAUDEAI_MCP_SERVERS'] == 'false'
 for r in ('mcp__claude_ai_*', 'mcp__claude_ai_Gmail', 'mcp__claude_ai_Google_Drive', 'mcp__claude_ai_Google_Calendar', 'mcp__claude_ai_JARVIS'): assert r in d, r
 \" && grep -qx 'Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false' '$AJ'"
+verif "Claude pour orca : chaque envoi par JARVIS (courrier_envoyer) demande son accord, même en « Approuver pour moi » (règle ask, 4/12)" bash -c "python3 -c \"
+import json; p = json.load(open('$REG'))['permissions']
+assert 'mcp__jarvis__courrier_envoyer' in p['ask'] and 'mcp__jarvis__courrier_envoyer' not in p.get('allow', [])
+\" && grep -q 'envoi par JARVIS : demandé à chaque mail' '$T/sortie'"
 verif "pare-feu : une seule règle, le port, sur tailscale0, depuis l'iPhone seulement, vers l'adresse du serveur" bash -c "[ \$(grep -c '^ufw ' '$LOG') = 1 ] && grep -q '^ufw allow in on tailscale0 from 100.90.57.140 to 100.100.1.2 port 6768 proto tcp comment' '$LOG'"
 verif "orca-relier est posé ; le kit ne crée jamais lui-même de lien de liaison" bash -c "[ -x '$T/r/usr/local/bin/orca-relier' ] && ! grep -q '^orca-ide pair' '$T/orca.log'"
 verif "l'adresse du serveur est notée pour orca-relier" bash -c "grep -qx 100.100.1.2 '$T/r/etc/orca-jarvis/adresse'"
