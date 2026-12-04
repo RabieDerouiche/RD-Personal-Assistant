@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**PRÉPARÉE (Claude, 4/12/2026, 8 h 30, pour « Serveur JARVIS 4 ») : OpenBot, lectures et ménage.** Lectures : `/root/rd` à main ;
+**ENVOYÉE (Claude, 4/12/2026, 8 h 35, à « Serveur JARVIS 4 » ; appareil de confiance accordé à cette session) : OpenBot, lectures et ménage.** Lectures : `/root/rd` à main ;
 `openbot` (état, version, qui l'a relancé à 7 h 37, l'erreur « OpenBot database is not initialized », minuteries de mise à jour) ;
 `openbot/install.sh etat` ; taille de `/var/tmp/openbot-kit.*`. Modification (une question) : effacer `/var/tmp/openbot-kit.*`
 (restes de l'installation du 3/12). Rien sur AppArmor (règle remise par l'updater d'OpenBot : gardée), aucun redémarrage.
