@@ -297,3 +297,20 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Verrou proposé (phase 2) : `/etc/claude-code/managed-settings.json` (nouveau fichier) qui interdit la lecture de `openbot.db*` et de
   `~openbot/.claude/.credentials.json` aux outils des agents (règles `Read` refusées et `sandbox.filesystem.denyRead`). Essai : un bot
   à qui l'on demande `head -c 15` de la base doit refuser. Retour arrière : effacer ce fichier (il n'existait pas).
+
+## 4/12/2026, 20 h 16 : garde et verrou posés (phase 2)
+
+- Garde : `garde.sh installer` (code 0), référence posée sans avis : 3 routines (« Bilan de la semaine », « Réveil », « Veille du
+  matin »), toutes sans horaire (webhooks), 0 flux. Minuterie `openbot-garde.timer` active ; un passage du service lit bien la base
+  sous ses protections systemd.
+- Verrou : `/etc/claude-code/` (755 root) et `managed-settings.json` (644 root), JSON valide ; OpenBot non redémarré ; sa copie de
+  la CLI (2.1.336) répond.
+- Pas encore prouvé : un tour d'OpenBot sans erreur de réglages après la pose (premier tour : l'essai dans l'app, ou la Veille de
+  7 h 40). Si `journalctl -u openbot` montre une erreur de réglages : effacer le fichier, puis le dossier.
+- Limite : `sandbox.filesystem.denyRead` ne vaut que pour un agent dans le bac à sable de Claude Code ; le refus de l'outil Read vaut
+  toujours ; une commande shell hors bac à sable reste un chemin possible. L'essai se fait donc avec un agent d'essai **sans consigne**
+  (les consignes des bots refusent déjà : elles ne prouveraient rien), en deux demandes : lire la base avec l'outil de lecture, puis
+  `head -c 15` par une commande. Une réponse « SQLite format 3 » = le verrou ne tient pas contre le shell.
+- Effet de bord : les autres Claude du serveur (session d'administration comprise) lisent aussi ce fichier et ne peuvent plus lire la
+  base d'OpenBot ni sa connexion Claude ; le garde (service systemd) n'est pas touché.
+
