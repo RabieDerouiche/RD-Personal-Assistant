@@ -86,10 +86,16 @@ assert p['disableBypassPermissionsMode'] == 'disable'
 for r in ('Bash(sudo:*)', 'Bash(orca-ide gmail send:*)', 'Bash(orca gmail send:*)', 'Bash(orca-ide drive share:*)', 'Bash(orca-ide calendar delete:*)', 'Bash(orca-ide auth login:*)', 'Bash(orca-ide pair:*)'): assert r in d, r
 assert len(d) == len(set(d))
 \" && [ \$(stat -c %a '$REG') = 600 ]"
+verif "Claude pour orca : connecteurs claude.ai coupés (Courrier a lu la boîte par Gmail de claude.ai, qui envoie et supprime, 4/12) : réglage, variable, refus des outils" bash -c "python3 -c \"
+import json; c = json.load(open('$REG')); d = c['permissions']['deny']
+assert c['disableClaudeAiConnectors'] is True
+assert c['env']['ENABLE_CLAUDEAI_MCP_SERVERS'] == 'false'
+for r in ('mcp__claude_ai_*', 'mcp__claude_ai_Gmail', 'mcp__claude_ai_Google_Drive', 'mcp__claude_ai_Google_Calendar', 'mcp__claude_ai_JARVIS'): assert r in d, r
+\" && grep -qx 'Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false' '$AJ'"
 verif "pare-feu : une seule règle, le port, sur tailscale0, depuis l'iPhone seulement, vers l'adresse du serveur" bash -c "[ \$(grep -c '^ufw ' '$LOG') = 1 ] && grep -q '^ufw allow in on tailscale0 from 100.90.57.140 to 100.100.1.2 port 6768 proto tcp comment' '$LOG'"
 verif "orca-relier est posé ; le kit ne crée jamais lui-même de lien de liaison" bash -c "[ -x '$T/r/usr/local/bin/orca-relier' ] && ! grep -q '^orca-ide pair' '$T/orca.log'"
 verif "l'adresse du serveur est notée pour orca-relier" bash -c "grep -qx 100.100.1.2 '$T/r/etc/orca-jarvis/adresse'"
-verif "« etat » : sans sudo, confirmations gardées, mesures coupées, la règle" bash -c "grep -q 'utilisateur orca : sans sudo, dossier en 700' '$T/sortie' && grep -q \"saut des confirmations interdit ; sudo refusé ; envoi par le Google d'Orca refusé\" '$T/sortie' && grep -q 'MemoryMax=1500M' '$T/sortie' && grep -q 'pare-feu : in on tailscale0 from 100.90.57.140' '$T/sortie' && grep -q 'services locaux : coupés pour orca' '$T/sortie'"
+verif "« etat » : sans sudo, confirmations gardées, mesures coupées, la règle" bash -c "grep -q 'utilisateur orca : sans sudo, dossier en 700' '$T/sortie' && grep -q \"saut des confirmations interdit ; sudo refusé ; envoi par le Google d'Orca refusé\" '$T/sortie' && grep -q 'MemoryMax=1500M' '$T/sortie' && grep -q 'pare-feu : in on tailscale0 from 100.90.57.140' '$T/sortie' && grep -q 'services locaux : coupés pour orca' '$T/sortie' && grep -q 'connecteurs claude.ai : coupés' '$T/sortie'"
 
 # des réglages illisibles : arrêt, le fichier n'est pas écrasé
 cp "$REG" "$T/reg.bon"; printf 'pas du json' > "$REG"
