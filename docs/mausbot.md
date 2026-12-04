@@ -99,3 +99,10 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
 
 - 4/12/2026, 3 h : étude du code, essais dans le conteneur, JARVIS 0.160.0 (`courrier_send`), kit et banc (Claude, branche
   `claude/youthful-wright-ousjgo`).
+- 4/12/2026, 3 h 20 : **installé sur le serveur** (« Serveur JARVIS 4 », son oui ; 32 s ; 382 Mo, pic 533 Mo). Pas encore relié (Claude non
+  connecté, pas de jeton JARVIS). Écarts relevés, à corriger dans le kit avant de relier le courrier : (1) l'adresse IPv6 Tailscale :8799
+  répond aux autres utilisateurs du serveur (openbot, orca) ; (2) ports locaux au-dessus de 32767 non bloqués pour `mausbot` (Orca joint) ;
+  (3) réseaux Docker sans règle ; (4) root ne joint pas l'IPv4 Tailscale :8799 (réponses rejetées par la dernière règle nft, cause probable) ;
+  (5) bot d'accueil en « Accès complet » : `install.sh niveaux` à passer ; (6) `etat` affiche « { / non » pour Claude.
+- 4/12/2026, 3 h 45 : comparatif des trois outils (Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) », `RD Assistant/`) :
+  MausBot 2e, derrière OpenBot (en service, routines, iPhone), devant Orca ; meilleur garde-fou d'envoi, rien de mesuré sur ses mails.

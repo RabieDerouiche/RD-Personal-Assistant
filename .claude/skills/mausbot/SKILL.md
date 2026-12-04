@@ -3,18 +3,14 @@ name: mausbot
 description: Tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) sur le serveur de JARVIS, à côté d'OpenBot avec les mêmes droits (courrier par JARVIS au profil courrier, recherches web), pour les comparer. Utiliser pour « MausBot », « OpenMausBot », son kit, ses niveaux d'accord, sa liaison iPhone, ou la comparaison MausBot contre OpenBot.
 ---
 
-<!-- pas-encore-dans-main: docs/mausbot.md jarvis-os/mausbot/ jarvis-os/mausbot/install.sh jarvis-os/mausbot/consigne-courrier.md essais/mausbot/kit.test.sh -->
-
 # MausBot (essai)
 
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
-**sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour. Sans lien avec
+**sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.
+**Installé sur le serveur le 4/12 (3 h 20)**, pas encore relié (ni Claude, ni jeton JARVIS) ; 6 écarts relevés par le serveur
+(journal de `docs/mausbot.md`) à corriger avant. Comparatif écrit des trois outils : Google Doc « Comparatif OpenBot, MausBot, Orca
+(4/12/2026) » dans `RD Assistant/`. Sans lien avec
 OpenBot (nightly-labs). Sa décision du 4/12 : s'il manque de la mémoire, arrêter Hermes principal, rien d'autre.
-
-**Pas encore dans `main` au 4/12/2026** : le travail est sur la branche `claude/youthful-wright-ousjgo`. Tant que `docs/mausbot.md`
-manque à ta copie : `git fetch origin claude/youthful-wright-ousjgo` puis
-`git show origin/claude/youthful-wright-ousjgo:docs/mausbot.md`. Une fois fusionné, retire la ligne `pas-encore-dans-main` en tête
-de cette skill (le banc `skills` le demande) et ce paragraphe.
 
 ## Avant d'agir
 
