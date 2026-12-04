@@ -52,6 +52,15 @@ connecteurs claude.ai, Gmail qui envoie compris) ; kit corrigé (connecteurs cou
 aucun connecteur claude.ai chez `orca`). **Attend de lui** : recoller le jeton « Orca » avec son en-tête (il manquait), puis une
 nouvelle discussion avec Courrier. Kit : version épinglée (1.4.288), relance possible avec son service en marche.
 
+### Essai de MausBot (4/12, 3 h ; Claude, branche `claude/youthful-wright-ousjgo`)
+
+Sa demande : MausBot à côté d'OpenBot, **mêmes droits** (courrier par JARVIS au profil Courrier, recherches web), routines restées dans
+OpenBot, puis une étude comparative concrète. Ses QCM : renommer l'outil d'envoi ; si la mémoire manque, arrêter Hermes principal.
+**Fait** : JARVIS **0.160.0** (`courrier_send`, reconnu comme envoi par MausBot : carte à chaque envoi) ; kit `jarvis-os/mausbot/`
+(banc `mausbot` 49) ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Reste** : fusion,
+une demande au serveur (installation), ses étapes (`docs/mausbot.md`, « L'essai »), recoller la consigne d'OpenBot (nom de l'outil),
+puis les essais côte à côte et l'étude (Google Doc).
+
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
 **Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.

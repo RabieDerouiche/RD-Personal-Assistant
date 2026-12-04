@@ -425,6 +425,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 4/12/2026 : 0.160.0, l'outil d'envoi s'appelle `courrier_send`
+- **Pourquoi** : son QCM du 4/12 (essai de MausBot à côté d'OpenBot) : MausBot ne reconnaît un envoi qu'à un verbe anglais dans le nom de l'outil. Serveur : `docs/jarvis-os.md`, 0.160.0 ; `docs/mausbot.md`.
+- **Page** : une seule ligne, `MCP_GESTES` : `courrier_send: 'mail envoyé'` ajouté à côté de `courrier_envoyer` (les gestes déjà notés gardent leur libellé). Aucun écran ne change.
+- **Reste** : rien sur la page.
+
 ### 3/12/2026 (Gemini) : 0.159.0, Veille IA : scroll débloqué, accès aux articles, fluidité iPhone et découpe du texte
 - **Pourquoi** : ses 4 captures iPhone sur l'écran Veille IA (« ca bugge lors du scroll on peut pas passer sur les autres articles alors qu'il indique 4 aticles c'est vraiment inutilisable et on sent que ca rame beaucoup »), avec onglets « Dernière » + « aujourd'hui » en double pour une seule veille et un tiret « — » isolé en fin de titre sur la tuile Espaces et la carte 1. Serveur : `docs/jarvis-os.md`, 0.159.0.
 - **Causes racines trouvées et corrigées** (zéro recoloriage, charte Hologramme préservée) :
