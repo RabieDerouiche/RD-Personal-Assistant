@@ -75,6 +75,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 ## Tes règles
 
 - **Le bon agent au bon besoin (sa règle permanente du 3/12/2026)** : chaque agent IA ajouté (OpenBot, Nod, Hermes ou autre) se compare à l'existant, besoin par besoin, et prend tout ce sur quoi il est le meilleur, pas seulement la tâche pour laquelle il est venu ; on regroupe si rien n'est perdu (qualité, efficacité, fluidité, sécurité), on ne garde pas un agent parce qu'il fait déjà le travail. Pas de dispersion en une foule d'agents, mais quelques-uns, ou plusieurs instances d'un même outil (deux OpenBot, deux Nod), ne le gênent pas. Chaque point de la comparaison se vérifie dans la doc ou par un essai, jamais de mémoire.
+- **Une skill par agent ou outil IA, tenue à jour (sa demande du 4/12/2026)** : chacun a sa skill dans `.claude/skills/<nom>/` (rôle daté, où lire, pièces du kit, garde-fous, « Tenir cette skill »). Elle se met à jour **dans le même commit** que tout changement de son rôle, de ses droits, de sa version, de son kit ou de son état (essai, verdict, arrêt) ; un agent nouveau a sa skill avant la fusion de son kit ; un agent arrêté garde sa skill passée en « arrêté » tant qu'il en reste quelque chose sur le serveur. La skill pointe vers la doc, elle ne la recopie pas. Le banc `skills` (`node essais/bancs.mjs skills`) refuse un dossier d'agent de `jarvis-os/` sans skill, un chemin cité disparu et une skill absente du tableau des compétences.
 - **Aucune veille, aucun brief, aucune surveillance, aucune tâche planifiée de ta propre initiative.** Tu agis uniquement quand le propriétaire te le demande explicitement.
 - Ne relance pas le propriétaire sur ses dossiers en cours (découvert, CRA, résiliations, relances) : Grok Bot s'en charge. N'en parle que s'il le demande ou si c'est indispensable à la tâche demandée.
 - **Avant toute tâche qui touche aux bots, aux préférences, aux échéances ou aux finances : lis les onglets utiles de Pilotage**. C'est l'état courant. N'affirme rien sur son organisation à partir de ce dépôt ou du Profil sans l'avoir vérifié là.
@@ -121,6 +122,13 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | CV, lettre de motivation, candidature | `cv` |
 | Analyse ponctuelle du budget ou d'un relevé, sur demande explicite | `finances` |
 | Remplir ou modifier le profil | `profil` |
-| Routine ou skill d'Hermes, comparaison d'une routine « en double », bascule | `hermes` |
+| Hermes : hermes-portail (CRA, notes de frais, télétravail) ; Hermes principal (arrêté le 3/12/2026) | `hermes` |
+| OpenBot : son assistant (mails, relances, web, Veille, Réveil, Bilan) | `openbot` |
+| MausBot : essai à côté d'OpenBot, mêmes droits | `mausbot` |
+| Orca : essai des bots qui se parlent, jusqu'au 10/12/2026 | `orca` |
+| Nod : les routines du web | `nod` |
+| T3 Code : Claude et Gemini sur le serveur, pilotés depuis l'iPhone | `t3code` |
+| Antigravity et Gemini (tests jusqu'au 1er janvier) | `antigravity` |
+| Toute tâche à faire sur le serveur (demande à la session « Serveur JARVIS ») | `serveur-jarvis` |
 
 Si le Profil contient encore des `[à compléter]` utiles à la tâche, pose au maximum 3 questions, puis propose de les enregistrer (skill `profil`).

@@ -1,0 +1,42 @@
+---
+name: orca
+description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS au profil exécutant (brouillons, jamais d'envoi) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
+---
+
+# Orca (essai)
+
+**Rôle (au 4/12/2026 ; vérifie dans `docs/orca.md`, « Journal »)** : essai d'une semaine à côté d'OpenBot, **jusqu'au 10/12/2026**,
+pour une chose qu'OpenBot n'a pas : des bots qui se passent le travail. OpenBot reste en place. Ce n'est pas T3 Code (Orca a des
+bots, une mémoire, des tâches planifiées ; T3 Code ne fait que piloter des agents qui codent).
+
+## Avant d'agir
+
+- `docs/orca.md` : ses choix, ce qu'est Orca (code lu), « Sécurité de l'essai », le kit, ses étapes à lui, le tableau de
+  comparaison et le **journal** (défauts déjà vus : connecteurs claude.ai chargés par sa connexion, jeton sans en-tête, faux
+  « Terminé » sans brouillon dans Gmail).
+
+## Où sont les pièces
+
+| Quoi | Où |
+|---|---|
+| Kit (installer, etat, retirer ; version épinglée) | `jarvis-os/orca/install.sh` |
+| Liaison de l'iPhone (par lui, dans Termius) | `jarvis-os/orca/orca-relier` |
+| Banc | `essais/orca/kit.test.sh` (`node essais/bancs.mjs orca`) |
+
+## Les points qui comptent
+
+- **Jamais le Google d'Orca, jamais le relais** (`orca auth login`) : le courrier passe par JARVIS, jeton fixe « Orca » au profil
+  exécutant (brouillons seulement). Le bouton « Envoyer » reste dans Gmail ou JARVIS.
+- **Connecteurs claude.ai coupés chez `orca`** : une connexion par abonnement apporte tous les connecteurs du compte (Gmail qui
+  envoie compris). `sudo -u orca -H claude mcp list` ne doit montrer que `jarvis`, « connected ».
+- « Full access » d'Orca désactivé par le réglage de Claude du kit : le bot passe seul en « Approuver pour moi ».
+- Un « Terminé » de bot ne vaut rien sans preuve : vérifier le brouillon dans Gmail (ou la trace dans JARVIS) avant de le noter
+  réussi dans la comparaison.
+- Fin de l'essai : QCM (garder OpenBot, passer à Orca, garder les deux pour des besoins différents). Non retenu :
+  `install.sh retirer --oui --compte` (skill `serveur-jarvis`) et jeton « Orca » suspendu dans JARVIS.
+
+## Tenir cette skill
+
+Dans le même commit que tout changement de son kit, de sa version épinglée, de ses bots ou de l'état de l'essai : cette skill et
+`docs/orca.md` (journal daté). Après le verdict : la skill le dit, ou passe en « arrêté » (ce qui reste sur le serveur, comment le
+remettre). Banc : `node essais/bancs.mjs skills`.
