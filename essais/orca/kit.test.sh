@@ -105,6 +105,13 @@ verif "Claude pour orca : chaque envoi par JARVIS (courrier_envoyer) demande son
 import json; p = json.load(open('$REG'))['permissions']
 assert 'mcp__jarvis__courrier_envoyer' in p['ask'] and 'mcp__jarvis__courrier_envoyer' not in p.get('allow', [])
 \" && grep -q 'envoi par JARVIS : demandé à chaque mail' '$T/sortie'"
+# le nom vient du serveur de JARVIS (courrier-agent.mjs) : renommé en courrier_send le 4/12 (0.160.0), la règle sur l'ancien nom ne
+# visait plus rien et l'envoi partait sans carte (défaut vu le 4/12 au comparatif des trois outils)
+ENVOI=$(grep -o "name: 'courrier_[a-z]*', title: 'Envoyer" "$ICI/../../jarvis-os/server/courrier-agent.mjs" | grep -o "courrier_[a-z]*")
+verif "la règle ask vise l'outil d'envoi que JARVIS expose vraiment ($ENVOI), pas un ancien nom" bash -c "[ -n '$ENVOI' ] && python3 -c \"
+import json; p = json.load(open('$REG'))['permissions']
+assert 'mcp__jarvis__$ENVOI' in p['ask'] and 'mcp__jarvis__$ENVOI' not in p.get('allow', [])
+\""
 verif "pare-feu : une seule règle, le port, sur tailscale0, depuis l'iPhone seulement, vers l'adresse du serveur" bash -c "[ \$(grep -c '^ufw ' '$LOG') = 1 ] && grep -q '^ufw allow in on tailscale0 from 100.90.57.140 to 100.100.1.2 port 6768 proto tcp comment' '$LOG'"
 verif "orca-relier est posé ; le kit ne crée jamais lui-même de lien de liaison" bash -c "[ -x '$T/r/usr/local/bin/orca-relier' ] && ! grep -q '^orca-ide pair' '$T/orca.log'"
 verif "l'adresse du serveur est notée pour orca-relier" bash -c "grep -qx 100.100.1.2 '$T/r/etc/orca-jarvis/adresse'"

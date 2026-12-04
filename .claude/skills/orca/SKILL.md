@@ -27,9 +27,9 @@ bots, une mémoire, des tâches planifiées ; T3 Code ne fait que piloter des ag
 
 - **Jamais le Google d'Orca, jamais le relais** (`orca auth login`) : le courrier passe par JARVIS. Depuis son choix du 4/12
   (QCM : l'envoi « si le bouton est bien dans Orca lui-même ») : jeton fixe « Orca courrier » au profil « Assistant (OpenBot) »
-  (`courrier_brouillon`, `courrier_envoyer`, bornes de JARVIS par jeton) ; le kit pose une règle `ask` sur
-  `mcp__jarvis__courrier_envoyer` : une carte d'accord dans l'app Orca à chaque envoi, même en « Approuver pour moi ». Le
-  SOUL.md de Courrier dit la méthode une fois (`courrier_brouillon`, mail montré en entier, `courrier_envoyer` après son accord) ;
+  (`courrier_brouillon`, `courrier_send`, bornes de JARVIS par jeton) ; le kit pose une règle `ask` sur
+  `mcp__jarvis__courrier_send` : une carte d'accord dans l'app Orca à chaque envoi, même en « Approuver pour moi ». Le
+  SOUL.md de Courrier dit la méthode une fois (`courrier_brouillon`, mail montré en entier, `courrier_send` après son accord) ;
   ensuite il lui parle en langage naturel.
 - **Connecteurs claude.ai coupés chez `orca`** : une connexion par abonnement apporte tous les connecteurs du compte (Gmail qui
   envoie compris). `sudo -u orca -H claude mcp list` ne doit montrer que `jarvis`, « connected ».
