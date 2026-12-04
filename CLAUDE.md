@@ -15,7 +15,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | Nod (n8n Labs) : les routines du web, en réel depuis le 2/12/2026 | `docs/nod.md` (kit `jarvis-os/nod/`, banc `essais/nod/banc.sh`) |
 | **OpenBot** : son assistant unique depuis le 3/12/2026 (mails, relances, recherches web, Veille du matin, Réveil, Bilan ; app iPhone OpenBot, jeton JARVIS au profil `courrier`) | `docs/openbot.md` (kit `jarvis-os/openbot/` : consigne, routines, `webhook.sh` ; JARVIS tient l’horaire de ses routines ; banc `essais/openbot/kit.test.sh`) |
 | **Orca** (Stably AI) : essai à côté d'OpenBot du 3 au 4/12/2026, **arrêté et retiré du serveur le 4/12** (`retirer --oui --compte`) | `docs/orca.md` (kit `jarvis-os/orca/`, gardé pour le remettre ; banc `essais/orca/kit.test.sh`) |
-| **MausBot** (OpenMausBot) : essai à côté d'OpenBot depuis le 4/12/2026, mêmes droits (jeton JARVIS « MausBot » au profil `courrier`, recherches web), pour comparer ; **gardé installé sans date après le verdict du 4/12** (OpenBot reste l'assistant en service) ; routines restées dans OpenBot ; envoi avec carte (outil `courrier_send`, 0.160.0) | `docs/mausbot.md` (kit `jarvis-os/mausbot/`, banc `essais/mausbot/kit.test.sh`) |
+| **MausBot** (OpenMausBot) : essai à côté d'OpenBot le 4/12/2026, mêmes droits, **arrêté le soir même après un test décisif raté** (page officielle, notification) ; retrait demandé au serveur | `docs/mausbot.md` (kit `jarvis-os/mausbot/`, gardé pour le remettre ; banc `essais/mausbot/kit.test.sh`) |
 | Qui fait quoi (verdict du 2/12/2026) ; le courrier fait par JARVIS (Claude Code) à la place d'Hermes | `docs/courrier-jarvis.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
@@ -126,7 +126,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | Remplir ou modifier le profil | `profil` |
 | Hermes : hermes-portail (CRA, notes de frais, télétravail) ; Hermes principal (arrêté le 3/12/2026) | `hermes` |
 | OpenBot : son assistant (mails, relances, web, Veille, Réveil, Bilan) | `openbot` |
-| MausBot : à côté d'OpenBot, mêmes droits, gardé sans date | `mausbot` |
+| MausBot : arrêté le 4/12/2026 (le remettre) | `mausbot` |
 | Orca : arrêté et retiré le 4/12/2026 (le remettre) | `orca` |
 | Nod : les routines du web | `nod` |
 | T3 Code : Claude et Gemini sur le serveur, pilotés depuis l'iPhone | `t3code` |

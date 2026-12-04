@@ -1,13 +1,13 @@
 ---
 name: mausbot
-description: Tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) sur le serveur de JARVIS, à côté d'OpenBot avec les mêmes droits (courrier par JARVIS au profil courrier, recherches web), pour les comparer. Utiliser pour « MausBot », « OpenMausBot », son kit, ses niveaux d'accord, sa liaison iPhone, ou la comparaison MausBot contre OpenBot.
+description: MausBot, arrêté le 4/12/2026 (test décisif raté) ; tenir ce qu'il en reste et savoir le remettre. Essai d'origine : tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) sur le serveur de JARVIS, à côté d'OpenBot avec les mêmes droits (courrier par JARVIS au profil courrier, recherches web), pour les comparer. Utiliser pour « MausBot », « OpenMausBot », son kit, ses niveaux d'accord, sa liaison iPhone, ou la comparaison MausBot contre OpenBot.
 ---
 
-# MausBot (gardé à côté d'OpenBot, sans date)
+# MausBot (arrêté le 4/12/2026)
 
-**Verdict du 4/12/2026, après-midi** : OpenBot reste l'assistant en service ; MausBot **reste installé, sans date ni nouvel
-essai prévu**, sans routines. Deux points ouverts, à revoir seulement s'il est remis en balance : la qualité du courrier et du web
-(essai du 4/12, 11 h, en retrait) et la notification qui montrait le texte de la réponse. Ce qui suit vaut toujours.
+**Verdict du 4/12/2026, soir : MausBot arrêté, retrait demandé au serveur** (test décisif raté sur la page officielle, 403 sans
+navigateur, et sur la notification, texte des mails sur l'écran verrouillé : `docs/mausbot.md`, Journal). OpenBot reste l'assistant
+en service. Le kit reste dans le dépôt pour le remettre ; après le retrait, cette skill dit ce qui reste sur le serveur.
 
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
 **sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.

@@ -162,3 +162,10 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
 - 4/12/2026, soir : **test décisif** depuis l'iPhone, rien sur le serveur : réponse dans un fil (vraie conversation, pas un message
   automatique), prix lu sur la page officielle (source citée), notification app fermée (sans le texte de la réponse). Un échec : retrait
   (`install.sh retirer --oui --compte`, effacement du compte vérifié depuis le 4/12) et jeton « MausBot » révoqué.
+- 4/12/2026, 17 h 45 : **résultat du test décisif** (captures de l'iPhone ; rien de personnel ici). (1) Fil : **réussi** (vrai
+  correspondant, réponse utile dans le fil, brouillon montré, rien d'envoyé ; validation encore en texte : « Dites envoie »).
+  (2) Page officielle : **raté** : les trois pages officielles répondent 403 à l'outil web de Claude depuis le serveur ; il le dit
+  honnêtement et ne donne que le prix lu dans les extraits de recherche. Cause probable (Likely) : pas de navigateur dans notre
+  installation (« browser engine: unavailable ») ; OpenBot, avec son navigateur, avait lu la page officielle de la même question le
+  4/12 à 11 h. (3) Notification app fermée : **ratée** : le texte de la réponse (expéditeurs, objets, extraits de mails) s'affiche sur
+  l'écran verrouillé. **Retrait décidé** : demande au serveur du 4/12 au soir (en tête de `docs/demandes-serveur-en-attente.md`).

@@ -25,7 +25,7 @@ d'Ubuntu (`apt-daily-upgrade.timer`) à **3 h 30, heure de Paris**, pas 3 h : la
 **Passé sur le serveur (4/12, 16 h 30)** : Orca retiré, compte compris (effacé à la main après un défaut du kit, corrigé ensuite
 dans les kits d'Orca et de MausBot, bancs 53 et 56) ; OpenBot à 2000M sans redémarrage ; mises à jour d'Ubuntu le 5/12 vers 3 h 30.
 Mémoire disponible 3 936 → 4 383 Mo. **Attend de lui** : suspendre le jeton « Orca courrier » dans JARVIS, supprimer l'app Orca IDE.
-**MausBot** : test décisif de 15 min par lui depuis l'iPhone (`docs/mausbot.md`, Journal, 4/12 soir) ; un échec = retrait. Codync regardé sur dossier, non essayé (`docs/openbot.md`, fin).
+**MausBot** : test décisif raté (page officielle, notification) : retrait demandé au serveur (à partir de 18 h 30) ; ensuite lui : révoquer le jeton « MausBot », supprimer l'app. Codync regardé sur dossier, non essayé (`docs/openbot.md`, fin).
 **Restes gardés** : 12 paquets d'Orca (pas d'`apt autoremove` : risque pour l'app d'OpenBot), copies de réglages `/root/nod-essai/orca/`.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
