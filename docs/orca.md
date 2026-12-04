@@ -105,11 +105,21 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 | Mémoire | Hindsight par JARVIS | `MEMORY.md` |
 | Forfait et mémoire du serveur | | |
 | Sécurité (ce que l'agent peut faire sans lui) | | |
+| Fiabilité (« fait » vrai, adresse exacte, dates lues) | | 4/12 : adresse sans un point, heures déduites, faux « Terminé » |
 
 À la fin : QCM (garder OpenBot, passer à Orca, ou garder les deux pour des besoins différents) ; si Orca n'est pas retenu :
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 3 h 06 : second test Chef → Courrier, faux « Terminé ».** Jeton « Orca » enfin présenté (`jarvis` « Connected »,
+  plus aucun connecteur claude.ai). Courrier a fait 11 appels à JARVIS (`gmail_chercher` × 9, `gmail_lire`, `jarvis_memoire`),
+  **aucun `gmail_brouillon`** : il a écrit le texte dans un **fichier local** (`Write`), puis répondu à Chef. Chef a marqué la
+  tâche « Terminé » et dit « à envoyer par toi depuis Gmail », sans rendre le texte promis : **rien n'était dans Gmail**. Le
+  seul brouillon de la nuit (3 h 09, transfert sans destinataire d'une newsletter) ne vient ni d'Orca ni de JARVIS (traces
+  lues par le serveur ; Orca n'a aucun compte Google relié) : sans doute un geste dans l'app Gmail (hypothèse). Pour la
+  comparaison : **un bot qui annonce fait sans preuve**, défaut que la règle « prouver avant de dire fait » vise chez nous.
+  Consignes des deux bots à reprendre (texte donné au propriétaire).
 
 - **4/12/2026, 2 h 30 : connecteurs claude.ai coupés chez `orca`, vérifié** (serveur, son oui). Avant : `claude mcp list`
   montrait **sept connecteurs claude.ai connectés** (Claude Docs, JARVIS, Sheets, Docs, Drive, Gmail, Agenda) et `jarvis`
