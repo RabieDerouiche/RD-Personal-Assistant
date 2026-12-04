@@ -159,3 +159,6 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   web, texte dans la notification) ne se revoient que s'il est remis en balance. Rien ne change sur le serveur pour MausBot.
 - 4/12/2026, 17 h : `retirer --compte` corrigé (même défaut que celui vu au retrait d'Orca : `userdel` en échec masqué, « effacés »
   annoncé à tort) : attente de la fin des processus, contrôle, ✗ et code 1 s'il reste ; banc 56, contrôle vu rouge sur l'ancien kit.
+- 4/12/2026, soir : **test décisif** depuis l'iPhone, rien sur le serveur : réponse dans un fil (vraie conversation, pas un message
+  automatique), prix lu sur la page officielle (source citée), notification app fermée (sans le texte de la réponse). Un échec : retrait
+  (`install.sh retirer --oui --compte`, effacement du compte vérifié depuis le 4/12) et jeton « MausBot » révoqué.
