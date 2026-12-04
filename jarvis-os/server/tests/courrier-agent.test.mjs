@@ -108,8 +108,11 @@ ok('envoi : une adresse à qui il n’a jamais écrit est refusée (le brouillon
 await run('courrier_brouillon', {a: 'pirate@inconnu.example', objet: 'Re: Urgent', texte: 'Non merci.', fil: 'f4', pieces: ['attestation0001']});
 ok('envoi : même en réponse dans son fil, une pièce jointe vers un inconnu est refusée', /jamais écrit/.test((await run('courrier_send', {brouillon: 'r-3'})).err || '') && envoyes.length === 1);
 await run('courrier_brouillon', {a: 'karim@travail.fr', objet: 'Re: Réunion', texte: 'Bonjour, je confirme.', fil: 'f3'});
-const s4 = await run('courrier_send', {brouillon: 'r-4'});
-ok('envoi : une réponse sans pièce jointe aux participants du fil passe (il ne lui avait jamais écrit)', /Mail envoyé à karim@travail.fr/.test(s4.txt) && envoyes.includes('r-4'), J_(s4));
+const np4 = pushs.length, s4 = await run('courrier_send', {brouillon: 'r-4'}), p4 = pushs.slice(np4);
+/* 0.161.0 : un bot piégé (ou une routine posée par un autre agent d'OpenBot) répondait à un expéditeur inconnu qui avait écrit le premier :
+   la réponse à une adresse jamais écrite attend maintenant son oui dans JARVIS (Brouillons prêts à partir), même dans le fil */
+ok('0.161 envoi : une réponse sans pièce jointe à un participant du fil à qui il n’a jamais écrit ne part pas : elle attend son oui dans JARVIS, et il est prévenu',
+  /jamais écrit à karim@travail\.fr/.test(s4.err || '') && /Brouillons prêts à partir/.test(s4.err || '') && !envoyes.includes('r-4') && p4.length === 1 && /attend ton oui/.test(p4[0].title + ' ' + p4[0].body) && p4[0].tag === 'courrier-a-valider', J_([s4, p4]));
 await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Relance', texte: 'Bonjour, une nouvelle ?'});
 t += 25 * 3600e3;
 ok('envoi : un brouillon de plus de 24 heures est refusé', /plus de 24 heures/.test((await run('courrier_send', {brouillon: 'r-5'})).err || ''));

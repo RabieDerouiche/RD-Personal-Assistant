@@ -1,11 +1,19 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 4/12/2026, nuit, à « Serveur JARVIS 4 ») : verrou du jeton d'OpenBot, phase 1 en lecture seule** (`docs/openbot.md`,
+**À ENVOYER (Claude, après la fusion de la 0.161.0 suite) : garde des routines d'OpenBot et verrou de lecture (phase 2)**
+(`docs/openbot.md`, « Lectures du serveur (verrou, phase 1) »). Lectures : `/root/rd` à main ; `openbot/install.sh etat`.
+Modifications (une question) : `openbot/garde.sh installer` (puis `etat`) ; création de `/etc/claude-code/managed-settings.json`
+(n'existait pas). Contrôles : minuterie `openbot-garde.timer` active, référence posée sans avis ; JSON valide ; OpenBot non
+redémarré. Essai par lui dans l'app (un bot demande `head -c 15` de la base : refus attendu). Retour arrière : `garde.sh retirer` ;
+effacer `/etc/claude-code/managed-settings.json`.
+
+
+**FAIT (4/12/2026, 19 h 24 ; compte rendu : `docs/openbot.md`, fin) : verrou du jeton d'OpenBot, phase 1 en lecture seule** (`docs/openbot.md`,
 « Les bots spécialisés »). Lectures : `/root/rd` à main ; chemin et droits d'`openbot.db` ; la CLI Claude lancée par les agents
 d'OpenBot (chemin, version) ; `/etc/claude-code/` (clés de premier niveau de `managed-settings.json` s'il existe) ; `~openbot/.claude/settings.json`
 (clés) ; `openbot/install.sh etat`. Aucune modification. La phase 2 (verrou de lecture, essai par un bot, retour arrière) viendra en une demande.
 
-**ENVOYÉE (Claude, 4/12/2026, vers 17 h 50, à « Serveur JARVIS 4 », à faire à partir de 18 h 30, après le Réveil) : MausBot retiré**
+**FAIT (4/12/2026, 18 h 31 ; `docs/mausbot.md`, fin) : MausBot retiré**
 (test décisif raté : `docs/mausbot.md`, Journal). Lectures : `/root/rd` à main (kit avec l'effacement vérifié, #423) ; `free -m` ;
 `mausbot/install.sh etat`. Modification (une question) : `mausbot/install.sh retirer --oui --compte`. Contrôles : `id mausbot` échoue,
 `/home/mausbot` absent, plus de service `mausbot` ni `mausbot-boucle`, plus de table nft `mausbot_jarvis`, règle ufw du port 8799

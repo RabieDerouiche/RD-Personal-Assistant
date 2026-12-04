@@ -169,3 +169,9 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   installation (« browser engine: unavailable ») ; OpenBot, avec son navigateur, avait lu la page officielle de la même question le
   4/12 à 11 h. (3) Notification app fermée : **ratée** : le texte de la réponse (expéditeurs, objets, extraits de mails) s'affiche sur
   l'écran verrouillé. **Retrait décidé** : demande au serveur du 4/12 au soir (en tête de `docs/demandes-serveur-en-attente.md`).
+
+## 4/12/2026, 18 h 31 : retiré du serveur
+
+`mausbot/install.sh retirer --oui --compte` : code 0 ; compte, dossiers, services, table nft, règle ufw du port 8799 retirés, ports 8799
+et 8800 libres ; bubblewrap, socat et la règle AppArmor de bwrap gardés ; OpenBot non redémarré. Reste : suspendre le jeton « MausBot »
+dans JARVIS (Réglages › Assistants reliés).
