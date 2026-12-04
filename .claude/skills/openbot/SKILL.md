@@ -47,6 +47,9 @@ crédit et assurance, recherches web ; et les routines Veille du matin, Réveil,
   notification à chaque envoi), pas par OpenBot : ses agents lisent tout ce que le compte `openbot` garde, jeton compris.
 - Aucun envoi dans une routine. Les chiffres d'un crédit restent dans ses conversations, jamais dans JARVIS, Pilotage ou la mémoire.
 - Pas de second OpenBot pour le web (essayé puis retiré le 3/12 : un compte, une app). Ne pas le reproposer sans fait nouveau.
+- Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent
+  (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
+  `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
 
 ## Tenir cette skill
 
