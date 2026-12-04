@@ -6,7 +6,9 @@ description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots 
 # Orca (essai)
 
 **Rôle (au 4/12/2026 ; vérifie dans `docs/orca.md`, « Journal »)** : essai d'une semaine à côté d'OpenBot, **jusqu'au 10/12/2026**,
-pour une chose qu'OpenBot n'a pas : des bots qui se passent le travail. OpenBot reste en place. Ce n'est pas T3 Code (Orca a des
+pour voir des bots qui se passent le travail (OpenBot et MausBot le font aussi : lu dans leur code le 4/12). OpenBot reste en place.
+**Kit relancé le 4/12 à 6 h 11 au commit `e2965c3`** : sa règle `ask` vise `courrier_envoyer`, juste tant que JARVIS n'est pas en
+0.160.0 ; relancer le kit au commit de main (≥ `39656b3`, les deux noms) avant ou avec « Mettre à jour » de JARVIS. Ce n'est pas T3 Code (Orca a des
 bots, une mémoire, des tâches planifiées ; T3 Code ne fait que piloter des agents qui codent).
 
 ## Avant d'agir
