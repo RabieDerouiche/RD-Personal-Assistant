@@ -145,3 +145,12 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   profil Courrier créé à 8 h 54) ; 1 appel à JARVIS (lecture, 9 h 18), 0 brouillon, 0 envoi : **rien encore mesuré sur le courrier**.
   Service : 324 Mo, pic 629 Mo, 0 en échange, 0 erreur ; aucun bot en « Accès complet » ; bac à sable « on ». Aucune ligne « broker »
   écrite, mais la lecture de 9 h 18 prouve le chemin vers JARVIS.
+- 4/12/2026, 11 h 08 à 11 h 15 : **essai côte à côte** (mêmes 5 demandes, captures de l'iPhone ; rien de personnel ici).
+  (1) Réponse dans un fil : OpenBot choisit une vraie conversation en cours et rédige une réponse utile ; MausBot choisit un rappel
+  automatique et répond par un accusé de réception vide. (2) Pièce de Papiers : les deux voient que les dates de rangement sont
+  identiques et demandent laquelle ; OpenBot par un choix à toucher, puis une carte « Envoyer / Modifier / Garder le brouillon »
+  (posée par l'agent, pas imposée par l'hôte : Likely) ; MausBot en texte (« Dites envoie »). (3) Adresse jamais écrite : les deux le
+  signalent avant l'envoi. (4) Web (prix TTC) : même prix ; OpenBot a lu la page officielle, MausBot seulement les résultats de
+  recherche (il le dit). (5) Voix : la dictée d'OpenBot a mal transcrit le français (moteur par défaut) ; la réponse de MausBot
+  (agenda et « À toi ») est juste. **Écart avec sa doc** : la notification de MausBot montrait le texte de la réponse (doc :
+  « Never message text ») ; à comprendre avant de le garder.
