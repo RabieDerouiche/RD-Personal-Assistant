@@ -137,6 +137,9 @@ lancer retirer
 verif "retirer sans --oui : rien n'est retiré" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -e '$T/r/etc/mausbot-jarvis/regle-ufw' ] && [ ! -s '$LOG' ]"
 lancer retirer --oui
 verif "retirer --oui : service, règles, Node, commande retirés ; dossier de mausbot gardé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'systemctl disable --now mausbot.service' '$LOG' && grep -q '^ufw delete allow in on tailscale0 from 100.90.57.141 ' '$LOG' && grep -qx 'systemctl disable --now mausbot-boucle.service' '$LOG' && [ ! -e '$UN' ] && [ ! -e '$UB' ] && [ ! -e '$T/r/etc/mausbot-jarvis' ] && [ ! -e '$T/r/opt/mausbot-node' ] && [ ! -e '$T/r/usr/local/bin/mausbot-relier' ] && [ -d '$H' ]"
+# même défaut que celui vu chez Orca le 4/12/2026 : userdel en échec masqué, « effacés » annoncé à tort
+MAUSBOT_USERDEL_ECHOUE=1 lancer retirer --oui --compte
+verif "retirer --compte, userdel en échec : code 1, il dit que le compte est encore là, jamais « effacés »" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'encore là' '$T/sortie' && ! grep -q 'dossier effacés' '$T/sortie' && [ -e '$H' ]"
 lancer retirer --oui --compte
 verif "retirer --oui --compte : l'utilisateur et son dossier effacés aussi" bash -c "[ \$(cat '$T/code') = 0 ] && [ ! -e '$H' ] && grep -q 'pkill -u mausbot' '$LOG'"
 

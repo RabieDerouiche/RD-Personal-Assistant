@@ -388,6 +388,23 @@ if any(isinstance(x, dict) and x.get("approvalMode") in (None, "full") for x in 
   fi
 }
 
+# Efface l'utilisateur et son dossier, et le prouve : le 4/12/2026 sur le serveur, userdel lancé juste après terminate-user avait
+# échoué (processus de l'utilisateur pas encore finis), l'erreur était masquée et le kit annonçait « effacés » à tort.
+effacer_compte() {
+  local i
+  if [ -n "$SIMU" ]; then
+    [ -n "${MAUSBOT_USERDEL_ECHOUE:-}" ] || rm -rf "$H"
+  else
+    for i in $(seq 1 30); do pgrep -u "$U" > /dev/null 2>&1 || break; sleep 1; done
+    pkill -KILL -u "$U" 2> /dev/null || true; sleep 1
+    userdel -r "$U" 2>&1 | grep -v 'mail spool' || true
+  fi
+  if [ -e "$H" ] || { [ -z "$SIMU" ] && id "$U" > /dev/null 2>&1; }; then
+    echo "✗ Utilisateur $U ou son dossier encore là : l'effacement a échoué (ci-dessus). Relancer : sudo userdel -r $U"; return 1
+  fi
+  echo "Utilisateur $U et son dossier effacés."
+}
+
 retirer() {
   racine_exigee retirer
   local oui="" compte=""
@@ -405,8 +422,7 @@ retirer() {
   rm -rf "$CONF" "$NODE" "$R/usr/local/bin/mausbot-relier"
   if [ -n "$compte" ]; then
     lancer pkill -u "$U" || true
-    if [ -n "$SIMU" ]; then rm -rf "$H"; else userdel -r "$U" 2> /dev/null || true; fi
-    echo "Utilisateur $U et son dossier effacés."
+    effacer_compte || return 1
   else echo "Utilisateur $U et son dossier gardés (retirer --oui --compte pour les effacer)."; fi
   echo "Retiré. Reste à lui : supprimer l'app MausBot de l'iPhone s'il le veut, et suspendre le jeton « MausBot » dans JARVIS (Réglages)."
 }

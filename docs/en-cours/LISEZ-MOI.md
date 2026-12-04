@@ -22,9 +22,10 @@ routines toujours dans OpenBot (rien ne change chez lui). Le détail : `docs/orc
 d'Ubuntu (`apt-daily-upgrade.timer`) à **3 h 30, heure de Paris**, pas 3 h : la sauvegarde de JARVIS part à 3 h) ; retour :
 `reglages-retirer`. Banc `openbot` 35/35 ; 7 contrôles nouveaux vus rouges sur l'ancien kit.
 
-**En cours** : une demande au serveur (`docs/demandes-serveur-en-attente.md`, en tête) : retrait d'Orca, puis `openbot/install.sh
-reglages`. **Attend de lui** : son oui là-bas ; ensuite révoquer les jetons « Orca » (et « Orca courrier ») dans JARVIS › Réglages ›
-Assistants reliés, supprimer l'app Orca IDE de l'iPhone. **Reste** : relire le compte rendu, passer la skill `orca` en « retiré ».
+**Passé sur le serveur (4/12, 16 h 30)** : Orca retiré, compte compris (effacé à la main après un défaut du kit, corrigé ensuite
+dans les kits d'Orca et de MausBot, bancs 53 et 56) ; OpenBot à 2000M sans redémarrage ; mises à jour d'Ubuntu le 5/12 vers 3 h 30.
+Mémoire disponible 3 936 → 4 383 Mo. **Attend de lui** : suspendre le jeton « Orca courrier » dans JARVIS, supprimer l'app Orca IDE.
+**Restes gardés** : 12 paquets d'Orca (pas d'`apt autoremove` : risque pour l'app d'OpenBot), copies de réglages `/root/nod-essai/orca/`.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

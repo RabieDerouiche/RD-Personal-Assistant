@@ -206,3 +206,6 @@ sous 1 000 Mo disponibles) et fichier `apt-daily-upgrade.timer.d/jarvis.conf` : 
 (15 min de jeu), au lieu de 6 h 35 UTC (relance de 7 h 36, ci-dessus) ; pas à 3 h, heure de la sauvegarde de JARVIS. Les relances
 par needrestart restent possibles, mais la nuit. Retour : `reglages-retirer` (1500M, heure d'Ubuntu). `installer` pose les deux.
 Banc : 35 contrôles, dont 7 nouveaux vus rouges sur l'ancien kit. Passage sur le serveur : demande du 4/12 (après le retrait d'Orca).
+
+**Passé sur le serveur le 4/12/2026, 16 h 30** : `reglages` en 1 s ; `memory.max` = 2097152000, OpenBot pas redémarré (actif depuis
+6 h 37 UTC) ; prochaine mise à jour d'Ubuntu le 5/12 à 3 h 41 (Paris, dans le jeu de 15 min) ; `etat` sans ✗.

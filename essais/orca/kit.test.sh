@@ -144,6 +144,10 @@ lancer retirer
 verif "retirer sans --oui : rien n'est retiré" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q \"Rien n'a été retiré\" '$T/sortie' && [ -e '$T/r/etc/orca-jarvis/regle-ufw' ] && [ ! -s '$LOG' ] && [ ! -s '$T/orca.log' ]"
 lancer retirer --oui
 verif "retirer --oui : service, règle notée, paquet, commande et réglages du kit retirés ; dossier d'orca gardé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'orca-ide serve service uninstall' '$T/orca.log' && grep -q '^ufw delete allow in on tailscale0 from 100.90.57.141 ' '$LOG' && grep -qx 'apt-get purge -y orca-ide' '$LOG' && [ ! -e '$T/r/etc/orca-jarvis' ] && [ ! -e '$T/r/usr/local/bin/orca-relier' ] && [ ! -e '$AJ' ] && [ -f '$REG' ] && grep -qx 'systemctl disable --now orca-boucle.service' '$LOG' && [ ! -e '$T/r/etc/systemd/system/orca-boucle.service' ]"
+# 4/12/2026, sur le serveur : userdel avait échoué (session de l'utilisateur pas encore finie), le kit avait masqué l'erreur et
+# annoncé « effacés » ; le compte et son dossier restaient
+ORCA_USERDEL_ECHOUE=1 lancer retirer --oui --compte
+verif "retirer --compte, userdel en échec : code 1, il dit que le compte est encore là, jamais « effacés »" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'encore là' '$T/sortie' && ! grep -q 'dossier effacés' '$T/sortie' && [ -e '$H' ]"
 lancer retirer --oui --compte
 verif "retirer --oui --compte : l'utilisateur orca et son dossier effacés aussi" bash -c "[ \$(cat '$T/code') = 0 ] && [ ! -e '$H' ] && grep -q 'loginctl terminate-user orca' '$LOG'"
 

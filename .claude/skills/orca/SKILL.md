@@ -5,8 +5,9 @@ description: Orca (Stably AI), arrêté et retiré le 4/12/2026 ; tenir ce qu'il
 
 # Orca (arrêté le 4/12/2026)
 
-**Verdict du 4/12/2026, après-midi : Orca arrêté et retiré du serveur** (`install.sh retirer --oui --compte` dans la demande
-au serveur du 4/12 ; compte rendu dans `docs/orca.md`, Journal). Raisons mesurées : faux « Terminé », adresse recopiée sans un
+**Verdict du 4/12/2026, après-midi : Orca arrêté et retiré du serveur** (fait le 4/12 à 16 h 30 : service, paquet, règles,
+utilisateur `orca` et ses bots ; compte rendu à la fin de `docs/orca.md`). Reste sur le serveur : 12 paquets installés avec lui
+(xdotool, xclip…, gardés : un `apt autoremove` pourrait toucher l'app d'OpenBot) et trois copies de réglages dans `/root/nod-essai/orca/`. Raisons mesurées : faux « Terminé », adresse recopiée sans un
 point, heures inventées, pic à 1 174 Mo ; rien que MausBot ou OpenBot ne fasse déjà. Le kit reste dans le dépôt pour le remettre
 (`installer`, puis ses étapes de liaison). Ce qui suit décrit l'essai.
 

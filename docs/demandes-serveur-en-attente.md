@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 4/12/2026, vers 16 h 40, à « Serveur JARVIS 4 ») : Orca retiré, OpenBot relevé à 2000M, mises à jour d'Ubuntu à
+**FAIT (4/12/2026, 16 h 30 ; compte rendu : `docs/orca.md`, fin, et `docs/openbot.md`, fin) : Orca retiré, OpenBot relevé à 2000M, mises à jour d'Ubuntu à
 3 h 30** (verdict du 4/12 : `docs/orca.md`, `docs/openbot.md`). Lectures : `/root/rd` à main ; mémoire disponible et échange ;
 `orca/install.sh etat` ; `openbot/install.sh etat` ; `systemctl list-timers apt-daily-upgrade.timer`. Modification (une question) :
 `orca/install.sh retirer --oui --compte`, puis `openbot/install.sh reglages`. Contrôles : plus de service `orca-serve` ni
