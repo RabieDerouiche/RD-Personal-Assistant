@@ -209,3 +209,15 @@ Banc : 35 contrôles, dont 7 nouveaux vus rouges sur l'ancien kit. Passage sur l
 
 **Passé sur le serveur le 4/12/2026, 16 h 30** : `reglages` en 1 s ; `memory.max` = 2097152000, OpenBot pas redémarré (actif depuis
 6 h 37 UTC) ; prochaine mise à jour d'Ubuntu le 5/12 à 3 h 41 (Paris, dans le jeu de 15 min) ; `etat` sans ✗.
+
+## 4/12/2026, soir : autres outils regardés (recherche web, rien d'installé)
+
+Sur la grille : app iPhone native, serveur sans écran, abonnement Claude, courrier par JARVIS. Aucun avis indépendant (Reddit) trouvé
+pour aucun d'eux ; les comparatifs sont surtout ceux des éditeurs (mausbot.com). **Codync** (leepokai/Codync, Apache 2.0, 2,6 k
+étoiles, 2.56.0 le 1/12) : app SwiftUI sur l'App Store, Live Activities, notifications chiffrées par leur relais APNs, hôte Rust
+statique (service systemd utilisateur), Tailscale direct possible, cartes d'accord, routines et webhooks locaux, bots qui se parlent ;
+Claude par l'adaptateur ACP (Agent SDK, Likely : même réserve qu'OpenBot) ; PostHog actif par défaut ; secrets enregistrés par un
+trousseau Secret Service ; non confirmé : carte avant un outil MCP d'envoi, en-tête `Authorization` d'un MCP distant. Non essayé.
+**Rakazo** : Claude par clé d'API seulement. **Icedot** : 0 étoile, `bypassPermissions` par défaut, cartes d'accord « prévues ».
+OpenClaw et NanoClaw : déjà comparés le 2/12 (`docs/hermes.md`). Sources : developer.tenten.co (3/12), rankagents.app (17/10),
+mausbot.com (15/11, éditeur), README et doc Linux de Codync.
