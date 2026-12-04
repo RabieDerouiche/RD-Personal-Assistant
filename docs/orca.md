@@ -116,6 +116,11 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 ## Journal
 
+- **4/12/2026, 10 h 06 : relevé comparé des trois agents** (« Serveur JARVIS 4 », lecture seule ; `mcp.actes` et `courrierAgent` de JARVIS) :
+  depuis le 3/12 18 h, Orca a fait 1 `courrier_brouillon`, 1 `courrier_send` (9 h 37) et **2 `gmail_brouillon`** (3 h 24 et 9 h 24) :
+  il double par l'outil Gmail brut de l'ancien jeton. Service `orca-serve` : 602 Mo, pic 1 174 Mo, 298 Mo en échange ; 3 échecs de
+  notification push (`unreachable`). Échange du serveur : 2 907 Mo sur 4 095 avec les trois agents en marche.
+
 - **4/12/2026, 9 h 36 : carte d'envoi vue en vrai.** Après la nouvelle âme de Courrier (`SOUL.md`, envoi après son oui), le bot montre le
   mail entier, attend « oui », puis Orca affiche « Allow mcp__jarvis__courrier_send? » (Allow, Allow for this session, Deny, Stop) :
   la règle `ask` du kit tient. Consigne : « Allow » seulement ; « Allow for this session » laisserait partir les envois suivants sans carte.

@@ -141,3 +141,7 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   (`BOX_WARN_ONLY_CHECKS`, 0.1.194) et ne passe pas `--disable-userns` à bwrap. Le jeton de JARVIS reste hors du bac à sable (broker).
   Liaison : ses étapes lui sont données dans la session (connexion Claude, app, jeton « MausBot », consigne) ; la passerelle se
   prouve à son premier tour (lecture seule).
+- 4/12/2026, 10 h 06 : **relevé comparé** (« Serveur JARVIS 4 », lecture seule) : relié (Claude connecté, jeton « MausBot » au
+  profil Courrier créé à 8 h 54) ; 1 appel à JARVIS (lecture, 9 h 18), 0 brouillon, 0 envoi : **rien encore mesuré sur le courrier**.
+  Service : 324 Mo, pic 629 Mo, 0 en échange, 0 erreur ; aucun bot en « Accès complet » ; bac à sable « on ». Aucune ligne « broker »
+  écrite, mais la lecture de 9 h 18 prouve le chemin vers JARVIS.

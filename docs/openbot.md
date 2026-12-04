@@ -188,3 +188,7 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
 - **Mémoire** : pic 1,4 Go pour `MemoryMax=1500M`, 278 Mo en échange : au plafond. À surveiller pendant les routines.
 - Envois du 4/12 au matin (Essai OpenBot, Essai Orca) : partis, lignes « Mail envoyé » dans JARVIS, **pas de notification « Mail parti »
   sur l'iPhone** : à comprendre (Réglages › Notifications, « Envoyer un essai » ; journal `notification « Mail parti … » : x/y`).
+- **Relevé comparé du 4/12, 10 h 06** (lecture seule) : depuis le 3/12 18 h, 2 brouillons et 1 envoi (8 h 45) ; 8 tours, tous
+  terminés ; pic mémoire **1 500 Mo = le plafond**, 358 Mo en échange ; 489 erreurs Chromium (réseau p2p, WebRTC : bruit de l'app
+  Electron sous Xvfb, aucun tour en échec) ; `openbot-update.timer` passe toutes les heures (l'installation automatique reste coupée
+  dans Server Settings › Updates, d'après le kit). Les refus des bornes d'envoi ne sont gardés nulle part dans JARVIS.
