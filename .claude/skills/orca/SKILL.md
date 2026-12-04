@@ -1,6 +1,6 @@
 ---
 name: orca
-description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS au profil exécutant (brouillons, jamais d'envoi) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
+description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS (brouillons, et envoi avec une carte d’accord dans Orca depuis le 4/12) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
 ---
 
 # Orca (essai)
