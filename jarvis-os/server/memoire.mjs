@@ -25,6 +25,28 @@ export function interdit(t) {
    tout vit dans la mémoire Hindsight (hindsight.mjs). Il reste ici le filtre du bancaire (`interdit`) et la lecture du Profil. */
 /* le Profil, en HTML exporté par Drive → texte, sans les parties dont le titre parle d'argent (finances, budget, banque, crédit, épargne) */
 const ARGENT = /financ|budget|banqu|bancaire|cr[ée]dit|[ée]pargne|argent|imp[oô]t|salaire|revenu|patrimoine/i;
+const profilHtmlTexte = (x) => x.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|h[1-6]|tr|div)>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
+  .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+/* 0.161.0 : ce qu'un bot spécialisé d'OpenBot (profil « recherche ») lit de son Profil : les parties Voyages et Bons plans (et leurs
+   sous-parties), et, d'ailleurs, les seules lignes de sa ville et de ses langues ; jamais son nom, son foyer, ses finances ni le reste */
+const GARDE = /voyage|bons? plans?|achats?|shopping/i, LIGNE_GARDEE = /^(?:-\s*)?(?:ville|langues?)(?![\p{L}])/iu;
+export function profilExtrait(html, maxLen = 4000) {
+  const h = String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<head[\s\S]*?<\/head>/i, ' ');
+  const out = []; let garde = 0, saute = 0;
+  for (const p of h.split(/(?=<h[1-4][^>]*>)/i)) {
+    const m = /^<h([1-4])[^>]*>([\s\S]*?)<\/h[1-4]>/i.exec(p), niv = m ? +m[1] : 0, titre = m ? profilHtmlTexte(m[2]) : '';
+    if (saute && niv && niv <= saute) saute = 0;
+    if (garde && niv && niv <= garde) garde = 0;
+    if (saute || (titre && ARGENT.test(titre))) { if (!saute) saute = niv; continue; }   /* « Budget voyage » : retiré, même sous Voyages */
+    if (!garde && titre && GARDE.test(titre) && !ARGENT.test(titre)) garde = niv;
+    const t = profilHtmlTexte(p); if (!t) continue;
+    if (garde) out.push(...t.split('\n'));
+    else out.push(...t.split('\n').filter((l) => LIGNE_GARDEE.test(l)));
+  }
+  const r = out.filter((l) => !interdit(l)).join('\n');
+  return r.length > maxLen ? r.slice(0, maxLen - 1) + '…' : r;
+}
 export function profilTexte(html, maxLen = 6000) {
   const h = String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<head[\s\S]*?<\/head>/i, ' ');
   const parts = h.split(/(?=<h[1-4][^>]*>)/i);

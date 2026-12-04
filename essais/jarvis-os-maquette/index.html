@@ -10476,7 +10476,8 @@ void main(){
   /* 0.158.0 : les clés ne changent pas ; les libellés disent qui s'en sert (OpenBot, Hermes du portail) */
   const MCP_PROFILS = {lecture: 'Lecture et propositions', executant: 'Exécutant (Hermes du portail) : CRA, notes de frais, jamais d’envoi de mail',
     veilleur: 'Veilleur : lit l’onglet Sources, écrit sa ligne du Journal et de l’État, te notifie ; aucun accès à tes mails, ton agenda ni tes dossiers',
-    courrier: 'Assistant (OpenBot) : mails, relances, recherches web, veille du matin, réveil, bilan ; lit et répond au Canal ; lit Pilotage ; envoie un mail seulement après ton accord explicite'};   /* 0.156.0 (OpenBot) ; 0.158.0 : son libellé */
+    courrier: 'Assistant (OpenBot) : mails, relances, recherches web, veille du matin, réveil, bilan ; lit et répond au Canal ; lit Pilotage ; envoie un mail seulement après ton accord explicite',
+    recherche: 'Bot de recherche (OpenBot) : voyage, sorties, achats, web ; lit tes préférences de voyage et d’achat, la météo, tes créneaux pris (sans détail) ; propose des options de voyage et des sorties ; ni mail, ni mémoire, ni Canal'};   /* 0.156.0 (OpenBot) ; 0.158.0 : son libellé ; 0.161.0 : « recherche » */
   const MCP_GESTES = {pilotage_ajouter: 'ligne ajoutée', pilotage_etat: 'onglet État', canal_repondre: 'réponse dans le Canal', gmail_brouillon: 'brouillon', jarvis_notifier: 'notification', courrier_brouillon: 'brouillon', courrier_envoyer: 'mail envoyé', courrier_send: 'mail envoyé'};
   /* 0.74.0 (24/11/2026, son choix « Tout dans NordPass ») : le coffre en mémoire du serveur. Après un redémarrage il est verrouillé : son
      gestionnaire de mots de passe (Face ID) remplit la phrase ici, la page la scelle pour le coffre seul et le serveur ne fait que passer
@@ -10613,7 +10614,7 @@ void main(){
     };
     /* créer un jeton fixe : un nom, un profil ; le jeton est montré une seule fois */
     const idn = 'mcp-' + (++SEQ), idp = 'mcp-' + (++SEQ), nomJ = h('input', {class: 'inp', id: idn, type: 'text', maxlength: '40', placeholder: 'ex. OpenBot', autocomplete: 'off'});
-    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant (Hermes du portail)'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null, (st.profils || []).includes('courrier') ? h('option', {value: 'courrier', text: 'Assistant (OpenBot)'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
+    const profJ = h('select', {class: 'inp', id: idp}, h('option', {value: 'lecture', text: 'Lecture et propositions'}), h('option', {value: 'executant', text: 'Exécutant (Hermes du portail)'}), veille ? h('option', {value: 'veilleur', text: 'Veilleur'}) : null, (st.profils || []).includes('courrier') ? h('option', {value: 'courrier', text: 'Assistant (OpenBot)'}) : null, (st.profils || []).includes('recherche') ? h('option', {value: 'recherche', text: 'Bot de recherche (OpenBot)'}) : null), profDit = h('p', {class: 'muted mcp-profil-dit', text: MCP_PROFILS.lecture + '.'});
     /* 0.72.0 : « Signe comme », pour un veilleur : un des jetons exécutants (le premier par défaut), ou son propre nom ; caché tant qu'il n'y a aucun exécutant */
     const ids = 'mcp-' + (++SEQ), signeJ = h('select', {class: 'inp', id: ids}), signeB = h('div', {class: 'mcp-signe', hidden: ''}, h('label', {for: ids, class: 'pick-label', text: 'Signe comme'}), signeJ);
     function signes() {
@@ -10626,7 +10627,8 @@ void main(){
     profJ.addEventListener('change', () => {
       profDit.textContent = profJ.value === 'executant' ? MCP_PROFILS.executant + '. Il ne supprime rien, ne paie rien ; il signe de son nom ce qu’il écrit.'
         : profJ.value === 'veilleur' ? MCP_PROFILS.veilleur + '. Pour une routine qui lit le web : une page piégée ne peut rien lui faire lire de privé.'
-        : profJ.value === 'courrier' ? MCP_PROFILS.courrier + '. JARVIS n’envoie que vers une adresse à qui tu as déjà écrit, 10 mails par jour au plus, et te prévient à chaque mail parti.' : MCP_PROFILS.lecture + '.';
+        : profJ.value === 'courrier' ? MCP_PROFILS.courrier + '. JARVIS n’envoie que vers une adresse à qui tu as déjà écrit, 10 mails par jour au plus, et te prévient à chaque mail parti.'
+        : profJ.value === 'recherche' ? MCP_PROFILS.recherche + '. Un jeton par bot, à ce bot seulement : ce qu’il propose t’attend dans Voyages ou Sorties, au statut « Proposée ».' : MCP_PROFILS.lecture + '.';
       signes();
     });
     const creer = async (ev) => {

@@ -3877,6 +3877,15 @@ srv.listen(0, async () => {
         ok('0.158 : Réglages › Assistants reliés : le profil « courrier » se lit « Assistant (OpenBot) : mails, relances, recherches web, veille du matin, réveil, bilan … », l’exécutant « Exécutant (Hermes du portail) : CRA, notes de frais … » ; exemple « ex. OpenBot »',
           !!M && /^ · Assistant \(OpenBot\) : mails, relances, recherches web, veille du matin, réveil, bilan ; lit et répond au Canal ; lit Pilotage ; envoie un mail seulement après ton accord explicite/.test(M.jetons[0]) && /^ · Exécutant \(Hermes du portail\) : CRA, notes de frais, jamais d’envoi de mail/.test(M.jetons[1])
           && M.options.join() === 'Lecture et propositions,Exécutant (Hermes du portail),Veilleur,Assistant (OpenBot)' && M.ph === 'ex. OpenBot' && /\(OpenBot, Nod, Hermes du portail\)$/.test(M.sum) && /^Assistant \(OpenBot\) : /.test(M.dit), JSON.stringify(M));
+        /* 0.161.0 : le profil « recherche » (les bots spécialisés d'OpenBot), proposé quand le serveur le connaît */
+        const MR = await q.evaluate(async () => { if (typeof window.__MCP_CARTE !== 'function') return null;
+          const st = {adresse: 'https://exemple.invalid/mcp', profils: ['lecture', 'executant', 'veilleur', 'courrier', 'recherche'], fixes: [{id: 'j3', nom: 'Voyage', profil: 'recherche'}], demandes: [], relies: [], journal: [], actes: []};
+          const c = await window.__MCP_CARTE({mcp: {etat: async () => st}}), sel = c.querySelector('.mcp-form select');
+          const r = {jetons: [...c.querySelectorAll('.mcp-jeton small')].map((x) => x.textContent), options: sel ? [...sel.options].map((o) => o.textContent) : []};
+          if (sel) { sel.value = 'recherche'; sel.dispatchEvent(new Event('change')); } r.dit = (c.querySelector('.mcp-profil-dit') || {}).textContent; return r; });
+        ok('0.161 : Réglages › Assistants reliés : le profil « recherche » se choisit (« Bot de recherche (OpenBot) ») et se lit : ce qu’il lit, ce qu’il propose, ni mail, ni mémoire, ni Canal ; un jeton par bot',
+          !!MR && /^ · Bot de recherche \(OpenBot\) : voyage, sorties, achats, web ; .*ni mail, ni mémoire, ni Canal/.test(MR.jetons[0]) && MR.options.join() === 'Lecture et propositions,Exécutant (Hermes du portail),Veilleur,Assistant (OpenBot),Bot de recherche (OpenBot)'
+          && /^Bot de recherche \(OpenBot\) : .*Un jeton par bot, à ce bot seulement/.test(MR.dit), JSON.stringify(MR));
         await q.context().close(); }
       /* l'accueil : « Tes veilles » prend la veille du matin et le réveil d'OpenBot (`openbot`), Hermes n'en ayant plus */
       { const q = await pageWith({grokOff: true, veilles: true}, '#accueil'); await q.waitForSelector('#hud-veille', {timeout: 9000}).catch(() => {}); await calme(q);

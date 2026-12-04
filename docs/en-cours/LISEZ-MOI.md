@@ -12,13 +12,20 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 4/12/2026, soir (Claude ; branche `claude/sleepy-dijkstra-3ymd0n`)
+## État au 4/12/2026, nuit (Claude ; branche `claude/sleepy-dijkstra-3ymd0n`)
 
-**Revue de l'ensemble et équipe de bots dans OpenBot** (sa demande : des bots spécialisés pour la recherche interactive).
-- Fait : relecture d'OpenBot 0.84.0 (`docs/openbot.md`, dernière section) : **le connecteur JARVIS se donne agent par agent depuis
-  OpenBot 0.69.0** (la doc disait le contraire), mais ce n'est pas un mur (même compte Unix, lecture partout). Instructions
-  corrigées (table des skills : Iris et Kairos remplacés ; crédits suivis par OpenBot ; skill `brief`) ; skill `openbot` à jour.
-- À faire, après son QCM : consignes des bots spécialisés (`jarvis-os/openbot/bots/`), puis, s'il le veut, un profil de jeton
-  JARVIS « recherche » (préférences en lecture, propositions avec son accord, aucun mail).
+**Équipe de bots spécialisés dans OpenBot** (voyage, sorties, achats, recherche web).
+- Fait (poussé, pas encore fusionné) : **0.161.0**, profil de jeton « recherche » (`docs/jarvis-os.md`, 0.161.0) ; bancs serveur
+  (479 vérifications) et segment 158 de l'app verts ; consignes des quatre bots dans `jarvis-os/openbot/bots/`.
+- Trouvé (code d'OpenBot 0.84.0) : **tout agent d'OpenBot crée une routine active pour un autre agent, sans carte**
+  (`create_routine` avec `agentId`) ; `update_profile` change le modèle ou les notifications d'un autre agent (jamais ses droits
+  ni sa consigne). Un bot de recherche piégé par une page pourrait donc faire travailler l'Assistant (profil courrier). Côté
+  JARVIS, l'envoi reste borné (adresses déjà écrites, 10 par jour, notification) **sauf la réponse sans pièce jointe aux
+  participants d'un fil**, qui part vers une adresse inconnue.
+- Fait aussi : consignes des bots et de l'Assistant durcies (aucun autre agent touché), banc du kit ; `docs/openbot.md` (bots,
+  défaut, pas d'agent « atelier », réglages d'OpenBot) ; skill `openbot`.
+- Bancs : passage complet vert (3509 + 200 vérifications ; `bout` et `mausbot` repassés après correction).
+- À faire : fusion ; sa décision (QCM) sur le durcissement de l'envoi et sur un
+  bot « atelier » ; une demande au serveur (essai de lecture de `openbot.db` par un agent, puis verrou).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; refus des bornes d'envoi non gardés dans JARVIS ; retrait
-  de MausBot demandé au serveur (en tête de `docs/demandes-serveur-en-attente.md`) ; OpenBot 0.84.0 à relire avant d'y passer.
+  de MausBot demandé au serveur (en tête de `docs/demandes-serveur-en-attente.md`).

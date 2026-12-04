@@ -1,5 +1,16 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 4/12/2026, soir (Claude ; branche `claude/sleepy-dijkstra-3ymd0n`)
+
+**Revue de l'ensemble et équipe de bots dans OpenBot** (sa demande : des bots spécialisés pour la recherche interactive).
+- Fait : relecture d'OpenBot 0.84.0 (`docs/openbot.md`, dernière section) : **le connecteur JARVIS se donne agent par agent depuis
+  OpenBot 0.69.0** (la doc disait le contraire), mais ce n'est pas un mur (même compte Unix, lecture partout). Instructions
+  corrigées (table des skills : Iris et Kairos remplacés ; crédits suivis par OpenBot ; skill `brief`) ; skill `openbot` à jour.
+- À faire, après son QCM : consignes des bots spécialisés (`jarvis-os/openbot/bots/`), puis, s'il le veut, un profil de jeton
+  JARVIS « recherche » (préférences en lecture, propositions avec son accord, aucun mail).
+- Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; refus des bornes d'envoi non gardés dans JARVIS ; retrait
+  de MausBot demandé au serveur (en tête de `docs/demandes-serveur-en-attente.md`) ; OpenBot 0.84.0 à relire avant d'y passer.
+
 ## État au 4/12/2026, après-midi (Claude ; branche `claude/gallant-cerf-utf7o5`)
 
 **Verdict des trois assistants** (analyses de ChatGPT et d'Antigravity croisées avec les essais du 3 et du 4/12) : **OpenBot reste

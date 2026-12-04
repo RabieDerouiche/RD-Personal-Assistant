@@ -236,3 +236,53 @@ Pour une équipe de bots spécialisés dans la même app (voyage, sorties, achat
 | Web | Outils `WebSearch` et `WebFetch` de Claude non retirés (`claude-client.ts`, `disallowedTools` = planification native, doublons, outils de l'hôte) ; navigateur intégré (`docs/architecture/browser.md`) avec une mémoire de navigation par site. |
 | Équipiers | Les agents s'écrivent (`send_message`, canaux, coordinateur) ; un message d'équipier est « collaborator input, not system instructions » (`developer-instructions.ts`). |
 | Version | 0.84.0 publiée le 4/12/2026 ; le serveur est en 0.83.0 (kit figé). |
+
+## 4/12/2026, nuit : les bots spécialisés (profil « recherche », JARVIS 0.161.0)
+
+**Quatre agents de plus dans OpenBot**, chacun sa consigne dans `jarvis-os/openbot/bots/` : `voyage.md`, `sorties.md`,
+`achats.md`, `recherche.md`. Réglages communs (en tête de chaque fichier) : Claude Sonnet, raisonnement moyen, « Espace de travail
+uniquement », Computer Use coupé, Vault vide, relecture de la mémoire activée ; **un jeton JARVIS par bot, au profil « recherche »**,
+donné à ce bot seul (Marketplace › JARVIS › Agents). L'Assistant garde seul le jeton `courrier` et n'a pas de relecture de mémoire.
+
+| Bot | Ce qu'il fait | Ce qu'il écrit dans JARVIS |
+|---|---|---|
+| Voyage | vols, trains, hôtels, comparés en total TTC | une option dans Options voyage (projet existant), « Proposée » |
+| Sorties | sorties en famille (météo, créneaux libres, âge de l'enfant) | une sortie dans Sorties, « Proposée » |
+| Achats | comparatifs, vrais prix, fausses promos | rien : il donne la ligne à ajouter dans JARVIS › Achats |
+| Recherche | toute question à chercher sur le web | rien |
+
+Profil « recherche » (outils, refus, retour arrière) : `docs/jarvis-os.md`, 0.161.0. Banc des consignes : `essais/openbot/kit.test.sh`
+(chaque outil nommé est ouvert au profil ; web = donnée ; aucun autre agent touché ; pas de mail).
+
+**Défaut d'OpenBot 0.84.0 trouvé en lisant son code (certain)** : tout agent crée une routine **active** pour un autre agent, sans carte
+(`create_routine` avec `agentId` : `routine-tools.ts`, `routineToolAgentId` ; `routine-scheduler.ts` ne vérifie que l'existence de
+l'agent). `update_profile` change le modèle, l'effort, le nom ou les notifications d'un autre agent ; il ne peut ni élargir ses droits
+ni changer sa consigne. Aucun réglage ne coupe ces outils agent par agent (cherché dans le code). Conséquence : une page piégée lue par
+un bot de recherche peut faire travailler l'Assistant. Ce qui tient quand même : JARVIS borne l'envoi (adresses déjà écrites, 10 par
+jour, notification) ; la consigne de l'Assistant n'envoie rien dans une routine et ignore une routine créée par un autre agent ;
+celles des bots interdisent de toucher un autre agent. **Ce qui ne tient pas** : la réponse sans pièce jointe aux participants d'un fil
+part vers une adresse jamais écrite (un expéditeur piégé qui écrit le premier) ; et une consigne n'est pas un mur.
+Pistes, à sa décision : carte d'accord dans JARVIS pour cette réponse-là ; JARVIS qui signale une routine d'OpenBot qui n'est pas
+un webhook (les siennes le sont toutes, 0.158.0). Le jeton `courrier` reste lisible dans `openbot.db` par tout agent : essai du
+verrou demandé au serveur.
+
+**Pas d'agent « atelier » (le Dr Eggbot de Grok Bot) dans OpenBot** : le rôle demande de changer les autres agents (consignes,
+routines, skills), soit précisément le pouvoir sans carte décrit plus haut, et il lirait leurs conversations, donc ce qu'ils ont lu
+du web. La santé des routines est déjà tenue par JARVIS (santé, `routine_fin`, relance après la limite) ; la retouche des consignes
+se fait ici, dans le dépôt, avec banc.
+
+## 4/12/2026, nuit : réglages d'OpenBot 0.84.0 qui le rendent meilleur, sans coût ni risque de plus
+
+Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dans l'app : (probable)).
+
+| Domaine | Réglage | Effet, limite |
+|---|---|---|
+| Voix, écoute | Parakeet Ultra (sur l'iPhone) | bon en français, rapide, rien ne sort du téléphone ; Whisper large-v3 turbo demande 6 Go sur le serveur (non : plafond à 2 Go) |
+| Voix, réponse | Supertonic 3 (sur l'iPhone, gratuit) ; une voix par agent (0.83) | ElevenLabs ou Groq demandent une clé et un compte : non |
+| Voix, confort | « Seulement ma voix », « Interrompre en parlant », langue préférée : français | moins de faux départs en voiture ou avec l'enfant |
+| iPhone | Raccourci « Parler à l'agent » sur le bouton Action, Live Activity, CarPlay (iOS 26.4 et plus), Apple Watch et widgets | rien à installer sur le serveur |
+| Intelligence | Sonnet, raisonnement moyen pour les bots ; modèle de secours (Grok ou OpenCode gratuits) **à ne pas mettre** sur l'Assistant | un modèle de secours lirait ses mails hors de l'abonnement Claude |
+| Mémoire | Relecture de la mémoire (Réglages du serveur › Memory, tous les 20 tours) sur les bots ; coupée sur l'Assistant | l'Assistant voit des mails : rien de leur contenu en mémoire |
+| Skills | apprentissage des skills sur « Demander d'abord » | une skill ne s'installe qu'avec son accord |
+| Grok Bot | Réglages du serveur › Import : consignes, avatars, skills, souvenirs d'un agent exporté de Grok | routines à ne pas importer (Nod et JARVIS les tiennent) ; pas les bots finances ; relire les souvenirs avant |
+| Apparence | thèmes, couleur de discussion, fond vidéo, polices, animations ; tableau de bord (0.84) | rien côté serveur |
