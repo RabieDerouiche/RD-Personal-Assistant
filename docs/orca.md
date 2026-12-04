@@ -79,6 +79,7 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 1. Termius : `sudo -u orca -H orca-ide account add --agent claude` (sa connexion Claude ; ou `sudo -u orca -H claude auth login`).
 2. JARVIS › Réglages : un jeton fixe « Orca », profil « exécutant » (nom du menu deviné). Puis Termius :
    `sudo -u orca -H claude mcp add --scope user --transport http jarvis https://<serveur>/mcp --header "Authorization: Bearer <jeton>"`.
+   Contrôle (lui ou le serveur) : `sudo -u orca -H claude mcp list` montre `jarvis` « connected » et **aucun** « claude.ai … ».
 3. Tailscale allumé sur l'iPhone ; app « Orca IDE » (App Store) ; Termius : `orca-relier`, puis « Pair » dans l'app, coller le lien.
 4. Dans l'app (libellés vérifiés dans `mobile/src/i18n/locales/fr.json`, 4/12) : à l'accueil, « Comment ouvrir les sessions ? »
    → **« Utiliser le chat »** (modifiable dans Paramètres → Chat ; il avait choisi « Conserver le terminal »). La permission par
@@ -107,6 +108,24 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 1 h 40 : Chef → Courrier marche** (captures de l'iPhone). Chef crée une tâche (« A ajouté »), la confie à
+  Courrier (« Demandé à Courrier »), Courrier rend le brouillon de relance sur sa carte en 3 s, la tâche passe « Terminé ». Chef
+  ne lit pas le courrier lui-même, comme demandé. Trois points notés pour la comparaison : (1) Courrier avait d'abord donné
+  l'adresse du destinataire **sans un de ses points**, et ne l'a corrigée qu'en relisant pour Chef : une adresse se recopie
+  depuis le mail, jamais de mémoire ; (2) il a **déduit** les heures des mails (« Gmail n'a pas renvoyé les dates ») au lieu de les
+  lire ; (3) tout cela passait encore par les connecteurs claude.ai (voir 2 h). Le brouillon n'est pas dans Gmail (sa consigne
+  demande son accord direct dans le chat de Courrier).
+
+- **4/12/2026, 2 h : défaut de sécurité trouvé au premier essai de Courrier, kit corrigé.** Sa connexion Claude (compte
+  claude.ai) charge chez `orca` les **connecteurs de claude.ai** : Gmail (qui envoie et supprime), Drive, Agenda, et JARVIS au
+  profil du propriétaire (`memoire_retenir`, `jarvis_proposer_*`). Courrier a lu la boîte par eux (dit par lui : « Ce connecteur
+  permet aussi d'envoyer et de supprimer ») ; le serveur `jarvis` au jeton « exécutant » était « non autorisé ». Le verrou
+  « jamais d'envoi » ne tenait donc pas. Rien n'a été envoyé (il n'a lu que le dernier mail reçu et le dernier envoyé). **Corrigé**
+  (contrôles vus rouges) : chez `orca`, `disableClaudeAiConnectors: true`, `env.ENABLE_CLAUDEAI_MCP_SERVERS=false`, refus des
+  outils `mcp__claude_ai_*` (réglages de Claude) et la même variable dans le service ; `etat` dit « connecteurs claude.ai :
+  coupés ». Doc officielle : https://code.claude.com/docs/en/settings (`disableClaudeAiConnectors`, « true from any scope »).
+  Leçon : une connexion par abonnement apporte avec elle tous les connecteurs du compte ; un bot à droits réduits ne s'y fie pas.
 
 - **4/12/2026, 1 h 30 : bot « Courrier » créé depuis l'iPhone.** Pas de choix « Ordinateur » (un seul : le serveur). La
   connexion de Claude a échoué au premier lancement ; l'app l'a renvoyé vers un terminal, il s'est reconnecté, puis tout a

@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 4/12/2026, 2 h, à « Serveur JARVIS 3 ») : Orca, connecteurs claude.ai coupés** (`docs/orca.md`, Journal, 2 h).
+- Lectures : `/root/rd` au commit de main ; où est `claude` pour `orca` ; `claude mcp list` sous `orca` ; l'entrée `jarvis` de
+  `~orca/.claude.json` (adresse, présence de l'en-tête, longueur du jeton : jamais sa valeur) ; dans JARVIS, les jetons fixes (nom et
+  profil seulement) et les derniers appels MCP du jeton « Orca » (refus 401 ?).
+- Modification (une question à lui) : copie de `~orca/.claude/settings.json`, puis `install.sh installer` avec les adresses de
+  `/etc/orca-jarvis/adresse` et `regle-ufw` (relance du service compris).
+- Contrôles : `etat` (« connecteurs claude.ai : coupés ») ; `claude mcp list` sous `orca` sans « claude.ai ».
+- Retour arrière : la copie des réglages remise, `install.sh installer` d'avant (commit précédent).
+
 **FAIT (4/12/2026, 1 h, Orca 1.4.287 installé et actif ; compte rendu : `docs/orca.md`, « Journal ») : essai d'Orca, second passage** (le premier, 0 h 25, a échoué
 sur un défaut du kit, tout retiré : `docs/orca.md`, « Journal »). Même plan, kit corrigé (réglages vides, `--no-remove`, services
 locaux coupés par nft). Une question à lui (il avait dit oui pour 1.4.287 ; la règle nft est nouvelle), qui couvre aussi

@@ -47,7 +47,9 @@ par JARVIS au profil « exécutant » (brouillons, jamais d'envoi), utilisateur 
 relais. OpenBot reste en place. Kit `jarvis-os/orca/` (banc `orca`, 43 vérifications), étude et protocole : `docs/orca.md`.
 **Installé et actif sur le serveur (4/12, 1 h ; second passage, le premier avait échoué sur le kit)** : Orca 1.4.287, Tailscale
 seulement, services locaux coupés. **Attend de lui** : ses étapes (`docs/orca.md`, « L'essai » : connexion Claude, jeton
-« Orca », app reliée par `orca-relier`, bots « Chef » et « Courrier »). Puis la comparaison et un QCM le 10/12.
+« Orca », app reliée par `orca-relier`, bots « Chef » et « Courrier »). Puis la comparaison et un QCM le 10/12. **4/12, 2 h : défaut trouvé** (Courrier lisait la boîte par les
+connecteurs claude.ai, Gmail qui envoie compris) ; kit corrigé (connecteurs coupés chez `orca`) ; demande au serveur envoyée
+(réinstaller le kit, diagnostiquer le serveur `jarvis` « non autorisé ») ; **aucune tâche d'envoi à Courrier d'ici là**.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

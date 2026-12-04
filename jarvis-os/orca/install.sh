@@ -16,6 +16,8 @@
 #     et les commandes Google d'Orca qui envoient, partagent ou touchent à l'agenda sont refusées (l'essai passe par JARVIS, pas par
 #     le Google d'Orca). Ce refus ne tient que pour un agent honnête : ce qui protège vraiment, c'est qu'orca n'a ni sudo ni jeton
 #     d'envoi (le jeton JARVIS de l'essai est au profil « exécutant » : lecture et brouillons, jamais d'envoi) ;
+#   - les connecteurs de son compte claude.ai coupés chez orca (disableClaudeAiConnectors, ENABLE_CLAUDEAI_MCP_SERVERS=false,
+#     outils mcp__claude_ai_* refusés) : sans cela, Claude chez orca reçoit le Gmail de claude.ai, qui envoie et supprime (4/12/2026) ;
 #   - la commande orca-relier (le code de liaison de l'iPhone : un mot de passe, à lancer par lui dans Termius).
 # Jamais : le relais d'Orca (« Orca Relay », il exige « orca auth login » : le kit ne le fait pas), l'adresse publique, 0.0.0.0.
 #
@@ -79,6 +81,11 @@ for prog in ("orca-ide", "orca", "/usr/bin/orca-ide"):
     for cmd in ("gmail send", "drive share", "calendar create", "calendar update", "calendar delete", "calendar respond",
                 "google connect", "auth login", "pair"):
         regles.append(f"Bash({prog} {cmd}:*)")
+# les connecteurs de son compte claude.ai (Gmail qui envoie et supprime, Drive, Agenda, JARVIS au profil du propriétaire) ne se
+# chargent pas chez orca : le 4/12, Courrier a lu sa boîte par eux, à côté du jeton « exécutant ». Réglage, variable, et refus des outils.
+c["disableClaudeAiConnectors"] = True
+c.setdefault("env", {})["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
+regles += ["mcp__claude_ai_*"] + [f"mcp__claude_ai_{n}" for n in ("Gmail", "Google_Drive", "Google_Calendar", "Google_Sheets", "Google_Docs", "JARVIS")]
 for r in regles:
     if r not in deny:
         deny.append(r)
@@ -240,6 +247,7 @@ EOF
 [Service]
 Environment=ORCA_TELEMETRY_DISABLED=1
 Environment=DO_NOT_TRACK=1
+Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
 MemoryMax=$PLAFOND
 EOF
   lancer sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uidu)" systemctl --user daemon-reload
@@ -271,6 +279,8 @@ import json, sys
 p = json.load(open(sys.argv[1])).get("permissions", {})
 d = p.get("deny", [])
 print("saut des confirmations", "interdit" if p.get("disableBypassPermissionsMode") == "disable" else "PERMIS", "; sudo", "refusé" if "Bash(sudo:*)" in d else "PERMIS", "; envoi par le Google d'\''Orca", "refusé" if "Bash(orca-ide gmail send:*)" in d else "PERMIS")
+c = json.load(open(sys.argv[1]))
+print("connecteurs claude.ai :", "coupés" if c.get("disableClaudeAiConnectors") is True and "mcp__claude_ai_*" in d else "ACTIFS (Gmail qui envoie, JARVIS du propriétaire)")
 ' "$REGLAGES" 2> /dev/null || echo illisible)"; else echo "Claude pour $U : réglages ABSENTS"; fi
   [ -f "$AJOUT" ] && echo "service : $(grep -E '^(MemoryMax|Environment=ORCA_TELEMETRY_DISABLED)' "$AJOUT" | tr '\n' ' ')" || echo "service : réglages du kit ABSENTS"
   [ -f "$REGLE" ] && echo "pare-feu : $(cat "$REGLE")" || echo "pare-feu : aucune règle notée par le kit"
