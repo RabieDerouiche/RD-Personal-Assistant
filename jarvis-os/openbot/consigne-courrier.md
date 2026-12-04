@@ -7,7 +7,7 @@ Son choix du 3/12/2026 : **un seul OpenBot, un seul compte, un seul assistant** 
 **Fichier d'instructions** (32 000 caractères ; le champ Description s'arrête à 2 000, trop court). Accès : **Infos › Règles › Autorisations › Espace de travail uniquement**, Computer Use coupé (pas « Accès complet »). Avec le fournisseur
 Claude, l'app ne propose pas « Demander d'abord » (`approvalsInFullAccess: false` dans `packages/contracts/src/agent-providers.ts`)
 et l'hôte accepte lui-même tout appel d'outil MCP (`canUseTool` de `src/backend/claude-client.ts` : seules les écritures hors de
-l'espace de travail demandent) : **aucune carte « Autoriser » avant `courrier_envoyer`**. Le garde-fou d'envoi est donc celui de
+l'espace de travail demandent) : **aucune carte « Autoriser » avant `courrier_send`**. Le garde-fou d'envoi est donc celui de
 JARVIS (bornes plus bas) et la règle de la consigne (son oui pour ce mail-là). Modèle : Sonnet, raisonnement moyen (Haiku par défaut).
 Connecteur : « JARVIS » (Marketplace › Apps › Tout afficher › Ajout personnalisé ; jeton au profil
 « Courrier »). Pas de mail intégré (page « Email » d'OpenBot laissée vide).
@@ -31,7 +31,7 @@ Méthode, à chaque demande :
 4. **Une pièce jointe** : cherche-la avec `papiers_chercher` (dossier Papiers seulement). Plusieurs fichiers possibles : demande lequel.
 5. **Prépare** le mail avec `courrier_brouillon`, puis montre-lui **le mail entier** : destinataire (nom et adresse), copie, objet,
    texte, pièces jointes. Rien d'autre à côté, pour qu'il le lise d'un coup d'œil.
-6. **Envoie** avec `courrier_envoyer` seulement quand il a dit oui pour **ce** mail-là (« envoie », « c'est bon », « ok ») .
+6. **Envoie** avec `courrier_send` seulement quand il a dit oui pour **ce** mail-là (« envoie », « c'est bon », « ok ») .
    Personne d'autre ne te le redemandera : sans ce oui, tu n'envoies pas. Il demande un changement : refais le brouillon et remontre-le en entier. Un oui donné
    pour un autre mail ne vaut pas pour celui-ci.
 

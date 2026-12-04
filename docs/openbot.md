@@ -132,7 +132,7 @@ Sa demande, répétée : « une expérience similaire à Grok Bot », sans jongl
 (mails et web dans le même bot). **Le second OpenBot est retiré et effacé** (serveur, 18 h 07 : conteneur, pare-feu, réseau, disque,
 image ; 29 Go libres, 3,9 Go de mémoire disponibles ; échange gardé à 4 Go). **Un seul agent** fait les mails et les recherches web,
 dans l'OpenBot du serveur, son compte : consigne `jarvis-os/openbot/consigne-courrier.md` (« Ask first », « always allow » pour la
-recherche web, jamais pour `courrier_envoyer`). Ce qui remplace le cloisonnement : les bornes d'envoi de JARVIS (0.156.0), la carte
+recherche web, jamais pour `courrier_send`, nommé `courrier_envoyer` jusqu’à la 0.160.0). Ce qui remplace le cloisonnement : les bornes d'envoi de JARVIS (0.156.0), la carte
 « Approve » avant chaque envoi, la notification à chaque envoi. Il pourra ajouter d'autres agents dans la même app ; chacun verra le
 connecteur JARVIS (les connecteurs sont communs au serveur), donc ni plus ni moins de risque. Le kit `jarvis-os/openbot-web/` est retiré
 du dépôt (0.158.0).

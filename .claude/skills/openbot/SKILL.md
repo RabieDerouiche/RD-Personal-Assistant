@@ -1,0 +1,52 @@
+---
+name: openbot
+description: Tenir OpenBot (nightly-labs), son assistant unique depuis le 3/12/2026 — mails, relances, recherches web, Veille du matin, Réveil, Bilan — sur le serveur de JARVIS et dans l'app iPhone OpenBot. Utiliser pour « OpenBot », sa consigne, ses routines (webhooks, horaires tenus par JARVIS), son jeton JARVIS au profil courrier, sa mise à jour de version, un défaut de ses mails, ou une comparaison avec un autre agent (MausBot, Orca).
+---
+
+# OpenBot
+
+**Rôle (au 4/12/2026 ; vérifie dans `docs/openbot.md` et le dernier « État » de `docs/en-cours/LISEZ-MOI.md`)** : l'assistant à qui
+il parle, comme Grok Bot avant : ses mails (écrire, répondre dans le fil, pièces de Papiers), relances de dossiers, démarches
+crédit et assurance, recherches web ; et les routines Veille du matin, Réveil, Bilan. « OpenBot » = **nightly-labs/openbot**
+(openbot.run), ni OpenClaw ni l'OpenBot de CopilotKit (il l'a redit).
+
+## Avant d'agir
+
+- `docs/openbot.md` : ses choix, ce que dit la doc d'OpenBot, « Le point qui décide » (où est le bouton Envoyer), le kit,
+  la répartition entre agents, la section 0.158.0 (routines).
+- `docs/courrier-jarvis.md` (qui fait quoi) ; la règle « le bon agent au bon besoin » de `CLAUDE.md`.
+- `memoire_rappeler` sur ses attentes pour les mails (il veut l'expérience de Grok Bot : il dit à qui et pourquoi, il lit, il
+  touche « Envoyer »).
+
+## Où sont les pièces
+
+| Quoi | Où |
+|---|---|
+| Kit (installer, etat, retirer ; version figée, empreintes des scripts root relus) | `jarvis-os/openbot/install.sh`, banc `node essais/bancs.mjs openbot` |
+| Consigne de l'agent (à coller dans l'app) | `jarvis-os/openbot/consigne-courrier.md` |
+| Textes des routines, horaires d'origine | `jarvis-os/openbot/routines.md`, `jarvis-os/openbot/routines.conf` |
+| Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
+| Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
+| Profil de jeton `courrier` (bornes d'envoi) | `jarvis-os/server/mcp.mjs`, `jarvis-os/server/courrier.mjs` |
+
+## Comment on change quelque chose
+
+1. Consigne ou routine : le texte dans le dépôt d'abord, puis il le recolle dans l'app (dis-lui où, libellés vérifiés dans
+   `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
+2. Nouvelle version d'OpenBot : **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
+   version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
+3. Sur le serveur : skill `serveur-jarvis`.
+
+## Garde-fous (ne pas défaire sans son QCM)
+
+- Utilisateur `openbot` sans sudo, `MemoryMax=1500M`, mises à jour automatiques coupées, statistiques coupées.
+- Seul connecteur : JARVIS, jeton fixe au profil `courrier`. L'envoi est borné **par JARVIS** (adresses connues, plafonds,
+  notification à chaque envoi), pas par OpenBot : ses agents lisent tout ce que le compte `openbot` garde, jeton compris.
+- Aucun envoi dans une routine. Les chiffres d'un crédit restent dans ses conversations, jamais dans JARVIS, Pilotage ou la mémoire.
+- Pas de second OpenBot pour le web (essayé puis retiré le 3/12 : un compte, une app). Ne pas le reproposer sans fait nouveau.
+
+## Tenir cette skill
+
+Dans le même commit que tout changement de son rôle, de ses droits, de sa version, de ses routines ou de son kit : cette skill
+et `docs/openbot.md`. S'il est remplacé (par exemple par MausBot à la fin de leur comparaison) : la skill passe en « arrêté »
+(ce qui reste sur le serveur, comment le remettre). Banc : `node essais/bancs.mjs skills`.

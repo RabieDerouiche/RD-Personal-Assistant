@@ -1,0 +1,20 @@
+#!/bin/bash
+# Le code de liaison de l'iPhone avec MausBot (kit jarvis-os/mausbot/). C'est un mot de passe : à lancer par lui, dans Termius,
+# jamais par une session de Claude. Avec OMB_LOOPBACK_TRUST=service, « openmausbot pair » est refusé depuis le serveur : seul
+# « serve » lancé dans un terminal affiche un code (un secret passé par son entrée standard, jamais par l'environnement). Ce script
+# arrête donc le service, lance « serve --tailscale » au premier plan (le code et son QR s'affichent), puis relance le service
+# quand il fait Ctrl+C. Le code vaut une fois, 10 minutes, et donne tous les droits (« everything ») à l'appareil qui le prend.
+#   sudo mausbot-relier
+set -uo pipefail
+U=mausbot
+BANC=${MAUSBOT_BANC:-}
+if [ -z "$BANC" ] && [ "$(id -u)" != 0 ]; then echo "À lancer ainsi : sudo mausbot-relier"; exit 1; fi
+if [ -z "$BANC" ] && [ ! -t 1 ]; then echo "À lancer dans un terminal (Termius) : le code ne s'affiche que là."; exit 1; fi
+fait() { if [ -n "$BANC" ]; then echo "$*" >> "${MAUSBOT_JOURNAL:?}"; else "$@"; fi; }
+relancer() { fait systemctl start mausbot.service; echo; echo "Service MausBot relancé."; }
+trap relancer EXIT
+echo "Arrêt du service MausBot le temps de la liaison (quelques secondes)…"
+fait systemctl stop mausbot.service
+echo "Dans l'app MausBot de l'iPhone (Tailscale allumé) : scanne le QR ci-dessous, ou colle le lien. Puis Ctrl+C ici."
+fait sudo -u "$U" -H env HOME=/home/$U PATH=/home/$U/.local/bin:/opt/mausbot-node/bin:/usr/bin:/bin OMB_LOOPBACK_TRUST=service \
+  ENABLE_CLAUDEAI_MCP_SERVERS=false DO_NOT_TRACK=1 /home/$U/.local/bin/openmausbot serve --tailscale

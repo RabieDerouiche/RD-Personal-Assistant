@@ -102,7 +102,7 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 | Besoin | OpenBot | Orca |
 |---|---|---|
 | Brouillon dans son ton, bonne adresse, pièce de Papiers | | |
-| Bots qui se passent le travail (Chef → Courrier) | (rien d'équivalent) | |
+| Bots qui se passent le travail (Chef → Courrier) | existe aussi : équipiers (`send_message`, `list_agents`), « routine flows », workflows avec accords (code d'OpenBot, `docs/architecture/agents.md`, lu le 4/12) ; MausBot aussi (« Chief of Staff », `coordinate_bots`) | |
 | App iPhone : fluidité, voix, notifications | | |
 | Routines (Veille, Réveil, Bilan) | tenues par JARVIS | à essayer à blanc |
 | Mémoire | Hindsight par JARVIS | `MEMORY.md` |
@@ -114,6 +114,10 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 3 h 45 : comparatif OpenBot, MausBot, Orca** (code des trois, revues, mesures du serveur) : Google Doc « Comparatif OpenBot,
+  MausBot, Orca (4/12/2026) » dans `RD Assistant/`. Correction : les bots qui se parlent ne sont pas propres à Orca (OpenBot et MausBot
+  les ont, lu dans leur code) ; la ligne du tableau ci-dessus disait « rien d'équivalent ». Classement du doc : OpenBot, MausBot, Orca.
 
 - **4/12/2026, 3 h 30 : retest réussi, puis son choix : l'envoi depuis Orca « si le bouton est bien dans Orca lui-même »**
   (QCM). Retest : brouillon vraiment dans Gmail (vérifié par Claude : bon fil, adresse exacte), texte rendu en entier, plus de
