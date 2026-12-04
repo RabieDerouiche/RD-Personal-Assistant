@@ -4,7 +4,7 @@ Sa demande du 3/12/2026 au soir. Il a vu la vidéo « Orca Review: Everything fo
 qui remplace Grok Bot par Orca, des bots avec une mémoire, un bot qui dirige les autres. Il demande si ce n'est pas mieux que ce
 qu'on a.
 
-## Ses choix (QCM du 3/12/2026)
+## Ses choix
 
 1. « Envoyer le lien de la vidéo » ; puis, après la vidéo, « Essai pour coder seulement ».
 2. Il a interrompu : « si c'est similaire à T3 Code on arrête, car dans la vidéo il peut ajouter des bots qui se parlent entre
@@ -131,7 +131,7 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
   les ont, lu dans leur code) ; la ligne du tableau ci-dessus disait « rien d'équivalent ». Classement du doc : OpenBot, MausBot, Orca.
 
 - **4/12/2026, 3 h 30 : retest réussi, puis son choix : l'envoi depuis Orca « si le bouton est bien dans Orca lui-même »**
-  (QCM). Retest : brouillon vraiment dans Gmail (vérifié par Claude : bon fil, adresse exacte), texte rendu en entier, plus de
+ . Retest : brouillon vraiment dans Gmail (vérifié par Claude : bon fil, adresse exacte), texte rendu en entier, plus de
   faux « Terminé ». **Le bouton (lu dans le code, certain)** : le mode « Approuver pour moi » d'Orca lance Claude en
   `--permission-mode auto` (`tui-agent-permissions.ts`) ; l'app iPhone affiche les demandes d'accord de l'agent en cartes à
   choix (`mobile/src/bots/items/`, « Allow … ? ») ; la doc de Claude Code (permission-modes, « Actions no mode

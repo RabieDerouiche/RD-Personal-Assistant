@@ -38,6 +38,6 @@ demande, JARVIS. **L'agent Hermes principal est retiré** une fois le courrier p
 - **Pages surveillées** (Nod Web) : créneaux de rendez-vous qui se libèrent, vrai statut des colis, alertes de baisse
   (Dealabs, Keepa, Idealo) ; il prévient, il ne réserve ni n'achète jamais.
 - **Photo des commandes** (Nod Web) : la page publique du produit, l'image de l'article dans Achats › Commandes.
-- Factures et démarches : **déjà faites par hermes-portail** (sa remarque : « on faisait déjà ça ») ; rien à déplacer.
+- Factures et démarches : **déjà faites par hermes-portail** (sa remarque) ; rien à déplacer.
 - À faire d'abord : finir le passage de « ailleurs » des jeux à Nod (0.139.0, outils MCP `jeux_a_relever`, `jeux_ailleurs`).
 

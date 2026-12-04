@@ -43,7 +43,7 @@ Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail,
 
 ## Remettre Hermes principal
 
-Seulement à sa demande (QCM) : `routines.sh` après avoir sorti les routines voulues de la pause, `systemctl enable --now
+Seulement à sa demande : `routines.sh` après avoir sorti les routines voulues de la pause, `systemctl enable --now
 hermes-gateway`, en une seule demande au serveur. Vérifier avant qu'aucune de ces routines ne tourne déjà chez OpenBot ou Nod.
 
 ## Tenir cette skill

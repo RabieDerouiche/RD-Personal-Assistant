@@ -7,7 +7,7 @@ Note du chantier (27/11/2026). Détail du mécanisme : `docs/hermes-portail.md`,
 | Moment | Ce qu'il voit | Ce qu'il fait |
 |---|---|---|
 | Le client répond avec le PDF | Notification « CRA signé reçu de ton client » (« Hermes vérifie le portail, puis te demande ton oui pour le déposer »). Travail › carte « CRA du mois » : étape « CRA du client reçu » faite ; une ligne « CRA signé reçu : Hermes vérifie le portail… » (ou « …une fois le CRA du mois validé ») | Rien |
-| Hermes a trouvé où le déposer (dans le quart d'heure) | Notification « CRA signé prêt à déposer : ton oui ». « Pour moi » : la ligne de Travail dit « CRA signé reçu : Hermes le dépose sur le portail ? ». La carte : « À toi : … ? « nom du fichier », taille. Il a trouvé où le déposer (essai à blanc : rien n'est déposé) » | Toucher la carte |
+| Hermes a trouvé où le déposer (dans le quart d'heure) | Notification « CRA signé prêt à déposer : ton oui ». « Pour moi » : la ligne de Travail dit. La carte : « À toi : … ? « nom du fichier », taille. Il a trouvé où le déposer (essai à blanc : rien n'est déposé) » | Toucher la carte |
 | La feuille de la carte | Le fichier, sa taille, « Ouvrir le mail » ; deux boutons : « Oui, déposer » et « Je le fais moi-même » | « Oui, déposer », puis confirmer (« Hermes dépose « … » sur le portail ? » → « Oui, déposer ») |
 | Après son oui | La carte : « Ton oui est noté : Hermes dépose le CRA signé sur le portail (dans le quart d'heure) » | Rien |
 | Déposé | Notification « Première exécution d'Hermes : CRA signé de novembre déposé — vérifie sur le portail » (ensuite : « CRA signé de <mois> déposé »). Carte : 5 étapes sur 5, « CRA signé déposé sur le portail par Hermes le … » | La première fois : vérifier sur le portail |

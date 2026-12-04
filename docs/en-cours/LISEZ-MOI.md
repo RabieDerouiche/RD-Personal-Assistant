@@ -1,6 +1,6 @@
 # Travail en cours : à reprendre, pas à refaire
 
-Sa remarque du 26/11/2026 : « tu recommences à chaque session, fais les choses séquentiellement ». **Un chantier à la fois ; chaque chantier fini est fusionné et poussé avant le suivant.**
+Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est fusionné et poussé avant le suivant.**
 
 **Un seul « État » ici, court.** À chaque étape finie, il est **remplacé** (pas empilé : ce fichier se relit à chaque reprise) ; l'ancien part en tête de `docs/en-cours/archives.md`. Les états du 26/11 au 2/12 à midi y sont, texte inchangé.
 
@@ -26,7 +26,7 @@ routines d'OpenBot (`openbot-routines.mjs` : Lancer, Pause, Horaire, notificatio
 
 **Fait par lui (3/12, 22 h)** : OpenBot connecté (connecteur JARVIS, agent, consigne, 3 routines, 3 webhooks posés : lu par la
 session du serveur ; JARVIS en 0.158.0 ; `/root/rd` à `6cafbbc`). Libellés vérifiés de l'app : `routines.md`, `consigne-courrier.md`.
-**Avec Claude, aucune carte d'accord avant l'envoi** (vérifié dans le code d'OpenBot) ; son QCM : « Garder comme ça ».
+**Avec Claude, aucune carte d'accord avant l'envoi** (vérifié dans le code d'OpenBot) ; son.
 
 **En cours (22 h 25) : demande au serveur, partie B** (une question à lui, dans la session du serveur) : `routines.sh` (les 6
 copies d'Hermes en pause ; sans ça, la Veille passe deux fois le 4/12 à 7 h 40) ; `disable --now` + `reset-failed` de
@@ -88,7 +88,7 @@ kit OpenBot 0.83.0, `/var/tmp/openbot-kit.*`.
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
-**Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.
+**Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.
 
 **Attend de lui** : « Mettre à jour » dans JARVIS (0.137.0) ; retirer « Antigravity » des assistants reliés et le client OAuth « Gemini-Jarvis » dans Google Cloud.
 
@@ -123,7 +123,7 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 - **0.154.0 fait** (Veille IA en texte rangée en cartes ; segment 146).
 - **0.155.0 fait** (espace Nod : compte rendu complet, frise, horaire réglable, outils et limites ; « sans compte rendu » et heures cohérentes ; `docs/jarvis-os.md`) : bancs `nod-espace` 18, `nod` 14, `nod-routines` 4 (nouveau), app segments 155, 145, 86 (159). Rien à installer de plus : la demande groupée relance `routines.sh` de Nod (qui garde désormais les horaires choisis dans JARVIS et les pauses).
 - **`bout`** : rouge deux fois pendant des passages chargés ; vert seul sur main et sur la 0.152 (143/143 chacun). Un serveur orphelin d'un ancien passage (/tmp/bancs-UxbMl7) tournait encore : arrêté avant le passage complet de la 0.155.
-- **Clés** (son QCM : « Je pose les clés d'abord ») : il pose la clé PRIM (`/home/jarvis/.jarvis/prim.cle`, 600) et la clé La Poste (`cle.sh poser`) dans Termius, dit « fait », puis **une seule** demande à « Serveur JARVIS 3 » (OCR, ménage, SearXNG + `routines.sh`, changedetection, drop-ins PRIM et La Poste vérifiés, lecture de `hotesImages`, un seul redémarrage de jarvis).
+- **Clés** (son) : il pose la clé PRIM (`/home/jarvis/.jarvis/prim.cle`, 600) et la clé La Poste (`cle.sh poser`) dans Termius, dit « fait », puis **une seule** demande à « Serveur JARVIS 3 » (OCR, ménage, SearXNG + `routines.sh`, changedetection, drop-ins PRIM et La Poste vérifiés, lecture de `hotesImages`, un seul redémarrage de jarvis).
 - **Fusion** : 0.152 à 0.155 fusionnées dans main (PR #377 ; passage complet : `bout` rouge sous charge, vert seul 143/143 ; `portail` rouge connu).
 - **Clé PRIM** : sa réponse au QCM, « fais-moi un script pour poser la clé, je l'ai déjà récupérée » : `jarvis-os/trafic/cle.sh` (banc `prim-cle` 7/7). Il le lance dans Termius après `sudo git -C /root/rd fetch -q origin main && sudo git -C /root/rd checkout -q origin/main`, comme `laposte/cle.sh`.
 - **Suivant** : attendre son « fait » (clés PRIM et La Poste posées par les scripts), puis la demande groupée. Plus tard : Voyages, Miniflux.
@@ -146,7 +146,7 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 
 - **CI GitHub Actions 100 % verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47071489246`, SHA `bb146f9`), fusion dans `main` :
   - **Serveur (`trafic.mjs`, `server.mjs`)** : API PRIM IDFM `line_reports` v2 sur hôte unique (`prim.iledefrance-mobilites.fr`), Tram T13 et RER A, sans IA, délai 8 s, refus redirections, clé `JARVIS_PRIM_CLE_FICHIER` (`600`, non lien, jamais journalisée) ; jours « sur site » et demi-journées lus depuis `jours.mjs`, alertes push une fois par incident majeur actif matin (6 h 30–9 h 30) et soir (16 h 30–20 h 00), déduplication 7 j (`trafic.json` 600) ; routes `/api/trafic` et `/api/trafic/verifier` derrière `authed` (aucun outil MCP), ligne santé conditionnelle.
-  - **App (`index.html`, bloc 0.150.0 avant `boot()`)** : tuile « Trafic » dans Espaces avant `Veille IA`, vue `#trafic` avec « Vérifier maintenant », état du jour, cartes T13/RER A, historique, charte Hologramme sans texte vert.
+  - **App (`index.html`, bloc 0.150.0 avant `boot`)** : tuile « Trafic » dans Espaces avant `Veille IA`, vue `#trafic` avec « Vérifier maintenant », état du jour, cartes T13/RER A, historique, charte Hologramme sans texte vert.
   - **Bancs CI (0 échec)** : Serveur et kits (2 176, dont `trafic.test.mjs` 22 et `server.test.mjs` 464), App (645/645, dont `seg(86)`, `seg(90)`, `seg(91)` et `seg(150)`), Serveur navigateur (143/143), Bout en bout (143/143).
   - **Demande serveur posée dans `docs/demandes-serveur-en-attente.md`** (non envoyée : à grouper avec la demande de Claude) pour `/home/jarvis/.jarvis/prim.cle` (`600`, `jarvis:jarvis`) et `jarvis.service.d/trafic.conf`.
   - **Attend de lui** : « Mettre à jour » dans JARVIS pour la `0.150.0`, puis pose de la clé PRIM avec la demande serveur groupée.
@@ -154,7 +154,7 @@ Plan accepté (« on peut commencer avec la mise en place du plan ») : 1 OCR de
 ### 0.159.0, Veille IA : scroll, accès aux articles et fluidité (3/12/2026, Gemini ; branche `gemini/veille-ia-scroll-perf`)
 
 - **Fusionné dans `main`, CI 100 % verte** (`https://github.com/RabieDerouiche/RD-Personal-Assistant/actions/runs/47214504539`, SHA `96523bb`) :
-  - **Front (`essais/jarvis-os-maquette/index.html`, `donnees-fictives.js`, `banc/banc.cjs`)** : suppression de la collision CSS `.vi-card.top` vs `.top` sticky (`vi-card vi-une`), retrait de `ux-seg` sur `.vi-dates` + copie `ps.slice()` sans mutation de `VI.data.passages` (`essayer(p, pa)` sur `pa.at`), `versPoint()` via `scrollToEl` + retrait `.ux-rv`, `.vi-eclat` en `opacity` GPU (`::after`), fluidité iPhone (exclusion `.vi-liste` / blocs hauts de `.ux-rv`, `.fav-bar` sans `backdrop-filter` en Hologramme, `.ux-sky` en `translate3d`), durcissement de `rangerTexte()` (retrait `—` finaux, espace avant `;`, dates ISO, gras, sous-listes `Scénario`, `Coût`/`Risque`), tuile Espaces clampée 3 lignes + signal `secours.at`.
-  - **Serveur (`jarvis-os/server/veille-ia.mjs`, `server.mjs` `0.159.0`, `veille-ia.test.mjs`, `server.test.mjs`)** : fenêtre `MEME_PASSAGE = 10 min` dans `texteSecours()` pour ignorer le `routine_fin` du même passage après `veille_ia_rendre` tout en servant un vrai secours plus tardif ou après relance manuelle.
+  - **Front (`essais/jarvis-os-maquette/index.html`, `donnees-fictives.js`, `banc/banc.cjs`)** : suppression de la collision CSS `.vi-card.top` vs `.top` sticky (`vi-card vi-une`), retrait de `ux-seg` sur `.vi-dates` + copie `ps.slice` sans mutation de `VI.data.passages` (`essayer(p, pa)` sur `pa.at`), `versPoint` via `scrollToEl` + retrait `.ux-rv`, `.vi-eclat` en `opacity` GPU (`::after`), fluidité iPhone (exclusion `.vi-liste` / blocs hauts de `.ux-rv`, `.fav-bar` sans `backdrop-filter` en Hologramme, `.ux-sky` en `translate3d`), durcissement de `rangerTexte` (retrait `—` finaux, espace avant `;`, dates ISO, gras, sous-listes `Scénario`, `Coût`/`Risque`), tuile Espaces clampée 3 lignes + signal `secours.at`.
+  - **Serveur (`jarvis-os/server/veille-ia.mjs`, `server.mjs` `0.159.0`, `veille-ia.test.mjs`, `server.test.mjs`)** : fenêtre `MEME_PASSAGE = 10 min` dans `texteSecours` pour ignorer le `routine_fin` du même passage après `veille_ia_rendre` tout en servant un vrai secours plus tardif ou après relance manuelle.
   - **CI GitHub Actions 100 % verte (4/4 jobs)** : Serveur et kits, App Chromium (dont `seg(159)`), Serveur navigateur Chromium, Bout en bout Chromium.
   - **Attend de lui** : « Mettre à jour » dans JARVIS pour prendre la `0.159.0`.

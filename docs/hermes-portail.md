@@ -5,7 +5,7 @@ les autres remplaçants étudiés) est dans `docs/hermes-deroule.md` ; l'install
 `docs/hermes.md` ; le coffre en mémoire dans `jarvis-os/coffre/README.md`. Rien de personnel ici : ni le nom du
 portail, ni son adresse, ni un identifiant.
 
-## Pourquoi, et ce qu'il a décidé (QCM du 24/11/2026)
+## Pourquoi, et ce qu'il a décidé
 
 Le verrou du remplacement complet de Grok Bot est Chronos : trois portails avec connexion. Sa demande : « essai
 portail sur notre Hermes actuel ». Ses réponses :
@@ -85,8 +85,8 @@ tenu par la commande) : pas encore faite.
 | `install.sh` | Root, relançable. Utilisateur `hermes-portail`, Hermes à la version figée du Hermes principal (lue dans `../install.sh`) avec son navigateur, plugin de l'abonnement Claude et Claude Code à lui, politique, skill, copies root de la commande et du relais, lien de la clé, règles réseau et relais. Ne démarre aucun agent. |
 | `hermes-portail` | La commande (`/usr/local/sbin/hermes-portail`) : `etat`, `connexion-claude`, `enregistrer`, `domaines`, `essai` (et `--code-mail`, `--telecharger`), `brouillon` (et `--sans-creer`), `facture`, `texte`, `cra` (et `--a-blanc`), `cra-mois` (et `--a-blanc`), `teletravail` (et `drive`), `cra-auto`, `cra-mois-auto`, `notes`, `cle`, `fermer`, `oublier`. Un essai lance l'unité `hermes-portail-essai`. |
 | `hermes-portail-cra.service`, `hermes-portail-cra.timer` | Le CRA de la semaine (26/11/2026) : toutes les 5 minutes, `hermes-portail cra-auto` ; rien sans `/etc/hermes-portail/cra.conf` (root : `adresse=` la feuille de temps, `jarvis_donnees=` le dossier de JARVIS ; jamais dans le dépôt). Compte rendu dans `/var/lib/hermes-portail-retours/` (root, lisible par le groupe de JARVIS, depuis le 26/11/2026). |
-| `hermes-portail-cra-mois.service`, `hermes-portail-cra-mois.timer` | Le CRA du mois (26/11/2026, son QCM « CRA du mois seul ») : toutes les 15 minutes, `hermes-portail cra-mois-auto` ; rien sans `adresse_mois=` (l'adresse du compte rendu d'activité) dans `/etc/hermes-portail/cra.conf`, rien avant le 26. Voir « Le CRA du mois, seul ». |
-| `hermes-portail-cra-signe.service`, `hermes-portail-cra-signe.timer` | Le CRA signé du client (0.97.0, son QCM « Hermes, après mon oui ») : toutes les 15 minutes, `hermes-portail cra-signe-auto` ; rien sans `adresse_mois=`, sans PDF gardé par JARVIS, ni avant que le CRA du mois soit validé par Hermes ; à blanc d'abord, le dépôt après son oui seulement. Voir « Le CRA signé du client ». |
+| `hermes-portail-cra-mois.service`, `hermes-portail-cra-mois.timer` | Le CRA du mois (26/11/2026, son QCM : toutes les 15 minutes, `hermes-portail cra-mois-auto` ; rien sans `adresse_mois=` (l'adresse du compte rendu d'activité) dans `/etc/hermes-portail/cra.conf`, rien avant le 26. Voir « Le CRA du mois, seul ». |
+| `hermes-portail-cra-signe.service`, `hermes-portail-cra-signe.timer` | Le CRA signé du client (0.97.0, son QCM : toutes les 15 minutes, `hermes-portail cra-signe-auto` ; rien sans `adresse_mois=`, sans PDF gardé par JARVIS, ni avant que le CRA du mois soit validé par Hermes ; à blanc d'abord, le dépôt après son oui seulement. Voir « Le CRA signé du client ». |
 | `hermes-portail-essai.service` | Un passage, enfermé (mêmes lignes que `hermes-gateway.service`, mémoire sans échange ; depuis le 25/11/2026, filtre d'appels système et espaces de noms interdits). Une vraie unité, pas `systemd-run` : au premier essai sur le serveur, `systemd-run -p IPAddressDeny=link-local` a été refusé alors que la même ligne est valable dans une unité. Consigne dans `/home/hermes-portail/.consigne`, réponse dans `/var/lib/hermes-portail/essais/`. |
 | `politique.yaml` | Sa politique (`/etc/hermes-portail/config.yaml`, root) : outils `browser`, `terminal`, `skills` seulement ; Sonnet ; profil de navigateur gardé ; navigateur envoyé vers le relais, lancé sans son bac à sable (dit en clair, voir « Durcissement »), remplissage automatique et heure réseau coupés. |
 | `teletravail.mjs` | La note de télétravail, ce que seul JARVIS sait lire (26/11/2026) : lancé par `hermes-portail teletravail` sous l'utilisateur `jarvis`, en lecture seule. `--jours AAAA-MM` : le bilan du mois par le module de JARVIS lui-même (`jours.mjs` : agendas reconnus, ses règles, ses corrections), refait sur une copie de `jours.json` effacée ensuite ; `--drive <id>` : UN PDF du Drive (outil `file_pdf` de `google.mjs`, 0.85.0). |
@@ -138,7 +138,7 @@ Pas prouvé, à voir sur le vrai serveur :
   connexion en une ou deux étapes ;
 - la mémoire du VPS-1 pendant un passage (environ 1 Go : navigateur, Hermes, Claude Code).
 
-## Mode brouillon (25/11/2026, son choix par QCM : « Note de frais à blanc », « Laisser un brouillon »)
+## Mode brouillon (25/11/2026, son choix par)
 
 Première écriture dans son compte : UNE dépense d'essai, enregistrée sans être envoyée, qu'il supprime ensuite
 lui-même. `sudo hermes-portail brouillon <adresse> --champs-fichier <fichier>` : les champs viennent d'un fichier de
@@ -193,7 +193,7 @@ Garde-fou réel : seulement la skill et le modèle. Rien de technique n'empêche
 relais ne voit pas dans le HTTPS). Conséquence au pire : une dépense d'essai d'un euro envoyée au valideur, à
 retirer à la main. Limite de tours portée à 40 par passage (un formulaire demande plus d'allers-retours).
 
-## La vraie facture (25/11/2026, ses choix par QCM : « La vraie facture », « Remplir sans créer »)
+## La vraie facture (25/11/2026, ses choix par)
 
 **Ce que le relevé du compte a montré** (passage en lecture seule, à sa demande : « regarde toutes les notes de
 frais créées par Chronos ») : une vingtaine de dépenses sur douze mois, toutes avec un justificatif PDF, de quatre
@@ -253,7 +253,7 @@ différentes, aucune écriture nulle part :
 - *Intranet (CRA mensuel)* : mot de passe accepté, puis `enter_code` répond `no_code_field` alors que le champ est à
   l'écran. Cause lue dans le code d'Hermes (`agent/vault_login_classifier.py`) : sans `autocomplete=one-time-code`,
   le coffre ne reconnaît un champ de code qu'à un nom ou un libellé en anglais, mots entiers ; un nom collé et un
-  libellé français ne passent pas. Contournement, reproduit au banc : poser l'attribut sur le champ avec `js()`,
+  libellé français ne passent pas. Contournement, reproduit au banc : poser l'attribut sur le champ avec `js`,
   puis rappeler `enter_code` (dans la skill).
 - *Espace client de la box* : le formulaire est dans un cadre (iframe) d'une autre origine ; `browser_vault` ne
   regarde que la page principale et refuse (`origin_mismatch`). Piste (dans la skill, pas prouvée) : ouvrir
@@ -288,7 +288,7 @@ IP publique de la machine (origine inconnue : la page ou Hermes).
 6. Télétravail : le plus lourd (calcul, modèle de feuille, justificatifs dont une facture à prendre sur un autre
    espace client). Le travail déjà fait est sur l'ordinateur des bots (`/workspace/ndf/teletravail/`), illisible
    d'ici : demander à Chronos, par le Canal, de le copier dans Drive.
-**Ses réponses (QCM du 25/11/2026 au soir)** : dans son compte, une dépense créée « part seule » (contrôlée puis
+**Ses réponses** : dans son compte, une dépense créée « part seule » (contrôlée puis
 remboursée sans geste de sa part : créer, c'est soumettre) ; et pour le dernier clic, « comme Chronos
 aujourd'hui » : Hermes créera seul les notes de frais et le préviendra après ; pour les CRA, son oui sur les jours
 d'abord, puis saisie et validation. Donc aucun bouton de confirmation à construire, mais aucune création par
@@ -332,7 +332,7 @@ documents avec un avis de taxes foncières, JARVIS lui crée une tâche « envoi
 on le range dans le dossier Drive. À brancher sur la veille du matin d'Hermes (ou une règle du Radar) : pas avant
 l'été prochain.
 
-**Construit le 26/11/2026** (sa décision du jour, QCM : « Hermes le 30/11 ») : `sudo hermes-portail teletravail [--mois
+**Construit le 26/11/2026** (sa décision du jour) : `sudo hermes-portail teletravail [--mois
 AAAA-MM] [--electricite <facture.pdf>] [--sans-depense] [--diagnostic]`, À BLANC seulement (`--reel` est refusé : Chronos
 crée la note le 1er ; on compare, puis bascule en décembre si elle est identique). Dans l'ordre :
 - *les jours* : `teletravail.mjs --jours` sous l'utilisateur de JARVIS (module `jours.mjs` lui-même, ses corrections
@@ -422,13 +422,13 @@ la facture d'électricité et l'appel de charges du mois sont déjà arrivés.
 présence a noté le dernier jour (11 h) : pas de nouvelle validation des jours ce jour-là. Seuls l'arrêtent un jour
 ouvré sans lieu ni congé noté, ou un conflit (JARVIS le prévient). Le CRA du 26, lui, n'a besoin que des congés.
 
-**Ses réponses (QCM du 25/11/2026 au soir)** : l'espace client du fournisseur d'électricité se connecte par e-mail
+**Ses réponses** : l'espace client du fournisseur d'électricité se connecte par e-mail
 et mot de passe (donc un identifiant de plus à enregistrer par lui, sans second facteur) ; le PDF suffit, comme en
 octobre (pas de classeur à remplir ni à envoyer) ; et son accord mensuel sur ses jours se donnera dans JARVIS (une
 notification avec le bilan tiré de l'agenda « Présence », un bouton pour confirmer, un champ pour corriger), pas
 dans Telegram.
 
-## Ce qu'Hermes apprend d'un portail (25/11/2026, sa demande : « qu'il développe ses skills »)
+## Ce qu'Hermes apprend d'un portail (25/11/2026, sa demande)
 
 Avant : rien. Mémoire, recherche dans ses passages et relecture de fond sont coupées dans sa politique (il lit des
 pages web et tient des identifiants : une page piégée ne doit rien pouvoir lui faire retenir). Il redécouvrait
@@ -451,7 +451,7 @@ décrivent son portail). Limite : une note fausse reste jusqu'à ce qu'on la ret
 Le Hermes de Telegram, lui, a sa mémoire et propose des skills, validées par `/skills approve`
 (`docs/hermes-deroule.md`, « Les skills ») : rien de changé pour lui.
 
-## Durcissement (25/11/2026, son choix par QCM : « Second passage puis durcir »)
+## Durcissement (25/11/2026, son choix par)
 
 - **L'unité d'un passage** gagne `SystemCallFilter=@system-service`, moins `@privileged`, plus `capset`, et
   `RestrictNamespaces=yes`. `capset` est rendu exprès : Chromium s'en sert pour abandonner ses droits et s'arrête
@@ -484,7 +484,7 @@ Le Hermes de Telegram, lui, a sa mémoire et propose des skills, validées par `
 - **Le chemin de Node de l'agent** est contrôlé (lettres, chiffres, `. _ -`) avant d'entrer dans l'unité d'un passage : un nom de dossier ne peut plus y glisser de lignes.
 - Restent à regarder (non prouvés) : les hôtes multi-clients de la liste blanche du relais, et les ports locaux hauts ouverts aux deux agents (`sortie.nft`).
 
-## La limite du forfait Claude (26/11/2026, sa demande : « Fais en sorte que la relance soit automatique »)
+## La limite du forfait Claude (26/11/2026, sa demande)
 
 Le Hermes portail tourne sur le même forfait que JARVIS et Hermes : la limite de 5 heures peut couper un passage.
 Sur le portail de notes de frais, créer = soumettre : **une tâche coupée n'est relancée que si l'on prouve qu'elle
@@ -531,7 +531,7 @@ n'a rien saisi**.
 - 25/11/2026, sur le serveur (session « Serveur JARVIS », après son accord par QCM là-bas) : **jarvis-coffre installé**,
   service démarré et verrouillé (code 0 : première fois sous un vrai systemd). Installation du Hermes portail lancée :
   bloquée vingt minutes parce que **l'IPv6 sortant du serveur ne répond pas** (route présente, aucun paquet ne
-  revient) ; chaque connexion attendait environ deux minutes avant l'IPv4. Son choix (QCM de la session du serveur) :
+  revient) ; chaque connexion attendait environ deux minutes avant l'IPv4. Son choix :
   préférer l'IPv4 (`precedence ::ffff:0:0/96 100` dans `/etc/gai.conf`, copie de l'ancien fichier dans `/root`).
   Corrigé dans le kit pour ne pas en dépendre : le relais essaie l'IPv4 d'abord, puis chaque adresse (6 s chacune) ;
   l'installeur refait une installation coupée en route (bon commit mais commande absente). Banc 56 sur 56.
@@ -645,7 +645,7 @@ tant qu'une routine n'est pas basculée) :
    confirmer et un champ pour corriger (son choix), garder les jours validés sur le serveur. Code de JARVIS
    (`jarvis-os/server`, `jarvis-os/app`) : bancs de JARVIS à passer, journal à tenir.
    **Écrit le 25/11/2026 au soir : JARVIS 0.83.0** (`jarvis-os/server/jours.mjs`, détail dans `docs/jarvis-os.md`).
-   Ses choix (QCM du 25/11/2026) : bilan le 24 à midi, relu le dernier jour (oui redemandé seulement si un jour a
+   Ses choix : bilan le 24 à midi, relu le dernier jour (oui redemandé seulement si un jour a
    changé) ; pendant le double, il valide dans les deux (Grok et JARVIS) et JARVIS ne prépare aucun brouillon de
    mail ; premier essai sur novembre, dès la mise à jour. Le bilan est fait sans IA ; une correction s'écrit en une
    phrase. Ce n'est pas le Hermes de Telegram qui le fait : c'est JARVIS lui-même (moins cher, rien à apprendre).
@@ -674,7 +674,7 @@ tant qu'une routine n'est pas basculée) :
    Routines de Chronos (Pilotage, « Textes des routines ») : note de l'abonnement d'IA (le 21), note de la box (le
    15), validation des jours (le 24), CRA mensuel (le 26), CRA hebdomadaire (le vendredi), note de télétravail (le
    1er, bientôt le dernier jour), « Facture reçue » (à l'arrivée d'une facture), et la note de l'abonnement Grok Bot
-   (le 4) : **elle reste chez Chronos et s'arrête avec Grok** (QCM du 25/11/2026 au soir).
+   (le 4) : **elle reste chez Chronos et s'arrête avec Grok**.
    **Ordre (même QCM) : le CRA hebdomadaire d'abord**, puis les notes de l'abonnement d'IA et de la box. Premier pas
    (25/11/2026, nuit, demande au serveur en lecture seule) : relever les quatre semaines de novembre sur le portail
    (état, code et quantité par jour) pour les comparer à ce que donnent son agenda et les règles de Chronos ;
@@ -744,16 +744,16 @@ tant qu'une routine n'est pas basculée) :
   option n'est choisie** (valeur réelle vide ; la liste ne propose que le choix vide et le code) ; la semaine approuvée d'avant
   porte bien le code en valeur réelle. Après l'enregistrement il ne reste qu'une ligne (les lignes vides ont disparu, ou avaient
   été mal lues). **Corrigé dans la skill** (section « CRA de la semaine », étapes 3 à 6) : la valeur réelle du code se lit par
-  `js()`, jamais dans le texte affiché ; en « MODE CRA », le code est choisi dans la liste s'il est vide, relu, puis « Save »,
+  `js`, jamais dans le texte affiché ; en « MODE CRA », le code est choisi dans la liste s'il est vide, relu, puis « Save »,
   relecture (quantités et valeur réelle du code), « Submit » ; des quantités déjà enregistrées avec un code vide sont gardées.
   Pas prouvé au banc (le faux portail n'a pas cette liste) : la relance par « Relancer Hermes » dans JARVIS est l'essai réel.
   *Aussi* : `essai --consigne-fichier` n'ajoute pas l'adresse à la consigne (la consigne doit la porter) ; le compte rendu rendu à
   JARVIS ne porte plus de chemin de page et n'est plus coupé au milieu d'une phrase (`propre_texte`).
 - **Chronos a mis en pause ses trois routines** le 26/11/2026 au matin (Canal, ligne 100 : validation du 24, CRA du
-  26, CRA du vendredi), sur sa demande du 26/11 (« désactive toutes les routines Chronos qu'on a remplacées »).
+  26, CRA du vendredi), sur sa demande du 26/11.
   Dès lors, le CRA du mois de novembre est à Hermes, le 26.
 
-**Le CRA du mois, construit le 26/11/2026 au matin (sa demande : « fais-le sur le vrai cas, on est en retard »)** :
+**Le CRA du mois, construit le 26/11/2026 au matin (sa demande)** :
 - *Kit* : `hermes-portail cra-mois <adresse> --mois AAAA-MM --conges <dates[:matin|:apres-midi]> --feries <dates>
   [--a-blanc]` écrit la consigne « MODE CRA DU MOIS » : chaque jour ouvré (« mission », « congé », « férié », ou une
   demi-journée de chaque) et le total attendu. Garde-fous hors du modèle : un vrai mois, des jours ouvrés de ce mois,
@@ -783,14 +783,14 @@ fériée, rien à compléter ; fin de mission 30/11/2026), **puis validé en ré
 « Validé par vous » (et non « en attente » : la skill accepte les deux depuis), 2 min 31, 1 Go. Hermes n'a pas pu lire
 le motif de l'absence du 11 (non affiché). C'est la première exécution réelle d'Hermes à la place de Chronos : il la
 vérifie sur l'intranet. Les mails de novembre (à son contact du client : 15 jours, congés passés et à venir ; à sa
-chargée de mission : prolongation d'au moins 3 mois) sont partis de sa boîte le 26/11 au matin, après son oui (QCM),
+chargée de mission : prolongation d'au moins 3 mois) sont partis de sa boîte le 26/11 au matin, après son oui,
 envoyés par Claude, sans Grok Bot. Depuis : `cra-mois` pose aussi son compte rendu (`mois-<AAAA-MM>.json` : résultat,
 fin de mission) dans le dossier de root pour l'espace « Travail » de JARVIS (en réel seulement) ; banc 145 (avec la note de télétravail).
 **Sa règle du 26/11/2026** : les mails générés (demande du CRA, prolongation) ne passent jamais par Iris : JARVIS ou
 Hermes les envoient directement (« on remplace Grok Bot, on n'ajoute pas de dépendance »). Les congés à venir s'écrivent
 au futur (`mailCraPhrases` de JARVIS, 0.85.0).
 
-**Le CRA du mois, seul (26/11/2026, son QCM « CRA du mois seul »)** : `hermes-portail cra-mois-auto`, lancé toutes les
+**Le CRA du mois, seul (26/11/2026, son QCM** : `hermes-portail cra-mois-auto`, lancé toutes les
 15 minutes par `hermes-portail-cra-mois.timer` (posé et activé par `install.sh`). Il ne fait rien sans `adresse_mois=` dans
 `/etc/hermes-portail/cra.conf` (root 600, l'adresse du compte rendu d'activité, à côté de `adresse=` du CRA de la semaine ; jamais
 dans le dépôt). Ensuite, toutes ces conditions, sinon rien :
@@ -808,7 +808,7 @@ en conflit (X) bloque tout. Après le passage : le compte rendu `mois-<AAAA-MM>.
 ne fait rien (« rien à faire (novembre 2026 : déjà validé par Hermes.) ») ; par la minuterie, il se tait. Le dépôt du CRA du
 client (le PDF reçu de son contact) reste à sa charge. Banc : section « CRA du mois : la minuterie » de `portail.test.sh`.
 
-**Le CRA signé du client, déposé après son oui (27/11/2026, son QCM du 26/11 : « Hermes, après mon oui »)** :
+**Le CRA signé du client, déposé après son oui (27/11/2026, son)** :
 `hermes-portail cra-signe-auto`, lancé toutes les 15 minutes par `hermes-portail-cra-signe.timer` (posé et activé par `install.sh`).
 Il ne fait rien sans `adresse_mois=` dans `cra.conf`, ni tant que le CRA du mois n'est pas validé par Hermes (`mois-valides.txt`, ou
 le compte rendu `mois-<AAAA-MM>.json` : `validee` ou `deja`), ni sans PDF gardé par JARVIS pour le mois (`jours.json`,
@@ -846,7 +846,7 @@ Banc : section « CRA signé du client » de `portail.test.sh`.
 | Note de l'abonnement Claude (le 21 et « Facture reçue ») | Hermes, en réel (Chronos arrêté, « Facture reçue » aussi ; novembre fait par Chronos) | Première vraie note à la facture de décembre (vers le 21/12), « à valider » |
 | Note Grok Bot (le 4) | Hermes (Chronos arrêté, ligne 102 ; novembre fait par Chronos le 4/11) | Une éventuelle dernière facture de xAI après le 3/12, « à valider » ; ensuite retirer `note-grok.conf` |
 
-**Les notes de frais en réel (26/11/2026, soir ; ses décisions : « tout arrêter ce soir » chez Chronos, « valide avec moi la
+**Les notes de frais en réel (26/11/2026, soir ; ses décisions chez Chronos, « valide avec moi la
 première fois, c'est tout » ; Grok Bot s'arrête le 3/12)** : Chronos ne fait plus les notes Claude, box ni télétravail (ligne 101
 du Canal, section H de sa fiche), ni « Facture reçue » ni la note Grok Bot (ligne 102) : plus rien chez lui au 3/12. Hermes les fait, par un circuit commun (`hermes-portail`, `ndf_*`) :
 - *préparer* : `note box|claude|grok` (la facture : espace client de la box avec `--code-mail`, ou Gmail pour les abonnements

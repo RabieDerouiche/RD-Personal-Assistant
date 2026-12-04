@@ -10,7 +10,7 @@ Version pour lui : Google Doc « Hermes, Grok Bot, Claude et JARVIS : le déroul
 (`1leDb53BzPGQtd_Y3Ud84qkSi5YKyxTJEu3pQWNPbogI`).
 Rien de personnel ici.
 
-## Ses décisions (QCM du 23/11/2026 au soir)
+## Ses décisions
 
 | Question | Son choix |
 |---|---|
@@ -136,7 +136,7 @@ exécution réelle de chaque routine lui est notifiée** pour qu'il vérifie et 
   dans la colonne Réponse. Ses questions arrivent dans « À toi » (`Pour = Rabie`).
 - À venir, sur sa demande : voir et lancer les routines d'Hermes depuis JARVIS ; un réveil local d'Hermes par
   JARVIS (sans mail) quand une ligne lui est adressée.
-- **Pilotage hébergé par JARVIS (0.88.0, son QCM du 26/11/2026 : « JARVIS seule source »)** : après la bascule, Pilotage
+- **Pilotage hébergé par JARVIS (0.88.0, son)** : après la bascule, Pilotage
   n'est plus le classeur Google mais le magasin du serveur JARVIS (`pilotage.json`), le classeur devenant une archive. Pour
   Hermes rien ne change : mêmes outils (`pilotage_lire`, `pilotage_ajouter`, `pilotage_modifier`, `pilotage_etat`,
   `canal_repondre`, `prix_relever`…), mêmes onglets, mêmes droits et mêmes filtres (rien de bancaire, colonnes bornées, son nom
@@ -214,7 +214,7 @@ Découpage proposé :
 4. **Confirmer** : la nouvelle date relue sur le site, écrite dans le Journal, et dite sur Telegram.
 Décisions demandées par QCM : la façon d'agir, où arrive la question, agir tout de suite ou après un second oui.
 
-Ses réponses (QCM du 24/11/2026) :
+Ses réponses :
 
 | Question | Son choix |
 |---|---|
@@ -277,11 +277,11 @@ sur des mails à heure fixe sans la réserve Grok, et les boucles « repérer, d
 | Mail à l'arrivée sans Grok | Iris (Courrier prioritaire), Kairos (Signal prix), Chronos (Facture reçue) | Seul Courrier prioritaire est transférable (Signal prix exige le web, Facture reçue un portail) ; plus de filtres Gmail à la main, mais le plus gros chantier |
 | Retours et garanties d'achats | Personne (Likely ; Charte non relue) | Nouveau, gain incertain ; sans le web, délai légal de 14 jours par défaut |
 
-**Sa décision (QCM du 24/11/2026) : « Rien avant la comparaison ».** On termine le scénario des couches, la Veille
+**Sa décision.** On termine le scénario des couches, la Veille
 du matin reste en double, et rien d'autre n'est ajouté à Hermes avant la comparaison (à partir du 07/12/2026, à
 sa demande). Ne repropose pas ces sujets d'ici là.
 
-## Le coffre (sa question du 24/11/2026 : « c'est pas en clair j'espère »)
+## Le coffre (sa question du 24/11/2026)
 
 La première version de `portail-couches.sh` gardait l'adresse et le mot de passe en clair dans le dossier de JARVIS
 (0600). Deux défauts : en clair, et lisible par le Claude des missions de JARVIS (même utilisateur, hors de la
@@ -306,7 +306,7 @@ liste des fichiers que son garde-fou lui interdit). Refait avant toute saisie :
   Non vérifiable au banc : le lancement par `systemd-run` (pas de systemd dans le conteneur) : c'est `--essai`
   sur le serveur qui le prouve.
 
-## Le coffre en mémoire (ses réponses du 24/11/2026 : « sécuriser au maximum », il a NordPass)
+## Le coffre en mémoire (ses réponses du 24/11/2026, il a NordPass)
 
 Ses positions, par QCM :
 - NordPass à chaque usage (Face ID) : bien pour les couches, **refusé comme règle** : une tâche où Hermes doit être
@@ -388,7 +388,7 @@ Ce qui est possible et ce qui ne l'est pas (dit à lui) :
 3. Verrou de l'app : une session par ouverture, ouverte par la passkey.
 4. Puis seulement : l'accès Google de JARVIS dans le coffre, « Reconnecter », le geste des couches.
 - 24/11/2026, son essai sur l'iPhone (passkey gardée dans **NordPass**, page ouverte dans un navigateur) : passkey
-  créée, Face ID réussi, **aucune clé rendue** (pas de « prf » avec NordPass). Son choix (QCM) : **tout dans
+  créée, Face ID réussi, **aucune clé rendue** (pas de « prf » avec NordPass). Son choix : **tout dans
   NordPass**. Donc : la passkey de NordPass ouvre l'app JARVIS à chaque fois (simple preuve d'identité, vérifiée par
   le serveur) ; le coffre s'ouvre, après un redémarrage, par la **phrase que NordPass remplit dans JARVIS** (Face
   ID), scellée dans la page pour le coffre seul ; Termius reste le secours. La page d'essai gagne un point 4
@@ -435,7 +435,7 @@ Fait dans le dépôt le 24/11/2026 (pas encore sur le serveur : le coffre n'y es
 
 ## Remplacement complet : le setup étudié (sa demande du 24/11/2026 au soir)
 
-Sa demande : « le setup parfait » pour qu'Hermes remplace Grok Bot en entier, toutes routines comprises, pour moins
+Sa demande pour qu'Hermes remplace Grok Bot en entier, toutes routines comprises, pour moins
 cher que l'abonnement Grok Bot, avec son propre VPS, une mémoire, les skills et outils nécessaires ; le modèle peut
 rester Claude Max. **Étude seulement : rien n'est commandé, installé ni changé.** Version pour lui : Google Doc
 « Hermes à la place de Grok Bot : le setup complet (24-11-2026) », dossier `Grok Bot/`
@@ -541,7 +541,7 @@ n'est pas Hermes, qui d'autre, « Nod » compris. Réponse donnée :
 
 ### Essai des portails (24/11/2026, nuit)
 
-Sa demande : « essai portail sur notre Hermes actuel ». Ses choix (QCM) : le portail des notes de frais d'abord
+Sa demande. Ses choix : le portail des notes de frais d'abord
 (mot de passe seul) ; l'identifiant gardé dans le coffre d'Hermes, comme chez Grok Bot (sa correction : chez Grok
 l'identifiant ne se retape pas) ; la clé de ce coffre en mémoire seulement. Tout est dans `docs/hermes-portail.md` :
 un second Hermes à part (`hermes-portail`), relais filtrant, clé en ramfs gardée par jarvis-coffre. Banc 56 sur 56.

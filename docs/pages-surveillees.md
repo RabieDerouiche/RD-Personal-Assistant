@@ -1,6 +1,6 @@
 # Pages surveillées (JARVIS OS 0.152.0)
 
-Son choix du QCM du 2/12/2026 : « changedetection.io ». Plan « Nod + outils » du 3/12 : « sans navigateur d'abord ».
+Son choix du. Plan « Nod + outils » du 3/12 : « sans navigateur d'abord ».
 
 ## Ce que ça fait
 
