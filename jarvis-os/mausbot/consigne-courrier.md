@@ -9,6 +9,11 @@ traduction partielle ; le code de l'app iPhone n'est pas publié) : niveau = Bot
 « Full access ») ; connecteur = Plugins › « MCP servers » › « Add server » › « Connect to a URL », « Server name », « Server URL »,
 « Headers » (« Header name » / « Value ») ; consigne = Bot settings › « Soul » ; modèle = « Model » ; « Usage analytics » coupé ;
 carte d'envoi = « Allow once » (jamais « Allow for this session » ni « Always allow »).
+**App iPhone (vu le 4/12)** : son formulaire « Apps it can use » › « Servers » n'a que le nom (minuscules : `^[a-z][a-z0-9_-]{0,31}$`)
+et l'adresse, **pas d'en-tête**. Sans en-tête, le 401 de JARVIS mène MausBot à « sign in » (OAuth de JARVIS = profil « lecture »
+toujours, `mcp.mjs`) : à refuser. Le jeton passe donc par le bot : outil `mcp_server` (add, url, `headers: {Authorization: "Bearer
+secret-ref:…"}`) avec `request_credential` (delivery `ref`), carte sécurisée sur l'iPhone ; le bot ne voit jamais la valeur (code du
+paquet 0.1.194, `chunk-2BTRHYON.js`).
 
 Réglages du bot (libellés de l'app web de MausBot en français, `src/locales/fr.json` lu le 4/12 ; ceux de l'app iPhone peuvent
 différer, son code n'est pas publié) :
