@@ -60,6 +60,9 @@ OpenBot, puis une étude comparative concrète. Ses QCM : renommer l'outil d'env
 (banc `mausbot` 49) ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Reste** : fusion,
 une demande au serveur (installation), ses étapes (`docs/mausbot.md`, « L'essai »), recoller la consigne d'OpenBot (nom de l'outil),
 puis les essais côte à côte et l'étude (Google Doc).
+**Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
+des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
+dans l'espace Nod (même fenêtre pour la frise et la liste).
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
