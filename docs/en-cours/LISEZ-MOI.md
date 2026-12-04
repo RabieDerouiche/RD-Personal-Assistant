@@ -64,8 +64,9 @@ serveur le 4/12 à 3 h 20** (« Serveur JARVIS 4 », son oui au QCM ; kit 67a7ae
 touché (3 635 Mo disponibles). Six écarts relevés là-bas ; **kit v2** (banc 58, dont trois essais de la règle chargée pour de vrai dans le
 noyau, vus rouges puis verts) : bac à sable des bots de MausBot exigé (`OMB_BOT_BOX=required`, bubblewrap), réseaux privés coupés
 (conteneurs Nod, autres appareils Tailscale, métadonnées), IPv6 Tailscale fermée aux autres utilisateurs, réponses de MausBot
-laissées passer, ligne « Claude connecté » lisible. **Reste** : fusion du kit v2, puis UNE demande au serveur (`installer` relancé
-avec les mêmes adresses, `niveaux`, `etat`, essais) ; ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
+laissées passer, ligne « Claude connecté » lisible. **Kit v2 fusionné (#403, e2965c3) ; demande envoyée à « Serveur JARVIS 4 » le 4/12 vers 4 h 05** (`installer` relancé avec les
+mêmes adresses, `niveaux`, `etat`, essais réels et bac à sable par `box-check.js`) : elle attend son oui là-bas, puis lire le compte
+rendu (`list_events`). **Reste** ensuite : ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
 (nom de l'outil) ; puis les essais côte à côte et l'étude mesurée (Google Doc). **Comparatif des trois outils** (autre session,
 4/12, 3 h 45, sur lecture) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`).
 **Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
