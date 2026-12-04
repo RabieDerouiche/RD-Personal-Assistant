@@ -1,5 +1,10 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 4/12/2026, nuit, à « Serveur JARVIS 4 ») : verrou du jeton d'OpenBot, phase 1 en lecture seule** (`docs/openbot.md`,
+« Les bots spécialisés »). Lectures : `/root/rd` à main ; chemin et droits d'`openbot.db` ; la CLI Claude lancée par les agents
+d'OpenBot (chemin, version) ; `/etc/claude-code/` (clés de premier niveau de `managed-settings.json` s'il existe) ; `~openbot/.claude/settings.json`
+(clés) ; `openbot/install.sh etat`. Aucune modification. La phase 2 (verrou de lecture, essai par un bot, retour arrière) viendra en une demande.
+
 **ENVOYÉE (Claude, 4/12/2026, vers 17 h 50, à « Serveur JARVIS 4 », à faire à partir de 18 h 30, après le Réveil) : MausBot retiré**
 (test décisif raté : `docs/mausbot.md`, Journal). Lectures : `/root/rd` à main (kit avec l'effacement vérifié, #423) ; `free -m` ;
 `mausbot/install.sh etat`. Modification (une question) : `mausbot/install.sh retirer --oui --compte`. Contrôles : `id mausbot` échoue,
