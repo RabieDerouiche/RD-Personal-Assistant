@@ -76,6 +76,16 @@ connexion Claude de MausBot, jeton « MausBot », liaison iPhone, premier tour e
 des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
 dans l'espace Nod (même fenêtre pour la frise et la liste).
 
+**4/12, 7 h 41 : compte rendu du serveur relu** (collé par lui) : JARVIS **0.160.0** en service (`/opt/rd` = `28f73fa`), Orca relancé
+(`courrier_send` et `courrier_envoyer` en `ask`), jarvis, openbot, mausbot actifs, 4 123 Mo disponibles. `courrier_envoyer` n'existe
+plus dans JARVIS : la consigne d'OpenBot dans son app (son `AGENTS.md`) le cite encore, **à recoller** (texte donné dans la session).
+MausBot : `nested-userns-blocked` expliqué (A4 : bwrap dans bwrap passe, à cause de la règle AppArmor posée pour OpenBot, valable
+pour tous) ; reste à la cantonner sans casser le bac à sable d'OpenBot. OpenBot relancé à 7 h 37 par autre chose que la session du
+serveur, avec « OpenBot database is not initialized » en listant les routines (la Veille a tourné) : à lire. **À lui** (donné dans la
+session du 4/12, 9 h) : OpenBot (recoller la consigne), MausBot (étapes 1 à 5 de `docs/mausbot.md`), Orca (jeton au profil
+Assistant, premier envoi). **À Claude** (une demande au serveur, sur son oui) : règle AppArmor cantonnée, erreur de base d'OpenBot,
+kit OpenBot 0.83.0, `/var/tmp/openbot-kit.*`.
+
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 
 **Mémoire (son QCM du 2/12, 17 h)** : 3 Go et 4 cœurs pour Hindsight, version allégée gardée ; écoute vocale laissée « à la demande ». Kit prêt (`install.sh regler`, `regler-retour`, `docs/memoire.md`, « VPS-2 »). **Demande envoyée à « Serveur JARVIS 3 » à 15 h 54 UTC (fusion #354 faite) ; elle attend son oui là-bas (QCM du serveur)** ; la mémoire était passée presque entière dans l'échange pendant l'installation de Nod (1 650 Mo) : le réglage la redémarre. Plan : `git -C /root/rd pull`, `bash /root/rd/jarvis-os/memoire/install.sh regler`, `install.sh etat`, trois rappels mesurés (mêmes questions qu'à 16 h 19), puis `memoire_rappeler` par le connecteur ; retour arrière : `install.sh regler-retour`.
