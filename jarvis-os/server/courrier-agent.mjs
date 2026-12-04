@@ -105,7 +105,7 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
         return fs.length + ' fichier' + (fs.length > 1 ? 's' : '') + ' dans Papiers pour « ' + q + ' » :' + fs.map((f) => '\n- ' + f.id + ' | ' + clip(f.name, 120) + ' | ' + clip(f.mimeType, 60) + (f.size ? ' | ' + Math.max(1, Math.round(f.size / 1024)) + ' Ko' : '') + ' | modifié le ' + quand(Date.parse(f.modifiedTime))).join('');
       }},
     {name: 'courrier_brouillon', title: 'Préparer le mail (brouillon)',
-      description: 'Crée le mail en BROUILLON dans son Gmail (rien ne part) : destinataires, objet, texte, et jusqu’à ' + COURRIER_PIECES_MAX + ' pièces jointes prises dans Papiers (identifiants donnés par papiers_chercher, ' + COURRIER_PIECES_OCTETS / 1e6 + ' Mo en tout). « fil » : l’identifiant d’un fil pour y répondre (alors seulement à ses participants). Montre-lui ensuite le mail en entier (À, Cc, Objet, Texte, pièces) et demande son accord avant courrier_envoyer.',
+      description: 'Crée le mail en BROUILLON dans son Gmail (rien ne part) : destinataires, objet, texte, et jusqu’à ' + COURRIER_PIECES_MAX + ' pièces jointes prises dans Papiers (identifiants donnés par papiers_chercher, ' + COURRIER_PIECES_OCTETS / 1e6 + ' Mo en tout). « fil » : l’identifiant d’un fil pour y répondre (alors seulement à ses participants). Montre-lui ensuite le mail en entier (À, Cc, Objet, Texte, pièces) et demande son accord avant courrier_send.',
       inputSchema: {type: 'object', properties: {a: {type: 'string', description: 'Une ou plusieurs adresses, séparées par des virgules'}, cc: {type: 'string', description: 'Copie (facultatif)'}, objet: {type: 'string'}, texte: {type: 'string', description: 'Le texte du mail, en clair, signé comme lui'}, fil: {type: 'string', description: 'Identifiant du fil auquel répondre (facultatif)'}, pieces: {type: 'array', items: {type: 'string'}, description: 'Identifiants de fichiers de Papiers (facultatif)'}}, required: ['a', 'objet', 'texte']},
       ecriture: true,
       run: async (a, client, ecrire) => {
@@ -138,9 +138,9 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
         if (C.brouillons.length > COURRIER_BROUILLONS_GARDES) C.brouillons.splice(0, C.brouillons.length - COURRIER_BROUILLONS_GARDES);
         save();
         return 'Brouillon prêt dans Gmail (rien n’est parti), identifiant ' + r.id + ' :\nÀ : ' + to.join(', ') + (cc.length ? '\nCc : ' + cc.join(', ') : '') + '\nObjet : ' + objet + (pieces.length ? '\nPièces jointes : ' + pieces.map((p) => p.filename).join(', ') : '') + (fil ? '\n(en réponse au fil ' + fil + ')' : '')
-          + '\n\nMontre-lui ce mail en entier et attends son accord explicite avant d’appeler courrier_envoyer avec cet identifiant.';
+          + '\n\nMontre-lui ce mail en entier et attends son accord explicite avant d’appeler courrier_send avec cet identifiant.';
       }},
-    {name: 'courrier_envoyer', title: 'Envoyer le mail préparé',
+    {name: 'courrier_send', title: 'Envoyer le mail préparé',
       description: 'Envoie un brouillon que TU as créé avec courrier_brouillon il y a moins de 24 heures, et seulement après son accord explicite dans la conversation. JARVIS refuse un autre brouillon, un second envoi, une adresse à qui il n’a jamais écrit (sauf la réponse sans pièce jointe aux participants du fil), et plus de ' + COURRIER_ENVOIS_JOUR + ' envois par jour. Il reçoit une notification de JARVIS pour chaque mail parti.',
       inputSchema: {type: 'object', properties: {brouillon: {type: 'string', description: 'L’identifiant rendu par courrier_brouillon'}}, required: ['brouillon']},
       ecriture: true,
@@ -164,7 +164,7 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
           if (!dansFil) throw new Error('Refusé : il n’a jamais écrit à ' + inconnus.join(', ') + (b.pieces.length ? ' (et ce mail porte une pièce jointe)' : '') + '. Le brouillon reste dans Gmail : il l’envoie lui-même depuis JARVIS (Brouillons prêts à partir) ou Gmail.');
         }
         cpt.n++; save();
-        try { await ecrire('courrier_envoyer', 'Mail envoyé à ' + dest.join(', ') + ' : ' + b.objet, () => gg('Gmail', 'send_message', {draftId: b.id})); }
+        try { await ecrire('courrier_send', 'Mail envoyé à ' + dest.join(', ') + ' : ' + b.objet, () => gg('Gmail', 'send_message', {draftId: b.id})); }
         catch (e) { cpt.n--; save(); throw e; }
         b.envoye = now(); save();
         try { await push({title: 'Mail parti (' + clip(b.nom, 30) + ')', body: 'À ' + clip(dest.join(', '), 90) + ' : « ' + clip(b.objet, 90) + ' »' + (b.pieces.length ? ' · ' + b.pieces.length + ' pièce' + (b.pieces.length > 1 ? 's' : '') : ''), url: '/#voir-reglages-mcp', tag: 'courrier-envoye'}); } catch (e) { log('courrier : notification non partie : ' + e.message); }
