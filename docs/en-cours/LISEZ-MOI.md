@@ -25,7 +25,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Fait aussi : consignes des bots et de l'Assistant durcies (aucun autre agent touché), banc du kit ; `docs/openbot.md` (bots,
   défaut, pas d'agent « atelier », réglages d'OpenBot) ; skill `openbot`.
 - Bancs : passage complet vert (3509 + 200 vérifications ; `bout` et `mausbot` repassés après correction).
-- À faire : fusion ; sa décision (QCM) sur le durcissement de l'envoi et sur un
+- Fusionné (#427). Demande en lecture seule envoyée au serveur (verrou, phase 1). À faire : sa décision (QCM) sur le durcissement de l'envoi et sur un
   bot « atelier » ; une demande au serveur (essai de lecture de `openbot.db` par un agent, puis verrou).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; refus des bornes d'envoi non gardés dans JARVIS ; retrait
   de MausBot demandé au serveur (en tête de `docs/demandes-serveur-en-attente.md`).

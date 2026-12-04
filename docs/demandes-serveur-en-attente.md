@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 4/12/2026, nuit, à « Serveur JARVIS 4 ») : verrou du jeton d'OpenBot, phase 1 en lecture seule** (`docs/openbot.md`,
+**ENVOYÉE (Claude, 4/12/2026, nuit, à « Serveur JARVIS 4 ») : verrou du jeton d'OpenBot, phase 1 en lecture seule** (`docs/openbot.md`,
 « Les bots spécialisés »). Lectures : `/root/rd` à main ; chemin et droits d'`openbot.db` ; la CLI Claude lancée par les agents
 d'OpenBot (chemin, version) ; `/etc/claude-code/` (clés de premier niveau de `managed-settings.json` s'il existe) ; `~openbot/.claude/settings.json`
 (clés) ; `openbot/install.sh etat`. Aucune modification. La phase 2 (verrou de lecture, essai par un bot, retour arrière) viendra en une demande.
