@@ -44,9 +44,10 @@ suppositions ». Puis ses QCM du 4/12 : **renommer l'outil d'envoi** (`courrier_
 | Consigne | `jarvis-os/openbot/consigne-courrier.md` | `jarvis-os/mausbot/consigne-courrier.md` : la même mot pour mot, sans les routines (le banc le vérifie) |
 | Routines | Veille, Réveil, Bilan | aucune (restent dans OpenBot) |
 | Modèle | Sonnet, effort moyen | Sonnet, effort moyen |
-| Services locaux du serveur | joints (pas de règle) | coupés (règle nft, comme Orca) : n'enlève rien au courrier ni au web (JARVIS est joint par son adresse publique) |
+| Services locaux du serveur | joints (pas de règle) | coupés (règle nft, comme Orca) ; chaque tour de bot dans le bac à sable de MausBot, sortie vers les adresses publiques seulement : n'enlève rien au courrier ni au web (JARVIS est joint par son adresse publique, vérifié : 401 sans jeton) |
+| Navigateur intégré | aucun | aucun (« browser engine: unavailable », non installé) : les recherches se font par les outils web de Claude, comme OpenBot |
 
-## Le kit : `jarvis-os/mausbot/` (banc `mausbot`, 49 vérifications ; verrous vus rouges en cassant le kit exprès)
+## Le kit : `jarvis-os/mausbot/` (banc `mausbot`, 58 vérifications ; verrous vus rouges en cassant le kit exprès ; la règle nft est aussi chargée pour de vrai dans un espace réseau isolé, `essais/mausbot/regle-reelle.sh`, quand la machine le permet)
 
 ```
 sudo bash /root/rd/jarvis-os/mausbot/install.sh installer <adresse Tailscale du serveur> <adresse Tailscale de l'iPhone>
@@ -59,9 +60,15 @@ sudo mausbot-relier                                            (par lui, dans Te
 Pose : utilisateur `mausbot` sans sudo (dossier 700) ; Node 24.23.0 dans `/opt/mausbot-node` (SHA-256 de nodejs.org ; le Node 22 de
 JARVIS n'est pas touché) ; openmausbot 0.1.193 (`--ignore-scripts` : ni lui ni ses trois dépendances n'ont de script) et Claude Code
 2.1.332 (étiquette « stable »), SHA-512 de npm vérifiés avant l'installation ; service `mausbot` (`serve --tailscale`,
-`OMB_LOOPBACK_TRUST=service`, `MemoryMax=1500M`, `NoNewPrivileges`, `ProtectSystem=full`) ; table nft `mausbot_jarvis` (mausbot ne
-joint en local que 8799, 8800 et le DNS ; **aucun autre utilisateur ne joint les ports de MausBot**, root excepté) ; ufw : 8799 sur
-tailscale0 depuis l'iPhone seulement ; refus sous 1 200 Mo disponibles. Jamais : adresse publique, 0.0.0.0, tunnel, relais, Composio.
+`OMB_LOOPBACK_TRUST=service`, `OMB_BOT_BOX=required`, `MemoryMax=1500M`, `NoNewPrivileges`, `ProtectSystem=full`) ; **bac à sable des
+bots** de MausBot (« bot box », `docs/bot-box.md` de MausBot : chaque tour, Claude, ses commandes et ses serveurs MCP, dans bubblewrap,
+sans le réseau du serveur, sortie par sa passerelle vers les adresses publiques seulement ; `required` : sans lui, aucun tour ne part ;
+paquets `bubblewrap` et `socat` ; le kit lance la sonde de MausBot sous mausbot et s'arrête si elle échoue, sans rien assouplir) ;
+table nft `mausbot_jarvis` (connexions nouvelles seulement ; mausbot ne joint en local que 8799, 8800, le DNS et les ports hauts,
+ni les réseaux privés : conteneurs de Nod, autres appareils Tailscale, métadonnées ; **aucun autre utilisateur ne joint les ports de
+MausBot**, IPv4 et IPv6 Tailscale, root excepté) ; ufw : 8799 sur tailscale0 depuis l'iPhone seulement ; refus sous 1 200 Mo
+disponibles. Les ports locaux hauts (OpenBot, Orca, agy) ne se ferment pas à l'utilisateur mausbot sans casser ceux que MausBot ouvre
+lui-même au hasard (`listen(0)`, lu dans son code) : c'est le bac à sable qui les ferme aux bots. Jamais : adresse publique, 0.0.0.0, tunnel, relais, Composio.
 
 ## L'essai
 
@@ -99,3 +106,19 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
 
 - 4/12/2026, 3 h : étude du code, essais dans le conteneur, JARVIS 0.160.0 (`courrier_send`), kit et banc (Claude, branche
   `claude/youthful-wright-ousjgo`).
+- 4/12/2026, 3 h 20 : **installé sur le serveur** (« Serveur JARVIS 4 », son oui au QCM ; kit 67a7aea ; 32 s ; empreintes conformes).
+  Hermes pas touché (déjà arrêté ; 3 635 Mo disponibles avant). Mesuré : service 382 Mo (pic 533), 0 redémarrage, 3 397 Mo disponibles
+  après ; écoute 127.0.0.1:8799 et 8800, Tailscale IPv4 et IPv6 :8799, jamais 0.0.0.0 ; « local requests: service trust » ; « bot
+  box: off (not-cloud) ». Essais : mausbot ne joint ni la mémoire (8791) ni 8787 ; openbot ne joint pas MausBot en IPv4 ; JARVIS
+  public joint par mausbot (401 sans jeton). **Écarts** : (1) openbot, orca et root joignaient MausBot par l'IPv6 Tailscale ; (2)
+  mausbot joignait Orca (port 36615) ; (3) les réseaux Docker de Nod pas couverts ; (4) root ne joignait pas MausBot par l'IPv4
+  Tailscale (la règle rejetait les réponses de MausBot ; la règle « réseaux privés » prévue aurait coupé l'iPhone de la même façon,
+  vu à l'essai réel) ; (5) le bot d'accueil en « Accès complet » (défaut) ; (6) la ligne « Claude connecté » illisible.
+- 4/12/2026, 3 h 40 : **kit v2** (Claude) : (1) à (4) et (6) corrigés et essayés (banc 58, dont la règle chargée pour de vrai : vue
+  rouge sur (4), verte après) ; (5) : `niveaux` dans la demande suivante. À voir à la liaison : le QR donne le nom ts.net du serveur ;
+  ufw n'ouvre que l'IPv4 à l'iPhone (si l'app tente l'IPv6 d'abord, elle doit retomber sur l'IPv4).
+  Dans le bac à sable, un serveur MCP par adresse (JARVIS) passe par le « broker » de MausBot : Claude reçoit une adresse locale
+  sans en-tête, le serveur de MausBot ajoute le jeton et joint JARVIS lui-même (`server/bot-box/broker-mcp.ts`) ; la passerelle,
+  qui refuserait l'adresse du serveur lui-même (« this-computer »), n'est pas sur ce chemin. Donc **Claude ne voit jamais le jeton
+  de JARVIS** (essai 8). Lu dans le code, pas encore vu en vrai : si JARVIS ne répond pas dans MausBot, c'est le premier endroit à
+  regarder (repli possible, avec son oui : `OMB_BOT_BOX=0`).
