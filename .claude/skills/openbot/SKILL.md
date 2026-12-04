@@ -57,9 +57,11 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 - **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
+- Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
+  réussi. Consignes des bots : 2000 caractères au plus (limite du champ de l'app ; contrôlé par le banc).
 
 ## Tenir cette skill
 
 Dans le même commit que tout changement de son rôle, de ses droits, de sa version, de ses routines ou de son kit : cette skill
-et `docs/openbot.md`. S'il est remplacé (MausBot reste installé à côté, sans date, depuis le verdict du 4/12 ; Orca retiré) : la skill passe en « arrêté »
+et `docs/openbot.md`. S'il est remplacé (MausBot et Orca retirés le 4/12) : la skill passe en « arrêté »
 (ce qui reste sur le serveur, comment le remettre). Banc : `node essais/bancs.mjs skills`.
