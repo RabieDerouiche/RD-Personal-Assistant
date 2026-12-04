@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 4/12/2026, vers 17 h 50, à « Serveur JARVIS 4 », à faire à partir de 18 h 30, après le Réveil) : MausBot retiré**
+(test décisif raté : `docs/mausbot.md`, Journal). Lectures : `/root/rd` à main (kit avec l'effacement vérifié, #423) ; `free -m` ;
+`mausbot/install.sh etat`. Modification (une question) : `mausbot/install.sh retirer --oui --compte`. Contrôles : `id mausbot` échoue,
+`/home/mausbot` absent, plus de service `mausbot` ni `mausbot-boucle`, plus de table nft `mausbot_jarvis`, règle ufw du port 8799
+retirée, rien n'écoute sur 8799 ni 8800, `/opt/mausbot-node` absent ; OpenBot toujours actif (`openbot/install.sh etat`) ; `free -m`.
+Paquets bubblewrap et socat gardés (bubblewrap sert à OpenBot). Retour arrière : réinstallation par le kit, seulement avec lui.
+
 **FAIT (4/12/2026, 16 h 30 ; compte rendu : `docs/orca.md`, fin, et `docs/openbot.md`, fin) : Orca retiré, OpenBot relevé à 2000M, mises à jour d'Ubuntu à
 3 h 30** (verdict du 4/12 : `docs/orca.md`, `docs/openbot.md`). Lectures : `/root/rd` à main ; mémoire disponible et échange ;
 `orca/install.sh etat` ; `openbot/install.sh etat` ; `systemctl list-timers apt-daily-upgrade.timer`. Modification (une question) :
