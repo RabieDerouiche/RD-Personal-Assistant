@@ -122,3 +122,5 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   qui refuserait l'adresse du serveur lui-même (« this-computer »), n'est pas sur ce chemin. Donc **Claude ne voit jamais le jeton
   de JARVIS** (essai 8). Lu dans le code, pas encore vu en vrai : si JARVIS ne répond pas dans MausBot, c'est le premier endroit à
   regarder (repli possible, avec son oui : `OMB_BOT_BOX=0`).
+- 4/12/2026, 3 h 45 : comparatif des trois outils (Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) », `RD Assistant/`) :
+  MausBot 2e, derrière OpenBot (en service, routines, iPhone), devant Orca ; meilleur garde-fou d'envoi, rien de mesuré sur ses mails.

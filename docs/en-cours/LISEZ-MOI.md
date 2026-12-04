@@ -64,7 +64,8 @@ noyau, vus rouges puis verts) : bac à sable des bots de MausBot exigé (`OMB_BO
 (conteneurs Nod, autres appareils Tailscale, métadonnées), IPv6 Tailscale fermée aux autres utilisateurs, réponses de MausBot
 laissées passer, ligne « Claude connecté » lisible. **Reste** : fusion du kit v2, puis UNE demande au serveur (`installer` relancé
 avec les mêmes adresses, `niveaux`, `etat`, essais) ; ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
-(nom de l'outil) ; puis les essais côte à côte et l'étude (Google Doc).
+(nom de l'outil) ; puis les essais côte à côte et l'étude mesurée (Google Doc). **Comparatif des trois outils** (autre session,
+4/12, 3 h 45, sur lecture) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`).
 **Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
 des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
 dans l'espace Nod (même fenêtre pour la frise et la liste).

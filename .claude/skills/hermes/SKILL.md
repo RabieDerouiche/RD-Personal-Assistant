@@ -1,29 +1,52 @@
 ---
 name: hermes
-description: Tenir Hermes Agent sur le serveur de JARVIS — lui ajouter ou changer une routine ou une skill, comparer une routine « en double » avec celle de Grok Bot, préparer une bascule, appliquer un changement sur le serveur. Utiliser pour « Hermes », « routine d'Hermes », « en double », « bascule », « compare Hermes et Iris/Argus… ».
+description: Tenir Hermes Agent sur le serveur de JARVIS — surtout hermes-portail (CRA de la semaine et du mois, CRA signé du client, notes de frais, note de télétravail, sur le portail de la société de portage) ; Hermes principal est arrêté depuis le 3/12/2026 (ses routines sont passées à OpenBot et à Nod). Utiliser pour « Hermes », « hermes-portail », « CRA », « note de frais », « télétravail », le coffre du portail, une routine ou une skill d'Hermes, ou pour remettre Hermes principal.
 ---
 
 # Hermes
 
-Lis d'abord `docs/hermes-deroule.md` (qui fait quoi, droits, où en est chaque routine) et `docs/hermes.md` (installation, garde-fous). Pilotage fait foi pour l'état courant (onglets Routines, État, Journal, Canal).
+**Rôle (au 4/12/2026 ; vérifie dans le dernier « État » de `docs/en-cours/LISEZ-MOI.md`)** :
 
-## Changer une routine ou une skill d'Hermes
+| Instance | Ce qu'elle fait | Doc |
+|---|---|---|
+| **hermes-portail** (en service) | CRA de la semaine (vendredi midi) et du mois, CRA signé du client (déposé après son oui dans JARVIS), notes de frais, note de télétravail (dernier jour du mois) | `docs/hermes-portail.md` |
+| **Hermes principal** (arrêté le 3/12/2026, 0.158.0, et Telegram avec lui) | Veille, Réveil, Bilan sont à OpenBot ; Prix suivis, Sorties, Veille IA à Nod. Ses copies de routines restent en pause dans `jarvis-os/hermes/routines.conf` (gardées pour les noms) | `docs/hermes.md`, `docs/hermes-deroule.md` |
 
-1. Tout se change dans le dépôt, jamais à la main sur le serveur : `jarvis-os/hermes/routines.conf` (une ligne par routine), `jarvis-os/hermes/skills/jarvis/<nom>/SKILL.md` (sa marche à suivre), `SOUL.md` (règles permanentes), `politique.yaml` (ses pouvoirs).
-2. Un pouvoir nouveau (onglet à écrire, mail, agenda) est d'abord un outil du serveur MCP de JARVIS (`jarvis-os/server/server.mjs`, profil « exécutant »), avec son test ; puis son nom dans `politique-jarvis.yaml`. Jamais de terminal, de fichiers ni de jeton Google chez Hermes sans sa décision par QCM.
-3. Banc : `sudo bash essais/hermes/banc.sh` (et `--neuf` si `install.sh` a changé). Puis fusion dans `main`.
-4. Sur le serveur, par la session « Serveur JARVIS » (`send_message`, résultat par `list_events` ; jamais de secret) : `sudo -u jarvis git -C /opt/rd pull --ff-only`, `sudo bash /opt/rd/jarvis-os/hermes/install.sh`, `sudo bash /opt/rd/jarvis-os/hermes/routines.sh`, `sudo bash /opt/rd/jarvis-os/hermes/diagnostic.sh`. Un changement du serveur de JARVIS lui-même passe par « Mettre à jour » dans l'app.
-5. Note l'état dans `docs/hermes-deroule.md`.
+Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail, son adresse et ses hôtes ne vont jamais dans le dépôt.
 
-## Comparer une routine « en double »
+## Avant d'agir
 
-1. Lis l'onglet Journal de Pilotage : les lignes `Bot = Hermes`, `Sujet = « En double : <routine> »`, et celles du bot de Grok Bot pour les mêmes dates ; lis aussi l'onglet État et, si la routine écrit ailleurs (Sorties, Relevés, Canal), ces onglets.
-2. Pour chaque passage : ce que le bot a vu et pas Hermes, l'inverse, les erreurs de chacun (fait faux, ligne mal formée, retard), le respect des règles (une ligne qui se suffit, aucune donnée bancaire).
-3. Verdict par routine : « au niveau », « meilleur », « en dessous » avec les exemples datés, et la correction de skill à faire. Jamais de verdict sur moins de 3 passages.
-4. La bascule est sa décision (QCM). Elle se fait dans cet ordre : fiche du bot de Grok Bot mise à jour (la routine y est notée « reprise par Hermes »), ligne du Canal pour ce bot (mise en pause de sa routine, jamais sa suppression), `routines.conf` sans « en double », ligne dans l'onglet Routines. Retour arrière : l'inverse.
+- hermes-portail : `docs/hermes-portail.md` (« Ce que c'est », « Son dossier n'est pas `~/.hermes` », « La clé en mémoire »,
+  « Le CRA signé du client », « La note de frais de télétravail », « Durcissement », « État »).
+- Ce qu'Hermes a le droit de faire : toujours par les outils du serveur MCP de JARVIS (`docs/hermes-deroule.md`).
 
-## Ce qu'il ne faut pas faire
+## Changer une skill ou une routine
 
-- Écrire une donnée personnelle dans une skill, `routines.conf` ou `SOUL.md` : le dépôt ne garde que la logique.
-- Demander ou faire transiter le jeton du bot, le jeton de JARVIS ou une connexion : ils se saisissent dans Termius.
-- Retirer une routine de Grok Bot avant le verdict et son oui.
+1. Tout se change dans le dépôt, jamais à la main sur le serveur : skills du portail dans `jarvis-os/hermes/portail/skills/`,
+   commande `jarvis-os/hermes/portail/hermes-portail`, minuteries `hermes-portail-*.timer` ; pour Hermes principal :
+   `jarvis-os/hermes/routines.conf`, `jarvis-os/hermes/skills/jarvis/`, `jarvis-os/hermes/SOUL.md`,
+   `jarvis-os/hermes/politique.yaml`.
+2. Un pouvoir nouveau est d'abord un outil du serveur MCP de JARVIS (`jarvis-os/server/server.mjs`, profil « exécutant »), avec
+   son test, puis son nom dans `jarvis-os/hermes/politique-jarvis.yaml`. Jamais de terminal, de fichiers ni de jeton Google chez
+   Hermes sans sa décision par QCM.
+3. Bancs : `node essais/bancs.mjs portail` (et les petits bancs d'Hermes : `ordres`, `relance`, `garde`, `routines-conf`, `note`,
+   `lancer`). Puis fusion dans `main`.
+4. Sur le serveur : skill `serveur-jarvis` (`git -C /root/rd pull`, le kit lancé **depuis `/root/rd`**, root n'écrit rien dans le
+   dossier de l'agent : celui du portail est `/home/hermes-portail/hermes/`). Puis l'état dans `docs/hermes-portail.md`.
+
+## Garde-fous
+
+- La clé du coffre ne vit qu'en mémoire (jarvis-coffre) ; il la saisit dans Termius. Jamais d'identifiant du portail par une session.
+- Rien de lourd dans l'heure avant le CRA du vendredi midi ou la note de télétravail du dernier jour du mois.
+- Un CRA signé venu d'une autre adresse que les destinataires du mail n'est jamais déposé sans son oui.
+- La relance après la limite du forfait est automatique, une fois, avant tout contact avec le portail (`jarvis-os/hermes/limite.py`).
+
+## Remettre Hermes principal
+
+Seulement à sa demande (QCM) : `routines.sh` après avoir sorti les routines voulues de la pause, `systemctl enable --now
+hermes-gateway`, en une seule demande au serveur. Vérifier avant qu'aucune de ces routines ne tourne déjà chez OpenBot ou Nod.
+
+## Tenir cette skill
+
+Dans le même commit que tout changement d'une instance d'Hermes (rôle, routine, skill du portail, minuterie, droits, arrêt ou
+reprise) : cette skill et la doc de l'instance. Banc : `node essais/bancs.mjs skills`.

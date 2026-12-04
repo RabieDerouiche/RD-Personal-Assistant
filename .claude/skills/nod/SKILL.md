@@ -1,0 +1,46 @@
+---
+name: nod
+description: Tenir Nod (n8n Labs) sur le serveur de JARVIS — les routines du web (Prix suivis, Sorties du week-end, Veille IA, jeux ailleurs) avec le jeton « Veilleur » de JARVIS, le pont OCP vers l'abonnement Claude, Telegram. Utiliser pour « Nod », une routine du web, son pont OCP, la Veille IA, « Lancer maintenant », une nouvelle tâche web à lui confier.
+---
+
+# Nod
+
+**Rôle (au 4/12/2026 ; vérifie dans `docs/nod.md`)** : il fait **les routines du web**, jugé plus sûr sans surveillance (il ne voit
+aucun mail : jeton « Veilleur »). Il prend aussi, par décision du 3/12 : pages en JavaScript, projets de voyage (prévenir, jamais
+réserver), flux d'actualités, colis des autres transporteurs (JARVIS lui passe le numéro, jamais le mail). Pas de « Nod Travail » :
+le courrier est à OpenBot, les portails à hermes-portail.
+
+## Avant d'agir
+
+- `docs/nod.md` : décisions, ce qui est installé et où, **garde-fous**, mise en service, état, verdict, Veille IA.
+- `docs/searxng.md` si la recherche web est en cause (Nod cherche d'abord par `web_rechercher` de JARVIS).
+
+## Où sont les pièces
+
+| Quoi | Où |
+|---|---|
+| Installation (version épinglée), retrait | `jarvis-os/nod/install.sh`, `jarvis-os/nod/desinstaller.sh`, `jarvis-os/nod/versions.conf` |
+| Liaisons (Claude, Telegram, JARVIS, lancement) | `jarvis-os/nod/relier.sh` (par lui dans Termius, sauf `lancement`) |
+| Routines : horaires et textes | `jarvis-os/nod/routines.conf`, `jarvis-os/nod/routines/` (règles communes : `jarvis-os/nod/routines/_commun.md`), posées par `jarvis-os/nod/routines.sh` |
+| Pont OCP (fermé par nft) | `jarvis-os/nod/nod-ocp.service`, `jarvis-os/nod/nod-ocp.nft` |
+| Banc | `essais/nod/banc.sh` (en root, à part du lanceur) |
+
+## Comment on change quelque chose
+
+1. Une routine : son texte dans `jarvis-os/nod/routines/`, ce qu'elle a le droit d'écrire dit dans `_commun.md` (le contrôleur
+   d'actions de Nod cite ces mots), banc, fusion, puis `routines.sh` sur le serveur (skill `serveur-jarvis`).
+2. Un outil neuf de JARVIS n'est vu qu'au passage suivant d'une routine (liste relue toutes les 10 minutes au plus).
+3. Mise à jour de Nod ou d'OCP : à la main seulement (version épinglée, banc, fusion, `install.sh`).
+
+## Garde-fous (ne pas défaire sans son QCM)
+
+- Rien hors de 127.0.0.1 (port 4310) ; le pont n'écoute que sur le réseau Docker de Nod et la table nft le ferme à la machine :
+  **la clé du pont ne ferme rien seule** (mode multi : requête sans clé servie en « anonyme »).
+- Aucune app Composio reliée (Gmail, agenda, Drive de Nod lisent le contenu). Statistiques, retours, traces coupés.
+- Cache du pont à `1h` (le `5m` fait refuser des requêtes par l'API).
+- Forfait : Nod fait beaucoup d'appels (55 en 2 h le 3/12) ; à surveiller dans JARVIS.
+
+## Tenir cette skill
+
+Dans le même commit que tout changement de ses routines, de ses droits, de sa version ou de son rôle : cette skill et
+`docs/nod.md`. Banc : `node essais/bancs.mjs skills`.
