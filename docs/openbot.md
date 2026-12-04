@@ -177,3 +177,14 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
 - **Bancs** : `openbot-routines.test.mjs` 17 ; `hermes-admin.test.mjs` 71 (liste, feuille, gestes, tout en pause, jusqu'à la
   remise) ; `server.test.mjs` 472 (bloc « local » : Canal, `routine_fin`, liste, Lancer et Horaire) ; `courrier.test.mjs` 16
   (signature, résultat du déclenchement) ; `essais/openbot/kit.test.sh` 30 (`webhook.sh`, outils nommés par `routines.md`).
+
+## 4/12/2026 : lectures du serveur (8 h 42)
+
+- OpenBot 0.83.0, `/root/rd` à `7ff7264` ; aucun `/var/tmp/openbot-kit.*` (rien à effacer).
+- **Relance de 7 h 37** : les mises à jour automatiques d'Ubuntu (`apt-daily-upgrade`, 6 h 35 UTC : libasound2, libtiff6…) ont relancé
+  openbot deux fois (vérification des services après mise à jour, 6 h 36 et 6 h 37 UTC). Peut revenir à chaque mise à jour d'une
+  bibliothèque qu'il charge, routine comprise. Piste (pas faite) : exclure openbot des relances automatiques (needrestart).
+- **« OpenBot database is not initialized »** : seulement à l'arrêt (requêtes pendant la fermeture), jamais depuis le démarrage de 6 h 37.
+- **Mémoire** : pic 1,4 Go pour `MemoryMax=1500M`, 278 Mo en échange : au plafond. À surveiller pendant les routines.
+- Envois du 4/12 au matin (Essai OpenBot, Essai Orca) : partis, lignes « Mail envoyé » dans JARVIS, **pas de notification « Mail parti »
+  sur l'iPhone** : à comprendre (Réglages › Notifications, « Envoyer un essai » ; journal `notification « Mail parti … » : x/y`).
