@@ -192,3 +192,8 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
   terminés ; pic mémoire **1 500 Mo = le plafond**, 358 Mo en échange ; 489 erreurs Chromium (réseau p2p, WebRTC : bruit de l'app
   Electron sous Xvfb, aucun tour en échec) ; `openbot-update.timer` passe toutes les heures (l'installation automatique reste coupée
   dans Server Settings › Updates, d'après le kit). Les refus des bornes d'envoi ne sont gardés nulle part dans JARVIS.
+- **Voix (doc de l'app, `apps/mobile/README.md`, lue le 4/12)** : dictée et « conversation » à la voix (fin de tour à la pause,
+  coupure en parlant) ; transcription **sur l'iPhone** au choix (Parakeet v3, Parakeet Ultra/Unified, Qwen3-ASR, Whisper large-v3
+  turbo, reconnaissance du téléphone) ou dans le cloud (Groq, clé) ; voix de réponse ElevenLabs (clé) ; langue = celles du
+  téléphone tant qu'on n'en choisit pas. Moteur par défaut : non documenté. CarPlay et Watch : pas dans ce README (dossier `wear/`).
+  Le 4/12, la dictée par défaut a mal transcrit une phrase en français.
