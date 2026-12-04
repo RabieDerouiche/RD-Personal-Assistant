@@ -29,7 +29,8 @@ export DEBIAN_FRONTEND=noninteractive
 PORT=6768
 SEUIL_DISPO=1200                 # Mo disponibles exigés avant d'installer (orca serve + un ou deux Claude)
 PLAFOND=1500M                    # mémoire maximale du service orca serve et de tout ce qu'il lance
-DEPOT_API=https://api.github.com/repos/stablyai/orca/releases/latest
+VERSION_ORCA=1.4.288             # épinglée : une autre version se lit avant d'être installée (le 4/12, « la dernière » a pris la 1.4.288 au passage)
+DEPOT_API=https://api.github.com/repos/stablyai/orca/releases/tags/v$VERSION_ORCA
 
 KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ICI=${ORCA_ICI:-$KIT}
@@ -98,18 +99,20 @@ os.replace(t, f)
 PY
 }
 
-# la dernière version stable : nom du paquet, adresse, empreinte (GitHub la calcule à la mise en ligne). Écrit « version nom url sha256 ».
+# la version épinglée (VERSION_ORCA), stable : nom du paquet, adresse, empreinte (GitHub la calcule à la mise en ligne). Écrit « version nom url sha256 ».
 version_stable() {
   local arch=$1 json
   if [ -n "$SIMU" ]; then json=${ORCA_REL_JSON:?}; else json=$(mktemp); curl -fsSL "$DEPOT_API" -o "$json"; fi
-  python3 - "$json" "$arch" <<'PY'
+  python3 - "$json" "$arch" "$VERSION_ORCA" <<'PY'
 import json, re, sys
-r = json.load(open(sys.argv[1])); arch = sys.argv[2]
+r = json.load(open(sys.argv[1])); arch = sys.argv[2]; attendue = sys.argv[3]
 if r.get("prerelease") or r.get("draft"):
     sys.exit("la dernière version publiée n'est pas une version stable")
 v = re.sub(r"^v", "", r.get("tag_name", ""))
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v):
     sys.exit("numéro de version illisible : " + repr(r.get("tag_name")))
+if v != attendue:
+    sys.exit(f"GitHub donne la version {v}, le kit est épinglé sur {attendue} : une nouvelle version se lit avant d'être installée (VERSION_ORCA)")
 nom = f"orca-ide_{v}_{arch}.deb"
 a = [x for x in r.get("assets", []) if x.get("name") == nom]
 if not a:
@@ -165,8 +168,18 @@ installer() {
   if [ -z "$SIMU" ] && ! ufw status 2> /dev/null | grep -q '^Status: active'; then
     echo "Refus : ufw n'est pas actif, rien ne filtrerait le port d'Orca. Rien n'a été installé."; exit 1
   fi
-  if [ -z "$SIMU" ] && ss -tlnH "sport = :$PORT" 2> /dev/null | grep -q .; then
-    echo "Refus : le port $PORT est déjà pris ($(ss -tlnpH "sport = :$PORT" | head -1)). Rien n'a été installé."; exit 1
+  # le port pris par son propre service (relance, mise à jour) : arrêté juste avant l'installation ; par un autre programme : refus
+  local pris=""
+  if [ -n "$SIMU" ]; then pris=${ORCA_PORT_PRIS:-}
+  else
+    local pids; pids=$(ss -tlnpH "sport = :$PORT" 2> /dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u)
+    if ss -tlnH "sport = :$PORT" 2> /dev/null | grep -q .; then
+      pris=orca; for p in $pids; do [ "$(ps -o user= -p "$p" 2> /dev/null | tr -d ' ')" = "$U" ] || pris=autre; done
+      [ -n "$pids" ] || pris=autre
+    fi
+  fi
+  if [ "$pris" = autre ]; then
+    echo "Refus : le port $PORT est déjà pris par un autre programme que le service d'Orca$([ -n "$SIMU" ] || echo " ($(ss -tlnpH "sport = :$PORT" | head -1))"). Rien n'a été installé."; exit 1
   fi
   local arch; arch=${ORCA_ARCH:-$(dpkg --print-architecture)}
   case "$arch" in amd64|arm64) ;; *) echo "Refus : architecture $arch, Orca ne publie un .deb que pour amd64 et arm64. Rien n'a été installé."; exit 1;; esac
@@ -185,6 +198,7 @@ installer() {
     echo "Arrêt : $U a des droits sudo. Le kit ne les retire pas seul : à regarder avant de continuer. Rien d'autre n'a été installé."; exit 1
   fi
 
+  if [ "$pris" = orca ]; then dire "Le service d'Orca tient le port $PORT : arrêté pour la mise à jour (relancé plus bas)"; lancer sudo -u "$U" -H env XDG_RUNTIME_DIR="/run/user/$(uidu)" systemctl --user stop orca-serve.service; fi
   dire "Paquet orca-ide $version (empreinte vérifiée avant l'installation)"
   if [ -z "$SIMU" ] && [ "$(dpkg-query -W -f='${Version}' orca-ide 2> /dev/null || true)" = "$version" ]; then echo "déjà installé"
   else

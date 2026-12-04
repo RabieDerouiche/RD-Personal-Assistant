@@ -79,6 +79,8 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 1. Termius : `sudo -u orca -H orca-ide account add --agent claude` (sa connexion Claude ; ou `sudo -u orca -H claude auth login`).
 2. JARVIS › Réglages : un jeton fixe « Orca », profil « exécutant » (nom du menu deviné). Puis Termius :
    `sudo -u orca -H claude mcp add --scope user --transport http jarvis https://<serveur>/mcp --header "Authorization: Bearer <jeton>"`.
+   Sans `--header` (son premier essai, 4/12), `jarvis` reste « Needs authentication » : `claude mcp remove jarvis -s user`, puis
+   la commande entière.
    Contrôle (lui ou le serveur) : `sudo -u orca -H claude mcp list` montre `jarvis` « connected » et **aucun** « claude.ai … ».
 3. Tailscale allumé sur l'iPhone ; app « Orca IDE » (App Store) ; Termius : `orca-relier`, puis « Pair » dans l'app, coller le lien.
 4. Dans l'app (libellés vérifiés dans `mobile/src/i18n/locales/fr.json`, 4/12) : à l'accueil, « Comment ouvrir les sessions ? »
@@ -108,6 +110,17 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 `retirer --oui --compte` et suspendre le jeton « Orca » dans JARVIS.
 
 ## Journal
+
+- **4/12/2026, 2 h 30 : connecteurs claude.ai coupés chez `orca`, vérifié** (serveur, son oui). Avant : `claude mcp list`
+  montrait **sept connecteurs claude.ai connectés** (Claude Docs, JARVIS, Sheets, Docs, Drive, Gmail, Agenda) et `jarvis`
+  « Needs authentication ». Après : une seule ligne, `jarvis`. `etat` : « connecteurs claude.ai : coupés », réglages en 600,
+  `hooks` et `statusLine` d'Orca gardés, écoute Tailscale seulement, 1 appareil relié. **Pourquoi `jarvis` échoue** : l'entrée
+  de `~orca/.claude.json` n'a **aucun en-tête `Authorization`** ; le jeton « Orca » (exécutant, créé à 1 h 16) n'a jamais été
+  présenté. À recoller par lui (étape 2). **Deux défauts du kit vus au passage, corrigés** (contrôles vus rouges) : il prenait
+  « la dernière version » et a installé la 1.4.288, publiée à 1 h 21, sans que la question le dise → version **épinglée**
+  (`VERSION_ORCA=1.4.288`, une autre est refusée) ; il refusait de se relancer quand son propre service tenait le port (le
+  serveur l'a arrêté à la main) → il l'arrête lui-même, un autre programme sur le port reste un refus. Mémoire du service :
+  1 127 Mio sur 1 500 (marge faible si plusieurs bots travaillent). Banc : 50.
 
 - **4/12/2026, 1 h 40 : Chef → Courrier marche** (captures de l'iPhone). Chef crée une tâche (« A ajouté »), la confie à
   Courrier (« Demandé à Courrier »), Courrier rend le brouillon de relance sur sa carte en 3 s, la tâche passe « Terminé ». Chef

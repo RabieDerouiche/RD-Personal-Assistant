@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 4/12/2026, 2 h, à « Serveur JARVIS 3 ») : Orca, connecteurs claude.ai coupés** (`docs/orca.md`, Journal, 2 h).
+**FAIT (4/12/2026, 2 h 30 ; compte rendu : `docs/orca.md`, Journal) : Orca, connecteurs claude.ai coupés** (`docs/orca.md`, Journal, 2 h).
 - Lectures : `/root/rd` au commit de main ; où est `claude` pour `orca` ; `claude mcp list` sous `orca` ; l'entrée `jarvis` de
   `~orca/.claude.json` (adresse, présence de l'en-tête, longueur du jeton : jamais sa valeur) ; dans JARVIS, les jetons fixes (nom et
   profil seulement) et les derniers appels MCP du jeton « Orca » (refus 401 ?).

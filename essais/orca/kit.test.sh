@@ -53,6 +53,9 @@ verif "pas assez de mémoire (800 Mo) : refus" bash -c "rien && grep -q 'il en f
 publie 1.4.289 "sha256:$SOMME" true orca-ide_1.4.289_amd64.deb https://github.com/stablyai/orca/releases/download/v1.4.289/orca-ide_1.4.289_amd64.deb
 lancer installer 100.100.1.2 100.90.57.140
 verif "une version de test (prerelease) : arrêt avant toute installation" bash -c "rien && grep -q 'pas une version stable' '$T/sortie'"
+publie 1.4.289 "sha256:$SOMME" false orca-ide_1.4.289_amd64.deb https://github.com/stablyai/orca/releases/download/v1.4.289/orca-ide_1.4.289_amd64.deb
+lancer installer 100.100.1.2 100.90.57.140
+verif "une autre version stable que celle du kit (1.4.288) : arrêt (le serveur, 4/12 : 1.4.288 prise au passage sans qu'il l'ait dit)" bash -c "rien && grep -q 'épinglé sur 1.4.288' '$T/sortie'"
 publie 1.4.288 "sha256:$SOMME" false orca-ide_1.4.288_arm64.deb https://github.com/stablyai/orca/releases/download/v1.4.288/orca-ide_1.4.288_arm64.deb
 lancer installer 100.100.1.2 100.90.57.140
 verif "pas de paquet pour cette architecture : arrêt" bash -c "rien && grep -q 'pas de paquet orca-ide_1.4.288_amd64.deb' '$T/sortie'"
@@ -65,6 +68,12 @@ verif "adresse de téléchargement hors de stablyai/orca : arrêt" bash -c "rien
 publie 1.4.288 "sha256:$(printf 'a%.0s' $(seq 64))" false orca-ide_1.4.288_amd64.deb https://github.com/stablyai/orca/releases/download/v1.4.288/orca-ide_1.4.288_amd64.deb
 lancer installer 100.100.1.2 100.90.57.140
 verif "le paquet téléchargé n'a pas l'empreinte publiée : arrêt, rien d'installé" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q \"n'est pas celle que GitHub publie\" '$T/sortie' && ! grep -qs '^apt-get' '$LOG' && [ ! -s '$T/orca.log' ]"
+neuf
+ORCA_PORT_PRIS=autre lancer installer 100.100.1.2 100.90.57.140
+verif "port 6768 pris par un autre programme : refus, rien n'est écrit" bash -c "rien && grep -q 'déjà pris' '$T/sortie'"
+neuf
+ORCA_PORT_PRIS=orca lancer installer 100.100.1.2 100.90.57.140
+verif "port 6768 pris par son propre service (mise à jour) : il est arrêté d'abord, puis l'installation se fait" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'systemctl --user stop orca-serve.service' '$LOG' && [ \$(grep -n 'systemctl --user stop orca-serve.service' '$LOG' | head -1 | cut -d: -f1) -lt \$(grep -n '^apt-get' '$LOG' | head -1 | cut -d: -f1) ]"
 neuf
 ORCA_DEJA_SUDO=1 lancer installer 100.100.1.2 100.90.57.140
 verif "l'utilisateur orca a déjà sudo : arrêt, ni paquet ni service" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'a des droits sudo' '$T/sortie' && ! grep -qs '^apt-get' '$LOG' && [ ! -s '$T/orca.log' ]"
