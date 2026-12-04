@@ -12,81 +12,19 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 3/12/2026, soir (Claude ; branche `claude/nifty-shannon-6be589`)
+## État au 4/12/2026, après-midi (Claude ; branche `claude/gallant-cerf-utf7o5`)
 
-L'état d'avant (3/12, 18 h 30) est en tête de `archives.md`.
+**Verdict des trois assistants** (analyses de ChatGPT et d'Antigravity croisées avec les essais du 3 et du 4/12) : **OpenBot reste
+l'assistant en service** ; **Orca retiré** (`orca/install.sh retirer --oui --compte`) ; **MausBot gardé installé, sans date**,
+routines toujours dans OpenBot (rien ne change chez lui). Le détail : `docs/orca.md`, `docs/mausbot.md`, `docs/openbot.md` (Journal du 4/12).
 
-**Décision (ses QCM du 3/12)** : un seul assistant, **OpenBot**, pour ses mails, ses relances, ses recherches web, et la Veille du
-matin, le Réveil et le Bilan (« Basculer sans essai ») ; **Nod** garde les routines du web ; **hermes-portail** les CRA et notes de
-frais ; **Hermes principal s'arrête** (et Telegram). Détail : `docs/openbot.md`, « 0.158.0 ».
+**Fait** : kit d'OpenBot, commande `reglages` (plafond **2000M** appliqué sans redémarrer, par `set-property --runtime` ; mises à jour
+d'Ubuntu (`apt-daily-upgrade.timer`) à **3 h 30, heure de Paris**, pas 3 h : la sauvegarde de JARVIS part à 3 h) ; retour :
+`reglages-retirer`. Banc `openbot` 35/35 ; 7 contrôles nouveaux vus rouges sur l'ancien kit.
 
-**Fait (0.158.0, dans main, PR #382, CI verte)** : profil `courrier` = exécutant + envoi ; **JARVIS tient l'horaire** des trois
-routines d'OpenBot (`openbot-routines.mjs` : Lancer, Pause, Horaire, notifications ; webhooks signés posés par
-`webhook.sh <routine>`) ; textes `jarvis-os/openbot/routines.md` ; l'app dit OpenBot partout ; kit du second OpenBot retiré.
-
-**Fait par lui (3/12, 22 h)** : OpenBot connecté (connecteur JARVIS, agent, consigne, 3 routines, 3 webhooks posés : lu par la
-session du serveur ; JARVIS en 0.158.0 ; `/root/rd` à `6cafbbc`). Libellés vérifiés de l'app : `routines.md`, `consigne-courrier.md`.
-**Avec Claude, aucune carte d'accord avant l'envoi** (vérifié dans le code d'OpenBot) ; son.
-
-**En cours (22 h 25) : demande au serveur, partie B** (une question à lui, dans la session du serveur) : `routines.sh` (les 6
-copies d'Hermes en pause ; sans ça, la Veille passe deux fois le 4/12 à 7 h 40) ; `disable --now` + `reset-failed` de
-`hermes-gateway` (`limite.py` de la relance ne la relance que si `failed`) ; `stop openbot-web-pare-feu` + `daemon-reload`.
-Retour arrière : `/root/rd` à `bfaee42`, `routines.sh`, `enable --now hermes-gateway`.
-
-**OpenBot passé seul en 0.83.0** (22 h 13, depuis l'app). Scripts root relus dans la source (tags v0.82.0 → v0.83.0) : seuls
-`openbot` (refuse de piloter si le propriétaire du socket est illisible) et `openbot.service` (`Delegate=yes`) changent ;
-`openbot-server-setup`, `openbot-hosted-update`, `openbot-hosted-keyring`, AppArmor, `packages.txt` identiques. Reste : passer
-le kit (`install.sh`, `OB_VERSION`, SHA-512, SHA-256) en 0.83.0.
-
-**Reste, plus tard** : Veille IA de Nod sans texte ; Nod en plus (pages JavaScript, voyages, flux, colis).
-
-### Essai d'Orca (3/12, 23 h ; Claude, branche `claude/charming-cannon-iknppu`)
-
-Sa demande (une vidéo, ses QCM) : **essai d'Orca à côté d'OpenBot, une semaine** (jusqu'au 10/12) : bots qui se parlent, courrier
-par JARVIS au profil « exécutant » (brouillons, jamais d'envoi), utilisateur `orca` sans sudo, Tailscale seulement, jamais le
-relais. OpenBot reste en place. Kit `jarvis-os/orca/` (banc `orca`, 43 vérifications), étude et protocole : `docs/orca.md`.
-**Installé et actif sur le serveur (4/12, 1 h ; second passage, le premier avait échoué sur le kit)** : Orca 1.4.287, Tailscale
-seulement, services locaux coupés. **Attend de lui** : ses étapes (`docs/orca.md`, « L'essai » : connexion Claude, jeton
-« Orca », app reliée par `orca-relier`, bots « Chef » et « Courrier »). Puis la comparaison et un QCM le 10/12. **4/12, 2 h : défaut trouvé** (Courrier lisait la boîte par les
-connecteurs claude.ai, Gmail qui envoie compris) ; kit corrigé (connecteurs coupés chez `orca`) ; fait à 2 h 30 (vérifié : plus
-aucun connecteur claude.ai chez `orca`). **Attend de lui** : recoller le jeton « Orca » avec son en-tête (il manquait), puis une
-nouvelle discussion avec Courrier. Kit : version épinglée (1.4.288), relance possible avec son service en marche. **3 h 30** : retest réussi ; son choix, l'envoi depuis
-Orca (carte d'accord dans l'app) : kit avec règle `ask` sur `courrier_envoyer`, demande au serveur (relancer le kit), puis lui :
-jeton « Orca courrier » au profil Assistant, premier envoi à lui-même.
-
-### Essai de MausBot (4/12, 3 h ; Claude, branche `claude/youthful-wright-ousjgo`)
-
-Sa demande : MausBot à côté d'OpenBot, **mêmes droits** (courrier par JARVIS au profil Courrier, recherches web), routines restées dans
-OpenBot, puis une étude comparative concrète. Ses QCM : renommer l'outil d'envoi ; si la mémoire manque, arrêter Hermes principal.
-**Fait** : JARVIS **0.160.0** (`courrier_send`, reconnu comme envoi par MausBot : carte à chaque envoi), fusionné (#399) ; kit
-`jarvis-os/mausbot/` ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Installé sur le
-serveur le 4/12 à 3 h 20** (« Serveur JARVIS 4 », son oui au QCM ; kit 67a7aea) : service sain, 382 Mo, 0 redémarrage, Hermes pas
-touché (3 635 Mo disponibles). Six écarts relevés là-bas ; **kit v2** (banc 58, dont trois essais de la règle chargée pour de vrai dans le
-noyau, vus rouges puis verts) : bac à sable des bots de MausBot exigé (`OMB_BOT_BOX=required`, bubblewrap), réseaux privés coupés
-(conteneurs Nod, autres appareils Tailscale, métadonnées), IPv6 Tailscale fermée aux autres utilisateurs, réponses de MausBot
-laissées passer, ligne « Claude connecté » lisible. **Kit v2 fusionné (#403, e2965c3) ; demande envoyée à « Serveur JARVIS 4 » le 4/12 vers 4 h 05** (`installer` relancé avec les
-mêmes adresses, `niveaux`, `etat`, essais réels et bac à sable par `box-check.js`) : **fait à 6 h 11** (bac à sable on, `niveaux` passé, 177 Mo, self-check 33/34 :
-`nested-userns-blocked` ; passerelle à prouver ; journal de `docs/mausbot.md`). **Orca** : kit relancé à `e2965c3` (règle sur
-`courrier_envoyer`) : le relancer au commit de main avant ou avec « Mettre à jour » de JARVIS (0.160.0). **Son QCM (matin du 4/12) : « Préparer tout »** : demande groupée envoyée à 7 h 40 (JARVIS 0.160.0, Orca relancé,
-lectures MausBot : `docs/demandes-serveur-en-attente.md`, en tête) ; attend son oui là-bas, puis lire le compte rendu. Ensuite, lui :
-connexion Claude de MausBot, jeton « MausBot », liaison iPhone, premier tour en lecture seule (preuve de la passerelle), les 11 essais. **Reste** ensuite : ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
-(nom de l'outil) ; puis les essais côte à côte et l'étude mesurée (Google Doc). **Comparatif des trois outils** (autre session,
-4/12, 3 h 45, sur lecture) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`).
-**Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
-des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
-dans l'espace Nod (même fenêtre pour la frise et la liste).
-
-**4/12, 7 h 41 : compte rendu du serveur relu** (collé par lui) : JARVIS **0.160.0** en service (`/opt/rd` = `28f73fa`), Orca relancé
-(`courrier_send` et `courrier_envoyer` en `ask`), jarvis, openbot, mausbot actifs, 4 123 Mo disponibles. `courrier_envoyer` n'existe
-plus dans JARVIS : la consigne d'OpenBot dans son app (son `AGENTS.md`) le cite encore, **à recoller** (texte donné dans la session).
-MausBot : `nested-userns-blocked` expliqué (A4 : bwrap dans bwrap passe, à cause de la règle AppArmor posée pour OpenBot, valable
-pour tous) ; reste à la cantonner sans casser le bac à sable d'OpenBot. OpenBot relancé à 7 h 37 par autre chose que la session du
-serveur, avec « OpenBot database is not initialized » en listant les routines (la Veille a tourné) : à lire. **À lui** (donné dans la
-session du 4/12, 9 h) : OpenBot (recoller la consigne), MausBot (étapes 1 à 5 de `docs/mausbot.md`), Orca (jeton au profil
-Assistant, premier envoi). **8 h 30** : docs sans ses choix ni ses phrases (règle dans `CLAUDE.md`, PR #411) ; kit OpenBot en **0.83.0** (AppImage
-téléchargée, SHA-512 recalculé, `resources/hosting` comparé à 0.82.0) ; règle AppArmor **gardée** (remise par l'updater d'OpenBot à
-chaque mise à jour ; « avertissement seulement » chez MausBot) ; demande au serveur : lectures OpenBot (erreur de base, relance de
-7 h 37) et ménage de `/var/tmp/openbot-kit.*` (`docs/demandes-serveur-en-attente.md`, en tête).
+**En cours** : une demande au serveur (`docs/demandes-serveur-en-attente.md`, en tête) : retrait d'Orca, puis `openbot/install.sh
+reglages`. **Attend de lui** : son oui là-bas ; ensuite révoquer les jetons « Orca » (et « Orca courrier ») dans JARVIS › Réglages ›
+Assistants reliés, supprimer l'app Orca IDE de l'iPhone. **Reste** : relire le compte rendu, passer la skill `orca` en « retiré ».
 
 ### État de l'autre session (gardé tel quel à la fusion du 3/12)
 

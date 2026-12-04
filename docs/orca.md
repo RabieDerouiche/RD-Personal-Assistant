@@ -216,3 +216,12 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 - 3/12/2026, soir : étude, kit et banc (Claude, branche `claude/charming-cannon-iknppu`). Demande au serveur : voir
   `docs/demandes-serveur-en-attente.md`.
+
+## Verdict (4/12/2026, après-midi)
+
+**Arrêté et retiré du serveur.** Comparé à OpenBot et MausBot sur les mêmes besoins (essais du 3 et du 4/12, analyses de ChatGPT
+et d'Antigravity relues) : faux « Terminé » sans brouillon, adresse recopiée sans un point, heures déduites, 3 notifications
+`unreachable`, service à 602 Mo (pic 1 174 Mo) ; les bots qui se parlent existent aussi chez OpenBot et MausBot. Retrait :
+`install.sh retirer --oui --compte` (utilisateur `orca` et ses bots effacés), dans la demande au serveur du 4/12 (en tête de
+`docs/demandes-serveur-en-attente.md`). À faire par lui : révoquer les jetons « Orca » et « Orca courrier » dans JARVIS, supprimer
+l'app de l'iPhone. Le kit reste dans le dépôt pour le remettre.

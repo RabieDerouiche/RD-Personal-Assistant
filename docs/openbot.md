@@ -197,3 +197,12 @@ hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
   turbo, reconnaissance du téléphone) ou dans le cloud (Groq, clé) ; voix de réponse ElevenLabs (clé) ; langue = celles du
   téléphone tant qu'on n'en choisit pas. Moteur par défaut : non documenté. CarPlay et Watch : pas dans ce README (dossier `wear/`).
   Le 4/12, la dictée par défaut a mal transcrit une phrase en français.
+
+## 4/12/2026, après-midi : plafond relevé, mises à jour d'Ubuntu la nuit
+
+Verdict des trois assistants : OpenBot reste ; Orca retiré ; MausBot gardé sans date. Kit : commande **`reglages`** (plafond
+**2000M**, appliqué sans redémarrer par `systemctl set-property --runtime`, gardé dans `openbot.service.d/jarvis.conf` ; refus
+sous 1 000 Mo disponibles) et fichier `apt-daily-upgrade.timer.d/jarvis.conf` : **mises à jour d'Ubuntu à 3 h 30, heure de Paris**
+(15 min de jeu), au lieu de 6 h 35 UTC (relance de 7 h 36, ci-dessus) ; pas à 3 h, heure de la sauvegarde de JARVIS. Les relances
+par needrestart restent possibles, mais la nuit. Retour : `reglages-retirer` (1500M, heure d'Ubuntu). `installer` pose les deux.
+Banc : 35 contrôles, dont 7 nouveaux vus rouges sur l'ancien kit. Passage sur le serveur : demande du 4/12 (après le retrait d'Orca).
