@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 4/12/2026, 7 h 40, à « Serveur JARVIS 4 ») : JARVIS 0.160.0, Orca relancé au commit de main (les deux noms
+de l'outil d'envoi), MausBot vérifié** (son QCM « Préparer tout »). Lectures : `/root/rd` à main, `/opt/rd` (`3438f84` attendu),
+AppArmor `local/bwrap-userns-restrict` (règle d'OpenBot pour tous, cause probable de `nested-userns-blocked` chez MausBot), essai
+bwrap imbriqué sous `mausbot`, journal et environnement du service `mausbot`, passerelle par `box-check.js --exec` avec tout
+l'environnement du service. Modification (après la Veille, au plus tard 8 h 15) : copie des réglages d'Orca, `orca/install.sh
+installer`, puis `git pull --ff-only` de `/opt/rd` et redémarrage de jarvis. Contrôles : `etat` d'Orca, règle `ask` sur les deux noms,
+version 0.160.0, `/mcp` en 401. Retour arrière : `/opt/rd` à `3438f84`, réglages d'Orca remis et kit à `e2965c3`. Rien sur AppArmor ni
+sur MausBot.
+
 **ENVOYÉE (Claude, 4/12/2026, 4 h, à « Serveur JARVIS 4 ») : Orca, accord à chaque envoi** (`docs/orca.md`, Journal, 3 h 30).
 `/root/rd` au commit de main, copie de `~orca/.claude/settings.json`, `install.sh installer` (mêmes adresses ; le kit arrête
 lui-même son service), contrôle `etat` (« envoi par JARVIS : demandé à chaque mail ») ; retour arrière : la copie remise.

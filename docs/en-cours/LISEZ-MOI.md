@@ -67,7 +67,9 @@ noyau, vus rouges puis verts) : bac à sable des bots de MausBot exigé (`OMB_BO
 laissées passer, ligne « Claude connecté » lisible. **Kit v2 fusionné (#403, e2965c3) ; demande envoyée à « Serveur JARVIS 4 » le 4/12 vers 4 h 05** (`installer` relancé avec les
 mêmes adresses, `niveaux`, `etat`, essais réels et bac à sable par `box-check.js`) : **fait à 6 h 11** (bac à sable on, `niveaux` passé, 177 Mo, self-check 33/34 :
 `nested-userns-blocked` ; passerelle à prouver ; journal de `docs/mausbot.md`). **Orca** : kit relancé à `e2965c3` (règle sur
-`courrier_envoyer`) : le relancer au commit de main avant ou avec « Mettre à jour » de JARVIS (0.160.0). **Reste** ensuite : ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
+`courrier_envoyer`) : le relancer au commit de main avant ou avec « Mettre à jour » de JARVIS (0.160.0). **Son QCM (matin du 4/12) : « Préparer tout »** : demande groupée envoyée à 7 h 40 (JARVIS 0.160.0, Orca relancé,
+lectures MausBot : `docs/demandes-serveur-en-attente.md`, en tête) ; attend son oui là-bas, puis lire le compte rendu. Ensuite, lui :
+connexion Claude de MausBot, jeton « MausBot », liaison iPhone, premier tour en lecture seule (preuve de la passerelle), les 11 essais. **Reste** ensuite : ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
 (nom de l'outil) ; puis les essais côte à côte et l'étude mesurée (Google Doc). **Comparatif des trois outils** (autre session,
 4/12, 3 h 45, sur lecture) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`).
 **Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
