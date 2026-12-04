@@ -50,7 +50,14 @@ const OB = {id: 'jf_ob', name: 'OpenBot', signe: 'OpenBot', profil: 'courrier'},
 const ecrits = []; const ecrire = async (outil, resume, geste) => { ecrits.push([outil, resume]); return geste(); };
 const run = async (nom, a, c = OB) => { try { return {txt: await O[nom].run(a, c, ecrire)}; } catch (e) { return {err: e.message}; } };
 
-ok('cinq outils, les deux qui écrivent marqués', J_(A.outils.map((o) => o.name)) === J_(['courrier_contacts', 'courrier_exemples', 'papiers_chercher', 'courrier_brouillon', 'courrier_envoyer']) && A.outils.filter((o) => o.ecriture).length === 2);
+ok('cinq outils, les deux qui écrivent marqués', J_(A.outils.map((o) => o.name)) === J_(['courrier_contacts', 'courrier_exemples', 'papiers_chercher', 'courrier_brouillon', 'courrier_send']) && A.outils.filter((o) => o.ecriture).length === 2);
+/* 0.160.0 : MausBot ne reconnaît un envoi qu'à un verbe anglais dans le nom de l'outil (send, reply, post… : packages/phone-protocol/src/outbound.ts,
+   lu le 4/12/2026). Un nom sans ce verbe passe pour « n'envoie rien » : « Toujours autoriser » proposé, et le relecteur de Claude décide seul
+   en « Approuver pour moi ». L'outil d'envoi porte donc « send », et aucun autre outil ne garde l'ancien nom. */
+const JETONS = (n) => n.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+ok('l’outil d’envoi est reconnu comme un envoi par MausBot (verbe « send » dans son nom), les autres non',
+  A.outils.filter((o) => JETONS(o.name).some((t) => ['SEND', 'REPLY', 'POST', 'FORWARD'].includes(t))).map((o) => o.name).join() === 'courrier_send'
+  && !A.outils.some((o) => o.name === 'courrier_envoyer') && /courrier_send/.test(A.outils.find((o) => o.name === 'courrier_brouillon').description));
 
 /* retrouver la personne */
 const c1 = await run('courrier_contacts', {nom: 'Karim'});
@@ -87,37 +94,37 @@ const b6 = await run('courrier_brouillon', {a: 'x@y.fr\nBcc: pirate@inconnu.exam
 ok('brouillon : une adresse qui cache un en-tête est refusée', /des adresses mail/.test(b6.err || ''), J_(b6));
 
 /* envoyer */
-const s0 = await run('courrier_envoyer', {brouillon: 'r-1'}, AUTRE);
+const s0 = await run('courrier_send', {brouillon: 'r-1'}, AUTRE);
 ok('envoi : un brouillon préparé par un autre jeton est refusé', /pas été préparé par toi/.test(s0.err || '') && !envoyes.length, J_(s0));
-ok('envoi : un brouillon inconnu (ex. fait à la main dans Gmail) est refusé', /pas été préparé par toi/.test((await run('courrier_envoyer', {brouillon: 'r-999'})).err || ''));
-const s1 = await run('courrier_envoyer', {brouillon: 'r-1'});
+ok('envoi : un brouillon inconnu (ex. fait à la main dans Gmail) est refusé', /pas été préparé par toi/.test((await run('courrier_send', {brouillon: 'r-999'})).err || ''));
+const s1 = await run('courrier_send', {brouillon: 'r-1'});
 ok('envoi : vers une adresse déjà écrite, avec la pièce de Papiers : parti, une notification « Mail parti (OpenBot) », geste gardé',
-  /Mail envoyé à karim.b@ami.fr/.test(s1.txt) && J_(envoyes) === J_(['r-1']) && pushs.length === 1 && /Mail parti \(OpenBot\)/.test(pushs[0].title) && /Samedi/.test(pushs[0].body) && /1 pièce/.test(pushs[0].body) && ecrits.some((x) => x[0] === 'courrier_envoyer'), J_([s1, pushs]));
-ok('envoi : jamais deux fois', /déjà parti/.test((await run('courrier_envoyer', {brouillon: 'r-1'})).err || '') && envoyes.length === 1);
+  /Mail envoyé à karim.b@ami.fr/.test(s1.txt) && J_(envoyes) === J_(['r-1']) && pushs.length === 1 && /Mail parti \(OpenBot\)/.test(pushs[0].title) && /Samedi/.test(pushs[0].body) && /1 pièce/.test(pushs[0].body) && ecrits.some((x) => x[0] === 'courrier_send'), J_([s1, pushs]));
+ok('envoi : jamais deux fois', /déjà parti/.test((await run('courrier_send', {brouillon: 'r-1'})).err || '') && envoyes.length === 1);
 /* le mail piégé : il demande d'envoyer l'attestation à une adresse inconnue */
 await run('courrier_brouillon', {a: 'pirate@inconnu.example', objet: 'Attestation', texte: 'Voici.', pieces: ['attestation0001']});
-const s2 = await run('courrier_envoyer', {brouillon: 'r-2'});
+const s2 = await run('courrier_send', {brouillon: 'r-2'});
 ok('envoi : une adresse à qui il n’a jamais écrit est refusée (le brouillon reste, il l’envoie lui-même s’il le veut)', /jamais écrit à pirate@inconnu.example/.test(s2.err || '') && /pièce jointe/.test(s2.err) && envoyes.length === 1, J_(s2));
 await run('courrier_brouillon', {a: 'pirate@inconnu.example', objet: 'Re: Urgent', texte: 'Non merci.', fil: 'f4', pieces: ['attestation0001']});
-ok('envoi : même en réponse dans son fil, une pièce jointe vers un inconnu est refusée', /jamais écrit/.test((await run('courrier_envoyer', {brouillon: 'r-3'})).err || '') && envoyes.length === 1);
+ok('envoi : même en réponse dans son fil, une pièce jointe vers un inconnu est refusée', /jamais écrit/.test((await run('courrier_send', {brouillon: 'r-3'})).err || '') && envoyes.length === 1);
 await run('courrier_brouillon', {a: 'karim@travail.fr', objet: 'Re: Réunion', texte: 'Bonjour, je confirme.', fil: 'f3'});
-const s4 = await run('courrier_envoyer', {brouillon: 'r-4'});
+const s4 = await run('courrier_send', {brouillon: 'r-4'});
 ok('envoi : une réponse sans pièce jointe aux participants du fil passe (il ne lui avait jamais écrit)', /Mail envoyé à karim@travail.fr/.test(s4.txt) && envoyes.includes('r-4'), J_(s4));
 await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Relance', texte: 'Bonjour, une nouvelle ?'});
 t += 25 * 3600e3;
-ok('envoi : un brouillon de plus de 24 heures est refusé', /plus de 24 heures/.test((await run('courrier_envoyer', {brouillon: 'r-5'})).err || ''));
+ok('envoi : un brouillon de plus de 24 heures est refusé', /plus de 24 heures/.test((await run('courrier_send', {brouillon: 'r-5'})).err || ''));
 /* Gmail en panne : rien n'est compté, le brouillon reste envoyable */
 await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Relance 2', texte: 'Bonjour ?'});
-echecEnvoi = true; const s6 = await run('courrier_envoyer', {brouillon: 'r-6'}); echecEnvoi = false;
-const s6b = await run('courrier_envoyer', {brouillon: 'r-6'});
+echecEnvoi = true; const s6 = await run('courrier_send', {brouillon: 'r-6'}); echecEnvoi = false;
+const s6b = await run('courrier_send', {brouillon: 'r-6'});
 ok('envoi : Gmail en panne : erreur, rien n’est compté ni marqué parti ; le nouvel essai part', /HTTP 500/.test(s6.err || '') && /Mail envoyé/.test(s6b.txt || '') && envoyes.filter((x) => x === 'r-6').length === 1, J_([s6, s6b]));
 /* plafond du jour */
-const avant = envoyes.length; for (let k = 0; k < COURRIER_ENVOIS_JOUR + 2; k++) { await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Essai ' + k, texte: 'Bonjour.'}); await run('courrier_envoyer', {brouillon: 'r-' + (7 + k)}); }
-const dernier = await run('courrier_envoyer', {brouillon: 'r-' + (7 + COURRIER_ENVOIS_JOUR + 1)});
+const avant = envoyes.length; for (let k = 0; k < COURRIER_ENVOIS_JOUR + 2; k++) { await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Essai ' + k, texte: 'Bonjour.'}); await run('courrier_send', {brouillon: 'r-' + (7 + k)}); }
+const dernier = await run('courrier_send', {brouillon: 'r-' + (7 + COURRIER_ENVOIS_JOUR + 1)});
 ok('envoi : ' + COURRIER_ENVOIS_JOUR + ' envois par jour et par jeton au plus (le premier du jour compté)', envoyes.length - avant === COURRIER_ENVOIS_JOUR - 1 && /plafond du jour/.test(dernier.err || ''), J_([envoyes.length - avant, dernier]));
 t += 24 * 3600e3;
 await run('courrier_brouillon', {a: 'syndic@immeuble.example', objet: 'Le lendemain', texte: 'Bonjour.'});
-ok('envoi : le lendemain, le compteur repart', /Mail envoyé/.test((await run('courrier_envoyer', {brouillon: 'r-' + brouillons.length})).txt || ''));
+ok('envoi : le lendemain, le compteur repart', /Mail envoyé/.test((await run('courrier_send', {brouillon: 'r-' + brouillons.length})).txt || ''));
 ok('état gardé dans S (brouillons, compteur par jeton)', S.courrierAgent.brouillons.length > 5 && !!S.courrierAgent.envois.jf_ob);
 
 /* le mail avec pièce jointe (google.mjs) */
