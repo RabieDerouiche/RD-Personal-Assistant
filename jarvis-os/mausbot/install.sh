@@ -19,9 +19,15 @@
 #     OMB_LOOPBACK_TRUST=service (un programme du serveur qui n'est pas relié ne change ni réglages, ni clés, ni serveurs MCP, ni
 #     niveaux : vérifié en vrai le 4/12, « forbidden » sur /api/config) ; sans les droits « operator » de Tailscale, MausBot écoute
 #     lui-même sur l'adresse Tailscale du serveur, port 8799 (code lu : server/tailscale.ts, tailnetListenFallback) ;
+#   - le bac à sable des bots de MausBot (« bot box », OMB_BOT_BOX=required ; paquets bubblewrap et socat) : chaque tour (Claude,
+#     ses commandes, ses serveurs MCP) tourne dans bubblewrap, sans le réseau du serveur ; il ne sort que par la passerelle de
+#     MausBot, vers des adresses publiques seulement (ni boucle locale, ni réseau privé, ni métadonnées) ; sans lui, aucun tour ne
+#     part (docs/bot-box.md de MausBot). C'est lui qui ferme les ports locaux hauts (OpenBot, Orca, agy) aux bots : la règle nft
+#     ne peut pas les fermer à l'utilisateur mausbot sans casser les ports que MausBot ouvre lui-même au hasard ;
 #   - UNE règle ufw : le port 8799, sur tailscale0, depuis l'iPhone seulement ;
 #   - une table nft (unité mausbot-boucle) : mausbot ne joint aucun service local (JARVIS, Hindsight, SearXNG, Nod…) sauf ses
-#     propres ports 8799 et 8800, ni les autres ports Tailscale du serveur ; DNS permis ; et AUCUN autre utilisateur (openbot, orca,
+#     propres ports 8799 et 8800, ni les autres ports Tailscale du serveur, ni les réseaux privés (conteneurs de Nod, autres appareils
+#     Tailscale, métadonnées du nuage) ; DNS permis ; et AUCUN autre utilisateur (openbot, orca,
 #     agents, hermes…) ne joint les ports de MausBot, root excepté ;
 #   - les réglages de Claude pour mausbot (connecteurs claude.ai coupés, sudo refusé) : ils valent pour un « claude » lancé à la main
 #     (connexion) ; dans un bot, MausBot lance Claude avec --setting-sources project et --strict-mcp-config (code lu : ses tours
@@ -118,9 +124,11 @@ delete table inet mausbot_jarvis
 table inet mausbot_jarvis {
   chain sortie {
     type filter hook output priority 0; policy accept;
+    ct state established,related accept
     meta skuid != { 0, $uid } ip daddr 127.0.0.0/8 tcp dport { $PORT, $PORT_WEBHOOK } reject with tcp reset
     meta skuid != { 0, $uid } ip6 daddr ::1 tcp dport { $PORT, $PORT_WEBHOOK } reject with tcp reset
     meta skuid != { 0, $uid } ip daddr $adresse tcp dport $PORT reject with tcp reset
+    meta skuid != { 0, $uid } ip6 daddr fd7a:115c:a1e0::/48 tcp dport { $PORT, $PORT_WEBHOOK } reject with tcp reset
     meta skuid $uid ip daddr 127.0.0.0/8 tcp dport 53 accept
     meta skuid $uid ip daddr 127.0.0.0/8 udp dport 53 accept
     meta skuid $uid ip daddr 127.0.0.0/8 tcp dport { $PORT, $PORT_WEBHOOK } accept
@@ -129,9 +137,26 @@ table inet mausbot_jarvis {
     meta skuid $uid ip6 daddr ::1 tcp dport 1-32767 reject with tcp reset
     meta skuid $uid ip6 daddr ::1 udp dport 1-32767 reject
     meta skuid $uid ip daddr $adresse tcp dport != $PORT reject with tcp reset
+    meta skuid $uid ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } reject
+    meta skuid $uid ip daddr 100.64.0.0/10 ip daddr != $adresse reject
+    meta skuid $uid ip6 daddr { fc00::/7, fe80::/10 } reject
   }
 }
 EOF
+}
+
+# « claude auth status » écrit du JSON (loggedIn, authMethod) ; illisible ou vide : non
+claude_connecte() { python3 -c '
+import json, sys
+try: d = json.loads(sys.stdin.read() or "{}")
+except ValueError: d = {}
+print("oui (%s)" % d.get("authMethod", "?") if d.get("loggedIn") is True else "non")'; }
+
+# la sonde de MausBot (server/bot-box/detect.ts, probeBwrap) : bubblewrap avec les espaces de noms du bac à sable, sous mausbot
+BWRAP_SONDE=(bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --die-with-parent --ro-bind /usr /usr
+  --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /bin/true)
+sonde_bwrap() {
+  if [ -n "$SIMU" ]; then echo "sonde bwrap sous $U" >> "$R/lance.log"; [ -z "${MAUSBOT_BWRAP_KO:-}" ]; else sous "${BWRAP_SONDE[@]}"; fi
 }
 
 installer() {
@@ -184,6 +209,16 @@ installer() {
   if [ -e "$R/etc/sudoers.d/$U" ] || { [ -z "$SIMU" ] && id -nG "$U" | tr ' ' '\n' | grep -qxE 'sudo|admin|wheel|docker|adm|lxd'; }; then
     rm -rf "$dl"; echo "Arrêt : $U a des droits d'administration (sudo, docker, adm ou lxd). Le kit ne les retire pas seul : à regarder. Rien d'autre n'a été installé."; exit 1
   fi
+
+  dire "Bac à sable des bots (bot box de MausBot) : bubblewrap, chaque tour isolé, sortie vers les adresses publiques seulement"
+  local manque=""
+  if [ -n "$SIMU" ]; then manque=${MAUSBOT_SANS_BWRAP:-}; else command -v bwrap > /dev/null && command -v socat > /dev/null || manque=1; fi
+  [ -z "$manque" ] || lancer env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap socat
+  if ! sonde_bwrap; then
+    rm -rf "$dl"
+    echo "Arrêt : le bac à sable des bots ne démarre pas sous $U (bubblewrap refusé ; sur Ubuntu, souvent la restriction AppArmor des espaces de noms). Le kit n'assouplit rien seul : à regarder. Ni service ni règle posés ; retour arrière : retirer --oui --compte."; exit 1
+  fi
+  echo "bubblewrap : la sonde de MausBot passe sous $U"
 
   if [ -z "$SIMU" ] && systemctl is-active -q mausbot.service; then dire "Service mausbot en marche : arrêté le temps de la mise à jour"; systemctl stop mausbot.service; fi
 
@@ -249,6 +284,7 @@ Environment=PATH=/home/$U/.local/bin:/opt/mausbot-node/bin:/usr/local/bin:/usr/b
 Environment=OMB_LOOPBACK_TRUST=service
 Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
 Environment=DO_NOT_TRACK=1
+Environment=OMB_BOT_BOX=required
 ExecStart=/home/$U/.local/bin/openmausbot serve --tailscale
 Restart=always
 RestartSec=5
@@ -330,6 +366,7 @@ c = json.load(open(sys.argv[1])); d = c.get("permissions", {}).get("deny", [])
 print("connecteurs claude.ai", "coupés" if c.get("disableClaudeAiConnectors") is True and "mcp__claude_ai_*" in d else "ACTIFS", "; sudo", "refusé" if "Bash(sudo:*)" in d else "PERMIS")
 ' "$REGLAGES" 2> /dev/null || echo illisible)"; else echo "Claude pour $U : réglages ABSENTS"; fi
   [ -f "$UNITE" ] && echo "service : $(grep -E '^(MemoryMax|Environment=OMB_LOOPBACK_TRUST|ExecStart)' "$UNITE" | tr '\n' ' ')" || echo "service : unité ABSENTE"
+  grep -qx 'Environment=OMB_BOT_BOX=required' "$UNITE" 2> /dev/null && echo "bac à sable des bots : exigé (OMB_BOT_BOX=required)" || echo "bac à sable des bots : NON EXIGÉ (les bots tournent à côté du serveur)"
   [ -f "$REGLE" ] && echo "pare-feu : $(cat "$REGLE")" || echo "pare-feu : aucune règle notée par le kit"
   if [ -f "$BOUCLE" ] && [ -f "$UNITE_BOUCLE" ]; then echo "services locaux : coupés pour $U ; ports de MausBot : à lui seul ($(grep -c 'reject' "$BOUCLE") règles)"; else echo "services locaux : ATTEINTS par $U (règle absente)"; fi
   if [ -f "$BOTS" ]; then echo "niveaux des bots : $(python3 -c '
@@ -344,8 +381,9 @@ if any(isinstance(x, dict) and x.get("approvalMode") in (None, "full") for x in 
     echo "écoute sur : ${ecoute:-rien}"
     case " $ecoute" in *" 0.0.0.0:"*|*" *:"*|*" [::]:"*) echo "ATTENTION : MausBot écoute sur toutes les adresses. Arrête-le (systemctl stop mausbot) et dis-le.";; esac
     echo "confiance locale : $(journalctl -u mausbot.service -b --no-pager 2> /dev/null | grep -o 'local requests: [a-z]* trust' | tail -1)"
+    echo "bac à sable, au démarrage : $(journalctl -u mausbot.service -b --no-pager 2> /dev/null | grep -o 'bot box: .*' | grep -v 'tool caches' | tail -2 | tr '\n' ' ')"
     echo "Tailscale : $(journalctl -u mausbot.service -b --no-pager 2> /dev/null | grep -o 'tailscale: .*listens on [^ ]*\|tailnet: listening on [^ ]*' | tail -1)"
-    echo "Claude connecté : $(sudo -u "$U" -H env PATH="$H/.local/bin:/opt/mausbot-node/bin:/usr/bin:/bin" claude auth status 2> /dev/null | head -1 || echo non)"
+    echo "Claude connecté : $(sudo -u "$U" -H env PATH="$H/.local/bin:/opt/mausbot-node/bin:/usr/bin:/bin" claude auth status 2> /dev/null | claude_connecte)"
     echo "mémoire prise par $U : $(ps -u "$U" -o rss= 2> /dev/null | awk '{s += $1} END {print int(s / 1024)}') Mo ; service : $(systemctl show -p MemoryCurrent --value mausbot.service 2> /dev/null | awk '{print int($1 / 1048576)}') Mo ; disponible : $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) Mo"
   fi
 }
