@@ -58,11 +58,16 @@ jeton « Orca courrier » au profil Assistant, premier envoi à lui-même.
 
 Sa demande : MausBot à côté d'OpenBot, **mêmes droits** (courrier par JARVIS au profil Courrier, recherches web), routines restées dans
 OpenBot, puis une étude comparative concrète. Ses QCM : renommer l'outil d'envoi ; si la mémoire manque, arrêter Hermes principal.
-**Fait** : JARVIS **0.160.0** (`courrier_send`, reconnu comme envoi par MausBot : carte à chaque envoi) ; kit `jarvis-os/mausbot/`
-(banc `mausbot` 49) ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Fusionné ; installé
-sur le serveur le 4/12 à 3 h 20, pas relié ; 6 écarts du kit à corriger d'abord** (journal de `docs/mausbot.md`). **Comparatif des trois
-outils** (4/12, 3 h 45) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`). **Reste** : corriger le kit, ses étapes (`docs/mausbot.md`, « L'essai »), recoller la consigne d'OpenBot (nom de l'outil),
-puis les essais côte à côte et l'étude (Google Doc).
+**Fait** : JARVIS **0.160.0** (`courrier_send`, reconnu comme envoi par MausBot : carte à chaque envoi), fusionné (#399) ; kit
+`jarvis-os/mausbot/` ; consigne `jarvis-os/mausbot/consigne-courrier.md` ; étude et protocole : `docs/mausbot.md`. **Installé sur le
+serveur le 4/12 à 3 h 20** (« Serveur JARVIS 4 », son oui au QCM ; kit 67a7aea) : service sain, 382 Mo, 0 redémarrage, Hermes pas
+touché (3 635 Mo disponibles). Six écarts relevés là-bas ; **kit v2** (banc 58, dont trois essais de la règle chargée pour de vrai dans le
+noyau, vus rouges puis verts) : bac à sable des bots de MausBot exigé (`OMB_BOT_BOX=required`, bubblewrap), réseaux privés coupés
+(conteneurs Nod, autres appareils Tailscale, métadonnées), IPv6 Tailscale fermée aux autres utilisateurs, réponses de MausBot
+laissées passer, ligne « Claude connecté » lisible. **Reste** : fusion du kit v2, puis UNE demande au serveur (`installer` relancé
+avec les mêmes adresses, `niveaux`, `etat`, essais) ; ses étapes (`docs/mausbot.md`, « L'essai ») ; recoller la consigne d'OpenBot
+(nom de l'outil) ; puis les essais côte à côte et l'étude mesurée (Google Doc). **Comparatif des trois outils** (autre session,
+4/12, 3 h 45, sur lecture) : Google Doc « Comparatif OpenBot, MausBot, Orca (4/12/2026) » (`RD Assistant/`).
 **Défaut trouvé, pas de cet essai (4/12)** : segment 155 du banc de l'app rouge sur `main` aussi (« frise des 14 jours » : la liste
 des passages de Nod montre un passage du 20/11, hors des 14 jours de la frise ; 15 points pour 16 passages). Dépend de la date : à corriger
 dans l'espace Nod (même fenêtre pour la frise et la liste).
