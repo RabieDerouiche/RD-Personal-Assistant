@@ -7,7 +7,7 @@ restent dans OpenBot) et le nom de MausBot. Garder les deux textes identiques pe
 Libellés anglais (vérifiés le 4/12/2026 dans `locale-en` du paquet npm `openmausbot` 0.1.194 ; l'app web a un réglage « Language »,
 traduction partielle ; le code de l'app iPhone n'est pas publié) : niveau = Bot settings › Permissions › « Approve for me » (jamais
 « Full access ») ; connecteur = Plugins › « MCP servers » › « Add server » › « Connect to a URL », « Server name », « Server URL »,
-« Headers » (« Header name » / « Value ») ; consigne = Bot settings › « Soul » ; modèle = « Model » ; « Usage analytics » coupé ;
+« Headers » (« Header name » / « Value ») ; consigne = Bot settings › « Soul » ; modèle = « Model » ; « Usage analytics » (`general.analytics`) : réglage du client seulement (PostHog dans l'app web, clé `omb-analytics-opt-out` du navigateur ; aucun envoi PostHog dans `dist-server`), absent de l'app iPhone, refusé au bot (« serveur partagé ou hébergé ») : rien à couper côté serveur ;
 carte d'envoi = « Allow once » (jamais « Allow for this session » ni « Always allow »).
 **App iPhone (vu le 4/12)** : son formulaire « Apps it can use » › « Servers » n'a que le nom (minuscules : `^[a-z][a-z0-9_-]{0,31}$`)
 et l'adresse, **pas d'en-tête**. Sans en-tête, le 401 de JARVIS mène MausBot à « sign in » (OAuth de JARVIS = profil « lecture »
