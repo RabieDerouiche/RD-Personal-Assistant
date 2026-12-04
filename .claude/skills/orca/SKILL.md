@@ -1,9 +1,14 @@
 ---
 name: orca
-description: Tenir l'essai d'Orca (Stably AI) sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS (brouillons, et envoi avec une carte d’accord dans Orca depuis le 4/12) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
+description: Orca (Stably AI), arrêté et retiré le 4/12/2026 ; tenir ce qu'il en reste et savoir le remettre. Essai d'origine sur le serveur de JARVIS — bots qui se parlent (« Chef » confie à « Courrier »), utilisateur orca sans sudo, Tailscale seulement, courrier par JARVIS (brouillons, et envoi avec une carte d’accord dans Orca depuis le 4/12) — et sa comparaison avec OpenBot jusqu'au 10/12/2026. Utiliser pour « Orca », « Orca IDE », ses bots, son kit, sa liaison iPhone, ou le verdict de l'essai.
 ---
 
-# Orca (essai)
+# Orca (arrêté le 4/12/2026)
+
+**Verdict du 4/12/2026, après-midi : Orca arrêté et retiré du serveur** (`install.sh retirer --oui --compte` dans la demande
+au serveur du 4/12 ; compte rendu dans `docs/orca.md`, Journal). Raisons mesurées : faux « Terminé », adresse recopiée sans un
+point, heures inventées, pic à 1 174 Mo ; rien que MausBot ou OpenBot ne fasse déjà. Le kit reste dans le dépôt pour le remettre
+(`installer`, puis ses étapes de liaison). Ce qui suit décrit l'essai.
 
 **Rôle (au 4/12/2026 ; vérifie dans `docs/orca.md`, « Journal »)** : essai d'une semaine à côté d'OpenBot, **jusqu'au 10/12/2026**,
 pour voir des bots qui se passent le travail (OpenBot et MausBot le font aussi : lu dans leur code le 4/12). OpenBot reste en place.

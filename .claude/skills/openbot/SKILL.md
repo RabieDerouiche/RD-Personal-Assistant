@@ -39,7 +39,10 @@ crédit et assurance, recherches web ; et les routines Veille du matin, Réveil,
 
 ## Garde-fous (ne pas défaire sans son QCM)
 
-- Utilisateur `openbot` sans sudo, `MemoryMax=1500M`, mises à jour automatiques coupées, statistiques coupées.
+- Utilisateur `openbot` sans sudo, `MemoryMax=2000M` (1500M jusqu'au 4/12 : plafond atteint ; `install.sh reglages`, retour
+  `reglages-retirer`), mises à jour automatiques d'OpenBot coupées, statistiques coupées.
+- Mises à jour d'Ubuntu (`apt-daily-upgrade.timer`) à 3 h 30, heure de Paris (fichier du kit) : elles relançaient OpenBot
+  à 7 h 36, avant la Veille ; pas à 3 h (sauvegarde de JARVIS).
 - Seul connecteur : JARVIS, jeton fixe au profil `courrier`. L'envoi est borné **par JARVIS** (adresses connues, plafonds,
   notification à chaque envoi), pas par OpenBot : ses agents lisent tout ce que le compte `openbot` garde, jeton compris.
 - Aucun envoi dans une routine. Les chiffres d'un crédit restent dans ses conversations, jamais dans JARVIS, Pilotage ou la mémoire.
@@ -48,5 +51,5 @@ crédit et assurance, recherches web ; et les routines Veille du matin, Réveil,
 ## Tenir cette skill
 
 Dans le même commit que tout changement de son rôle, de ses droits, de sa version, de ses routines ou de son kit : cette skill
-et `docs/openbot.md`. S'il est remplacé (par exemple par MausBot à la fin de leur comparaison) : la skill passe en « arrêté »
+et `docs/openbot.md`. S'il est remplacé (MausBot reste installé à côté, sans date, depuis le verdict du 4/12 ; Orca retiré) : la skill passe en « arrêté »
 (ce qui reste sur le serveur, comment le remettre). Banc : `node essais/bancs.mjs skills`.

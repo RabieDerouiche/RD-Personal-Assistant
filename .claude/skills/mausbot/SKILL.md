@@ -3,7 +3,11 @@ name: mausbot
 description: Tenir l'essai de MausBot (OpenMausBot, ex-OpenGrokBot, Supamaus) sur le serveur de JARVIS, à côté d'OpenBot avec les mêmes droits (courrier par JARVIS au profil courrier, recherches web), pour les comparer. Utiliser pour « MausBot », « OpenMausBot », son kit, ses niveaux d'accord, sa liaison iPhone, ou la comparaison MausBot contre OpenBot.
 ---
 
-# MausBot (essai)
+# MausBot (gardé à côté d'OpenBot, sans date)
+
+**Verdict du 4/12/2026, après-midi** : OpenBot reste l'assistant en service ; MausBot **reste installé, sans date ni nouvel
+essai prévu**, sans routines. Deux points ouverts, à revoir seulement s'il est remis en balance : la qualité du courrier et du web
+(essai du 4/12, 11 h, en retrait) et la notification qui montrait le texte de la réponse. Ce qui suit vaut toujours.
 
 **Rôle (au 4/12/2026)** : en essai à côté d'OpenBot, **mêmes droits** (jeton fixe « MausBot » au profil Courrier, recherches web),
 **sans routines** (elles restent dans OpenBot). But : comparer les deux sur les mêmes demandes, le même jour.

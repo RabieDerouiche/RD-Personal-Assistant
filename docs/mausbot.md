@@ -154,3 +154,6 @@ Chaque ligne se mesure ou se constate ; rien de mémoire. Le résultat va dans l
   recherche (il le dit). (5) Voix : la dictée d'OpenBot a mal transcrit le français (moteur par défaut) ; la réponse de MausBot
   (agenda et « À toi ») est juste. **Écart avec sa doc** : la notification de MausBot montrait le texte de la réponse (doc :
   « Never message text ») ; à comprendre avant de le garder.
+- 4/12/2026, après-midi : **verdict** (analyses de ChatGPT et d'Antigravity croisées avec ces essais) : OpenBot reste l'assistant en
+  service ; **MausBot reste installé, sans date**, sans routines ; Orca retiré. Les deux points ouverts (qualité du courrier et du
+  web, texte dans la notification) ne se revoient que s'il est remis en balance. Rien ne change sur le serveur pour MausBot.

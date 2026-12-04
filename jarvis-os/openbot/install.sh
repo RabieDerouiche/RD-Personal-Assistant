@@ -6,6 +6,8 @@
 #   sudo bash /root/rd/jarvis-os/openbot/install.sh installer        (télécharge la version figée, vérifie, installe, borne)
 #   sudo bash /root/rd/jarvis-os/openbot/install.sh etat             (lecture seule)
 #   sudo bash /root/rd/jarvis-os/openbot/install.sh retirer --oui    (retour arrière ; ses données restent dans /var/lib/openbot)
+#   sudo bash /root/rd/jarvis-os/openbot/install.sh reglages         (plafond de mémoire et mises à jour d'Ubuntu la nuit, sans réinstaller
+#                                                                     ni redémarrer OpenBot ; retour : reglages-retirer)
 #
 # Ce que le kit ajoute à l'installation d'OpenBot (son script « openbot-server-setup », relu le 3/12/2026, empreintes plus bas) :
 #   - une version figée et son SHA-512 écrit ici (l'installeur d'OpenBot prend « la dernière » et croit son manifeste) ;
@@ -27,7 +29,12 @@ RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
 openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
-MEMOIRE=1500M                    # plafond d'OpenBot (Hindsight a 3 Go, JARVIS et Nod le reste)
+MEMOIRE=2000M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; relevé après le retrait d'Orca)
+MEMOIRE_AVANT=1500M              # retour arrière de « reglages »
+SEUIL_RELEVE=1000                # Mo disponibles exigés pour relever le plafond (500 Mo de plus, et de la marge)
+# Mises à jour automatiques d'Ubuntu la nuit : apt-daily-upgrade (6 h 35 UTC par défaut) relançait OpenBot (needrestart) à 7 h 36,
+# quatre minutes avant la Veille (4/12/2026). 3 h 30 et pas 3 h : la sauvegarde de JARVIS part à 3 h (server/sauvegarde.mjs).
+NUIT='*-*-* 03:30 Europe/Paris'
 SEUIL_DISPO=1800                 # Mo disponibles exigés avant d'installer
 SEUIL_DISQUE=3000                # Mo libres exigés dans /var/tmp et /opt (l'AppImage fait 260 Mo, dépliée bien plus)
 U=openbot
@@ -38,8 +45,19 @@ KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ICI=${OB_ICI:-$KIT}
 R=${OB_RACINE:-}; SIMU=${OB_SIMULER:-}
 DROPIN=$R/etc/systemd/system/openbot.service.d/jarvis.conf
+APT_DROPIN=$R/etc/systemd/system/apt-daily-upgrade.timer.d/jarvis.conf
 INSTALL=$R/opt/OpenBot
 
+ecrire_plafond() {
+  mkdir -p "$(dirname "$DROPIN")"
+  printf '# JARVIS OS (jarvis-os/openbot/install.sh) : plafond d OpenBot, 90 %% par défaut\n[Service]\nMemoryMax=%s\n' "$1" > "$DROPIN"
+  chmod 0644 "$DROPIN"
+}
+ecrire_nuit() {
+  mkdir -p "$(dirname "$APT_DROPIN")"
+  printf '# JARVIS OS (jarvis-os/openbot/install.sh) : mises à jour d Ubuntu la nuit, loin des routines (Veille 7 h 40)\n[Timer]\nOnCalendar=\nOnCalendar=%s\nRandomizedDelaySec=15m\n' "$NUIT" > "$APT_DROPIN"
+  chmod 0644 "$APT_DROPIN"
+}
 dire() { printf '\n== %s\n' "$*"; }
 lancer() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$R/lance.log"; else "$@"; fi; }
 racine_exigee() {
@@ -120,12 +138,13 @@ installer() {
   [ -n "$SIMU" ] && : > "$R/existe-$U"
 
   dire "4. Plafond de mémoire ($MEMOIRE) et mises à jour"
-  mkdir -p "$(dirname "$DROPIN")"
-  printf '# JARVIS OS (jarvis-os/openbot/install.sh) : plafond d OpenBot, 90 %% par défaut\n[Service]\nMemoryMax=%s\n' "$MEMOIRE" > "$DROPIN"
-  chmod 0644 "$DROPIN"
+  ecrire_plafond "$MEMOIRE"
+  ecrire_nuit
   lancer systemctl daemon-reload
   lancer systemctl restart openbot.service
+  lancer systemctl restart apt-daily-upgrade.timer
   echo "  ✓ $DROPIN"
+  echo "  ✓ $APT_DROPIN (mises à jour d'Ubuntu : $NUIT)"
   echo "  · installation automatique des mises à jour : coupée par défaut chez OpenBot (Server Settings › Updates) ; à laisser coupée."
   echo "    Une nouvelle version passe par ce kit (version et empreintes relues), pas par « sudo openbot update »."
 
@@ -155,6 +174,8 @@ etat() {
     if grep -qs '^# OpenBot: ' /etc/apparmor.d/local/bwrap-userns-restrict; then echo "  règle AppArmor de bwrap ajoutée par OpenBot : oui (pour tous les utilisateurs)"; else echo "  règle AppArmor de bwrap ajoutée par OpenBot : non"; fi
   fi
   [ -f "$DROPIN" ] && echo "  plafond du kit : $(grep -o 'MemoryMax=.*' "$DROPIN")" || echo "  plafond du kit : absent"
+  [ -f "$APT_DROPIN" ] && echo "  mises à jour d'Ubuntu (kit) : $(grep -o 'OnCalendar=.\+' "$APT_DROPIN")" || echo "  mises à jour d'Ubuntu (kit) : heure d'Ubuntu (pas de réglage du kit)"
+  [ -z "$SIMU" ] && echo "  prochaine mise à jour d'Ubuntu : $(systemctl show -p NextElapseUSecRealtime --value apt-daily-upgrade.timer 2> /dev/null || echo ?)"
   if existe; then dire "Bornes de $U"; bornes || true; fi
 }
 
@@ -163,16 +184,47 @@ retirer() {
   [ "${1:-}" = --oui ] || { echo "Retirer OpenBot : sudo bash $0 retirer --oui (ses données restent dans /var/lib/$U, /srv/openbot-hosted, /srv/openbot-keyring)"; exit 1; }
   dire "Retrait d'OpenBot (il se déconnecte de son compte ; ses données restent)"
   if [ -n "$SIMU" ] || command -v openbot > /dev/null; then lancer openbot uninstall < /dev/null; fi
-  rm -f "$DROPIN"; rmdir "$(dirname "$DROPIN")" 2> /dev/null || true
+  rm -f "$DROPIN" "$APT_DROPIN"; rmdir "$(dirname "$DROPIN")" "$(dirname "$APT_DROPIN")" 2> /dev/null || true
   lancer systemctl daemon-reload
   echo "  ✓ retiré. Pour effacer aussi ses données : sudo userdel --remove $U && sudo rm -rf /srv/openbot-hosted /srv/openbot-keyring"
   echo "  · le serveur reste dans la liste de son compte OpenBot, hors ligne : à retirer dans l'app."
   echo "  · le jeton « OpenBot » de JARVIS : à retirer dans Réglages › Assistants reliés."
 }
 
+# Plafond et heure des mises à jour d'Ubuntu, sans réinstaller ni redémarrer OpenBot (set-property --runtime applique le plafond
+# tout de suite ; le fichier du kit le garde au prochain démarrage)
+reglages() {
+  racine_exigee reglages
+  local d
+  dire "Plafond de mémoire d'OpenBot : $MEMOIRE"
+  d=$(dispo); [ "$d" -ge "$SEUIL_RELEVE" ] || { echo "Refus : $d Mo de mémoire disponibles, il en faut $SEUIL_RELEVE pour relever le plafond. Rien n'a été changé."; exit 1; }
+  echo "  ✓ mémoire disponible : $d Mo"
+  ecrire_plafond "$MEMOIRE"
+  ecrire_nuit
+  lancer systemctl daemon-reload
+  lancer systemctl set-property --runtime openbot.service MemoryMax="$MEMOIRE"
+  echo "  ✓ $DROPIN (sans redémarrer OpenBot)"
+  dire "Mises à jour d'Ubuntu : $NUIT (15 min de jeu au plus)"
+  lancer systemctl restart apt-daily-upgrade.timer
+  echo "  ✓ $APT_DROPIN"
+  echo "  · retour arrière : sudo bash $ICI/install.sh reglages-retirer"
+}
+reglages_retirer() {
+  racine_exigee reglages-retirer
+  dire "Retour : plafond $MEMOIRE_AVANT, mises à jour d'Ubuntu à l'heure d'Ubuntu"
+  ecrire_plafond "$MEMOIRE_AVANT"
+  rm -f "$APT_DROPIN"; rmdir "$(dirname "$APT_DROPIN")" 2> /dev/null || true
+  lancer systemctl daemon-reload
+  lancer systemctl set-property --runtime openbot.service MemoryMax="$MEMOIRE_AVANT"
+  lancer systemctl restart apt-daily-upgrade.timer
+  echo "  ✓ remis"
+}
+
 case "${1:-}" in
   installer) installer;;
   etat) etat;;
+  reglages) reglages;;
+  reglages-retirer) reglages_retirer;;
   retirer) shift; retirer "$@";;
-  *) echo "Usage : sudo bash $0 installer | etat | retirer --oui"; exit 1;;
+  *) echo "Usage : sudo bash $0 installer | etat | reglages | reglages-retirer | retirer --oui"; exit 1;;
 esac
