@@ -19,6 +19,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Fait ensuite (même version, à fusionner) : envoi durci (une réponse à une adresse jamais écrite attend son oui, même dans un fil) ;
   garde des routines d'OpenBot (`jarvis-os/openbot/garde.sh`, avis par JARVIS) ; consigne de l'Atelier ; docs, skills.
 - Serveur : MausBot retiré (18 h 31) ; lectures du verrou faites (`docs/openbot.md`, fin : OpenBot tourne en 0.83.0).
-- Fusionné (#429). Demande « garde et verrou, phase 2 » envoyée au serveur (en tête de `docs/demandes-serveur-en-attente.md`) ; essai du
-  verrou par lui dans l'app ; marche à suivre de l'import des souvenirs de Grok Bot donnée dans la session.
+- Fusionné (#429). Garde et verrou posés sur le serveur (20 h 16, `docs/openbot.md`, fin). Reste : l'essai du verrou par lui avec un
+  agent d'essai sans consigne (deux demandes : outil de lecture, puis `head -c 15`) ; la création des bots et des jetons « recherche »
+  (marche à suivre complète donnée dans la session) ; l'import des souvenirs de Grok Bot ; le premier tour d'OpenBot sans erreur de réglages.
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.

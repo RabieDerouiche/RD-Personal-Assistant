@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 4/12/2026, nuit, à « Serveur JARVIS 4 », main à 40b5d14) : garde des routines d'OpenBot et verrou de lecture (phase 2)**
+**FAIT (4/12/2026, 20 h 16 ; compte rendu : `docs/openbot.md`, fin) : garde des routines d'OpenBot et verrou de lecture (phase 2)**
 (`docs/openbot.md`, « Lectures du serveur (verrou, phase 1) »). Lectures : `/root/rd` à main ; `openbot/install.sh etat`.
 Modifications (une question) : `openbot/garde.sh installer` (puis `etat`) ; création de `/etc/claude-code/managed-settings.json`
 (n'existait pas). Contrôles : minuterie `openbot-garde.timer` active, référence posée sans avis ; JSON valide ; OpenBot non
