@@ -1,11 +1,10 @@
 # OpenBot (nightly-labs) pour le courrier façon Grok Bot (étude du 3/12/2026)
 
-Sa demande du 3/12/2026 pour ses mails :
-il dit à qui et pourquoi, l'assistant comprend de qui il parle, trouve l'adresse, écrit dans le ton de ses mails
-précédents, il lit et touche « Envoyer ». « OpenBot » = **nightly-labs/openbot** (openbot.run), pas OpenClaw ni
-l'OpenBot de CopilotKit (il l'a redit). Rien de personnel ici.
+Besoin couvert (3/12/2026) : un mail dicté (destinataire et motif), l'assistant retrouve la personne et l'adresse, écrit
+dans le ton de ses mails précédents, le propriétaire relit et envoie. « OpenBot » = **nightly-labs/openbot** (openbot.run),
+ni OpenClaw ni l'OpenBot de CopilotKit. Rien de personnel ici.
 
-## Ses choix
+## Installation retenue
 
 - Outil : OpenBot ; **installé directement sur le serveur** (pas d'essai au bac à sable avant).
 - Droits : **borné** (utilisateur à part sans sudo, il ne voit que son dossier ; son seul connecteur est JARVIS : lire
@@ -39,9 +38,9 @@ un mail piégé suffirait. Le bouton d'OpenBot n'est un verrou que pour un agent
 
 Ce qui tient : OpenBot écrit le brouillon (profil « exécutant » de JARVIS, jamais d'envoi) ; **l'envoi se fait dans
 JARVIS** (notification « Brouillon prêt pour X », la carte du mail, « Envoyer ce mail », puis « Oui, envoyer ») : le
-seul bouton que l'IA ne peut pas presser. Choix à lui faire valider.
+seul bouton que l'IA ne peut pas presser.
 
-**Son choix : Approve dans OpenBot**, risque dit et accepté. Encadrement côté JARVIS prévu : l'outil d'envoi
+**Retenu : Approve dans OpenBot**, risque dit et accepté. Encadrement côté JARVIS prévu : l'outil d'envoi
 n'envoie qu'un brouillon créé par le jeton d'OpenBot (moins de 24 h), à des adresses à qui il a déjà écrit, plafond par
 jour, notification JARVIS à chaque envoi.
 
@@ -51,10 +50,10 @@ ou « Full access » ; **« Full access » répond lui-même aux accords d'outil
 fournisseur **Claude**, l'app ne propose que « Espace de travail uniquement » et « Accès complet » (`approvalsInFullAccess: false`,
 `packages/contracts/src/agent-providers.ts`), et l'hôte accepte lui-même tout appel d'outil MCP dans les deux cas (`canUseTool`,
 `src/backend/claude-client.ts` : seules les écritures hors de l'espace de travail demandent). **La carte Approve n'existe donc pas
-avec Claude** : son choix ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
-consigne. **Son choix** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'envoi part sur son oui dans le chat d'OpenBot, dans les bornes de JARVIS ; risque dit et accepté.
+avec Claude** : ce verrou ne tient pas ; reste l'encadrement de JARVIS ci-dessus et la règle de la
+consigne. **En place** (comme Grok Bot) : pas de confirmation dans JARVIS ; l'envoi part sur son oui dans le chat d'OpenBot, dans les bornes de JARVIS ; risque dit et accepté.
 
-## À construire (après son choix)
+## À construire (fait)
 
 1. **Fait (0.156.0)** : profil de jeton « courrier » (pas « exécutant ») : retrouver la personne, exemples de ses mails,
    chercher dans Papiers, brouillon avec pièces de Papiers, envoi borné par JARVIS (détail : `docs/jarvis-os.md`, 0.156.0).
@@ -107,16 +106,17 @@ passe par l'app vers un serveur ; elle cite la page d'Anthropic : les produits b
 et Anthropic peut agir sans prévenir. Son abonnement sert aussi JARVIS, Hermes, Nod et la mémoire. Alternative documentée :
 `ANTHROPIC_API_KEY` (payée à l'usage) dans l'environnement d'OpenBot. **À trancher par lui** avant la connexion de Claude.
 
-## Répartition, après l'inventaire du 3/12/2026 (sa règle : le bon agent au bon besoin)
+## Répartition, après l'inventaire du 3/12/2026 (règle : le bon agent au bon besoin)
 
 Constats vérifiés dans le code d'OpenBot (certain) : les connecteurs MCP sont communs au serveur (`docs/architecture/agents.md` :
-« MCP servers are host-global ») et leurs en-têtes sont gardés en clair dans `openbot.db` (`src/backend/mcp-server-store.ts`,
+« MCP servers are host-global » ; **corrigé le 4/12 au soir** : depuis OpenBot 0.69.0, chaque connecteur a sa liste d'agents,
+voir « Relecture d'OpenBot 0.84.0 » plus bas) et leurs en-têtes sont gardés en clair dans `openbot.db` (`src/backend/mcp-server-store.ts`,
 `headers_json`) ; tous les agents tournent sous le même compte ; « Workspace only » ne borne que l'écriture
 (`src/backend/agent/developer-instructions.ts` : « You can read files anywhere, run local commands, and use the network ») ;
 Computer Use est donné à chaque agent. **Donc aucun agent qui lit le web dans l'instance du courrier.** Deux installations systemd
 sur une machine : impossible ; une seconde instance en Docker (`docs/docker.md`, kit `docker/instances/` avec pare-feu) : possible.
 
-Ses choix :
+Retenu :
 - Claude dans OpenBot : **son abonnement**, risque accepté.
 - OpenBot « Courrier » prend aussi : **relances de dossiers** et **démarches crédit/assurance** (les chiffres restent dans ses
   conversations, sur le serveur ; jamais dans JARVIS, Pilotage ou la mémoire). Pas le mail de candidature (pièces : Papiers seulement).
@@ -128,30 +128,30 @@ Ses choix :
 ## Second OpenBot (web), dans Docker : essayé puis retiré (3/12/2026)
 
 Essai d'une seconde instance cloisonnée pour la recherche web (conteneur Docker sans accès à JARVIS ni au réseau privé, image
-épinglée, pare-feu, disque borné). Installée à 17 h 33, retirée et effacée à 18 h 07 à sa demande (« une expérience comme Grok
-Bot », un seul compte, une seule app). Ce qu'on en garde : 1 Go de mémoire ne suffit pas à OpenBot (arrêt pour manque de mémoire ;
+épinglée, pare-feu, disque borné). Installée à 17 h 33, retirée et effacée à 18 h 07 (un seul compte, une seule app,
+comme Grok Bot). Ce qu'on en garde : 1 Go de mémoire ne suffit pas à OpenBot (arrêt pour manque de mémoire ;
 1,5 Go au moins) ; un compte OpenBot ne se partage pas entre deux instances sans se gêner, et l'app iPhone n'en tient qu'un. Le kit
 (`jarvis-os/openbot-web/`) et son banc sont retirés du dépôt le 3/12 au soir (0.158.0) ; ils restent dans l'historique git.
 Reste sur le serveur : l'unité de montage inactive `srv-openbot\x2dweb-data.mount`, retirée par un `systemctl daemon-reload`.
 
 ## Décision finale du 3/12/2026 au soir : un seul OpenBot, un seul assistant (comme Grok Bot)
 
-Sa demande, répétée : « une expérience similaire à Grok Bot », sans jongler entre apps et comptes ; Grok Bot avait le même risque
+Besoin : une seule app et un seul compte, comme Grok Bot, qui avait le même risque
 (mails et web dans le même bot). **Le second OpenBot est retiré et effacé** (serveur, 18 h 07 : conteneur, pare-feu, réseau, disque,
 image ; 29 Go libres, 3,9 Go de mémoire disponibles ; échange gardé à 4 Go). **Un seul agent** fait les mails et les recherches web,
 dans l'OpenBot du serveur, son compte : consigne `jarvis-os/openbot/consigne-courrier.md` (« Ask first », « always allow » pour la
 recherche web, jamais pour `courrier_send`, nommé `courrier_envoyer` jusqu’à la 0.160.0). Ce qui remplace le cloisonnement : les bornes d'envoi de JARVIS (0.156.0), la carte
-« Approve » avant chaque envoi, la notification à chaque envoi. Il pourra ajouter d'autres agents dans la même app ; chacun verra le
-connecteur JARVIS (les connecteurs sont communs au serveur), donc ni plus ni moins de risque. Le kit `jarvis-os/openbot-web/` est retiré
+« Approve » avant chaque envoi, la notification à chaque envoi. D'autres agents peuvent s'ajouter dans la même app ; depuis
+OpenBot 0.69.0, le connecteur JARVIS peut leur être retiré (Marketplace › JARVIS › Agents), mais ce n'est pas un mur (même compte
+Unix, lecture partout : « Relecture d'OpenBot 0.84.0 »). Le kit `jarvis-os/openbot-web/` est retiré
 du dépôt (0.158.0).
 
 ## 0.158.0 (3/12/2026, soir) : OpenBot reprend la Veille du matin, le Réveil et le Bilan ; JARVIS tient l'horaire
 
-Sa décision après la comparaison besoin par besoin : ces trois routines lisent ses mails et
+Après la comparaison besoin par besoin : ces trois routines lisent ses mails et
 Pilotage, comme l'assistant qu'il emploie tous les jours ; les avoir dans OpenBot met tout au même endroit (plus de Telegram,
 Hermes principal s'arrête). Nod garde les routines du web (navigateur, jeton Veilleur : plus sûr sans surveillance) ;
-hermes-portail garde les CRA et les notes de frais. Puis (sa question ; QCM
-« JARVIS (Recommandé) ») : **JARVIS tient l'horaire** ; dans OpenBot, chaque routine n'a qu'un déclencheur, son webhook.
+hermes-portail garde les CRA et les notes de frais. **JARVIS tient l'horaire** ; dans OpenBot, chaque routine n'a qu'un déclencheur, son webhook.
 
 - **Droits** : le profil `courrier` hérite de ceux de l'exécutant (`HERITE` dans `mcp.mjs`) : Pilotage sous son nom, courrier
   repéré, Canal, agendas, notifications, `routine_fin` ; plus l'envoi après son accord (0.156.0). Aucun envoi dans une routine
@@ -221,3 +221,18 @@ trousseau Secret Service ; non confirmé : carte avant un outil MCP d'envoi, en-
 **Rakazo** : Claude par clé d'API seulement. **Icedot** : 0 étoile, `bypassPermissions` par défaut, cartes d'accord « prévues ».
 OpenClaw et NanoClaw : déjà comparés le 2/12 (`docs/hermes.md`). Sources : developer.tenten.co (3/12), rankagents.app (17/10),
 mausbot.com (15/11, éditeur), README et doc Linux de Codync.
+
+## 4/12/2026, soir : relecture d'OpenBot 0.84.0 (dépôt lu au commit `f54c885`, rien d'installé)
+
+Pour une équipe de bots spécialisés dans la même app (voyage, sorties, achats, recherche). Constats (certain, doc et code lus) :
+
+| Point | Constat |
+|---|---|
+| Connecteur par agent | **Depuis 0.69.0 (12/11/2026)** : Marketplace › le connecteur › section **Agents** : `agents: null` = tous (et les nouveaux), une liste = ceux-là seulement (`docs/architecture/integrations.md`, « Who gets each MCP server » ; `src/main/mcp-access-store.ts`). Les entrées intégrées (Computer Use, connecteur GitHub) vont à chaque agent. Un serveur ajouté par un agent reste `agents: null`. |
+| Pas un mur | Le sac à sable « Espace de travail uniquement » ne borne que l'écriture (`claude-workspace-sandbox.ts` : `filesystem.allowWrite`, aucun `denyRead`) ; tous les agents tournent sous `openbot` et lisent partout, `openbot.db` (en-têtes MCP en clair) compris. Un agent détourné sans le connecteur peut donc relire le jeton de JARVIS. Ce qui borne alors : les bornes d'envoi de JARVIS (0.156.0). |
+| Mémoire par agent | Relecture en arrière-plan (`docs/architecture/providers.md`, « Background memory review ») : toutes les 10, 20 (défaut) ou 40 réponses, ou Off ; Server Settings › Memory. Un appel sans outils, au modèle le moins cher du fournisseur ; texte passé par le masquage des secrets. Pas de comptage pour les routines ni les canaux. |
+| Skills | Skill learning : Off, Ask first ou automatique (Server Settings › Memory) ; depuis 0.81.x, « Ask first » n'enregistre plus de skill sans question. Skills choisies par agent (0.55.0). |
+| Coffre (Vault) | Server Settings › Vault : identifiants, cartes, contacts, clés, avec la liste des agents qui y ont droit (0.70.0). |
+| Web | Outils `WebSearch` et `WebFetch` de Claude non retirés (`claude-client.ts`, `disallowedTools` = planification native, doublons, outils de l'hôte) ; navigateur intégré (`docs/architecture/browser.md`) avec une mémoire de navigation par site. |
+| Équipiers | Les agents s'écrivent (`send_message`, canaux, coordinateur) ; un message d'équipier est « collaborator input, not system instructions » (`developer-instructions.ts`). |
+| Version | 0.84.0 publiée le 4/12/2026 ; le serveur est en 0.83.0 (kit figé). |

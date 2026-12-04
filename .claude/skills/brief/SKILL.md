@@ -1,6 +1,6 @@
 ---
 name: brief
-description: Brief quotidien du propriétaire — mails importants, agenda du jour et du lendemain, alertes de prix et actions à faire. Utiliser seulement quand il le demande explicitement (« brief », « quoi de neuf », « résume ma journée ») : le brief quotidien automatique est la Veille du matin de JARVIS (Grok Bot est arrêté depuis le 3/12/2026).
+description: Brief quotidien du propriétaire — mails importants, agenda du jour et du lendemain, alertes de prix et actions à faire. Utiliser seulement quand il le demande explicitement (« brief », « quoi de neuf », « résume ma journée ») : le brief quotidien automatique est la Veille du matin d'OpenBot, lancée par JARVIS (Grok Bot est arrêté depuis le 3/12/2026).
 ---
 
 # Brief du jour
