@@ -92,12 +92,14 @@ for r in regles:
         deny.append(r)
 # l'envoi d'un mail par JARVIS (jeton au profil « Assistant ») demande toujours son accord, carte sur l'iPhone, même en
 # « Approuver pour moi » (une règle ask n'est jamais approuvée seule, dans aucun mode : doc permission-modes, 4/12/2026)
+# nom de l'outil : courrier_send depuis JARVIS 0.160.0 (4/12) ; l'ancien nom reste visé au cas où un JARVIS plus ancien tourne
 ask = p.setdefault("ask", [])
-if "mcp__jarvis__courrier_envoyer" not in ask:
-    ask.append("mcp__jarvis__courrier_envoyer")
 allow = p.get("allow", [])
-if "mcp__jarvis__courrier_envoyer" in allow:
-    allow.remove("mcp__jarvis__courrier_envoyer")
+for outil in ("mcp__jarvis__courrier_send", "mcp__jarvis__courrier_envoyer"):
+    if outil not in ask:
+        ask.append(outil)
+    if outil in allow:
+        allow.remove(outil)
 os.makedirs(os.path.dirname(f), exist_ok=True)
 t = f + ".tmp"
 with open(t, "w") as o:
@@ -302,7 +304,7 @@ p = json.load(open(sys.argv[1])).get("permissions", {})
 d = p.get("deny", [])
 print("saut des confirmations", "interdit" if p.get("disableBypassPermissionsMode") == "disable" else "PERMIS", "; sudo", "refusé" if "Bash(sudo:*)" in d else "PERMIS", "; envoi par le Google d'\''Orca", "refusé" if "Bash(orca-ide gmail send:*)" in d else "PERMIS")
 c = json.load(open(sys.argv[1]))
-print("envoi par JARVIS :", "demandé à chaque mail" if "mcp__jarvis__courrier_envoyer" in p.get("ask", []) else "SANS DEMANDE")
+print("envoi par JARVIS :", "demandé à chaque mail" if "mcp__jarvis__courrier_send" in p.get("ask", []) else "SANS DEMANDE")
 print("connecteurs claude.ai :", "coupés" if c.get("disableClaudeAiConnectors") is True and "mcp__claude_ai_*" in d else "ACTIFS (Gmail qui envoie, JARVIS du propriétaire)")
 ' "$REGLAGES" 2> /dev/null || echo illisible)"; else echo "Claude pour $U : réglages ABSENTS"; fi
   [ -f "$AJOUT" ] && echo "service : $(grep -E '^(MemoryMax|Environment=ORCA_TELEMETRY_DISABLED)' "$AJOUT" | tr '\n' ' ')" || echo "service : réglages du kit ABSENTS"

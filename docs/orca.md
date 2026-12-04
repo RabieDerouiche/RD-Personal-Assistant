@@ -83,7 +83,7 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
    la commande entière.
    Contrôle (lui ou le serveur) : `sudo -u orca -H claude mcp list` montre `jarvis` « connected » et **aucun** « claude.ai … ».
    **Envoi (son choix du 4/12)** : un second jeton « Orca courrier », profil « Assistant (OpenBot) », l'ancien « Orca »
-   suspendu ; `claude mcp remove jarvis -s user` puis la même commande avec le nouveau jeton. Chaque `courrier_envoyer` montre
+   suspendu ; `claude mcp remove jarvis -s user` puis la même commande avec le nouveau jeton. Chaque `courrier_send` montre
    une carte d'accord dans l'app Orca (règle `ask` du kit).
 3. Tailscale allumé sur l'iPhone ; app « Orca IDE » (App Store) ; Termius : `orca-relier`, puis « Pair » dans l'app, coller le lien.
 4. Dans l'app (libellés vérifiés dans `mobile/src/i18n/locales/fr.json`, 4/12) : à l'accueil, « Comment ouvrir les sessions ? »
@@ -115,6 +115,12 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
 
 ## Journal
 
+- **4/12/2026, 4 h 30 : défaut du kit trouvé avant son passage sur le serveur, corrigé.** La règle `ask` visait
+  `mcp__jarvis__courrier_envoyer`, nom d'avant JARVIS 0.160.0 ; l'outil s'appelle `courrier_send` : la carte d'accord ne serait jamais
+  apparue (envoi seul en « Approuver pour moi », dans les bornes de JARVIS). Le kit vise les deux noms ; le banc lit le nom réel dans
+  `courrier-agent.mjs` (contrôle vu rouge sur l'ancien kit, 51/52, puis 52/52). La demande envoyée à 4 h prend `/root/rd` au commit
+  de main : elle passe avec la correction si elle part après la fusion.
+
 - **4/12/2026, 3 h 45 : comparatif OpenBot, MausBot, Orca** (code des trois, revues, mesures du serveur) : Google Doc « Comparatif OpenBot,
   MausBot, Orca (4/12/2026) » dans `RD Assistant/`. Correction : les bots qui se parlent ne sont pas propres à Orca (OpenBot et MausBot
   les ont, lu dans leur code) ; la ligne du tableau ci-dessus disait « rien d'équivalent ». Classement du doc : OpenBot, MausBot, Orca.
@@ -125,9 +131,9 @@ orca-relier [--nouveau]          (par lui, dans Termius : le QR et le lien de li
   `--permission-mode auto` (`tui-agent-permissions.ts`) ; l'app iPhone affiche les demandes d'accord de l'agent en cartes à
   choix (`mobile/src/bots/items/`, « Allow … ? ») ; la doc de Claude Code (permission-modes, « Actions no mode
   auto-approves ») : un outil visé par une règle `ask` n'est approuvé seul dans **aucun** mode. Donc : jeton au profil
-  « Assistant » (celui d'OpenBot : `courrier_brouillon`, `courrier_envoyer`, bornes de JARVIS par jeton : brouillon de ce jeton
+  « Assistant » (celui d'OpenBot : `courrier_brouillon`, `courrier_send`, bornes de JARVIS par jeton : brouillon de ce jeton
   de moins de 24 h, adresses déjà écrites, 10 envois par jour, notification à chaque envoi) et règle `ask` sur
-  `mcp__jarvis__courrier_envoyer` posée par le kit (contrôle vu rouge). Même risque accepté que pour OpenBot : l'agent voit
+  `mcp__jarvis__courrier_send` posée par le kit (contrôle vu rouge). Même risque accepté que pour OpenBot : l'agent voit
   son jeton et pourrait appeler JARVIS sans la carte ; ce sont les bornes de JARVIS qui tiennent. Premier envoi : à lui-même.
 
 - **4/12/2026, 3 h 06 : second test Chef → Courrier, faux « Terminé ».** Jeton « Orca » enfin présenté (`jarvis` « Connected »,
