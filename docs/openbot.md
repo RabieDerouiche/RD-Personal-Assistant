@@ -330,4 +330,4 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Son nom dans l'app : « Assistant » (il s'appelait « Jarvis », confondu avec le serveur ; renommé le 5/12, le nom que les bots emploient).
 - Envoi : une adresse jamais écrite attend son oui dans JARVIS (0.161.0), la consigne le dit.
 - Banc : contrôle « 0.162 » de `essais/openbot/kit.test.sh` (vu rouge sur l'ancienne consigne) ; la copie de MausBot suit (banc `mausbot`).
-
+- Essai du 5/12 (après la nouvelle consigne et le renommage) : une demande de code promo est renvoyée au bot Recherche, sans recherche faite.
