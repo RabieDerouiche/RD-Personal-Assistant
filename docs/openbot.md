@@ -343,3 +343,18 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
+## 5/12/2026 : passage à OpenBot 0.85.0 préparé (kit)
+
+- 0.85.0 publiée le 5/12 à 18 h 36 UTC, **en déploiement progressif** (`stagingPercentage: 10` dans `latest-linux.yml`) ; 0.84.0 le 4/12.
+- AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512` du kit). Dossier `resources/hosting` déplié **sans lancer
+  l'AppImage** (lecture du squashfs) et comparé fichier par fichier à la 0.83.0 : les 4 scripts lancés en root sont identiques
+  (`RELUS` inchangé) ; changent seulement `openbot.service` (`TimeoutStopSec` 60 → 120), `packages.txt` (+ `fonts-liberation`) et
+  `leaseweb-bootstrap.sh` (leurs serveurs hébergés, jamais lancé par l'installation).
+- Code de la 0.85.0 : le défaut « une routine créée pour un autre agent » est toujours là (`routineToolAgentId`) ; les tables que lit
+  le garde existent toujours (`projection_agent_routines`, `projection_channel_routines`, leurs déclencheurs, `workflows`,
+  `workflow_triggers`).
+- Ce qu'il y gagne (CHANGELOG) : 0.84, une liste de ce qui l'attend chez tous les agents sur l'iPhone, tableau de bord, graphiques ;
+  0.85, carte « Réessayer » quand le fournisseur Claude est occupé, taux de cache des invites dans le rapport d'usage.
+- Passage : `install.sh installer` (relance OpenBot, garde ses données). Retour arrière : le kit au commit `9307452` (0.83.0), puis
+  `install.sh installer`.
+

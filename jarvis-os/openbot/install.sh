@@ -22,9 +22,12 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.83.0
-OB_SHA512=se2Q6SSGjQcmaJCN+UmIwL6evVXKHyOO/YsBXxsdu5EBPp7rLkMqgxEV0MBQI2oT75DFlPzSoltw3P025WuphQ==   # manifeste du 3/12/2026, vérifié le 4/12 (téléchargé, SHA-512 recalculé)
-# les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change
+OB_VERSION=0.85.0
+OB_SHA512=YvlvJPOLPQ3P5G1y0yS3K1RoOr+NEHNGkPxHVvudLTwCygh58cEeyEeUgJIz18c+MPxuJXcTXXUBKah5jIR9OA==   # manifeste du 5/12/2026, vérifié le 5/12 (téléchargé, SHA-512 recalculé)
+# avant : 0.83.0, se2Q6SSGjQcmaJCN+UmIwL6evVXKHyOO/YsBXxsdu5EBPp7rLkMqgxEV0MBQI2oT75DFlPzSoltw3P025WuphQ== (retour arrière : ces deux lignes)
+# les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change ;
+# 0.85.0 comparée le 5/12 (dossier resources/hosting déplié sans lancer l'AppImage) : les 4 identiques à la 0.83.0 ; changent seulement
+# openbot.service (TimeoutStopSec 60 → 120), packages.txt (+ fonts-liberation) et leaseweb-bootstrap.sh (leurs serveurs, jamais lancé ici)
 RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc290cdf974016
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
 openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
