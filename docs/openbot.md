@@ -322,3 +322,12 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   `bots/` sont réécrites sous 2000 caractères (mêmes règles, méthode resserrée) ; contrôle de longueur dans `essais/openbot/kit.test.sh`,
   vu rouge sur les anciennes consignes. Le même texte va aussi dans Infos › Connaissances › Fichier d'instructions.
 
+## 5/12/2026 : l'Assistant ne lit plus le web
+
+- Consigne (`consigne-courrier.md`) : plus de recherche web ni de page ouverte, même un lien dans un mail ; une question à chercher
+  va au bot Recherche, Voyage, Sorties ou Achats. Raison : le jeton `courrier` (lecture et envoi de mails) ne doit pas être aux mains
+  d'un agent qui lit le web (règle de la skill) ; le « risque accepté » du 3/12 (page piégée) tombe, reste celui d'un mail piégé.
+- Son nom dans l'app est « Jarvis » : la consigne dit que JARVIS (serveur, app) n'est pas lui.
+- Envoi : une adresse jamais écrite attend son oui dans JARVIS (0.161.0), la consigne le dit.
+- Banc : contrôle « 0.162 » de `essais/openbot/kit.test.sh` (vu rouge sur l'ancienne consigne) ; la copie de MausBot suit (banc `mausbot`).
+
