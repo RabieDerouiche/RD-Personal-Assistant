@@ -20,6 +20,6 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   garde des routines d'OpenBot (`jarvis-os/openbot/garde.sh`, avis par JARVIS) ; consigne de l'Atelier ; docs, skills.
 - Serveur : MausBot retiré (18 h 31) ; lectures du verrou faites (`docs/openbot.md`, fin : OpenBot tourne en 0.83.0).
 - Fusionné (#429). Garde et verrou posés sur le serveur (20 h 16, `docs/openbot.md`, fin). Essai du verrou réussi (les deux lectures
-  refusées). Consignes des bots raccourcies sous 2000 caractères (limite du champ de l'app). Reste : la création des bots et des jetons « recherche »
+  refusées). Consignes des bots raccourcies sous 2000 caractères (limite du champ de l'app). 0.162.0 (5/12) : 10 jetons fixes au plus (la création du 4e bot butait sur 6) ; à fusionner une fois les bancs verts, puis « Mettre à jour » dans JARVIS. Reste : la création des bots et des jetons « recherche »
   (marche à suivre complète donnée dans la session) ; l'import des souvenirs de Grok Bot ; le premier tour d'OpenBot sans erreur de réglages.
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.
