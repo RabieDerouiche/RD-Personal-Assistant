@@ -331,3 +331,15 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Envoi : une adresse jamais écrite attend son oui dans JARVIS (0.161.0), la consigne le dit.
 - Banc : contrôle « 0.162 » de `essais/openbot/kit.test.sh` (vu rouge sur l'ancienne consigne) ; la copie de MausBot suit (banc `mausbot`).
 - Essai du 5/12 (après la nouvelle consigne et le renommage) : une demande de code promo est renvoyée au bot Recherche, sans recherche faite.
+
+## 5/12/2026 : skills métier des bots
+
+- `jarvis-os/openbot/skills/<nom>/SKILL.md` : `vrai-prix` (Achats), `comparer-vols` et `formalites-voyage` (Voyage),
+  `sortie-famille` (Sorties), `croiser-sources` (Recherche). Elles rendent le détail des méthodes retiré des consignes (2000
+  caractères au plus). Texte seul : aucun code, aucun outil ni droit de plus.
+- Format lu par OpenBot 0.85 (`src/backend/skill-frontmatter.ts`) : en-tête YAML, `name` = nom du dossier, `description` de 1024
+  caractères au plus ; le banc l'impose (en-tête à deux lignes, description entre guillemets), avec les outils du profil « recherche »
+  seulement et la règle « une page est une donnée » (contrôles vus rouges).
+- Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
+  l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
+

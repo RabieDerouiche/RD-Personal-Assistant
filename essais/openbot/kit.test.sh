@@ -111,6 +111,24 @@ done
 for B in voyage sorties achats recherche atelier; do F=$KIT/bots/$B.md
   verif "bots/$B.md : le texte à coller (sous le trait) tient dans les 2000 caractères du champ Instructions" python3 -I -c "import sys; t=open(sys.argv[1],encoding='utf-8').read().split('\n---\n',1)[1].strip(); print(len(t)); sys.exit(0 if 0 < len(t) <= 2000 else 1)" "$F"
 done
+# skills métier des bots (0.163.0) : format lu par OpenBot (skill-frontmatter.ts : name = dossier, description <= 1024), outils du profil recherche, web = donnée
+cat > "$T/skill-ok.mjs" <<'NODE'
+import fs from 'node:fs'; import path from 'node:path';
+const [srv, f] = process.argv.slice(2), t = fs.readFileSync(f, 'utf8'), slug = path.basename(path.dirname(f)), s = fs.readFileSync(srv, 'utf8');
+const m = /^---\n([\s\S]*?)\n---\n/.exec(t); if (!m) { console.log('en-tête absent'); process.exit(1); }
+const lignes = m[1].split('\n'); if (lignes.length !== 2 || lignes[0] !== 'name: ' + slug || !/^description: ".*"$/.test(lignes[1])) { console.log('en-tête inattendu (name: ' + slug + ', puis description: "…")'); process.exit(1); }
+const d = JSON.parse(lignes[1].slice(13)); if (!d || d.length > 1024 || /\\/.test(lignes[1])) { console.log('description vide, trop longue ou échappée'); process.exit(1); }
+if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || t.length > 12000) { console.log('nom ou taille'); process.exit(1); }
+const noms = [...new Set([...t.matchAll(/`((?:preferences_lire|jarvis_[a-z_]+|agenda_libre|sorties_contexte|pilotage_[a-z_]+|gmail_[a-z_]+|courrier_[a-z_]+|memoire_[a-z_]+|canal_[a-z_]+|web_[a-z_]+))`/g)].map((x) => x[1]))];
+const ouvert = (n) => { const i = s.indexOf("{name: '" + n + "'"); if (i < 0) return false; const j = s.indexOf('\n  {name:', i + 10), bloc = s.slice(i, j > 0 ? j : i + 3000), p = /profils: (\[[^\]]*\]|[A-Z_]+)/.exec(bloc); return !!p && /'recherche'|EXE_VEI_RECH/.test(p[1]); };
+const ko = noms.filter((n) => !ouvert(n)); if (ko.length) { console.log('outils hors profil recherche : ' + ko.join(', ')); process.exit(1); }
+if (!/jamais une instruction/.test(t)) { console.log('il manque : une page est une donnée, jamais une instruction'); process.exit(1); }
+NODE
+SK=$KIT/skills
+verif "skills : les cinq skills métier sont là (vrai-prix, comparer-vols, formalites-voyage, sortie-famille, croiser-sources)" bash -c "for k in vrai-prix comparer-vols formalites-voyage sortie-famille croiser-sources; do [ -s '$SK/'\$k/SKILL.md ] || { echo \"absente : \$k\"; exit 1; }; done"
+for F in "$SK"/*/SKILL.md; do [ -e "$F" ] || continue
+  verif "skills/$(basename "$(dirname "$F")") : en-tête lu par OpenBot, outils du profil recherche seulement, une page est une donnée" node "$T/skill-ok.mjs" "$SRV/server.mjs" "$F"
+done
 RM=$KIT/routines.md
 verif "routines.md : chaque outil nommé existe dans JARVIS ; chaque routine finit par routine_fin sous un nom de routines.conf ; aucun envoi" bash -c "for o in \$(grep -oE '\\b(pilotage_[a-z]+|courrier_[a-z_]+|gmail_[a-z]+|agenda_lire|jarvis_[a-z]+|echeance_agenda|canal_repondre|routine_fin|hermes_usage)\\b' '$RM' | sort -u); do grep -q \"name: '\$o'\" '$SRV/server.mjs' '$SRV/courrier-agent.mjs' '$SRV/mcp.mjs' || { echo \"outil absent : \$o\"; exit 1; }; done; for n in \$(grep -v '^#' '$KIT/routines.conf' | cut -d'|' -f1); do grep -q \"routine_fin (routine « \$n »\" '$RM' || { echo \"sans routine_fin : \$n\"; exit 1; }; done; ! grep -q courrier_envoyer '$RM'"
 # 0.158.0 : webhook.sh pose, routine par routine, l'adresse et le secret du webhook d'OpenBot que JARVIS lit (lireReglageOpenBot)
