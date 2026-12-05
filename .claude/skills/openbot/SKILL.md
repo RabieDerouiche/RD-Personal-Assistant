@@ -7,7 +7,7 @@ description: Tenir OpenBot (nightly-labs), son assistant depuis le 3/12/2026 —
 
 **Rôle (au 4/12/2026, nuit ; vérifie dans `docs/openbot.md` et le dernier « État » de `docs/en-cours/LISEZ-MOI.md`)** : l'assistant à qui
 il parle, comme Grok Bot avant : ses mails (écrire, répondre dans le fil, pièces de Papiers), relances de dossiers, démarches
-crédit et assurance (plus de web depuis le 5/12/2026 : bots Recherche, Voyage, Sorties, Achats ; il s'appelle « Jarvis » dans l'app) ; et les routines Veille du matin, Réveil, Bilan. « OpenBot » = **nightly-labs/openbot**
+crédit et assurance (plus de web depuis le 5/12/2026 : bots Recherche, Voyage, Sorties, Achats ; il s'appelle « Assistant » dans l'app) ; et les routines Veille du matin, Réveil, Bilan. « OpenBot » = **nightly-labs/openbot**
 (openbot.run), ni OpenClaw ni l'OpenBot de CopilotKit (il l'a redit).
 Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant (voyage, sorties, achats, recherche web), un jeton
 « recherche » chacun : `docs/openbot.md`, « Les bots spécialisés ».
