@@ -3911,6 +3911,29 @@ srv.listen(0, async () => {
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
     const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    await seg(164, async () => {
+      /* 0.164.0 : Équipe › OpenBot, en bas : « Versions des agents » (OpenBot, Nod, Hermes) : la version installée, la dernière sortie et ses
+         nouveautés, l'état (nouvelle version, à jour, non vérifié et pourquoi) ; « Voir les notes » ouvre la page GitHub ; la notification
+         (#voir-versions) ouvre Équipe sur ce panneau ; aucun dépassement */
+      { const q = await page('#equipe'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.getElementById('ver-agents'));
+        const A = await q.evaluate(() => { const pn = document.getElementById('ver-agents'), W = innerWidth, c = (id) => pn && pn.querySelector('[data-ver="' + id + '"]');
+          const lit = (id) => { const x = c(id); return x ? {etat: x.querySelector('.mchip').textContent, v: x.querySelector('.ver-v').textContent, notes: [...x.querySelectorAll('.ver-notes li')].map((l) => l.textContent), txt: x.innerText.replace(/\s+/g, ' '), voir: [...x.querySelectorAll('button')].map((b) => b.textContent).join()} : null; };
+          const deb = pn ? [pn, ...pn.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1 || x.scrollWidth > x.clientWidth + 1).length : -1;
+          return {pn: !!pn, titre: pn ? pn.querySelector('h2').textContent : '', quand: pn ? pn.querySelector('.ver-quand').textContent : '', ob: lit('openbot'), nod: lit('nod'), he: lit('hermes'), deb,
+            seg: (document.querySelector('#view .ux-seg [aria-pressed="true"]') || {dataset: {}}).dataset.f}; });
+        ok('0.164 : Équipe › OpenBot : « Versions des agents » ; OpenBot « Nouvelle version » (installée 0.85.0, sortie 0.86.0) et ses trois nouveautés, « Voir les notes » ; Nod « À jour » ; Hermes « Non vérifié » et pourquoi ; aucun dépassement',
+          A.pn && A.titre === 'Versions des agents' && /^vérifié il y a 2 h$/.test(A.quand) && A.seg === 'bots' && A.ob.etat === 'Nouvelle version' && /^Installée : 0\.85\.0 · dernière sortie : 0\.86\.0 \(6 déc\.\)$/.test(A.ob.v)
+          && A.ob.notes.length === 3 && A.ob.notes[0] === 'Dictée plus rapide sur iPhone' && /Claude Code la relit/.test(A.ob.txt) && A.ob.voir === 'Voir les notes' && A.nod.etat === 'À jour' && A.nod.voir === ''
+          && A.he.etat === 'Non vérifié' && /403 \(limite d’appels\)/.test(A.he.txt) && A.deb === 0 && errs.length === e0, JSON.stringify(A));
+        await q.evaluate(() => { window.__ouv = []; window.open = (u) => { window.__ouv.push(String(u)); return null; }; document.querySelector('[data-ver="openbot"] .row-actions button').click(); });
+        const ouv = await q.evaluate(() => window.__ouv.slice());
+        await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q); await q.evaluate(() => { location.hash = '#voir-versions'; }); await q.waitForTimeout(900);
+        const B = await q.evaluate(() => { const pn = document.getElementById('ver-agents'), r = pn ? pn.getBoundingClientRect() : null; return {pn: !!pn, haut: r ? Math.round(r.top) : null, h: innerHeight, hash: location.hash}; });
+        ok('0.164 : « Voir les notes » ouvre la page GitHub de la version ; l’adresse de la notification (#voir-versions) ouvre Équipe sur le panneau des versions',
+          ouv.length === 1 && ouv[0] === 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0' && B.pn && B.haut !== null && B.haut >= 0 && B.haut < B.h * 0.6 && B.hash === '#equipe', JSON.stringify([ouv, B]));
+        await q.context().close(); }
+    });
     await seg(163, async () => {
       /* 0.163.0 : le bot Achats d'OpenBot propose un produit à suivre (ligne de Prix au Statut « Proposée ») ; Achats le montre à part,
          « Proposés par tes bots », sans le compter dans ses achats ; « Suivre » écrit « Suivi » (Nod le relève alors) et le range dans ses achats,

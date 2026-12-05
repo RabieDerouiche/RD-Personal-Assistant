@@ -30,7 +30,7 @@ le courrier est à OpenBot, les portails à hermes-portail.
 1. Une routine : son texte dans `jarvis-os/nod/routines/`, ce qu'elle a le droit d'écrire dit dans `_commun.md` (le contrôleur
    d'actions de Nod cite ces mots), banc, fusion, puis `routines.sh` sur le serveur (skill `serveur-jarvis`).
 2. Un outil neuf de JARVIS n'est vu qu'au passage suivant d'une routine (liste relue toutes les 10 minutes au plus).
-3. Mise à jour de Nod ou d'OCP : à la main seulement (version épinglée, banc, fusion, `install.sh`).
+3. Mise à jour de Nod ou d'OCP : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; à la main seulement (version épinglée, banc, fusion, `install.sh`).
 
 ## Garde-fous (ne pas défaire sans son QCM)
 

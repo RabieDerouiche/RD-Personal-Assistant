@@ -66,6 +66,13 @@
     ['Casque audio', '399', '299', '359', '', 'Fnac', '', '289', stamp(at(-20, 10, 0)), 'Fnac', 'Acheté', '289', fr(D(-19))],
     ['Lecteur enfant', '99', '79', '89', '', 'Fnac', '', '', '', '', "En pause jusqu'au 23/11", '', '']
   ];
+  /* 0.164.0 : les versions des agents (même forme que GET /api/versions ; données inventées) */
+  window.__VERSIONS = {verifieLe: Date.now() - 2 * 3600e3, agents: [
+    {id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', installee: '0.85.0', derniere: '0.86.0', le: '2026-12-06T09:00:00Z', url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0',
+      notes: ['Dictée plus rapide sur iPhone', 'Les compétences se partagent entre agents', 'Les routines montrent leur prochain passage'], aJour: false, erreur: '', verifieLe: Date.now() - 2 * 3600e3,
+      nouvelles: [{version: '0.86.0', le: '2026-12-06T09:00:00Z', url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0', notes: ['Dictée plus rapide sur iPhone', 'Les compétences se partagent entre agents', 'Les routines montrent leur prochain passage']}]},
+    {id: 'nod', nom: 'Nod', depot: 'n8n-io/nod', installee: '0.10.6', derniere: '0.10.6', le: '', url: 'https://github.com/n8n-io/nod/releases/tag/nod-v0.10.6', notes: [], nouvelles: [], aJour: true, erreur: '', verifieLe: Date.now() - 2 * 3600e3},
+    {id: 'hermes', nom: 'Hermes', depot: 'NousResearch/hermes-agent', installee: '0.23.3', derniere: null, le: '', url: 'https://github.com/NousResearch/hermes-agent/releases', notes: [], nouvelles: [], aJour: false, erreur: 'GitHub a répondu 403 (limite d’appels)', verifieLe: Date.now() - 2 * 3600e3}]};
   /* 0.163.0 : un produit proposé par le bot Achats d'OpenBot (banc : __SCEN.prixProposes) */
   if (SCEN.prixProposes) G['Prix'].push(['Bouilloire Delta K2', '89', '69', '79', '', 'Darty, Fnac', 'Proposé par Achats · Remplace la vieille bouilloire', '84,90', '', 'Darty https://example.org/k2', 'Proposée', '', ''],
     ['Aspirateur Beta V9 Proposé', '700', '600', '650', '', 'Fnac', 'Proposé par Achats', '', '', '', 'Proposée', '', '']);
