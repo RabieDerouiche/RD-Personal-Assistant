@@ -364,3 +364,16 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   ce Claude-là (même tour).
 - **Mémoire à surveiller** : 1,5 Go juste après la relance, pointe à 1,8 Go pour un plafond de 2 Go (`MemoryMax`). Si la Veille bute
   sur le plafond (OpenBot tué par le noyau, `journalctl -u openbot`), relever le plafond est une demande au serveur à part.
+
+## 5/12/2026 : la voix dans l'app OpenBot (relue dans le code de la 0.85.0)
+
+- Où : app iPhone, Réglages › Voix (`packages/i18n/src/messages/fr/mobile/settings.ts`, `apps/mobile/src/features/voice/model/voice-models.ts`).
+- Dictée, sur le téléphone (gratuit, rien ne sort) : reconnaissance du téléphone (Apple, note B en français) ; **Parakeet Ultra**
+  (« Recommandé », note A en français, 650 Mo, téléphone de 6 Go de mémoire au moins) ; Parakeet v3 ; Whisper large-v3 turbo
+  (note A, 1,3 Go, lent). Dans le nuage, avec sa clé : Groq Whisper (note A, l'audio part chez Groq), ElevenLabs Scribe.
+- Réponses lues : **Supertonic 3** sur le téléphone (« Recommandé », 145 Mo, hors ligne, note B+ en français, 10 voix) ; dans le
+  nuage, avec sa clé : ElevenLabs (Flash v2.5, Multilingual v2, v4 Turbo, v4, v3), xAI. Le texte de chaque réponse part alors
+  chez le fournisseur : avec l'Assistant, c'est le contenu de ses mails.
+- « Votre serveur vocal » : une adresse d'API compatible OpenAI (`/v1`, dictée et réponses). Rien posé sur le serveur de JARVIS :
+  OpenBot y frôle déjà son plafond de 2 Go.
+- Les modèles « sur le téléphone » tournent dans l'iPhone : rien ne pèse sur le serveur. Les clés restent dans le trousseau du téléphone.
