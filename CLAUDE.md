@@ -125,7 +125,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | Analyse ponctuelle du budget ou d'un relevé, sur demande explicite | `finances` |
 | Remplir ou modifier le profil | `profil` |
 | Hermes : hermes-portail (CRA, notes de frais, télétravail) ; Hermes principal (arrêté le 3/12/2026) | `hermes` |
-| OpenBot : son assistant (mails, relances, web, Veille, Réveil, Bilan) | `openbot` |
+| OpenBot : son Assistant (mails, relances, Veille, Réveil, Bilan) et ses bots spécialisés (Recherche, Voyage, Sorties, Achats, Atelier) | `openbot` |
 | MausBot : arrêté le 4/12/2026 (le remettre) | `mausbot` |
 | Orca : arrêté et retiré le 4/12/2026 (le remettre) | `orca` |
 | Nod : les routines du web | `nod` |
