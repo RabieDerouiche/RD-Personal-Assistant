@@ -3911,6 +3911,32 @@ srv.listen(0, async () => {
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
     const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    await seg(163, async () => {
+      /* 0.163.0 : le bot Achats d'OpenBot propose un produit à suivre (ligne de Prix au Statut « Proposée ») ; Achats le montre à part,
+         « Proposés par tes bots », sans le compter dans ses achats ; « Suivre » écrit « Suivi » (Nod le relève alors) et le range dans ses achats,
+         avec sa famille s'il en a une ; « Écarter » écrit « Plus suivi » ; aucun dépassement dans la vue */
+      { const q = await pageWith({prixProposes: true}, '#achats'); await calme(q); const e0 = errs.length;
+        const lire = () => q.evaluate(() => { const pn = [...document.querySelectorAll('#view .panel')].find((x) => /^Proposés par tes bots/.test((x.querySelector('h2') || {}).textContent || ''));
+          const cards = pn ? [...pn.querySelectorAll('.ach-prop')] : [], tous = [...document.querySelectorAll('#view .panel')].filter((x) => x !== pn).map((x) => x.innerText).join(' ');
+          const W = innerWidth, deb = [...document.querySelectorAll('#view .ach-prop, #view .ach-prop *')].filter((x) => x.getBoundingClientRect().right > W + 1 || x.scrollWidth > x.clientWidth + 1).length;
+          const G = window.__G.Prix, st = (n) => (G.find((r) => r[0] === n) || [])[10];
+          return {pn: !!pn, n: cards.length, noms: cards.map((c) => c.querySelector('b').textContent).join('|'), t0: cards[0] ? cards[0].innerText.replace(/\s+/g, ' ') : '', btn: cards[0] ? [...cards[0].querySelectorAll('button')].map((b) => b.textContent).join() : '',
+            k2DansTous: /Bouilloire Delta K2/.test(tous), deb, k2: st('Bouilloire Delta K2'), v9: st('Aspirateur Beta V9 Proposé')}; });
+        const A = await lire();
+        ok('0.163 : Achats : « Proposés par tes bots » montre les 2 produits proposés (prix public, seuils, vu à, vendeurs, qui propose), « Suivre » et « Écarter » ; ils ne sont pas dans ses achats ; aucun dépassement',
+          A.pn && A.n === 2 && A.noms === 'Bouilloire Delta K2|Aspirateur Beta V9 Proposé' && /Prix public 89\s€ · Achat à 69\s€ · Bon prix à 79\s€ · Vu à 85\s€ · Darty, Fnac/.test(A.t0) && /Proposé par Achats · Remplace la vieille bouilloire/.test(A.t0)
+          && A.btn === 'Suivre,Écarter' && !A.k2DansTous && A.deb === 0 && A.k2 === 'Proposée', JSON.stringify(A));
+        await q.click('.ach-prop[data-pp="10"] [data-pp-go="suivre"]'); await jusqua(q, () => (window.__G.Prix.find((r) => r[0] === 'Bouilloire Delta K2') || [])[10] === 'Suivi');
+        await q.keyboard.press('Escape'); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#achats'; }); await calme(q);
+        const B = await lire();
+        await q.click('.ach-prop[data-pp="11"] [data-pp-go="ecarter"]'); await jusqua(q, () => (window.__G.Prix.find((r) => r[0] === 'Aspirateur Beta V9 Proposé') || [])[10] === 'Plus suivi');
+        await q.keyboard.press('Escape'); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#achats'; }); await calme(q);
+        const C = await lire(), sends = await q.evaluate(() => (window.__calls || []).filter((c) => c.tool === 'send_message' || (c.tool === 'append_values' && /Canal/.test(c.input.range || ''))).map((c) => c.tool + ' ' + JSON.stringify(c.input).slice(0, 200)));
+        const upd = await q.evaluate(() => (window.__calls || []).filter((c) => c.tool === 'update_values' && /Prix/.test(c.input.range || '')).map((c) => c.input.range + '=' + JSON.stringify(c.input.values)).join());
+        ok('0.163 : « Suivre » écrit « Suivi » dans Prix et range le produit dans ses achats ; « Écarter » écrit « Plus suivi » (l’autre ligne intacte) ; le panneau disparaît ; aucune ligne du Canal ni sonnette',
+          B.k2 === 'Suivi' && B.n === 1 && B.k2DansTous && B.v9 === 'Proposée' && C.v9 === 'Plus suivi' && C.k2 === 'Suivi' && !C.pn && C.k2DansTous && sends.length === 0 && upd === `'Prix'!K10=[["Suivi"]],'Prix'!K11=[["Plus suivi"]]` && errs.length === e0, JSON.stringify([B, C, sends, upd, errs.slice(e0)]));
+        await q.context().close(); }
+    });
     await seg(90, async () => {
       /* classe « un bot de Grok encore nommé après son arrêt » (sa capture : « il me propose d'en parler avec Kairos ») : textes, champs, libellés */
       const PLAFOND = {};   /* 2/12/2026 (sa capture d'Espaces : « Kairos surveille les prix », « rangés par Iris ») : zéro partout, plus aucun nom de bot à l'écran */

@@ -343,7 +343,7 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
-## 5/12/2026 : passage à OpenBot 0.85.0 préparé (kit)
+## 5/12/2026 : passage à OpenBot 0.85.0 (kit, puis fait sur le serveur à 21 h 14)
 
 - 0.85.0 publiée le 5/12 à 18 h 36 UTC, **en déploiement progressif** (`stagingPercentage: 10` dans `latest-linux.yml`) ; 0.84.0 le 4/12.
 - AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512` du kit). Dossier `resources/hosting` déplié **sans lancer
@@ -357,4 +357,10 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   0.85, carte « Réessayer » quand le fournisseur Claude est occupé, taux de cache des invites dans le rapport d'usage.
 - Passage : `install.sh installer` (relance OpenBot, garde ses données). Retour arrière : le kit au commit `9307452` (0.83.0), puis
   `install.sh installer`.
-
+- **Fait** (« Serveur JARVIS 4 », 5/12, 21 h 14, Paris) : `installer` en 16 s, empreinte conforme, « Installed OpenBot 0.85.0 » ;
+  0.85.0 en ligne, plafond 2000M ; droits d'openbot inchangés ; `garde.sh passer` : 3 routines, rien de changé ; webhooks « posé » ;
+  `managed-settings.json` présent et valide ; aucune erreur dans le journal depuis la relance. Claude d'OpenBot : 2.1.337 (2.1.336 avant).
+- **Pas encore vérifié** : un tour d'agent sur la 0.85.0 (la Veille du 6/12 à 7 h 40 sera le premier) et le verrou de lecture avec
+  ce Claude-là (même tour).
+- **Mémoire à surveiller** : 1,5 Go juste après la relance, pointe à 1,8 Go pour un plafond de 2 Go (`MemoryMax`). Si la Veille bute
+  sur le plafond (OpenBot tué par le noyau, `journalctl -u openbot`), relever le plafond est une demande au serveur à part.

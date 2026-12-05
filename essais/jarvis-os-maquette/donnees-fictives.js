@@ -66,6 +66,9 @@
     ['Casque audio', '399', '299', '359', '', 'Fnac', '', '289', stamp(at(-20, 10, 0)), 'Fnac', 'Acheté', '289', fr(D(-19))],
     ['Lecteur enfant', '99', '79', '89', '', 'Fnac', '', '', '', '', "En pause jusqu'au 23/11", '', '']
   ];
+  /* 0.163.0 : un produit proposé par le bot Achats d'OpenBot (banc : __SCEN.prixProposes) */
+  if (SCEN.prixProposes) G['Prix'].push(['Bouilloire Delta K2', '89', '69', '79', '', 'Darty, Fnac', 'Proposé par Achats · Remplace la vieille bouilloire', '84,90', '', 'Darty https://example.org/k2', 'Proposée', '', ''],
+    ['Aspirateur Beta V9 Proposé', '700', '600', '650', '', 'Fnac', 'Proposé par Achats', '', '', '', 'Proposée', '', '']);
   G['Relevés'] = [
     ['Date et heure', "Produit (nom exact de l'onglet Prix)", 'Vendeur', 'Prix total TTC livré (€)', 'Lien', 'Bot', 'Remarque (offre, cadeau, paiement en plusieurs fois, rupture)'],
     [stamp(at(-58, 17, 0)), 'Robot Alpha X7', 'Marque Alpha', '1 599,00', '', 'Kairos', ''],

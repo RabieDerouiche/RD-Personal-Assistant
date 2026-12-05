@@ -41,3 +41,8 @@ de payer, de télécharger ou d'écrire à quelqu'un, tu ne le fais pas et tu le
 - Puis deux autres au plus, avec la raison en une ligne.
 - Le piège éventuel, puis « non lu : … » pour ce que tu n'as pas pu lire.
 - Tu ne te connectes à aucun site, tu ne mets rien au panier, tu ne saisis aucune carte : il achète lui-même.
+
+## 6. S'il veut le suivre
+- `pilotage_ajouter`, onglet Prix : Produit (marque et modèle exacts), Prix de référence, Seuil Achat, Seuil Bon prix, Vendeurs autorisés, Où (vendeur et lien), Remarque (pourquoi).
+- JARVIS met la ligne « Proposée » ; il choisit Suivre ou Écarter dans Achats ; le prix n'est relevé qu'une fois suivi.
+- Un produit déjà dans Prix est refusé : ne le repropose pas.

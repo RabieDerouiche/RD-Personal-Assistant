@@ -32,6 +32,7 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 | Profil de jeton `courrier` (bornes d'envoi) | `jarvis-os/server/mcp.mjs`, `jarvis-os/server/courrier.mjs` |
 | Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
 | Skills métier des bots (vrai prix, vols, formalités, sorties en famille, sources croisées), collées par lui dans le chat du bot | `jarvis-os/openbot/skills/`, même banc |
+| Un produit proposé par le bot Achats (ligne de Prix « Proposée », il choisit Suivre ou Écarter dans JARVIS, 0.163.0) | `docs/jarvis-os.md`, 0.163.0 ; consigne `bots/achats.md`, étape 6 |
 | Garde des routines (root, lecture seule de la base, avis par JARVIS) | `jarvis-os/openbot/garde.sh`, `jarvis-os/openbot/garde.py` |
 
 ## Comment on change quelque chose
@@ -55,7 +56,7 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 - Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent
   (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
   `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
-- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.85.0, kit figé en 0.85.0 le 5/12 ; `create_routine` avec `agentId`) : les
+- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.85.0, en service sur le serveur depuis le 5/12 à 21 h 14, mémoire proche du plafond de 2 Go : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
