@@ -343,7 +343,7 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
-## 5/12/2026 : passage à OpenBot 0.85.0 préparé (kit)
+## 5/12/2026 : passage à OpenBot 0.85.0 (kit, puis fait sur le serveur à 21 h 14)
 
 - 0.85.0 publiée le 5/12 à 18 h 36 UTC, **en déploiement progressif** (`stagingPercentage: 10` dans `latest-linux.yml`) ; 0.84.0 le 4/12.
 - AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512` du kit). Dossier `resources/hosting` déplié **sans lancer
@@ -357,4 +357,23 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   0.85, carte « Réessayer » quand le fournisseur Claude est occupé, taux de cache des invites dans le rapport d'usage.
 - Passage : `install.sh installer` (relance OpenBot, garde ses données). Retour arrière : le kit au commit `9307452` (0.83.0), puis
   `install.sh installer`.
+- **Fait** (« Serveur JARVIS 4 », 5/12, 21 h 14, Paris) : `installer` en 16 s, empreinte conforme, « Installed OpenBot 0.85.0 » ;
+  0.85.0 en ligne, plafond 2000M ; droits d'openbot inchangés ; `garde.sh passer` : 3 routines, rien de changé ; webhooks « posé » ;
+  `managed-settings.json` présent et valide ; aucune erreur dans le journal depuis la relance. Claude d'OpenBot : 2.1.337 (2.1.336 avant).
+- **Pas encore vérifié** : un tour d'agent sur la 0.85.0 (la Veille du 6/12 à 7 h 40 sera le premier) et le verrou de lecture avec
+  ce Claude-là (même tour).
+- **Mémoire à surveiller** : 1,5 Go juste après la relance, pointe à 1,8 Go pour un plafond de 2 Go (`MemoryMax`). Si la Veille bute
+  sur le plafond (OpenBot tué par le noyau, `journalctl -u openbot`), relever le plafond est une demande au serveur à part.
 
+## 5/12/2026 : la voix dans l'app OpenBot (relue dans le code de la 0.85.0)
+
+- Où : app iPhone, Réglages › Voix (`packages/i18n/src/messages/fr/mobile/settings.ts`, `apps/mobile/src/features/voice/model/voice-models.ts`).
+- Dictée, sur le téléphone (gratuit, rien ne sort) : reconnaissance du téléphone (Apple, note B en français) ; **Parakeet Ultra**
+  (« Recommandé », note A en français, 650 Mo, téléphone de 6 Go de mémoire au moins) ; Parakeet v3 ; Whisper large-v3 turbo
+  (note A, 1,3 Go, lent). Dans le nuage, avec sa clé : Groq Whisper (note A, l'audio part chez Groq), ElevenLabs Scribe.
+- Réponses lues : **Supertonic 3** sur le téléphone (« Recommandé », 145 Mo, hors ligne, note B+ en français, 10 voix) ; dans le
+  nuage, avec sa clé : ElevenLabs (Flash v2.5, Multilingual v2, v4 Turbo, v4, v3), xAI. Le texte de chaque réponse part alors
+  chez le fournisseur : avec l'Assistant, c'est le contenu de ses mails.
+- « Votre serveur vocal » : une adresse d'API compatible OpenAI (`/v1`, dictée et réponses). Rien posé sur le serveur de JARVIS :
+  OpenBot y frôle déjà son plafond de 2 Go.
+- Les modèles « sur le téléphone » tournent dans l'iPhone : rien ne pèse sur le serveur. Les clés restent dans le trousseau du téléphone.

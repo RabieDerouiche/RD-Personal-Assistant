@@ -22,4 +22,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Fusionné (#429). Garde et verrou posés sur le serveur (20 h 16, `docs/openbot.md`, fin). Essai du verrou réussi (les deux lectures
   refusées). Consignes des bots raccourcies sous 2000 caractères (limite du champ de l'app). 0.162.0 (5/12) : 10 jetons fixes au plus (la création du 4e bot butait sur 6) ; à fusionner une fois les bancs verts, puis « Mettre à jour » dans JARVIS. Assistant d'OpenBot : plus de web, renommé « Assistant » (#434, #435). Reste : la création des bots et des jetons « recherche »
   (marche à suivre complète donnée dans la session) ; l'import des souvenirs de Grok Bot ; le premier tour d'OpenBot sans erreur de réglages.
+- 5/12, soir : skills métier des bots (`jarvis-os/openbot/skills/`, fusionnées, #438) ; OpenBot 0.85.0 sur le serveur (21 h 14,
+  `docs/openbot.md`, fin : premier tour à la Veille du 6/12 ; mémoire à 1,8 Go sur 2 Go à surveiller) ; JARVIS 0.163.0 : le bot
+  Achats propose un produit dans Prix (« Proposée »), il choisit Suivre ou Écarter dans Achats (`docs/jarvis-os.md`, 0.163.0) ;
+  recherche sur la voix d'OpenBot (réponse dans la session).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.

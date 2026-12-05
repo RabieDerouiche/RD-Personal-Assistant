@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 5/12/2026, soir, à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (`docs/openbot.md`, fin). Lectures : `/root/rd` à
+**FAIT (5/12/2026, 21 h 14 ; envoyée le soir à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (résultat : `docs/openbot.md`, fin) (`docs/openbot.md`, fin). Lectures : `/root/rd` à
 main ; `free -m` ; `openbot/install.sh etat` ; `garde.sh etat` ; `webhook.sh etat`. Modification (une question) : `openbot/install.sh
 installer`. Contrôles : `etat` (0.85.0, actif, 2000M), bornes, `garde.sh passer` (3 routines, rien de changé), `webhook.sh etat`,
 `/etc/claude-code/managed-settings.json` présent, journal d'OpenBot depuis la relance sans erreur de réglages. Retour arrière : kit au

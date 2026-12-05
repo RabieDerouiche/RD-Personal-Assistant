@@ -470,6 +470,8 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
   .muted { color: var(--muted); margin: 0; }
+  .ach-prop { display: grid; gap: 6px; }   /* 0.163.0 : produit proposé par un bot */
+  .ach-prop p { margin: 0; overflow-wrap: anywhere; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .glass, .card, .unit, .kpi, .key, .mate, .hero, .feed, .canal-row, .tl, .routines, .intent-row, .brief-card { background: linear-gradient(180deg, var(--glass-2), var(--glass)); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
 
@@ -1902,7 +1904,7 @@
   const E = (iso, title, domain, bot, nat, note, rem) => ({id: 'e' + (++SEQ), iso, n: N(iso), title, domain, bot: idOf(bot), nature: NAT[nat], note: note || '', rem: rem || ''});
   const P = (name, who, until, where, use, note, url) => ({id: 'q' + (++SEQ), name, who, until: until ? N(until) : null, untilTxt: until ? until.split('-').reverse().join('/') : '', where, use, note: note || '', url: url || '', file: !!url});
   const C_ = (date, from, to, subject, msg, status, reply) => ({date, from: idOf(from), to: idOf(to), subject, msg, status, reply: reply || ''});
-  S.base = {}; S.demandes = []; S.echeances = []; S.dossiers = []; S.prix = []; S.papiers = []; S.taches = []; S.ordres = []; S.canal = []; S.activite = []; S.evenements = []; S.anniv = []; S.presence = {}; S.sorties = [];
+  S.base = {}; S.demandes = []; S.echeances = []; S.dossiers = []; S.prix = []; S.prixProp = []; S.papiers = []; S.taches = []; S.ordres = []; S.canal = []; S.activite = []; S.evenements = []; S.anniv = []; S.presence = {}; S.sorties = [];
   Object.keys(S.doing).forEach((k) => { S.doing[k] = ''; S.last[k] = '…'; S.next[k] = '…'; });
   Object.keys(LOGS).forEach((k) => { LOGS[k] = []; });
   /* noms proposés : chacun dit le métier par son mythe */
@@ -2403,7 +2405,7 @@ void main(){
 
   /* ---------- résultat d'une action : ce qui change, ce qui serait écrit en vrai, et le bot qui réagit ---------- */
   /* annuler : l'état d'avant la dernière action (les objets gardent leur identité) */
-  const UNDO_KEYS = ['demandes', 'echeances', 'taches', 'ordres', 'activite', 'dossiers', 'prix', 'papiers', 'canal', 'anniv', 'ach', 'voyages', 'filmsgs', 'evenements'];
+  const UNDO_KEYS = ['demandes', 'echeances', 'taches', 'ordres', 'activite', 'dossiers', 'prix', 'prixProp', 'papiers', 'canal', 'anniv', 'ach', 'voyages', 'filmsgs', 'evenements'];
   function snapState() {
     const s = {arr: {}, objs: [], pres: Object.assign({}, S.presence || {})};
     const keep = (o, deep) => { if (!o || typeof o !== 'object') return; const c = Object.assign({}, o); Object.keys(o).forEach((k) => { if (Array.isArray(o[k])) { c[k] = o[k].slice(); if (deep) o[k].forEach((x) => keep(x, false)); } }); s.objs.push([o, c]); };
@@ -5490,6 +5492,19 @@ void main(){
       h('button', {type: 'submit', class: 'btn main'}, 'Suivre ce produit'));
     openSheet({bot: 'unicorn', kicker: 'Achats · Kairos', title: 'Suivre un nouveau produit', say: 'Donne-moi le modèle exact : je trouve le prix public, les vendeurs fiables et je te propose les seuils.', extra: () => form, actions: []});
   }
+  /* 0.163.0 : « Suivre » : la ligne passe à « Suivi » (Nod la relève à son prochain passage) et le produit rejoint tes achats ; « Écarter » : « Plus suivi », rien n'est effacé */
+  function prixPropDecide(x0, dec) {
+    /* la ligne telle qu'elle est maintenant : une relecture de Pilotage (après le geste d'avant) recrée les objets ; sans elle, rien ne s'écrirait dans Prix */
+    const x = (S.prixProp || []).find((y) => y._row === x0._row && y.name === x0.name); if (!x || x.decision) { renderView(true); return; }
+    const suivre = dec === 'suivi';
+    finish({title: suivre ? 'Produit suivi' : 'Proposition écartée', effect: '« ' + x.name + ' » passe à « ' + (suivre ? 'Suivi' : 'Plus suivi') + " » dans l'onglet Prix." + (suivre ? ' Son prix est relevé au prochain passage de Nod.' : ' Rien n\'est effacé ; le bot ne le repropose pas.'),
+      bot: 'unicorn', say: suivre ? 'Je le surveille à partir du prochain relevé.' : 'Écarté.', work: false,
+      mutate: () => { x.decision = dec; if (!suivre) return;
+        const q = {id: 'p:' + x._row, _row: x._row, name: x.name, ref: x.ref, buy: x.buy, good: x.good, cond: x.cond, vendors: x.vendors, note: x.note, hist: []};
+        if (x.last != null) q.last = {price: x.last, when: '', where: x.where, src: 'onglet Prix'};
+        S.prix.push(q); const w = lvLow(x.name).split(/\s+/)[0], fam = S.ach.find((f) => f.id === 'f:' + w);
+        if (fam) fam.ids = fam.ids.concat(q.id); else S.ach.push({id: 'f:' + w, title: x.name, need: 'Produit suivi', ids: [q.id]}); }}, {type: 'prixprop', item: x});
+  }
   const ACH_FILTERS = [['tous', 'Tous'], ['decider', 'À décider'], ['veille', 'En veille'], ['fini', 'Achetés ou retirés']];
   VIEWTITLE.achats = () => SEL.achats ? ((S.ach.find((f) => f.id === SEL.achats) || {}).title || 'Achats') : 'Achats et prix suivis';
   VIEWS.achats = (el) => {
@@ -5504,6 +5519,14 @@ void main(){
       h('div', {}, h('b', {text: 'Kairos suit ' + live.length + ' achats (' + models + ' modèles).'}), h('p', {text: 'Prochain relevé : ' + S.nextReleve + '. Total TTC livré, vendeurs fiables seulement.'}),
         h('div', {class: 'mchips'}, h('span', {class: 'mchip' + (hot.length ? ' is-amber' : ''), text: hot.length + ' à décider'}), h('span', {class: 'mchip', text: 'Économisé : ' + eur(saved)})),
         h('button', {type: 'button', class: 'btn main shop-add', onclick: newProductSheet}, h('span', {class: 'ic', html: icon('plus', 16)}), 'Suivre un produit'))));
+    /* 0.163.0 : ce qu'un bot de recherche (Achats, dans OpenBot) propose de suivre ; rien n'est relevé avant son « Suivre » */
+    const props = (S.prixProp || []).filter((x) => !x.decision);
+    if (props.length) el.append(panel('Proposés par tes bots', h('span', {class: 'aside', text: props.length > 1 ? props.length + ' produits' : '1 produit'}), props.map((x) => {
+      const d = [x.ref ? 'Prix public ' + eur(x.ref) : '', x.buy ? 'Achat à ' + eur(x.buy) : '', x.good ? 'Bon prix à ' + eur(x.good) : '', x.last != null ? 'Vu à ' + eur(x.last) : '', x.vendors].filter(Boolean).join(' · ');
+      return h('div', {class: 'card ach-prop', 'data-pp': String(x._row)}, h('b', {text: x.name}), d ? h('p', {text: d}) : null, x.note ? h('p', {class: 'muted', text: x.note}) : null,
+        h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn sm main', 'data-pp-go': 'suivre', onclick: () => prixPropDecide(x, 'suivi')}, 'Suivre'),
+          h('button', {type: 'button', class: 'btn sm ghost', 'data-pp-go': 'ecarter', onclick: () => prixPropDecide(x, 'ecarte')}, 'Écarter')));
+    })));
     const hotP = hot.length ? panel('À décider maintenant', h('span', {class: 'aside', text: 'trié par urgence'}), hot.map((f) => famCard(f, true))) : null;
     if (hotP) el.append(hotP);
     const strip = S.echeances.filter((e) => e.domain === 'Achats' && e.n >= 0 && e.n <= 60).sort((a, b) => a.n - b.n);
@@ -6272,7 +6295,12 @@ void main(){
       const lastRel = {}, relBy = {};
       rel.forEach((r) => { const k = lvLow(r["Produit (nom exact de l'onglet Prix)"]), v = lvNum(r['Prix total TTC livré (€)']), d = lvStamp(r['Date et heure']); if (k && v != null && d) (relBy[k] = relBy[k] || []).push({t: d.getTime(), v, where: r['Vendeur'] || '', note: r['Remarque (offre, cadeau, paiement en plusieurs fois, rupture)'] || ''}); });
       rel.forEach((r) => { const k = lvLow(r["Produit (nom exact de l'onglet Prix)"]); const s = lvStamp(r['Date et heure']); if (!k || lvNum(r['Prix total TTC livré (€)']) == null) return; if (!lastRel[k] || (s && s > lastRel[k].s)) lastRel[k] = {s, r}; });
-      S.prix = prix.filter((r) => r['Produit']).map((r) => {
+      /* 0.163.0 : un produit proposé par un bot de recherche d'OpenBot (Achats) : à part, tant qu'il n'a pas dit « Suivre » ou « Écarter » ;
+         Nod ne relève que les lignes « Suivi » */
+      const propose = (r) => /^propos/.test(lvLow(r['Statut']));
+      S.prixProp = prix.filter((r) => r['Produit'] && propose(r)).map((r) => ({id: 'pp:' + r._row, _row: r._row, name: r['Produit'], ref: lvNum(r['Prix de référence (€)']) || 0, buy: lvNum(r['Seuil Achat (€)']) || 0,
+        good: lvNum(r['Seuil Bon prix (€)']) || 0, cond: r["Autre condition d'achat"] || '', vendors: r['Vendeurs autorisés'] || '', note: r['Remarque'] || '', where: r['Où (vendeur et lien)'] || '', last: lvNum(r['Dernier prix TTC (€)'])}));
+      S.prix = prix.filter((r) => r['Produit'] && !propose(r)).map((r) => {
         const st = lvLow(r['Statut']), p = {id: 'p:' + r._row, _row: r._row, name: r['Produit'], ref: lvNum(r['Prix de référence (€)']) || 0, buy: lvNum(r['Seuil Achat (€)']) || 0, good: lvNum(r['Seuil Bon prix (€)']) || 0,
           cond: r["Autre condition d'achat"] || '', vendors: r['Vendeurs autorisés'] || '', note: r['Remarque'] || ''};
         const h1 = lvNum(r['Dernier prix TTC (€)']), lr = lastRel[lvLow(p.name)];
@@ -6584,6 +6612,11 @@ void main(){
       if (p.vendors !== o.vendors) W('Vendeurs autorisés', p.vendors, 'vendeurs de « ' + p.name + ' » dans Prix');
       if (p.bought && !o.bought) { W('Statut', 'Acheté', '« Acheté » pour « ' + p.name + ' » dans Prix'); W('Prix payé TTC (€)', p.bought.price, 'prix payé dans Prix'); W('Acheté le', lvToday(), "date d'achat dans Prix"); }
       if (p.dropped && !o.dropped) W('Statut', 'Plus suivi', '« Plus suivi » pour « ' + p.name + ' » dans Prix');
+    });
+    (S.prixProp || []).forEach((p) => {   /* 0.163.0 : « Suivre » ou « Écarter » un produit proposé */
+      const o = old(p); if (!p._row || !o || !p.decision || o.decision) return;
+      const st = p.decision === 'suivi' ? 'Suivi' : 'Plus suivi';
+      ops.push(opCell('prix', 'Prix', p, 'Produit', p.name, 'Statut', st, '« ' + st + ' » pour « ' + p.name + ' » dans Prix'));
     });
     (S.ach || []).forEach((f) => {
       const o = old(f); if (!o || !!f.paused === !!o.paused) return;
