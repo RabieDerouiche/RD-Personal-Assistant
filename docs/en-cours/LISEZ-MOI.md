@@ -18,12 +18,15 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Fusionné (PR #443) : **0.165.0** (`docs/jarvis-os.md`) : routines de Nod mises en pause sans rien à faire ; jeux notifiés
   seulement sous le prix d'hier (même plateforme, même sorte) ; Trafic du jour ; page « Équipe » avec « Demander la mise à jour »
   (outil `jarvis_versions` pour Claude Code) ; bot « Conseiller » d'OpenBot (`jarvis-os/openbot/bots/finances.md`).
-- Fait, à fusionner une fois les bancs verts : **0.166.0**, **0.167.0** et **0.168.0** (cartes PSN de 50 à 150 €, toujours cherchées,
+- Fusionné (PR #444) : **0.166.0**, **0.167.0** et **0.168.0** (cartes PSN de 50 à 150 €, toujours cherchées,
   alerte sous 80 %) : ordres de l'Assistant d'OpenBot vers JARVIS (`jarvis_ordre`, faits tout
   de suite, annulables dans la page OpenBot) ; jeux ailleurs par les comparateurs (Ledenicheur, Idealo,
   GG.deals, AllKeyShop) et code PSN pour la PS5.
-- Reste à faire, dans l'ordre : tâche quotidienne des mises à jour (session Claude Code dédiée, lit `jarvis_versions`, relit, banc,
-  envoie à la session du serveur) ; API de GG.deals pour le PC (sa clé, à saisir sur le serveur) ; installation de l'OCR (demande au serveur) ; pièces jointes du chat d'OpenBot ;
+- Tâche quotidienne des mises à jour en place (6/12) : session « Mises à jour des agents » (`session_01JvDfx1rfAEBWnD1q2zx75c`,
+  dans le cloud), réveillée chaque jour à 9 h 40 (Paris) par la tâche planifiée `trig_01NvVHwuM3WCqnBFamNtY9hK` ; méthode :
+  `docs/jarvis-os-reprise.md`. `jarvis_versions` n'apparaît qu'une fois le serveur en 0.165.0 ou plus ; son premier envoi à la
+  session du serveur demandera la carte « appareil de confiance ».
+- Reste à faire : API de GG.deals pour le PC (sa clé, à saisir sur le serveur) ; installation de l'OCR (demande au serveur) ; pièces jointes du chat d'OpenBot ;
   réglages MCP et manques d'OpenBot face à Grok Bot (à lui demander).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
   `docs/demandes-serveur-en-attente.md`) ; et il ne relit pas les papiers déjà rangés.
