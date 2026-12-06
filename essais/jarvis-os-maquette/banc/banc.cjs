@@ -3229,7 +3229,7 @@ srv.listen(0, async () => {
         bouts: [...s.querySelectorAll('.jx-bouts button')].map((b) => b.textContent.replace(/\s/g, ' ')), champs: [...s.querySelectorAll('.jx-form .inp')].map((x) => [x.id, x.value, Math.round(x.getBoundingClientRect().height)]),
         dehors: [...s.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length, gestes: [...s.querySelectorAll('.jx-form .row-actions .btn')].map((b) => b.textContent)}; });
       ok('0.136 « Je l’ai acheté » : la plateforme déjà choisie (PS5, seule possible), ses offres du jour proposées (la moins chère d’abord), boutique et prix vides (facultatifs) ; « Enregistrer » ou « Juste « acheté » » ; rien ne dépasse, champs de 44 px',
-        fa.titre === 'Astral Drift' && fa.pf.join() === 'ps5:true' && fa.bouts[0] === 'E.Leclerc · 49,99 €' && fa.bouts.length === 4 && fa.champs.every((c) => c[1] === '' && c[2] >= 44) && fa.gestes.join('|') === 'Enregistrer|Juste « acheté »' && fa.dehors === 0, JSON.stringify(fa));
+        fa.titre === 'Astral Drift' && fa.pf.join() === 'ps5:true' && fa.bouts[0] === 'E.Leclerc · 49,99 €' && fa.bouts.length === 5 /* 0.167 : + le code PSN */ && fa.champs.every((c) => c[1] === '' && c[2] >= 44) && fa.gestes.join('|') === 'Enregistrer|Juste « acheté »' && fa.dehors === 0, JSON.stringify(fa));
       await q.evaluate(() => document.querySelector('#sheet .jx-bouts button').click()); await q.waitForTimeout(150);
       const rempli = await q.evaluate(() => [document.getElementById('jx-bout').value, document.getElementById('jx-prix').value]);
       await q.evaluate(() => document.querySelector('#sheet .jx-form button[type="submit"]').click()); await q.waitForTimeout(600);
@@ -3911,6 +3911,54 @@ srv.listen(0, async () => {
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
     const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    await seg(166, async () => {
+      /* 0.166.0 (sa demande du 6/12/2026) : les ordres de l'Assistant d'OpenBot, faits tout de suite : la page OpenBot les montre
+         (« Ordres de l'Assistant ») avec « Annuler » pour ceux qui s'annulent, et les rappels à venir ; la notification (#voir-ordres) y mène */
+      { const q = await page('#equipe'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.getElementById('ordres-ob'));
+        const A = await q.evaluate(() => { const pn = document.getElementById('ordres-ob'), W = innerWidth; if (!pn) return null;
+          const li = [...pn.querySelectorAll('[data-ordre]')].map((x) => ({id: x.dataset.ordre, txt: x.innerText.replace(/\s+/g, ' '), b: [...x.querySelectorAll('button')].map((y) => y.textContent.trim())}));
+          return {li, rap: [...pn.querySelectorAll('[data-rappel]')].map((x) => x.innerText.replace(/\s+/g, ' ')), deb: [pn, ...pn.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length}; });
+        ok('0.166 : page OpenBot : « Ordres de l’Assistant » : chaque ordre dit ce qui est fait et quand ; « Annuler » seulement pour ceux qui s’annulent ; un ordre annulé le dit ; les rappels à venir ; aucun dépassement',
+          !!A && A.li.length === 3 && /pause/.test(A.li[0].txt) && A.li[0].b.includes('Annuler') && /lancée/.test(A.li[1].txt) && !A.li[1].b.includes('Annuler') && /annulé/i.test(A.li[2].txt) && !A.li[2].b.length
+            && A.rap.length === 1 && /crèche/.test(A.rap[0]) && A.deb === 0 && errs.length === e0, JSON.stringify(A));
+        await q.evaluate(() => { document.querySelector('#ordres-ob [data-ordre] button').click(); });
+        await jusqua(q, () => /annulé/i.test((document.querySelector('#ordres-ob [data-ordre]') || {}).innerText || ''));
+        const B = await q.evaluate(() => { const x = document.querySelector('#ordres-ob [data-ordre]'); return {txt: x.innerText.replace(/\s+/g, ' '), b: [...x.querySelectorAll('button')].length}; });
+        ok('0.166 : « Annuler » : l’ordre passe à « annulé », le bouton disparaît', /annulé/i.test(B.txt) && B.b === 0, JSON.stringify(B));
+        await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q); await q.evaluate(() => { location.hash = '#voir-ordres'; }); await q.waitForTimeout(900);
+        const H = await q.evaluate(() => { const pn = document.getElementById('ordres-ob'), r = pn ? pn.getBoundingClientRect() : null; return {hash: location.hash, haut: r ? Math.round(r.top) : null, h: innerHeight}; });
+        ok('0.166 : la notification d’un ordre (#voir-ordres) ouvre la page OpenBot sur ses ordres', H.hash === '#equipe' && H.haut !== null && H.haut >= 0 && H.haut < H.h * 0.7, JSON.stringify(H));
+        await q.context().close(); }
+    });
+    await seg(168, async () => {
+      /* 0.168.0 : les cartes PSN (50 à 150 €), toujours cherchées : panneau sous « Suivis », la plus avantageuse d'abord, sa part de la valeur,
+         marquée sous 80 % ; « Ouvrir » en nouvel onglet ; le rappel France ; absent sous « Achetés » */
+      { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.getElementById('jx-cartes'));
+        const C = await q.evaluate(() => { const pn = document.getElementById('jx-cartes'), W = innerWidth; if (!pn) return null;
+          return {titre: pn.querySelector('h2,h3,.panel-h,header') ? pn.querySelector('h2,h3,.panel-h,header').innerText.replace(/\s+/g, ' ') : '', l: [...pn.querySelectorAll('[data-carte]')].map((x) => ({v: x.dataset.carte, sous: x.classList.contains('sous'), t: x.innerText.replace(/\s+/g, ' '), a: [...x.querySelectorAll('a')].map((a) => [a.target, a.rel])})),
+            txt: pn.innerText, apres: pn.previousElementSibling && pn.previousElementSibling.classList.contains('jx-seg'), deb: [pn, ...pn.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length}; });
+        ok('0.168 Jeux : « Cartes PSN · 50 à 150 € » sous le filtre Suivis : la carte de 100 € à 78,90 € (79 %, marquée sous 80 %) d’abord, puis 50 € (90 %, vu sur Ledenicheur) ; « Ouvrir » en nouvel onglet ; le rappel « compte français » ; aucun dépassement',
+          !!C && C.apres && /Cartes PSN · 50 à 150/.test(C.txt) && C.l.length === 2 && C.l[0].v === '100' && C.l[0].sous && /78,90/.test(C.l[0].t) && /79 %/.test(C.l[0].t) && C.l[1].v === '50' && !C.l[1].sous && /90 %/.test(C.l[1].t) && /vu sur Ledenicheur/.test(C.l[1].t)
+            && C.l.every((x) => x.a.length === 1 && x.a[0][0] === '_blank' && /noopener/.test(x.a[0][1])) && /compte français/.test(C.txt) && C.deb === 0 && errs.length === e0, JSON.stringify(C));
+        await q.evaluate(() => { document.querySelector('#view .jx-seg [data-f="achetes"]').click(); }); await q.waitForTimeout(300);
+        const A = await q.evaluate(() => !!document.getElementById('jx-cartes'));
+        ok('0.168 Jeux : sous « Achetés », pas de panneau des cartes', A === false);
+        await q.context().close(); }
+    });
+    await seg(167, async () => {
+      /* 0.167.0 : un prix vu sur un comparateur le dit (« prix vu sur Ledenicheur, à vérifier chez Micromania ») ; une clé PS5 s'appelle « code PSN » */
+      { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('#view .jx-card[data-jeu="jx1"] h3'));
+        await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx1"] h3').click()); await q.waitForTimeout(700);
+        const F = await q.evaluate(() => { const s = document.getElementById('sheet'); if (!s || s.hidden) return null;
+          return [...s.querySelectorAll('.jx-offres li')].map((li) => li.innerText.replace(/\s+/g, ' ')); });
+        const mic = (F || []).find((x) => /Micromania/.test(x)) || '', en = (F || []).find((x) => /Eneba/.test(x)) || '';
+        ok('0.167 fiche d’un jeu PS5 : l’offre lue sur un comparateur le dit (« prix vu sur Ledenicheur, à vérifier chez Micromania ») ; la clé PS5 d’Eneba s’appelle « code PSN »',
+          /prix vu sur Ledenicheur, à vérifier chez Micromania/.test(mic) && /code PSN/.test(en) && !/\bclé\b/.test(en) && errs.length === e0, JSON.stringify(F));
+        await q.context().close(); }
+    });
     await seg(165, async () => {
       /* 0.165.0 (sa demande du 6/12/2026, captures) : 1) la page « Équipe » revient, à part, avec tous ses agents (OpenBot, Nod, Hermes) : rôle,
          version installée et dernière sortie, nouveautés, « Ouvrir son espace » et « Demander la mise à jour » (Claude Code la fait) ; les

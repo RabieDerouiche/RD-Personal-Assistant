@@ -124,6 +124,27 @@ pas tout, pas à chaque fois, et jamais en attendant à la fin.
 
 Playwright et Chromium sont préinstallés dans les sessions cloud (`NODE_PATH=/opt/node-tools/node_modules`). Captures dans le dossier temporaire `jarvis-os-banc`.
 
+## Mises à jour des agents : la tâche quotidienne (6/12/2026)
+
+Une session Claude Code à part, « Mises à jour des agents » (identifiant dans `docs/en-cours/LISEZ-MOI.md`), réveillée chaque jour
+par une tâche planifiée. Elle ne fait rien de plus que ceci, à chaque réveil :
+
+1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
+   le retard de chaque agent. **Aucune demande : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
+   sa validation, c'est le bouton « Demander »).
+2. Pour chaque demande : la skill de l'agent (`openbot`, `nod`, `hermes`) ; relire les notes et le changement de la version (dépôt
+   GitHub de l'agent : ce que fait l'installation, ce qui touche aux droits, au réseau, aux secrets) ; changer la version épinglée
+   du kit et ce qui doit suivre ; banc du kit (`node essais/bancs.mjs <banc>`), puis demande de fusion fusionnée (accord permanent,
+   bancs verts) sur une branche `claude/maj-<agent>-<version>`.
+3. **Une seule** demande à la session du serveur (skill `serveur-jarvis`) : lancer le kit depuis `/root/rd`, contrôles, retour
+   arrière ; il y valide. Rien d'installé sans ce oui.
+4. Note dans `docs/demandes-serveur-en-attente.md` et l'état dans `docs/en-cours/LISEZ-MOI.md`, poussés.
+5. Une version qui touche à la sécurité (nouvel hôte ouvert, nouveau droit, secret) ou qu'elle ne comprend pas : elle n'installe
+   rien et le dit dans sa réponse ; la demande reste dans JARVIS.
+
+Elle ne lance aucune autre tâche, ne relance aucune routine et n'écrit rien dans la mémoire. Le forfait est partagé : rien de lourd
+dans l'heure avant la Veille (7 h 40) ni le vendredi avant midi.
+
 ## Méthode de travail (décidée avec le propriétaire)
 
 - Il pilote depuis l'iPhone. Questions en **QCM** uniquement ; maquette ou captures avant de changer ce qui est en service ; zéro régression avec la page Jarvis (liste de parité).

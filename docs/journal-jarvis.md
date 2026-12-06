@@ -425,6 +425,25 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 6/12/2026 : 0.168.0, Jeux : « Cartes PSN · 50 à 150 € »
+
+- **Fait** (bloc des Jeux, avant `window.__JX136`) : `VIEWS.jeux` enveloppé : sous « Suivis », juste après le filtre, le panneau `#jx-cartes` : une ligne `[data-carte]` par valeur (la meilleure offre, la plus avantageuse d'abord : valeur, prix, vendeur, comparateur, part en %, classe `sous` sous 80 %, « Ouvrir » en nouvel onglet), puis le rappel « compte français » et l'heure du relevé. Données d'exemple : `__JEUX.cartes`.
+- **Vérifié au banc** : segment 168 (2 contrôles, vu rouge sur la page d'avant ; dépassements : 0) ; les segments des Jeux restent verts.
+- **Reste** : rien sur cette page.
+
+### 6/12/2026 : 0.167.0, Jeux : prix vus sur un comparateur, code PSN
+
+- **Fait** (bloc des Jeux) : `sorteDe(o)` : une clé PS5 s'affiche « code PSN » (carte et fiche) ; une offre `vu: comparateur` dit « prix vu sur <via>, à vérifier chez <enseigne> ». Données d'exemple : Micromania via Ledenicheur, code PSN chez Eneba (Astral Drift).
+- **Vérifié au banc** : segment 167 (vu rouge sur la page d'avant) ; « Je l'ai acheté » recalé à 5 offres.
+- **Reste** : rien sur cette page.
+
+### 6/12/2026 : 0.166.0, page OpenBot : « Ordres de l'Assistant »
+
+- **Pourquoi** : ses ordres passés à l'Assistant d'OpenBot se font tout de suite ; il doit voir ce qui est fait et pouvoir l'annuler. Serveur : `docs/jarvis-os.md`, 0.166.0.
+- **Fait** (bloc 0.166.0, après le bloc 0.164.0, avant `boot();`) : `VIEWS.equipe` enveloppé : sous le filtre Bots, avant le lien vers Équipe, le panneau `#ordres-ob` : une ligne `[data-ordre]` par ordre (ce qui est fait, par qui, quand ; « annulé » s'il l'est ; bouton « Annuler » si `annulable`), puis « Rappels à venir » (`[data-rappel]`). `voirUrl('#voir-ordres')` ouvre `#equipe` et fait défiler jusqu'au panneau. Pont : `ordresOB()`, `ordresAnnuler(id)` (`jarvis-serveur.js`) ; maquette : `window.__ORDRES_OB` (`donnees-fictives.js`).
+- **Vérifié au banc** : segment 166 (3 contrôles, vus rouges sur la page d'avant ; dépassements dans le panneau : 0).
+- **Reste** : rien sur cette page.
+
 ### 6/12/2026 : 0.165.0, page « Équipe », Nod « Rien à surveiller », Trafic du jour
 
 - **Fait** (bloc 0.164.0, réécrit sur place) : `VIEWS.agents` (`#agents`, `TITLES`/`NAVLBL`/`ICONS.agents`) : une carte `article.ag-card[data-agent][data-ver]` par agent (rôle, version installée et dernière sortie, nouveautés, « Demander la mise à jour » / « Annuler la demande », « Ouvrir son espace » : OpenBot → `equipe`, Nod → `nod`, Hermes → `travail`, « Voir les notes ») ; panneau `#ver-agents` ; marges intérieures 14 × 16 px (les cartes collaient au bord). Tuile `.esp-tile[data-go="agents"]` « Équipe » juste avant OpenBot. `VIEWS.equipe` n'a plus le panneau : un bouton `[data-go-agents]`. `#voir-versions` → `#agents`. Pont `JarvisServeur.versionsDemander`. Nod : pastille « Rien à surveiller », ligne `[data-nd-attente]`, prochain passage « dès qu'il y aura de quoi surveiller » (`r.aVide`). Trafic : titre « Alertes d'aujourd'hui ». Données d'exemple : `SCEN.nodAVide`.
