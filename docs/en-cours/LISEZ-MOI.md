@@ -22,10 +22,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   alerte sous 80 %) : ordres de l'Assistant d'OpenBot vers JARVIS (`jarvis_ordre`, faits tout
   de suite, annulables dans la page OpenBot) ; jeux ailleurs par les comparateurs (Ledenicheur, Idealo,
   GG.deals, AllKeyShop) et code PSN pour la PS5.
-- Tâche quotidienne des mises à jour en place (6/12) : session « Mises à jour des agents » (`session_01JvDfx1rfAEBWnD1q2zx75c`,
-  dans le cloud), réveillée chaque jour à 9 h 40 (Paris) par la tâche planifiée `trig_01NvVHwuM3WCqnBFamNtY9hK` ; méthode :
-  `docs/jarvis-os-reprise.md`. `jarvis_versions` n'apparaît qu'une fois le serveur en 0.165.0 ou plus ; son premier envoi à la
-  session du serveur demandera la carte « appareil de confiance ».
+- Tâche quotidienne des mises à jour en place (6/12) : session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`,
+  dans le cloud, ouverte après la mise à jour du serveur en 0.168.0 : elle voit `jarvis_versions`), réveillée chaque jour à 9 h 40
+  (Paris) par la tâche planifiée `trig_012cTJw8g459dpeiHCHt1nDf` ; méthode : `docs/jarvis-os-reprise.md`. Son premier envoi à la
+  session du serveur demandera la carte « appareil de confiance ». La première session (`session_01JvDfx1rfAEBWnD1q2zx75c`) est
+  archivée.
 - Reste à faire : API de GG.deals pour le PC (sa clé, à saisir sur le serveur) ; installation de l'OCR (demande au serveur) ; pièces jointes du chat d'OpenBot ;
   réglages MCP et manques d'OpenBot face à Grok Bot (à lui demander).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
