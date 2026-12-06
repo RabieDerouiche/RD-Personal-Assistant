@@ -33,7 +33,8 @@ export function notesDe(corps) {
 
 export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lireKit = () => null, lire = () => null, ecrire = () => {}, notifier = async () => {},
   pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES} = {}) {
-  const st = Object.assign({vu: {}, agents: {}, verifieLe: 0, erreur: ''}, (() => { try { return lire() || {}; } catch { return {}; } })());
+  const st = Object.assign({vu: {}, agents: {}, verifieLe: 0, erreur: '', demandes: {}}, (() => { try { return lire() || {}; } catch { return {}; } })());
+  if (!st.demandes || typeof st.demandes !== 'object' || Array.isArray(st.demandes)) st.demandes = {};
   let occupe = null;
   const installee = (s) => { const t = lireKit(s.kit); const m = t && String(t).match(s.pin); return m ? m[1] : null; };
   async function get(chemin) {
@@ -79,11 +80,27 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
     })();
     try { return await occupe; } finally { occupe = null; }
   }
+  /* 0.165.0 (sa demande du 6/12/2026) : « Demander la mise à jour » depuis l'app : la demande est gardée ici ; Claude Code la lit par l'outil
+     jarvis_versions (profil lecture) et fait la relecture, le banc et la demande au serveur. Elle tombe d'elle-même une fois la version installée. */
+  const demandeVive = (s) => { const d = st.demandes[s.id], i = installee(s); return d && typeof d.version === 'string' && !(i && cmpVersion(i, d.version) >= 0) ? d : null; };
+  function demander(id, {annuler = false} = {}) {
+    const s = sources.find((x) => x.id === id); if (!s) return {ok: false, status: 404, error: 'Agent inconnu.'};
+    if (annuler) { delete st.demandes[s.id]; try { ecrire(st); } catch { /* rien */ } return {ok: true, etat: etat()}; }
+    const a = etat().agents.find((x) => x.id === s.id);
+    if (!a || !a.nouvelles.length) return {ok: false, status: 409, error: s.nom + ' est à jour : rien à demander.'};
+    st.demandes[s.id] = {version: a.derniere, at: now()};
+    try { ecrire(st); } catch (e) { log('versions : demande non écrite (' + TXT(e && e.message, 120) + ')'); }
+    return {ok: true, etat: etat()};
+  }
+  function demandes() {
+    return sources.map((s) => { const d = demandeVive(s); return d ? {id: s.id, nom: s.nom, depot: s.depot, installee: installee(s), demandee: d.version, at: d.at} : null; }).filter(Boolean);
+  }
   async function tick() { if (now() - (st.verifieLe || 0) < periode || pause()) return null; return verifier(); }
   function etat() {
     return {verifieLe: st.verifieLe || 0, agents: sources.map((s) => { const a = st.agents[s.id] || {}, i = installee(s);
       return {id: s.id, nom: s.nom, depot: s.depot, installee: i, derniere: a.derniere || null, le: a.le || '', url: a.url || 'https://github.com/' + s.depot + '/releases',
-        notes: a.notes || [], nouvelles: (a.nouvelles || []).filter((x) => i && cmpVersion(x.version, i) > 0), aJour: !!(i && a.derniere && cmpVersion(a.derniere, i) <= 0), erreur: a.erreur || '', verifieLe: a.verifieLe || 0}; })};
+        notes: a.notes || [], nouvelles: (a.nouvelles || []).filter((x) => i && cmpVersion(x.version, i) > 0), aJour: !!(i && a.derniere && cmpVersion(a.derniere, i) <= 0), erreur: a.erreur || '', verifieLe: a.verifieLe || 0,
+        demande: ((d) => (d ? {version: d.version, at: d.at} : null))(demandeVive(s))}; })};
   }
-  return {verifier, tick, etat};
+  return {verifier, tick, etat, demander, demandes};
 }

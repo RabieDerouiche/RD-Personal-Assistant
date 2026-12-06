@@ -214,6 +214,37 @@ try {
     ok('0.155 régler : refusé (400) sans rien envoyer à Nod : routine inconnue, heure impossible ou piégée, semaine sans jour, fréquence inconnue, jour hors 0-6',
       bad.every((x) => x.status === 400) && regles.length === 4, J_(bad.map((x) => [x.status, x.body.error])));
   }
+
+  /* 0.165 (sa demande du 6/12/2026 : « les routines ne s'exécutent que s'il y a des choses à faire ») : sans produit suivi ni jeu suivi,
+     JARVIS met Prix suivis et Jeux en pause chez Nod, et les reprend dès qu'il y a de quoi faire ; une pause qu'il a posée lui-même reste */
+  {
+    const sc = [{id: 'p', title: 'JARVIS : Prix suivis', cron: '0 9 * * 0', enabled: true, revision: 1}, {id: 'j', title: 'JARVIS : Jeux, les prix ailleurs', cron: '20 18 * * *', enabled: true, revision: 1},
+      {id: 's', title: 'JARVIS : Sorties du week-end', cron: '0 19 * * 4', enabled: true, revision: 1}, {id: 'v', title: 'JARVIS : Veille IA (tous les 3 jours)', cron: '10 9 1 * *', enabled: true, revision: 1}];
+    const ch = [], lan = [];
+    const nod3 = {relie: true, lister: async () => ({ok: true, schedules: sc.map((x) => ({...x}))}), historique: async () => ({ok: true, runs: []}), taches: async () => ({ok: true, taches: []}),
+      lancer: async (t) => { lan.push(t); return {ok: true}; }, etatSchedule: async (t, e) => { ch.push([t, e]); const x = sc.find((y) => y.title === t); x.enabled = e; return {ok: true, schedule: {...x}}; }};
+    let prix = 0, jeux = 0; const S3 = {};
+    const NE3 = createNodEspace({nod: nod3, confFile: CONF, S: S3, now: () => Date.parse('2026-12-06T10:00:00Z'), aFaire: {'prix-suivis': async () => (prix < 0 ? null : prix > 0), 'jeux-ailleurs': async () => jeux > 0}});
+    const R = async (p3, b3) => NE3.traiter({method: b3 ? 'POST' : 'GET'}, p3, new URL('http://x' + p3), {readBody: async () => b3 || {}});
+    ok('0.165 : garderAVide existe', typeof NE3.garderAVide === 'function');
+    if (typeof NE3.garderAVide === 'function') {
+      await NE3.garderAVide();
+      ok('0.165 : rien à surveiller : Prix suivis et Jeux mis en pause par JARVIS ; Sorties et Veille IA (sans condition) ne sont pas touchées',
+        J_(ch) === J_([['JARVIS : Prix suivis', false], ['JARVIS : Jeux, les prix ailleurs', false]]), J_(ch));
+      const e1 = (await R('/api/nod')).body, rp = e1.routines.find((x) => x.nom === 'prix-suivis');
+      ok('0.165 : l’écran dit pourquoi : « en attente : rien à surveiller », pas une pause de sa part', rp.active === false && rp.aVide === true && /rien à surveiller/i.test(rp.attente || ''), J_(rp));
+      const l1 = await R('/api/nod/routine/lancer', {nom: 'jeux-ailleurs'});
+      ok('0.165 : « Lancer » sur une routine sans rien à faire : refusé avec la raison, rien ne part chez Nod', l1.status === 409 && /rien à/i.test(l1.body.error) && !lan.length, J_(l1));
+      await NE3.garderAVide();
+      ok('0.165 : rien ne change tant qu’il n’y a rien à faire (aucun appel de plus)', ch.length === 2, J_(ch));
+      jeux = 1; await NE3.garderAVide();
+      ok('0.165 : un jeu suivi : JARVIS reprend Jeux (et lui seul)', J_(ch.slice(2)) === J_([['JARVIS : Jeux, les prix ailleurs', true]]) && (await R('/api/nod')).body.routines.find((x) => x.nom === 'jeux-ailleurs').aVide === false, J_(ch));
+      prix = -1; await NE3.garderAVide();
+      ok('0.165 : Pilotage illisible (on ne sait pas) : rien n’est touché', ch.length === 3, J_(ch));
+      await R('/api/nod/routine/etat', {nom: 'jeux-ailleurs', action: 'pause'}); jeux = 0; await NE3.garderAVide(); jeux = 2; await NE3.garderAVide();
+      ok('0.165 : une pause qu’il a posée lui-même n’est jamais reprise par JARVIS', sc.find((x) => x.id === 'j').enabled === false && !ch.slice(4).some((x) => x[1] === true), J_(ch));
+    }
+  }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 
 fs.rmSync(DIR, {recursive: true, force: true});

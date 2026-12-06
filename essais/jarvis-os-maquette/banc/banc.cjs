@@ -2545,7 +2545,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -3910,28 +3910,64 @@ srv.listen(0, async () => {
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    await seg(165, async () => {
+      /* 0.165.0 (sa demande du 6/12/2026, captures) : 1) la page « Équipe » revient, à part, avec tous ses agents (OpenBot, Nod, Hermes) : rôle,
+         version installée et dernière sortie, nouveautés, « Ouvrir son espace » et « Demander la mise à jour » (Claude Code la fait) ; les
+         versions ne sont plus dans la page OpenBot ; la notification #voir-versions ouvre Équipe ; le texte des cartes ne touche pas leur bord.
+         2) une routine de Nod mise en pause faute de quoi faire le dit (« Rien à surveiller »). 3) Trafic : « Alertes d’aujourd’hui ». */
+      { const q = await page('#espaces'); await calme(q); const e0 = errs.length;
+        const T = await q.evaluate(() => { const t = document.querySelector('#view .esp-tile[data-go="agents"]'); return t ? {n: (t.querySelector('.esp-n') || {}).textContent || '', avant: !!(t.nextElementSibling && t.nextElementSibling.matches('[data-go="equipe"]'))} : null; });
+        ok('0.165 : Espaces : une tuile « Équipe » (juste avant OpenBot)', !!T && T.n === 'Équipe' && T.avant, JSON.stringify(T));
+        await q.evaluate(() => { location.hash = '#agents'; }); await calme(q); await jusqua(q, () => !!document.querySelector('#view [data-agent="openbot"]'));
+        const A = await q.evaluate(() => { const W = innerWidth, c = (id) => document.querySelector('#view [data-agent="' + id + '"]');
+          const lit = (id) => { const x = c(id); if (!x) return null; const r = x.getBoundingClientRect(), b = x.querySelector('b'), rb = b ? b.getBoundingClientRect() : r;
+            return {etat: (x.querySelector('.mchip') || {}).textContent || '', txt: x.innerText.replace(/\s+/g, ' '), boutons: [...x.querySelectorAll('button')].map((y) => y.textContent.trim()), marge: Math.round(rb.left - r.left)}; };
+          const deb = [...document.querySelectorAll('#view *')].filter((x) => x.getBoundingClientRect().right > W + 1).length;
+          return {titre: (document.querySelector('#hdr-title, .hdr-title, header h1') || {}).textContent || document.title, ob: lit('openbot'), nod: lit('nod'), he: lit('hermes'), deb}; });
+        ok('0.165 : Équipe : une carte par agent (OpenBot, Nod, Hermes), son rôle, sa version ; OpenBot « Nouvelle version » avec « Demander la mise à jour » et « Ouvrir son espace » ; Nod « À jour » sans demande ; texte à 12 px au moins du bord ; aucun dépassement',
+          !!A.ob && !!A.nod && !!A.he && A.ob.etat === 'Nouvelle version' && /mails/.test(A.ob.txt) && /0\.85\.0/.test(A.ob.txt) && /0\.86\.0/.test(A.ob.txt) && A.ob.boutons.includes('Demander la mise à jour') && A.ob.boutons.includes('Ouvrir son espace')
+            && A.nod.etat === 'À jour' && !A.nod.boutons.includes('Demander la mise à jour') && /routines du web/.test(A.nod.txt) && /portail/.test(A.he.txt) && A.ob.marge >= 12 && A.nod.marge >= 12 && A.deb === 0 && errs.length === e0, JSON.stringify(A));
+        await q.evaluate(() => { [...document.querySelectorAll('#view [data-agent="openbot"] button')].find((y) => y.textContent.trim() === 'Demander la mise à jour').click(); });
+        await jusqua(q, () => /Demandée/.test((document.querySelector('#view [data-agent="openbot"]') || {}).innerText || ''));
+        const D = await q.evaluate(() => { const x = document.querySelector('#view [data-agent="openbot"]'); return {txt: x.innerText.replace(/\s+/g, ' '), boutons: [...x.querySelectorAll('button')].map((y) => y.textContent.trim())}; });
+        ok('0.165 : « Demander la mise à jour » : la carte dit « Demandée » et ce qui suit (Claude Code relit puis installe), « Annuler la demande » remplace le bouton',
+          /Demandée/.test(D.txt) && /Claude Code/.test(D.txt) && D.boutons.includes('Annuler la demande') && !D.boutons.includes('Demander la mise à jour'), JSON.stringify(D));
+        await q.evaluate(() => { location.hash = '#equipe'; }); await calme(q); await q.waitForTimeout(400);
+        const E = await q.evaluate(() => ({ver: !!document.getElementById('ver-agents'), lien: !!document.querySelector('#view [data-go-agents]')}));
+        await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q); await q.evaluate(() => { location.hash = '#voir-versions'; }); await q.waitForTimeout(900);
+        const H = await q.evaluate(() => location.hash);
+        ok('0.165 : la page OpenBot n’a plus les versions (un lien « Équipe › » à la place) ; #voir-versions ouvre Équipe', !E.ver && E.lien && H === '#agents', JSON.stringify([E, H]));
+        await q.context().close(); }
+      { const v = await pageWith({nodAVide: true}, '#nod'); await calme(v); await jusqua(v, () => !!document.querySelector('#view [data-nd="prix-suivis"]'));
+        const N = await v.evaluate(() => { const li = document.querySelector('#view [data-nd="prix-suivis"]'); return li ? {pst: (li.querySelector('[data-nd-pst]') || {}).textContent || '', att: (li.querySelector('[data-nd-attente]') || {}).textContent || '', p: (li.querySelector('.hr-p') || {}).textContent || ''} : null; });
+        ok('0.165 : Nod : Prix suivis sans rien à surveiller : « Rien à surveiller », la raison, et le prochain passage « dès qu’il y aura de quoi surveiller »',
+          !!N && N.pst === 'Rien à surveiller' && /rien à surveiller/i.test(N.att) && /dès qu’il y aura/.test(N.p), JSON.stringify(N));
+        await v.context().close(); }
+      { const t = await pageWith({trafic: 'majeure'}, '#trafic'); await calme(t); await jusqua(t, () => !!document.querySelector('#tr-historique h2')); const tt = await t.evaluate(() => (document.querySelector('#tr-historique h2') || {}).textContent || '');
+        ok('0.165 : Trafic : les alertes envoyées sont celles d’aujourd’hui', tt === 'Alertes d’aujourd’hui', tt); await t.context().close(); }
+    });
     await seg(164, async () => {
       /* 0.164.0 : Équipe › OpenBot, en bas : « Versions des agents » (OpenBot, Nod, Hermes) : la version installée, la dernière sortie et ses
          nouveautés, l'état (nouvelle version, à jour, non vérifié et pourquoi) ; « Voir les notes » ouvre la page GitHub ; la notification
          (#voir-versions) ouvre Équipe sur ce panneau ; aucun dépassement */
-      { const q = await page('#equipe'); await calme(q); const e0 = errs.length;
+      { const q = await page('#agents'); await calme(q); const e0 = errs.length;
         await jusqua(q, () => !!document.getElementById('ver-agents'));
         const A = await q.evaluate(() => { const pn = document.getElementById('ver-agents'), W = innerWidth, c = (id) => pn && pn.querySelector('[data-ver="' + id + '"]');
           const lit = (id) => { const x = c(id); return x ? {etat: x.querySelector('.mchip').textContent, v: x.querySelector('.ver-v').textContent, notes: [...x.querySelectorAll('.ver-notes li')].map((l) => l.textContent), txt: x.innerText.replace(/\s+/g, ' '), voir: [...x.querySelectorAll('button')].map((b) => b.textContent).join()} : null; };
           const deb = pn ? [pn, ...pn.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1 || x.scrollWidth > x.clientWidth + 1).length : -1;
           return {pn: !!pn, titre: pn ? pn.querySelector('h2').textContent : '', quand: pn ? pn.querySelector('.ver-quand').textContent : '', ob: lit('openbot'), nod: lit('nod'), he: lit('hermes'), deb,
             seg: (document.querySelector('#view .ux-seg [aria-pressed="true"]') || {dataset: {}}).dataset.f}; });
-        ok('0.164 : Équipe › OpenBot : « Versions des agents » ; OpenBot « Nouvelle version » (installée 0.85.0, sortie 0.86.0) et ses trois nouveautés, « Voir les notes » ; Nod « À jour » ; Hermes « Non vérifié » et pourquoi ; aucun dépassement',
-          A.pn && A.titre === 'Versions des agents' && /^vérifié il y a 2 h$/.test(A.quand) && A.seg === 'bots' && A.ob.etat === 'Nouvelle version' && /^Installée : 0\.85\.0 · dernière sortie : 0\.86\.0 \(6 déc\.\)$/.test(A.ob.v)
-          && A.ob.notes.length === 3 && A.ob.notes[0] === 'Dictée plus rapide sur iPhone' && /Claude Code la relit/.test(A.ob.txt) && A.ob.voir === 'Voir les notes' && A.nod.etat === 'À jour' && A.nod.voir === ''
+        ok('0.164 (Équipe depuis la 0.165) : « Versions des agents » ; OpenBot « Nouvelle version » (installée 0.85.0, sortie 0.86.0) et ses trois nouveautés, « Voir les notes » ; Nod « À jour » ; Hermes « Non vérifié » et pourquoi ; aucun dépassement',
+          A.pn && A.titre === 'Versions des agents' && /^vérifié il y a 2 h$/.test(A.quand) && A.ob.etat === 'Nouvelle version' && /^Installée : 0\.85\.0 · dernière sortie : 0\.86\.0 \(6 déc\.\)$/.test(A.ob.v)
+          && A.ob.notes.length === 3 && A.ob.notes[0] === 'Dictée plus rapide sur iPhone' && /Voir les notes/.test(A.ob.voir) && A.nod.etat === 'À jour' && !/Voir les notes|Demander/.test(A.nod.voir)
           && A.he.etat === 'Non vérifié' && /403 \(limite d’appels\)/.test(A.he.txt) && A.deb === 0 && errs.length === e0, JSON.stringify(A));
-        await q.evaluate(() => { window.__ouv = []; window.open = (u) => { window.__ouv.push(String(u)); return null; }; document.querySelector('[data-ver="openbot"] .row-actions button').click(); });
+        await q.evaluate(() => { window.__ouv = []; window.open = (u) => { window.__ouv.push(String(u)); return null; }; document.querySelector('[data-ver="openbot"] [data-ag="notes"]').click(); });
         const ouv = await q.evaluate(() => window.__ouv.slice());
         await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q); await q.evaluate(() => { location.hash = '#voir-versions'; }); await q.waitForTimeout(900);
         const B = await q.evaluate(() => { const pn = document.getElementById('ver-agents'), r = pn ? pn.getBoundingClientRect() : null; return {pn: !!pn, haut: r ? Math.round(r.top) : null, h: innerHeight, hash: location.hash}; });
         ok('0.164 : « Voir les notes » ouvre la page GitHub de la version ; l’adresse de la notification (#voir-versions) ouvre Équipe sur le panneau des versions',
-          ouv.length === 1 && ouv[0] === 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0' && B.pn && B.haut !== null && B.haut >= 0 && B.haut < B.h * 0.6 && B.hash === '#equipe', JSON.stringify([ouv, B]));
+          ouv.length === 1 && ouv[0] === 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0' && B.pn && B.haut !== null && B.haut >= 0 && B.haut < B.h * 0.6 && B.hash === '#agents', JSON.stringify([ouv, B]));
         await q.context().close(); }
     });
     await seg(163, async () => {

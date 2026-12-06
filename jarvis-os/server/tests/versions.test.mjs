@@ -52,5 +52,20 @@ if (M) try {
   KITS['openbot/install.sh'] = 'OB_VERSION=0.87.0\n'; const e4 = V.etat().agents.find((a) => a.id === 'openbot');
   ok('0.164 versions : le kit passé à 0.87.0 (mise à jour faite) : OpenBot à jour, plus rien de nouveau', e4.installee === '0.87.0' && e4.aJour && e4.nouvelles.length === 0, JSON.stringify(e4));
   ok('0.164 versions : des notes vides ou hostiles ne cassent rien', JSON.stringify(notesDe(null)) === '[]' && notesDe('- a\n'.repeat(5) + '- ok ok\n'.repeat(40)).length === 1 && notesDe(Array.from({length: 30}, (_, i) => '- point numéro ' + i).join('\n')).length === 12);
+  /* 0.165 (sa demande du 6/12/2026 : « lancer une demande à Claude Code pour faire la mise à jour » depuis l'app) */
+  { KITS['openbot/install.sh'] = 'OB_VERSION=0.85.0\n'; const n0 = ecrits.length;
+    ok('0.165 versions : demander existe', typeof V.demander === 'function');
+    if (typeof V.demander === 'function') {
+      const d1 = V.demander('openbot'), d2 = V.demander('hermes'), d3 = V.demander('pirate');
+      const ob = V.etat().agents.find((a) => a.id === 'openbot');
+      ok('0.165 versions : « Demander la mise à jour » : gardée pour OpenBot (la dernière sortie, l’heure), écrite ; refusée pour un agent à jour (409) ou inconnu (404)',
+        d1.ok && ob.demande && ob.demande.version === '0.87.0' && ob.demande.at === T && ecrits.length === n0 + 1 && d2.ok === false && d2.status === 409 && d3.ok === false && d3.status === 404, JSON.stringify([d1, d2, d3, ob.demande]));
+      ok('0.165 versions : la liste des demandes pour Claude Code (agent, version demandée, installée, dépôt)',
+        JSON.stringify(V.demandes()) === JSON.stringify([{id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', installee: '0.85.0', demandee: '0.87.0', at: T}]), JSON.stringify(V.demandes()));
+      const a1 = V.demander('openbot', {annuler: true});
+      ok('0.165 versions : une demande s’annule', a1.ok && !V.etat().agents.find((a) => a.id === 'openbot').demande && V.demandes().length === 0, JSON.stringify(a1));
+      V.demander('openbot'); KITS['openbot/install.sh'] = 'OB_VERSION=0.87.0\n';
+      ok('0.165 versions : une fois la version installée (kit à 0.87.0), la demande disparaît d’elle-même', !V.etat().agents.find((a) => a.id === 'openbot').demande && V.demandes().length === 0, JSON.stringify(V.demandes()));
+    } }
 } catch (e) { ok('exception', false, String((e && e.stack) || e).slice(0, 600)); }
 console.log(out.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).'); process.exit(fails ? 1 : 0);

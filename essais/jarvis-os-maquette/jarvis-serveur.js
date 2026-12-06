@@ -614,6 +614,8 @@
     /* 0.164.0 : les nouvelles versions des agents (OpenBot, Nod, Hermes) ; null = pas de réponse (serveur d'avant : 404) */
     versions: () => req('/api/versions').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     versionsVerifier: () => req('/api/versions/verifier', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+    /* 0.165.0 : « Demander la mise à jour » (ou l'annuler) : rend l'état à jour, ou {ok: false, error} */
+    versionsDemander: (id, annuler) => req('/api/versions/demander', {id, annuler: !!annuler}).then((r) => (r.status === 200 ? r.j : {ok: false, error: (r.j && r.j.error) || 'Le serveur n’a pas gardé la demande (pas encore à jour ?).'})).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
     sante: () => req('/api/sante').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     santeMaintenant: () => req('/api/sante/maintenant', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     /* 0.92.0 : « Hermes et ses routines » en direct (le résumé du cron d'Hermes écrit par root, relu par le serveur) ; null = pas de réponse */

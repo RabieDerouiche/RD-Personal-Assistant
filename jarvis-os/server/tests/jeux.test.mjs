@@ -194,23 +194,26 @@ await bloc(async () => { const nC = h.claude.length, nP = h.push.length;
   const v = vue();
   ok('veille à 18 h : chaque jeu suivi relu (Steam en une demande pour les jeux PC, le PlayStation Store par l’identifiant du jeu), ailleurs en UN passage de Claude pour les trois jeux',
     h.calls.filter((x) => x.startsWith('steam.prix:')).length === 1 && h.calls.includes('steam.prix:501,503') && h.calls.includes('psn.relire:' + PSN['astral drift'].id) && h.claude.length === nC + 1 && (h.claude[nC].prompt.match(/"id"/g) || []).length === 3, J_(h.calls));
-  ok('veille : l’heure et le jour sont gardés (la page dit « relu à … »)', v.veille.jour === '2026-12-02' && v.veille.fin === h.t && v.veille.relus === 3 && v.veille.baisses === 1, J_(v.veille));
+  ok('veille : l’heure et le jour sont gardés (la page dit « relu à … »)', v.veille.jour === '2026-12-02' && v.veille.fin === h.t && v.veille.relus === 3 && v.veille.baisses === 0, J_(v.veille));
   const p = h.push.slice(nP);
-  ok('veille : UNE notification, le topo du jour ; la baisse dit le seul meilleur prix du jeu (Neon Harbor, 9,99 € chez Steam), aucun autre montant ; elle ouvre Jeux',
-    p.length === 1 && /Jeux/.test(p[0].title) && /Neon Harbor/.test(p[0].body) && /9,99 €/.test(p[0].body) && /Steam/.test(p[0].body) && (p[0].body.match(/€/g) || []).length === 1 && p[0].url === '/#jeux', J_(p));
+  ok('0.165 veille : premier soir d’un jeu, rien à comparer avec hier : AUCUNE notification (plus de « topo du jour »), même si le prix a baissé depuis le matin', p.length === 0, J_(p));
   ok('veille : le meilleur prix du jour entre dans l’historique (une ligne par jour)', jeu('Neon Harbor').historique.length === 1 && jeu('Neon Harbor').historique[0].j === '2026-12-02' && jeu('Neon Harbor').historique[0].prix === 9.99, J_(jeu('Neon Harbor').historique));
   h.t = Date.parse('2026-12-02T17:30:00Z'); J.tic(); await J.attendre();
   J = monter(); h.t = Date.parse('2026-12-02T21:00:00Z'); J.tic(); await J.attendre();
-  ok('veille : jamais deux fois le même jour, même après un redémarrage du serveur (22 h)', h.claude.length === nC + 1 && h.push.length === nP + 1, J_([h.claude.length, h.push.length]));
+  ok('veille : jamais deux fois le même jour, même après un redémarrage du serveur (22 h)', h.claude.length === nC + 1 && h.push.length === nP, J_([h.claude.length, h.push.length]));
+  PSN['astral drift'].prix = 59.99;
   h.t = Date.parse('2026-12-03T17:00:00Z'); J.tic(); await J.attendre();
-  const p2 = h.push.slice(nP + 1);
-  ok('le lendemain à 18 h : une veille ; sans baisse, la notification ne donne aucun montant', h.claude.length === nC + 2 && p2.length === 1 && !/€|\d+,\d\d/.test(p2[0].body) && /3 jeux/.test(p2[0].body), J_(p2));
+  const p2 = h.push.slice(nP);
+  ok('0.165 le lendemain : le PlayStation Store d’Astral Drift passe de 69,99 à 59,99 : UNE notification, même si E.Leclerc reste moins cher (49,99) : chaque plateforme et chaque sorte de prix se compare à la sienne d’hier',
+    h.claude.length === nC + 2 && p2.length === 1 && /un prix baisse/.test(p2[0].title) && /Astral Drift/.test(p2[0].body) && /PS5/.test(p2[0].body) && /PlayStation Store/.test(p2[0].body) && /59,99 €/.test(p2[0].body) && /hier 69,99 €/.test(p2[0].body) && !/49,99/.test(p2[0].body) && p2[0].url === '/#jeux', J_(p2));
+  ok('0.165 : les jeux dont aucun prix n’a baissé depuis hier ne sont pas nommés', !/Neon Harbor|Kingdom/.test(p2[0].body), J_(p2));
   h.t = Date.parse('2026-12-05T00:30:00Z'); J.tic(); await J.attendre();
   ok('serveur éteint toute la soirée du 4 : la veille est rattrapée à son retour, avant 6 h du matin (comptée pour le 4)', h.claude.length === nC + 3 && vue().veille.jour === '2026-12-04', J_(vue().veille));
   for (const t of ['2026-12-05T08:00:00Z', '2026-12-05T11:00:00Z']) { h.t = Date.parse(t); J.tic(); await J.attendre(); }
   ok('le matin et l’après-midi : aucune veille', h.claude.length === nC + 3);
   h.t = Date.parse('2026-12-05T17:00:00Z'); J.tic(); await J.attendre();
   ok('le 5 à 18 h : la veille du jour, une seule fois ; l’historique garde une ligne par jour', h.claude.length === nC + 4 && jeu('Neon Harbor').historique.map((x) => x.j).join() === '2026-12-02,2026-12-03,2026-12-04,2026-12-05', J_(jeu('Neon Harbor').historique));
+  ok('0.165 : les soirs suivants, prix inchangés (le 4, rattrapé, et le 5) : aucune notification', h.push.length === nP + 1, J_(h.push.slice(nP + 1)));
   { const n = jeu('Neon Harbor').histo || {}, k = jeu('Kingdom of Ember').histo || {}, a = jeu('Astral Drift').histo || {};
     ok('historiques séparés par source (sa demande du 2/12) : un jeu PC garde Steam et « ailleurs PC » ; un jeu PS5, PlayStation Store et « ailleurs PS5 » ; les deux, quatre ; une ligne par jour, la boutique du moins cher d’ailleurs notée',
       J_(Object.keys(n).sort()) === J_(['pc', 'steam']) && n.steam.map((x) => x.j + '=' + x.prix).join() === '2026-12-02=9.99,2026-12-03=9.99,2026-12-04=9.99,2026-12-05=9.99' && n.pc.length === 4 && n.pc[0].prix === 12.49 && n.pc[0].b === 'Instant Gaming'
@@ -296,9 +299,19 @@ await bloc(async () => {
   const r1 = await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 25, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'PlayStation Store', prix: 10, lien: 'https://store.playstation.com/fr-fr/product/x'}]}, {id: 'inconnu', offres: [{plateforme: 'pc', boutique: 'GOG', prix: 1, lien: 'https://www.gog.com/x'}]}]});
   const g = JN.etat().jeux[0], c = (pf) => g.cases.find((x) => x.plateforme === pf);
   ok('0.139.0 : recevoirAilleurs relit avec méfiance (magasin officiel écarté, jeu inconnu ignoré), garde l’offre PC, dit « rien trouvé » pour la PS5', r1.ok && r1.jeux === 1 && c('pc').ailleurs && c('pc').ailleurs.prix === 25 && !c('ps5').ailleurs && c('ps5').ailleursEtat === 'rien trouvé' && !g.offres.some((o) => o.source === 'ailleurs' && o.boutique === 'PlayStation Store'), J_([r1, g.cases]));
-  ok('0.139.0 : la baisse due à « ailleurs » est notifiée une fois (« Jeux : un prix baisse »), sans le prix payé', pushN.length === 1 && /un prix baisse/.test(pushN[0].title) && /25/.test(pushN[0].body), J_(pushN));
+  ok('0.165 : la première offre d’ailleurs, même moins chère que Steam, n’est pas notifiée (rien à comparer avec hier pour les clés PC)', pushN.length === 0, J_(pushN));
   const r2 = await JN.recevoirAilleurs('pas du json');
   ok('0.139.0 : une réponse illisible est refusée sans rien changer', r2.ok === false && JN.etat().jeux[0].cases.find((x) => x.plateforme === 'pc').ailleurs.prix === 25, J_(r2));
+  h.t = Date.parse('2026-12-09T10:00:00Z');
+  await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 26, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 59.99, lien: 'https://www.fnac.com/kingdom', physique: true}]}]});
+  ok('0.165 : le lendemain, une clé PC plus chère qu’hier et une première boîte PS5 : aucune notification', pushN.length === 0, J_(pushN));
+  await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 26, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 59.99, lien: 'https://www.fnac.com/kingdom', physique: true}]}]});
+  h.t = Date.parse('2026-12-10T10:00:00Z');
+  await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Kinguin', prix: 24.5, lien: 'https://www.kinguin.net/fr/kingdom'}, {plateforme: 'ps5', boutique: 'Fnac', prix: 59.99, lien: 'https://www.fnac.com/kingdom', physique: true}]}]});
+  ok('0.165 : la clé PC passe sous le prix d’hier (26 → 24,50) : UNE notification, la plateforme et la sorte de prix dites, sans le prix payé',
+    pushN.length === 1 && /un prix baisse/.test(pushN[0].title) && /Kingdom of Ember/.test(pushN[0].body) && /PC/.test(pushN[0].body) && /clé/.test(pushN[0].body) && /24,50 €/.test(pushN[0].body) && /Kinguin/.test(pushN[0].body) && /hier 26,00 €/.test(pushN[0].body), J_(pushN));
+  await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Kinguin', prix: 24.4, lien: 'https://www.kinguin.net/fr/kingdom'}]}]});
+  ok('0.165 : une seule notification par jeu, plateforme et sorte de prix dans la journée', pushN.length === 1, J_(pushN));
   const nV = h.claude.length; h.t = Date.parse('2026-12-08T17:05:00Z'); JN.tic(); await JN.attendre();
   ok('0.139.0 mode nod : la veille de 18 h relit les officiels sans lancer Claude', h.claude.length === nV && JN.etat().veille.statut === 'ok', J_([h.claude.length - nV, JN.etat().veille]));
   fs.rmSync(DIRN, {recursive: true, force: true}); h.t = t0; });

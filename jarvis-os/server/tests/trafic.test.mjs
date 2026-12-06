@@ -281,6 +281,11 @@ try {
     !!stFichier && (stFichier.mode & 0o777) === 0o600 && pushesAvantNouvelId === 2 && pushes.length === 3 && /Nouvel incident T13|T13/.test(pushes[2].title + ' ' + pushes[2].body),
     J([stFichier ? (stFichier.mode & 0o777).toString(8) : 'absent', pushesAvantNouvelId, pushes.length]));
 
+  /* 0.165 (sa demande du 6/12/2026 : « trop d'historique, seul le jour actuel sert ») : le lendemain, les alertes d'hier ne sont plus montrées */
+  { const T0 = T; T += 24 * 3600 * 1000; const eL = await trRedem.etat(); T = T0; const eJ = await trRedem.etat();
+    ok('0.165 : l’écran ne montre que les alertes du jour (celles d’hier disparaissent le lendemain, sans attendre la purge de 7 jours)',
+      Array.isArray(eJ.historique) && eJ.historique.length === 3 && Array.isArray(eL.historique) && eL.historique.length === 0, J([eJ.historique.length, eL.historique.length])); }
+
   /* 11. Purge des IDs vus après 7 jours */
   T += 8 * 24 * 3600 * 1000;   /* +8 jours, même heure soir (18h08) */
   PRIM.byLine['line:IDFM:C02344'] = [];

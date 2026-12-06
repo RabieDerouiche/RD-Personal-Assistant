@@ -14933,10 +14933,10 @@ void main(){
         html: '<svg class="an" viewBox="0 0 100 100"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(var(--c2))"/><stop offset="1" stop-color="rgb(var(--c4))"/></linearGradient></defs><circle class="f" cx="50" cy="50" r="' + R + '"/><circle class="p" cx="50" cy="50" r="' + R + '" stroke="url(#' + gid + ')" stroke-dasharray="' + (C * part).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="ic">' + ndSvg(m ? m.svg : ND_SVG_DEF, Math.round(t * 0.4)) + '</span>'}); };
     /* 0.155.0 (« réussi mais rien reçu ») : « vide » = Nod dit réussi, mais JARVIS n'a reçu aucun compte rendu */
     const ndRes = (r, dispo = true) => (!r.posee && dispo ? ['pas posée chez Nod', 'is-demande'] : r.enCours ? ['en cours…', 'is-ok'] : r.resultat === 'ok' ? ['réussi', 'is-ok'] : r.resultat === 'vide' ? ['sans compte rendu', 'is-demande'] : r.resultat === 'erreur' ? ['en erreur', 'is-demande'] : ['jamais passée', '']);
-    const ndProchain = (r, dispo = true) => (!dispo ? 'indisponible' : !r.posee ? 'aucun' : !r.active ? 'en pause' : r.prochain ? ndQuand(r.prochain) : 'pas encore calculé');
+    const ndProchain = (r, dispo = true) => (!dispo ? 'indisponible' : !r.posee ? 'aucun' : r.aVide && !r.active ? 'dès qu’il y aura de quoi surveiller' : !r.active ? 'en pause' : r.prochain ? ndQuand(r.prochain) : 'pas encore calculé');
     const ndDernier = (rs) => rs.filter((r) => r.dernier).sort((a, b) => (a.dernier < b.dernier ? 1 : -1))[0];
     const ndSuivant = (rs) => rs.filter((r) => r.posee && r.active && r.prochain).sort((a, b) => (a.prochain < b.prochain ? -1 : 1))[0];
-    const ndPastille = (r, dispo = true) => (r.enCours ? ['En cours', 'cours'] : !dispo ? (r.resultat === 'erreur' ? ['En erreur', 'ko'] : null) : !r.posee ? ['Pas posée', 'ko'] : !r.active ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : r.resultat === 'vide' ? ['Sans compte rendu', 'vide'] : null);
+    const ndPastille = (r, dispo = true) => (r.enCours ? ['En cours', 'cours'] : !dispo ? (r.resultat === 'erreur' ? ['En erreur', 'ko'] : null) : !r.posee ? ['Pas posée', 'ko'] : r.aVide && !r.active ? ['Rien à surveiller', 'pause'] : !r.active ? ['En pause', 'pause'] : r.resultat === 'erreur' ? ['En erreur', 'ko'] : r.resultat === 'vide' ? ['Sans compte rendu', 'vide'] : null);
     /* 0.155.0 (« régler les routines ») : l'horaire lu dans le cron, pour préremplir le formulaire de la fiche */
     const ND_FREQ = [['jour', 'Chaque jour'], ['semaine', 'Un jour par semaine'], ['3jours', 'Tous les 3 jours'], ['semaine-travail', 'Du lundi au vendredi']];
     const ND_JOURS = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [0, 'Dimanche']];
@@ -15134,7 +15134,9 @@ void main(){
         h('small', {class: 'hr-p', text: 'Prochain passage : ' + ndProchain(r, dispo)}),
         /* 0.154.0 (sa capture du 3/12 : « incohérences ») : Nod dit avoir publié ses points alors que la Veille n'a reçu que du texte : la ligne dit ce que JARVIS a vraiment */
         ((dit) => dit ? h('p', {class: 'hr9-dit', text: dit}) : null)(r.nom === 'digest-ia' && window.__VI140 && window.__VI140.rangee && window.__VI140.rangee() ? 'Rendue en texte (Nod n’a pas pu faire les cartes) : JARVIS l’a rangée en ' + window.__VI140.rangee().points.length + ' points dans Veille IA.' : r.dit)
-          || (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null));
+          || (r.resultat === 'erreur' && r.erreurApercu ? h('p', {class: 'hr9-dit nd-err-dit', text: r.erreurApercu}) : null),
+        /* 0.165.0 : mise en pause par JARVIS faute de quoi faire (aucun produit ou jeu suivi) : la carte le dit */
+        r.aVide && r.attente ? h('p', {class: 'hr9-dit nd-attente', 'data-nd-attente': '1', text: r.attente}) : null);
       li.style.setProperty('--p', Math.round(part * 100) + '%'); li.style.setProperty('--i', String(i || 0));
       const ouvrir = () => ndOuvrir(r.nom);
       li.addEventListener('click', ouvrir);
@@ -15592,7 +15594,7 @@ void main(){
       if (hist.length) {
         el.append(h('section', {class: 'panel tr-hist', id: 'tr-historique'},
           h('header', {class: 'panel-h'},
-            h('h2', {text: 'Alertes envoyées'}),
+            h('h2', {text: 'Alertes d’aujourd’hui'}),
             h('span', {class: 'aside', text: String(hist.length)})),
           h('ul', {class: 'tr-hlist'}, hist.map((x) => h('li', {class: 'tr-hitem'},
             h('div', {class: 'tr-hhead'},
@@ -15736,43 +15738,81 @@ void main(){
       const api = vrApi();
       VR.loading = (api ? (verifier ? api.versionsVerifier() : api.versions()) : Promise.resolve(window.__VERSIONS ? JSON.parse(JSON.stringify(window.__VERSIONS)) : null))
         .then((d) => { if (d && Array.isArray(d.agents)) { VR.data = d; VR.err = ''; } else if (!VR.data) VR.err = 'le serveur de JARVIS ne répond pas sur les versions (pas encore à jour ?)'; VR.at = Date.now(); })
-        .catch(() => { VR.err = 'lecture impossible'; }).finally(() => { VR.loading = null; if (TAB === 'equipe') renderView(true); });
+        .catch(() => { VR.err = 'lecture impossible'; }).finally(() => { VR.loading = null; if (TAB === 'agents' || TAB === 'espaces') renderView(true); });
       return VR.loading;
     }
     const vrDate = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) : ''; };
     const vrDepuis = (ms) => { if (!ms) return 'jamais vérifié'; const m = Math.round((Date.now() - ms) / 60000); return 'vérifié ' + (m < 2 ? 'à l’instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + vrDate(new Date(ms).toISOString())); };
     const vrLien = (u) => (typeof u === 'string' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\//.test(u) ? u : null);
-    function vrPanel() {
-      const d = VR.data;
-      const btn = h('button', {type: 'button', class: 'btn sm', 'data-vr': 'verifier', onclick: () => { btn.disabled = true; btn.textContent = 'Vérification…'; vrLoad(true, true); }}, 'Vérifier');
-      if (VR.loading && !d) btn.disabled = true;
-      const corps = !d ? [h('p', {class: 'muted', text: VR.err ? 'Indisponible : ' + VR.err + '.' : 'Lecture des versions…'})] : d.agents.map((a) => {
-        const neuf = (a.nouvelles || []).length > 0, url = vrLien(a.url), notes = neuf ? (a.nouvelles[0].notes || []) : [];
-        const etat = a.erreur && !a.derniere ? ['Non vérifié', 'is-amber'] : !a.derniere ? ['Pas encore vérifié', ''] : neuf ? [a.nouvelles.length > 1 ? a.nouvelles.length + ' versions de retard' : 'Nouvelle version', 'is-amber'] : ['À jour', 'is-ok'];
-        return h('div', {class: 'card ver-ag', 'data-ver': a.id},
-          h('div', {class: 'ver-h'}, h('b', {text: a.nom}), h('span', {class: 'mchip ' + etat[1], text: etat[0]})),
-          h('p', {class: 'ver-v', text: 'Installée : ' + (a.installee || '?') + (a.derniere ? ' · dernière sortie : ' + a.derniere + (a.le ? ' (' + vrDate(a.le) + ')' : '') : '')}),
-          notes.length ? h('ul', {class: 'ver-notes'}, notes.slice(0, 5).map((t) => h('li', {text: t}))) : neuf ? h('p', {class: 'muted', text: 'Notes de version non publiées.'}) : null,
-          neuf ? h('p', {class: 'muted', text: 'Rien ne s’installe tout seul : Claude Code la relit (scripts root, empreinte, banc) avant de l’installer. Demande-la-lui.'}) : null,
-          a.erreur ? h('p', {class: 'muted', text: 'Dernier regard en échec : ' + a.erreur + '.'}) : null,
-          url && neuf ? h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn sm ghost', onclick: () => window.open(url, '_blank', 'noopener')}, 'Voir les notes')) : null);
-      });
-      const p = panel('Versions des agents', h('span', {class: 'aside ver-quand', text: d ? vrDepuis(d.verifieLe) : ''}), ...corps, h('div', {class: 'row-actions'}, btn));
-      p.id = 'ver-agents';
-      return p;
+    /* 0.165.0 (sa demande du 6/12/2026 : « la veille des versions n'est pas dans Équipe, elle est dans la page OpenBot, ce qui n'a pas de sens ;
+       les cadres ne sont pas bons ; je ne peux pas lancer une demande à Claude Code ») : la page « Équipe » (#agents) revient, à part : une carte
+       par agent (son rôle, sa version, ses nouveautés), « Ouvrir son espace » et « Demander la mise à jour » (gardée par le serveur, lue par
+       Claude Code avec l'outil jarvis_versions). La page OpenBot n'a plus qu'un lien vers elle. */
+    const AG_ROLE = {openbot: ['Ton assistant : mails, relances, Veille du matin, Réveil, Bilan ; ses bots spécialisés (voyage, sorties, achats, recherche).', 'equipe'],
+      nod: ['Les routines du web : prix suivis, jeux, sorties, veille IA.', 'nod'], hermes: ['Hermes du portail : CRA et notes de frais sur le portail.', 'travail']};
+    const vrDemander = (id, annuler, btn) => {
+      if (btn) { btn.disabled = true; btn.textContent = annuler ? 'Annulation…' : 'Envoi…'; }
+      const api = vrApi();
+      const p = api && api.versionsDemander ? api.versionsDemander(id, annuler) : Promise.resolve((() => { const d = VR.data && JSON.parse(JSON.stringify(VR.data)); const a = d && d.agents.find((x) => x.id === id);
+        if (!a) return {ok: false, error: 'Agent inconnu.'}; if (annuler) a.demande = null; else if (!(a.nouvelles || []).length) return {ok: false, error: a.nom + ' est à jour : rien à demander.'}; else a.demande = {version: a.derniere, at: Date.now()};
+        if (window.__VERSIONS) window.__VERSIONS = JSON.parse(JSON.stringify(d)); return d; })());
+      return p.then((d) => { if (d && Array.isArray(d.agents)) { VR.data = d; VR.at = Date.now(); toast(annuler ? 'Demande annulée.' : 'Demandée : Claude Code la relit, puis l’installe par la session du serveur.'); } else toast((d && d.error) || 'La demande n’est pas partie.'); })
+        .finally(() => { if (TAB === 'agents') renderView(true); });
+    };
+    function agCarte(a) {
+      const neuf = (a.nouvelles || []).length > 0, url = vrLien(a.url), notes = neuf ? (a.nouvelles[0].notes || []) : [], role = AG_ROLE[a.id] || ['', ''];
+      const etat = a.erreur && !a.derniere ? ['Non vérifié', 'is-amber'] : !a.derniere ? ['Pas encore vérifié', ''] : neuf ? [a.nouvelles.length > 1 ? a.nouvelles.length + ' versions de retard' : 'Nouvelle version', 'is-amber'] : ['À jour', 'is-ok'];
+      const acts = [];
+      if (neuf && !a.demande) { const b = h('button', {type: 'button', class: 'btn sm main', 'data-ag': 'demander'}, 'Demander la mise à jour'); b.onclick = () => vrDemander(a.id, false, b); acts.push(b); }
+      if (a.demande) { const b = h('button', {type: 'button', class: 'btn sm ghost', 'data-ag': 'annuler'}, 'Annuler la demande'); b.onclick = () => vrDemander(a.id, true, b); acts.push(b); }
+      if (role[1]) acts.push(h('button', {type: 'button', class: 'btn sm', 'data-ag': 'ouvrir', onclick: () => go(role[1])}, 'Ouvrir son espace'));
+      if (url && neuf) acts.push(h('button', {type: 'button', class: 'btn sm ghost', 'data-ag': 'notes', onclick: () => window.open(url, '_blank', 'noopener')}, 'Voir les notes'));
+      return h('article', {class: 'card ag-card', 'data-agent': a.id, 'data-ver': a.id},
+        h('div', {class: 'ver-h'}, h('b', {text: a.nom}), h('span', {class: 'mchip ' + etat[1], text: etat[0]})),
+        role[0] ? h('p', {class: 'ag-role', text: role[0]}) : null,
+        h('p', {class: 'ver-v', text: 'Installée : ' + (a.installee || '?') + (a.derniere ? ' · dernière sortie : ' + a.derniere + (a.le ? ' (' + vrDate(a.le) + ')' : '') : '')}),
+        notes.length ? h('ul', {class: 'ver-notes'}, notes.slice(0, 5).map((t) => h('li', {text: t}))) : neuf ? h('p', {class: 'muted', text: 'Notes de version non publiées.'}) : null,
+        a.demande ? h('p', {class: 'ag-dem', text: 'Demandée ' + (a.demande.at ? 'le ' + new Date(a.demande.at).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' ' : '') + '(' + a.demande.version + ') : Claude Code la relit (scripts root, empreinte, banc), puis l’installe par la session du serveur, où tu donnes ton oui.'}) : null,
+        a.erreur ? h('p', {class: 'muted', text: 'Dernier regard en échec : ' + a.erreur + '.'}) : null,
+        acts.length ? h('div', {class: 'row-actions'}, ...acts) : null);
     }
+    TITLES.agents = 'Équipe'; NAVLBL.agents = 'Équipe';
+    ICONS.agents = '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.9 1.5 4.4 4.5"/>';
+    VIEWS.agents = (el) => {
+      vrLoad(false);
+      const d = VR.data, btn = h('button', {type: 'button', class: 'btn sm', 'data-vr': 'verifier', onclick: () => { btn.disabled = true; btn.textContent = 'Vérification…'; vrLoad(true, true); }}, 'Vérifier les versions');
+      if (VR.loading && !d) btn.disabled = true;
+      el.append(h('p', {class: 'muted ag-intro', text: 'Tes agents IA, ce qu’ils font et leur version. Une mise à jour ne s’installe jamais seule : tu la demandes ici, Claude Code la relit et l’installe.'}));
+      const corps = !d ? [h('p', {class: 'muted', text: VR.err ? 'Indisponible : ' + VR.err + '.' : 'Lecture des versions…'})] : d.agents.map(agCarte);
+      const p = panel('Versions des agents', h('span', {class: 'aside ver-quand', text: d ? vrDepuis(d.verifieLe) : ''}), h('div', {class: 'ag-list'}, ...corps), h('div', {class: 'row-actions'}, btn));
+      p.id = 'ver-agents'; el.append(p);
+    };
     const VEQ164 = VIEWS.equipe;
     VIEWS.equipe = (el) => {
       VEQ164(el);
       if (typeof AGENT !== 'undefined' && AGENT) return;
-      if (!vrOn()) return;
       const on = el.querySelector('.ux-seg [aria-pressed="true"]'); if (on && on.dataset.f !== 'bots') return;
-      vrLoad(false); el.append(vrPanel());
-      if (VR.scroll) { VR.scroll = false; setTimeout(() => { const x = document.getElementById('ver-agents'); if (x) x.scrollIntoView({block: 'start'}); }, 60); }
+      el.append(h('button', {type: 'button', class: 'btn sm ghost ag-lien', 'data-go-agents': '1', onclick: () => go('agents')}, 'Versions et mises à jour : Équipe ›'));
     };
+    { const VE165 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE165(el); if (!vrOn()) return; vrLoad(false);
+        const g = el.querySelector('.esp-grid'); if (!g || g.querySelector('[data-go="agents"]')) return;
+        const ags = (VR.data && VR.data.agents) || [], retard = ags.filter((a) => (a.nouvelles || []).length && !a.demande).length, dem = ags.filter((a) => a.demande).length;
+        const b = h('button', {type: 'button', class: 'esp-tile' + (retard ? ' amb' : ''), 'data-go': 'agents', onclick: () => go('agents')},
+          h('span', {class: 'esp-ic', html: icon('agents', 18)}), h('span', {class: 'esp-n', text: 'Équipe'}),
+          h('b', {class: 'esp-v', text: !ags.length ? 'Agents' : retard ? (retard > 1 ? retard + ' mises à jour' : '1 mise à jour') : dem ? 'Demandée' : 'À jour'}),
+          h('span', {class: 'esp-s hr-clip', text: 'OpenBot, Nod, Hermes'}));
+        const ob = g.querySelector('[data-go="equipe"]'); if (ob) ob.before(b); else g.prepend(b);
+      }; }
+    document.head.append(h('style', {id: 'agents-165', text: '.ag-list{display:grid;gap:10px;min-width:0}'
+      + '.ag-card{display:grid;gap:8px;padding:14px 16px;border-radius:18px;min-width:0;box-sizing:border-box}'
+      + '.ag-card p,.ag-card .ver-notes{margin:0;overflow-wrap:anywhere}.ag-role{color:var(--muted);font-size:13.5px;line-height:1.4}'
+      + '.ag-dem{font-size:13px;line-height:1.4;color:var(--fg);opacity:.9}.ag-intro{margin:0 0 10px}.ag-lien{margin-top:12px}'
+      + '.ag-card .row-actions{flex-wrap:wrap;gap:8px}'}));
     const VU164 = voirUrl;
     voirUrl = function (hash) {
-      if (/^#voir-versions$/.test(String(hash || ''))) { VR.scroll = true; try { history.replaceState(null, '', '#equipe'); } catch (e) { /* rien */ } go('equipe'); vrLoad(true); return true; }
+      if (/^#voir-versions$/.test(String(hash || ''))) { try { history.replaceState(null, '', '#agents'); } catch (e) { /* rien */ } go('agents'); vrLoad(true); return true; }
       return VU164(hash);
     };
     window.__VR164 = {load: vrLoad, etat: () => VR.data};
