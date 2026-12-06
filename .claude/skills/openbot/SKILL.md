@@ -33,6 +33,7 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 | Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
 | Skills métier des bots (vrai prix, vols, formalités, sorties en famille, sources croisées), collées par lui dans le chat du bot | `jarvis-os/openbot/skills/`, même banc |
 | Un produit proposé par le bot Achats (ligne de Prix « Proposée », il choisit Suivre ou Écarter dans JARVIS, 0.163.0) | `docs/jarvis-os.md`, 0.163.0 ; consigne `bots/achats.md`, étape 6 |
+| « Partager vers un bot » depuis l'iPhone : ce que chaque agent fait d'un contenu partagé sans message (6/12/2026) | `docs/openbot.md`, « 6/12/2026 : Partager vers un bot » ; ligne « Partagé sans message » des consignes |
 | Garde des routines (root, lecture seule de la base, avis par JARVIS) | `jarvis-os/openbot/garde.sh`, `jarvis-os/openbot/garde.py` |
 
 ## Comment on change quelque chose
