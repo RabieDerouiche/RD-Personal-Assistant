@@ -67,6 +67,7 @@ await bloc(async () => { const lot = [{id: 'j1', nom: 'Astral Drift', plateforme
   ok('0.167 ailleurs : un prix lu sur un comparateur garde l’enseigne (Micromania en boîte, via Ledenicheur ; Green Man Gaming « officielle », via GG.deals), marqué « comparateur » quelle que soit la réponse ; une page de recherche du comparateur est écartée',
     !!mic && mic.sorte === 'boite' && mic.vu === 'comparateur' && mic.via === 'Ledenicheur' && !!gmg && gmg.sorte === 'officielle' && gmg.via === 'GG.deals' && gmg.vu === 'comparateur' && !fn, J_(r2));
   ok('0.167 ailleurs : le code PSN d’un site de clés compte pour la PS5 (sorte « clé »), à part de la boîte', !!psn && psn.plateforme === 'ps5' && psn.sorte === 'cle', J_(psn));
+  ok('0.168 ailleurs : la consigne décrit les cartes PSN (France, 50 à 150 €, valeur, frais des sites de clés compris)', /cartes-psn/.test(AILLEURS_SYSTEM) && /compte français/.test(AILLEURS_SYSTEM) && /50 à 150/.test(AILLEURS_SYSTEM) && /"valeur"/.test(AILLEURS_SYSTEM) && /frais de service/.test(AILLEURS_SYSTEM));
   ok('0.167 ailleurs : la consigne passe par les comparateurs (Ledenicheur, Idealo, GG.deals, AllKeyShop) pour les enseignes qui bloquent, et cherche le code PSN pour la PS5',
     /Ledenicheur/.test(AILLEURS_SYSTEM) && /Idealo/.test(AILLEURS_SYSTEM) && /GG\.deals/.test(AILLEURS_SYSTEM) && /AllKeyShop/.test(AILLEURS_SYSTEM) && /code PSN/.test(AILLEURS_SYSTEM) && /comparateur/.test(AILLEURS_SYSTEM));
   ok('ailleurs : une réponse vide ou illisible ne donne rien (et ne plante pas)', J_(lireAilleurs('', lot)) === '{}' && J_(lireAilleurs('pas de json', lot)) === '{}' && J_(lireAilleurs('{"jeux": "non"}', lot)) === '{}'); });
@@ -206,8 +207,8 @@ await bloc(async () => { const nC = h.claude.length, nP = h.push.length;
   h.prixSteam[501] = 9.99; h.calls.length = 0;
   h.t = Date.parse('2026-12-02T17:00:00Z'); J.tic(); await J.attendre();
   const v = vue();
-  ok('veille à 18 h : chaque jeu suivi relu (Steam en une demande pour les jeux PC, le PlayStation Store par l’identifiant du jeu), ailleurs en UN passage de Claude pour les trois jeux',
-    h.calls.filter((x) => x.startsWith('steam.prix:')).length === 1 && h.calls.includes('steam.prix:501,503') && h.calls.includes('psn.relire:' + PSN['astral drift'].id) && h.claude.length === nC + 1 && (h.claude[nC].prompt.match(/"id"/g) || []).length === 3, J_(h.calls));
+  ok('veille à 18 h : chaque jeu suivi relu (Steam en une demande pour les jeux PC, le PlayStation Store par l’identifiant du jeu), ailleurs en UN passage de Claude pour les trois jeux (0.168 : et les cartes PSN dans le même passage)',
+    h.calls.filter((x) => x.startsWith('steam.prix:')).length === 1 && h.calls.includes('steam.prix:501,503') && h.calls.includes('psn.relire:' + PSN['astral drift'].id) && h.claude.length === nC + 1 && (h.claude[nC].prompt.match(/"id"/g) || []).length === 4 && /cartes-psn/.test(h.claude[nC].prompt), J_(h.calls));
   ok('veille : l’heure et le jour sont gardés (la page dit « relu à … »)', v.veille.jour === '2026-12-02' && v.veille.fin === h.t && v.veille.relus === 3 && v.veille.baisses === 0, J_(v.veille));
   const p = h.push.slice(nP);
   ok('0.165 veille : premier soir d’un jeu, rien à comparer avec hier : AUCUNE notification (plus de « topo du jour »), même si le prix a baissé depuis le matin', p.length === 0, J_(p));
@@ -259,7 +260,7 @@ await bloc(async () => { const neon = jeu('Neon Harbor'), astral = jeu('Astral D
   ok('« Je l’ai acheté » : un jeu inconnu → 404', (await T('/api/jeux/achete', {id: 'nope'})).status === 404);
   h.calls.length = 0; const nC = h.claude.length;
   h.t = Date.parse('2026-12-07T17:00:00Z'); J.tic(); await J.attendre();
-  ok('un jeu acheté sort de la veille : ni Steam, ni le PlayStation Store, ni Claude pour lui (aucun jeu suivi : aucun passage de Claude)', !h.calls.length && h.claude.length === nC, J_(h.calls));
+  ok('un jeu acheté sort de la veille : ni Steam, ni le PlayStation Store, ni Claude pour lui (0.168 : aucun jeu suivi : un seul passage de Claude, pour les cartes PSN seulement)', !h.calls.length && h.claude.length === nC + 1 && !/Kingdom/.test(h.claude[nC].prompt) && /cartes-psn/.test(h.claude[nC].prompt), J_(h.calls));
   const r = await T('/api/jeux/retirer', {id: kingdom.id});
   ok('« Retirer du suivi » : le jeu disparaît ; un jeu inconnu → 404', r.status === 200 && !jeu('Kingdom of Ember') && (await T('/api/jeux/retirer', {id: 'nope'})).status === 404);
   ok('le prix payé n’apparaît dans aucune notification', !h.push.some((m) => /12,49/.test(m.body))); });
@@ -308,7 +309,7 @@ await bloc(async () => {
   await JN.traiter('POST', '/api/jeux/ajouter', {nom: 'Kingdom of Ember', plateforme: 'les2'}); await JN.attendre();
   ok('0.139.0 mode nod : à l’ajout, les officiels sont relus, Claude n’est PAS lancé pour « ailleurs »', h.claude.length === nC && (JN.etat().jeux[0].offres || []).some((o) => o.source === 'steam'), J_(h.claude.length - nC));
   const lst = JN.aRelever();
-  ok('0.139.0 : aRelever donne les jeux suivis (id, nom, plateformes), rien d’autre', lst.length === 1 && lst[0].nom === 'Kingdom of Ember' && J_(lst[0].plateformes) === J_(['ps5', 'pc']) && Object.keys(lst[0]).sort().join() === 'id,nom,plateformes', J_(lst));
+  ok('0.139.0 : aRelever donne les jeux suivis (id, nom, plateformes), rien d’autre ; 0.168 : puis les cartes PSN, toujours', lst.length === 2 && lst[0].nom === 'Kingdom of Ember' && J_(lst[0].plateformes) === J_(['ps5', 'pc']) && Object.keys(lst[0]).sort().join() === 'id,nom,plateformes' && lst[1].id === 'cartes-psn' && lst[1].carte === true, J_(lst));
   const id = lst[0].id;
   const r1 = await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 25, lien: 'https://www.eneba.com/fr/kingdom'}, {plateforme: 'ps5', boutique: 'PlayStation Store', prix: 10, lien: 'https://store.playstation.com/fr-fr/product/x'}]}, {id: 'inconnu', offres: [{plateforme: 'pc', boutique: 'GOG', prix: 1, lien: 'https://www.gog.com/x'}]}]});
   const g = JN.etat().jeux[0], c = (pf) => g.cases.find((x) => x.plateforme === pf);
@@ -326,6 +327,28 @@ await bloc(async () => {
     pushN.length === 1 && /un prix baisse/.test(pushN[0].title) && /Kingdom of Ember/.test(pushN[0].body) && /PC/.test(pushN[0].body) && /clé/.test(pushN[0].body) && /24,50 €/.test(pushN[0].body) && /Kinguin/.test(pushN[0].body) && /hier 26,00 €/.test(pushN[0].body), J_(pushN));
   await JN.recevoirAilleurs({jeux: [{id, offres: [{plateforme: 'pc', boutique: 'Kinguin', prix: 24.4, lien: 'https://www.kinguin.net/fr/kingdom'}]}]});
   ok('0.165 : une seule notification par jeu, plateforme et sorte de prix dans la journée', pushN.length === 1, J_(pushN));
+  /* 0.168.0 (sa demande du 6/12/2026) : les cartes PSN de 50 à 150 €, une recherche toujours gardée ; alerte sous 80 % de la valeur */
+  { const ofs = (l) => ({jeux: [{id: 'cartes-psn', offres: l}]}), c = (valeur, prix, boutique, lien) => ({plateforme: 'ps5', valeur, prix, boutique, lien});
+    h.t = Date.parse('2026-12-11T10:00:00Z'); const n0 = pushN.length;
+    const rc = await JN.recevoirAilleurs(ofs([c(100, 83, 'Eneba', 'https://www.eneba.com/fr/psn-100-eur-fr'), c(50, 42.5, 'E.Leclerc', 'https://www.e.leclerc/fp/carte-psn-50'),
+      c(200, 150, 'Trop grande', 'https://exemple.fr/psn-200'), c(100, 30, 'Arnaque', 'https://exemple.fr/psn-100-pas-cher'), c(75, 'x', 'Illisible', 'https://exemple.fr/psn-75'), c(20, 18, 'Trop petite', 'https://exemple.fr/psn-20'),
+      c(100, 85, 'Fnac', 'https://www.idealo.fr/prechcat.html?q=psn')]));
+    const ca = JN.etat().cartes;
+    ok('0.168 cartes PSN : gardées seulement de 50 à 150 € de valeur et entre 60 % et 110 % de la valeur (arnaque, prix illisible, page de recherche d’un comparateur écartés) ; la plus avantageuse d’abord ; aucune alerte au-dessus de 80 %',
+      rc.ok && rc.cartes === 2 && ca.offres.length === 2 && ca.offres[0].valeur === 100 && ca.offres[0].part === 0.83 && ca.offres[1].valeur === 50 && ca.offres[0].sorte === 'cle' && ca.seuil === 0.8 && ca.min === 50 && ca.max === 150 && pushN.length === n0, J_([rc, ca, pushN.slice(n0)]));
+    h.t = Date.parse('2026-12-12T10:00:00Z');
+    await JN.recevoirAilleurs(ofs([c(100, 78.9, 'Eneba', 'https://www.eneba.com/fr/psn-100-eur-fr'), c(50, 42.5, 'E.Leclerc', 'https://www.e.leclerc/fp/carte-psn-50')]));
+    ok('0.168 cartes PSN : la carte de 100 € passe sous 80 % (78,90 €) : UNE alerte, la valeur, le prix, le vendeur, la part de la valeur, et le rappel de vérifier qu’elle est pour la France',
+      pushN.length === n0 + 1 && /Carte PSN sous 80/.test(pushN[n0].title) && /Carte PSN 100 € à 78,90 € chez Eneba \(79 % de sa valeur\)/.test(pushN[n0].body) && /France/.test(pushN[n0].body) && pushN[n0].url === '/#jeux', J_(pushN.slice(n0)));
+    await JN.recevoirAilleurs(ofs([c(100, 78.5, 'Eneba', 'https://www.eneba.com/fr/psn-100-eur-fr')]));
+    h.t = Date.parse('2026-12-13T10:00:00Z');
+    await JN.recevoirAilleurs(ofs([c(100, 78.5, 'Eneba', 'https://www.eneba.com/fr/psn-100-eur-fr')]));
+    ok('0.168 cartes PSN : une alerte par valeur et par jour ; le lendemain, toujours sous 80 % mais pas plus bas qu’hier : rien', pushN.length === n0 + 1, J_(pushN.slice(n0)));
+    h.t = Date.parse('2026-12-14T10:00:00Z');
+    await JN.recevoirAilleurs(ofs([c(100, 76, 'Kinguin', 'https://www.kinguin.net/fr/psn-100-fr')]));
+    ok('0.168 cartes PSN : elle baisse encore sous 80 % (76 €) : une nouvelle alerte', pushN.length === n0 + 2 && /76,00 € chez Kinguin \(76 %/.test(pushN[n0 + 1].body), J_(pushN.slice(n0)));
+    await JN.traiter('POST', '/api/jeux/retirer', {id: 'cartes-psn'});
+    ok('0.168 cartes PSN : la recherche ne se retire pas (toujours dans aRelever, même sans jeu suivi)', JN.aRelever().some((x) => x.id === 'cartes-psn'), J_(JN.aRelever())); }
   const nV = h.claude.length; h.t = Date.parse('2026-12-08T17:05:00Z'); JN.tic(); await JN.attendre();
   ok('0.139.0 mode nod : la veille de 18 h relit les officiels sans lancer Claude', h.claude.length === nV && JN.etat().veille.statut === 'ok', J_([h.claude.length - nV, JN.etat().veille]));
   fs.rmSync(DIRN, {recursive: true, force: true}); h.t = t0; });

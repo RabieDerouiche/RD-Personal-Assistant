@@ -144,6 +144,8 @@ est remplacé.
 - **Jeux, les prix ailleurs** : routine de Nod chaque jour à 18 h 20 (`jeux_a_relever`, `jeux_ailleurs` : outils du veilleur
   seulement) ; JARVIS doit être en 0.139.0 avec `JARVIS_JEUX_AILLEURS=nod` (sinon les outils répondent que JARVIS relève
   lui-même). Pas de `routine_fin` : JARVIS tient les jeux.
+  Depuis la 0.168.0 de JARVIS, elle relève aussi chaque jour les cartes PSN France de 50 à 150 € (`cartes-psn`, toujours en fin
+  de liste) ; depuis la 0.167.0, les prix passent d'abord par les comparateurs. Après un changement : `routines.sh` sur le serveur.
 - **Veille IA** (sa demande : revues YouTube, experts, articles ; agents, modèles, skills, plugins ; ce qu'on peut
   exploiter chez lui avec des exemples concrets) : le Digest devient « Veille IA », tous les 3 jours à 9 h 10
   (d'abord `10 9 */3 * *`, accepté par Nod au banc ; depuis la 0.141.0, `10 9 1,4,7,…,28 * *` : `*/3` tombait le 31 puis le 1er, remarque de la session du serveur), trois lignes par point (ce qui sort ; ce que ça change chez lui ; le

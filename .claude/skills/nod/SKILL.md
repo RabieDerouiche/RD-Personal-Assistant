@@ -10,7 +10,9 @@ aucun mail : jeton « Veilleur »). Il prend aussi, par décision du 3/12 : page
 réserver), flux d'actualités, colis des autres transporteurs (JARVIS lui passe le numéro, jamais le mail). Pas de « Nod Travail » :
 le courrier est à OpenBot, les portails à hermes-portail. **Depuis la 0.165.0 (6/12/2026)**, JARVIS met en pause chez Nod « Prix suivis »
 (aucun produit « Suivi ») et « Jeux, les prix ailleurs » (aucun jeu suivi), et les reprend dès qu'il y a de quoi faire
-(`nod-espace.mjs`, `garderAVide` ; `S.nodAVide`) ; une pause posée par lui reste à lui.
+(`nod-espace.mjs`, `garderAVide` ; `S.nodAVide`) ; une pause posée par lui reste à lui. **Depuis la 0.168.0**, « Jeux, les prix
+ailleurs » relève aussi, chaque jour, les cartes PSN France de 50 à 150 € (élément `cartes-psn`) : elle n'est donc plus jamais à vide ;
+ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de sa routine : `routines.sh` sur le serveur.
 
 ## Avant d'agir
 

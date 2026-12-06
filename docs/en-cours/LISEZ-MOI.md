@@ -18,7 +18,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Fusionné (PR #443) : **0.165.0** (`docs/jarvis-os.md`) : routines de Nod mises en pause sans rien à faire ; jeux notifiés
   seulement sous le prix d'hier (même plateforme, même sorte) ; Trafic du jour ; page « Équipe » avec « Demander la mise à jour »
   (outil `jarvis_versions` pour Claude Code) ; bot « Conseiller » d'OpenBot (`jarvis-os/openbot/bots/finances.md`).
-- Fait, à fusionner une fois les bancs verts : **0.166.0** et **0.167.0** : ordres de l'Assistant d'OpenBot vers JARVIS (`jarvis_ordre`, faits tout
+- Fait, à fusionner une fois les bancs verts : **0.166.0**, **0.167.0** et **0.168.0** (cartes PSN de 50 à 150 €, toujours cherchées,
+  alerte sous 80 %) : ordres de l'Assistant d'OpenBot vers JARVIS (`jarvis_ordre`, faits tout
   de suite, annulables dans la page OpenBot) ; jeux ailleurs par les comparateurs (Ledenicheur, Idealo,
   GG.deals, AllKeyShop) et code PSN pour la PS5.
 - Reste à faire, dans l'ordre : tâche quotidienne des mises à jour (session Claude Code dédiée, lit `jarvis_versions`, relit, banc,

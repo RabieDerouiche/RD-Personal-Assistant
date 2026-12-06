@@ -816,7 +816,11 @@
     const jeux = SCEN.jeux === 'vide' ? [] : [j1, j2, j3, j4];
     jeux.forEach((j) => { j.cases = cases(j); });
     const prochaine = (() => { const d = new Date(); d.setHours(18, 0, 0, 0); if (d.getTime() <= nowT) d.setDate(d.getDate() + 1); return d.getTime(); })();
-    window.__JEUX = {maj: le, enCours: false, erreurSuivis: '', veille: {jour: ci(0), debut: fin - 90000, fin, statut: 'ok', erreur: '', relus: 3, baisses: 1, prochaine}, jeux,
+    window.__JEUX = {maj: le, enCours: false, erreurSuivis: '',
+      /* 0.168.0 : les cartes PSN (même forme que GET /api/jeux) */
+      cartes: {min: 50, max: 150, seuil: 0.8, maj: le, erreur: '', offres: [
+        {source: 'carte', plateforme: 'ps5', valeur: 100, prix: 78.9, boutique: 'Eneba', lien: 'https://www.exemple-cles.com/psn-100', sorte: 'cle', vu: 'page', via: '', note: '', part: 0.789, le},
+        {source: 'carte', plateforme: 'ps5', valeur: 50, prix: 44.99, boutique: 'E.Leclerc', lien: 'https://www.exemple-comparateur.fr/psn-50', sorte: 'boutique', vu: 'comparateur', via: 'Ledenicheur', note: '', part: 0.9, le}]}, veille: {jour: ci(0), debut: fin - 90000, fin, statut: 'ok', erreur: '', relus: 3, baisses: 1, prochaine}, jeux,
       aDeplacer: SCEN.jeux === 'deplacer' ? [{produit: 'Starfall Odyssey - PS5', ligne: 9, nom: 'Starfall Odyssey', plateforme: 'ps5', raison: 'plateforme dans le nom'}, {produit: 'Lumen Quest jeu vidéo', ligne: 11, nom: 'Lumen Quest', plateforme: '', raison: '« jeu vidéo » dans le nom'}] : [],
       calculer: cases}; }
   /* 0.121.0 : ce que JARVIS a remarqué dans ses mails (personnes, objets et dates inventés) */

@@ -14531,6 +14531,28 @@ void main(){
     /* la notification de la veille (« /#jeux ») ouvre l'espace à jour */
     const VU136 = voirUrl;
     voirUrl = function (hash) { if (String(hash || '') === '#jeux') { jxLoad(true); return VU136(hash); } return VU136(hash); };
+    /* 0.168.0 (sa demande du 6/12/2026) : les cartes PSN de 50 à 150 €, une recherche toujours gardée : sous le filtre « Suivis », la
+       meilleure offre de chaque valeur, la plus avantageuse d'abord, sa part de la valeur (alerte sous 80 %) ; jamais retirée */
+    { const VJ168 = VIEWS.jeux;
+      VIEWS.jeux = (el) => {
+        VJ168(el);
+        const d = JX.data, seg = el.querySelector('.jx-seg'); if (!d || !d.cartes || !seg || JX.f !== 'suivis') return;
+        const c = d.cartes, seuil = c.seuil || 0.8, l = c.offres || [];
+        const lignes = l.length ? l.map((o) => { const sous = o.part < seuil, lien = /^https?:\/\//.test(o.lien || '') ? o.lien : '';
+          return h('div', {class: 'jx-carte' + (sous ? ' sous' : ''), 'data-carte': String(o.valeur)},
+            h('div', {class: 'jx-carte-t'}, h('b', {text: o.valeur + ' € à ' + prix(o.prix)}), h('span', {class: 'muted', text: [o.boutique, o.vu === 'comparateur' ? 'vu sur ' + (o.via || 'un comparateur') : o.vu === 'recherche' ? 'vu dans une recherche' : '', o.note || ''].filter(Boolean).join(' · ')})),
+            h('span', {class: 'mchip' + (sous ? ' is-ok' : ''), text: Math.round(o.part * 100) + ' %'}),
+            lien ? h('a', {class: 'btn sm ghost', href: lien, target: '_blank', rel: 'noopener noreferrer'}, 'Ouvrir') : null); })
+          : [h('p', {class: 'muted', text: c.erreur && c.erreur !== 'rien trouvé' ? 'Dernière recherche en échec : ' + c.erreur + '.' : c.maj ? 'Rien trouvé à la dernière recherche.' : 'Pas encore relevées : elles le sont chaque jour, avec tes jeux.'})];
+        const p = panel('Cartes PSN · ' + (c.min || 50) + ' à ' + (c.max || 150) + ' €', h('span', {class: 'aside', text: 'alerte sous ' + Math.round(seuil * 100) + ' %'}),
+          h('div', {class: 'jx-cartes'}, ...lignes),
+          h('p', {class: 'muted jx-cartes-n', text: 'Pour un compte français seulement. Sur un site de clés, la région et les frais se vérifient avant de payer.' + (c.maj ? ' Relevées ' + quand(c.maj) + '.' : '')}));
+        p.id = 'jx-cartes'; seg.after(p);
+      };
+      document.head.append(h('style', {id: 'jeux-168', text: '#jx-cartes{margin:0 0 12px}.jx-cartes{display:grid;gap:8px;min-width:0}'
+        + '.jx-carte{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card2, rgba(127,127,127,.08));min-width:0;box-sizing:border-box}'
+        + '.jx-carte.sous{outline:1.5px solid var(--ok, #3fb27f)}.jx-carte-t{display:grid;gap:2px;flex:1;min-width:0}.jx-carte-t b,.jx-carte-t span{overflow-wrap:anywhere}.jx-carte-t span{font-size:12.5px}'
+        + '.jx-carte .mchip,.jx-carte .btn{flex:none}.jx-cartes-n{margin:8px 0 0;font-size:12.5px}'})); }
     window.__JX136 = {load: jxLoad, etat: () => JX.data, fiche: (id) => { const j = jeux().find((x) => x.id === id); if (j) fiche(j); }, achat: (id) => { const j = jeux().find((x) => x.id === id); if (j) achat(j); }, ajout};
     if (jxOn()) setTimeout(() => jxLoad(true), 2300);
   }

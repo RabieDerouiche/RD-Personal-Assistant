@@ -425,6 +425,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 6/12/2026 : 0.168.0, Jeux : « Cartes PSN · 50 à 150 € »
+
+- **Fait** (bloc des Jeux, avant `window.__JX136`) : `VIEWS.jeux` enveloppé : sous « Suivis », juste après le filtre, le panneau `#jx-cartes` : une ligne `[data-carte]` par valeur (la meilleure offre, la plus avantageuse d'abord : valeur, prix, vendeur, comparateur, part en %, classe `sous` sous 80 %, « Ouvrir » en nouvel onglet), puis le rappel « compte français » et l'heure du relevé. Données d'exemple : `__JEUX.cartes`.
+- **Vérifié au banc** : segment 168 (2 contrôles, vu rouge sur la page d'avant ; dépassements : 0) ; les segments des Jeux restent verts.
+- **Reste** : rien sur cette page.
+
 ### 6/12/2026 : 0.167.0, Jeux : prix vus sur un comparateur, code PSN
 
 - **Fait** (bloc des Jeux) : `sorteDe(o)` : une clé PS5 s'affiche « code PSN » (carte et fiche) ; une offre `vu: comparateur` dit « prix vu sur <via>, à vérifier chez <enseigne> ». Données d'exemple : Micromania via Ledenicheur, code PSN chez Eneba (Astral Drift).

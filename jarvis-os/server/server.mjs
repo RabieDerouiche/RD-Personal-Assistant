@@ -62,7 +62,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.167.0';
+const VERSION = '0.168.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1919,14 +1919,14 @@ MCP_OUTILS.push(...[
   /* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : la recherche « ailleurs » des jeux. Le veilleur (Nod Web) lit la liste
      des jeux suivis et rend ses offres ; JARVIS les relit avec la même méfiance que la réponse de son Claude (lireAilleurs) ; rien d'autre
      des jeux n'est ouvert (ni achats, ni prix payé). Seulement si JARVIS est réglé ainsi (JARVIS_JEUX_AILLEURS=nod). */
-  {name: 'jeux_a_relever', title: 'Jeux à relever ailleurs', description: 'Les jeux vidéo qu’il suit (identifiant, nom, plateformes ps5 et/ou pc), pour relever leurs prix AILLEURS que sur les magasins officiels (PlayStation Store et Steam, relevés par JARVIS). Lecture seule. Puis rends les offres par jeux_ailleurs.',
+  {name: 'jeux_a_relever', title: 'Jeux à relever ailleurs', description: 'Les jeux vidéo qu’il suit (identifiant, nom, plateformes ps5 et/ou pc), pour relever leurs prix AILLEURS que sur les magasins officiels (PlayStation Store et Steam, relevés par JARVIS), et toujours, en dernier, « cartes-psn » : les cartes PlayStation Store France de 50 à 150 € (0.168.0). Lecture seule. Puis rends les offres par jeux_ailleurs.',
     inputSchema: {type: 'object', properties: {}}, annotations: MCP_LECTURE, profils: ['veilleur'],
     run: async () => {
       if (!JEUX.parNod) throw new Error('Les prix « ailleurs » des jeux sont relevés par JARVIS lui-même sur ce serveur : rien à faire ici.');
       const l = JEUX.aRelever();
       return l.length ? JSON.stringify({jeux: l, consigne: AILLEURS_SYSTEM}) : 'Aucun jeu suivi : rien à relever.';
     }},
-  {name: 'jeux_ailleurs', title: 'Rendre les prix ailleurs des jeux', description: 'Rends les offres trouvées pour les jeux de jeux_a_relever : {"jeux": [{"id", "offres": [{"plateforme": "ps5|pc", "boutique", "prix" (euros TTC), "lien" (la fiche du produit), "physique" (boîte), "vu": "page|recherche", "edition", "note"}]}]}. Les magasins officiels, un prix hors de 0 à 300 €, un lien illisible ou un jeu inconnu sont écartés par JARVIS. Un jeu sans offre : "offres": [].',
+  {name: 'jeux_ailleurs', title: 'Rendre les prix ailleurs des jeux', description: 'Rends les offres trouvées pour les jeux de jeux_a_relever : {"jeux": [{"id", "offres": [{"plateforme": "ps5|pc", "boutique", "prix" (euros TTC), "lien" (la fiche du produit), "physique" (boîte), "vu": "page|comparateur|recherche", "edition", "note"}]}]} ; pour « cartes-psn », chaque offre a aussi "valeur" (la valeur de la carte, de 50 à 150 €) et "prix" frais compris. Les magasins officiels, un prix hors de 0 à 300 €, un lien illisible ou un jeu inconnu sont écartés par JARVIS. Un jeu sans offre : "offres": [].',
     inputSchema: {type: 'object', properties: {jeux: {type: 'array', items: {type: 'object'}}}, required: ['jeux']}, profils: ['veilleur'],
     run: async (a, client) => {
       if (!JEUX.parNod) throw new Error('Les prix « ailleurs » des jeux sont relevés par JARVIS lui-même sur ce serveur : rien à rendre ici.');

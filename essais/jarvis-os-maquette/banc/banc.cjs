@@ -3931,6 +3931,22 @@ srv.listen(0, async () => {
         ok('0.166 : la notification d’un ordre (#voir-ordres) ouvre la page OpenBot sur ses ordres', H.hash === '#equipe' && H.haut !== null && H.haut >= 0 && H.haut < H.h * 0.7, JSON.stringify(H));
         await q.context().close(); }
     });
+    await seg(168, async () => {
+      /* 0.168.0 : les cartes PSN (50 à 150 €), toujours cherchées : panneau sous « Suivis », la plus avantageuse d'abord, sa part de la valeur,
+         marquée sous 80 % ; « Ouvrir » en nouvel onglet ; le rappel France ; absent sous « Achetés » */
+      { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.getElementById('jx-cartes'));
+        const C = await q.evaluate(() => { const pn = document.getElementById('jx-cartes'), W = innerWidth; if (!pn) return null;
+          return {titre: pn.querySelector('h2,h3,.panel-h,header') ? pn.querySelector('h2,h3,.panel-h,header').innerText.replace(/\s+/g, ' ') : '', l: [...pn.querySelectorAll('[data-carte]')].map((x) => ({v: x.dataset.carte, sous: x.classList.contains('sous'), t: x.innerText.replace(/\s+/g, ' '), a: [...x.querySelectorAll('a')].map((a) => [a.target, a.rel])})),
+            txt: pn.innerText, apres: pn.previousElementSibling && pn.previousElementSibling.classList.contains('jx-seg'), deb: [pn, ...pn.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length}; });
+        ok('0.168 Jeux : « Cartes PSN · 50 à 150 € » sous le filtre Suivis : la carte de 100 € à 78,90 € (79 %, marquée sous 80 %) d’abord, puis 50 € (90 %, vu sur Ledenicheur) ; « Ouvrir » en nouvel onglet ; le rappel « compte français » ; aucun dépassement',
+          !!C && C.apres && /Cartes PSN · 50 à 150/.test(C.txt) && C.l.length === 2 && C.l[0].v === '100' && C.l[0].sous && /78,90/.test(C.l[0].t) && /79 %/.test(C.l[0].t) && C.l[1].v === '50' && !C.l[1].sous && /90 %/.test(C.l[1].t) && /vu sur Ledenicheur/.test(C.l[1].t)
+            && C.l.every((x) => x.a.length === 1 && x.a[0][0] === '_blank' && /noopener/.test(x.a[0][1])) && /compte français/.test(C.txt) && C.deb === 0 && errs.length === e0, JSON.stringify(C));
+        await q.evaluate(() => { document.querySelector('#view .jx-seg [data-f="achetes"]').click(); }); await q.waitForTimeout(300);
+        const A = await q.evaluate(() => !!document.getElementById('jx-cartes'));
+        ok('0.168 Jeux : sous « Achetés », pas de panneau des cartes', A === false);
+        await q.context().close(); }
+    });
     await seg(167, async () => {
       /* 0.167.0 : un prix vu sur un comparateur le dit (« prix vu sur Ledenicheur, à vérifier chez Micromania ») ; une clé PS5 s'appelle « code PSN » */
       { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
