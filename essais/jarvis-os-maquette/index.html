@@ -470,6 +470,10 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
   .muted { color: var(--muted); margin: 0; }
+  .ver-ag { display: grid; gap: 6px; }   /* 0.164.0 : versions des agents */
+  .ver-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ver-ag p, .ver-notes { margin: 0; overflow-wrap: anywhere; }
+  .ver-notes { padding-left: 18px; display: grid; gap: 4px; }
   .ach-prop { display: grid; gap: 6px; }   /* 0.163.0 : produit proposé par un bot */
   .ach-prop p { margin: 0; overflow-wrap: anywhere; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -15716,6 +15720,62 @@ void main(){
     };
     window.__TR150 = {load: trLoad, verifier: trVerifier, etat: () => TR.data};
     if (trOn()) setTimeout(() => trLoad(true), 2550);
+  }
+
+  /* ================= 0.164.0 (5/12/2026, sa demande) : les nouvelles versions de ses agents IA (OpenBot, Nod, Hermes) =================
+     Serveur : versions.mjs (GET /api/versions, POST /api/versions/verifier ; une notification par version nouvelle, adresse #voir-versions).
+     Maquette : window.__VERSIONS (donnees-fictives.js). Dans Équipe › OpenBot (le filtre par défaut), en bas : un panneau par agent, la version
+     du kit (celle installée), la dernière sortie, ses nouveautés ; « Vérifier maintenant ». Rien ne s'installe d'ici : Claude Code relit
+     chaque version avant (scripts root, empreinte, banc). Tout texte venu de GitHub passe par h({text}) ; un lien ne s'ouvre que s'il est sur github.com. */
+  {
+    const VR = {data: null, at: 0, loading: null, err: ''};
+    const vrApi = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.versions ? window.JarvisServeur : null);
+    const vrOn = () => !!(vrApi() || window.__VERSIONS);
+    function vrLoad(force, verifier) {
+      if (VR.loading || (!force && VR.data && Date.now() - VR.at < 120000)) return VR.loading;
+      const api = vrApi();
+      VR.loading = (api ? (verifier ? api.versionsVerifier() : api.versions()) : Promise.resolve(window.__VERSIONS ? JSON.parse(JSON.stringify(window.__VERSIONS)) : null))
+        .then((d) => { if (d && Array.isArray(d.agents)) { VR.data = d; VR.err = ''; } else if (!VR.data) VR.err = 'le serveur de JARVIS ne répond pas sur les versions (pas encore à jour ?)'; VR.at = Date.now(); })
+        .catch(() => { VR.err = 'lecture impossible'; }).finally(() => { VR.loading = null; if (TAB === 'equipe') renderView(true); });
+      return VR.loading;
+    }
+    const vrDate = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) : ''; };
+    const vrDepuis = (ms) => { if (!ms) return 'jamais vérifié'; const m = Math.round((Date.now() - ms) / 60000); return 'vérifié ' + (m < 2 ? 'à l’instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + vrDate(new Date(ms).toISOString())); };
+    const vrLien = (u) => (typeof u === 'string' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\//.test(u) ? u : null);
+    function vrPanel() {
+      const d = VR.data;
+      const btn = h('button', {type: 'button', class: 'btn sm', 'data-vr': 'verifier', onclick: () => { btn.disabled = true; btn.textContent = 'Vérification…'; vrLoad(true, true); }}, 'Vérifier');
+      if (VR.loading && !d) btn.disabled = true;
+      const corps = !d ? [h('p', {class: 'muted', text: VR.err ? 'Indisponible : ' + VR.err + '.' : 'Lecture des versions…'})] : d.agents.map((a) => {
+        const neuf = (a.nouvelles || []).length > 0, url = vrLien(a.url), notes = neuf ? (a.nouvelles[0].notes || []) : [];
+        const etat = a.erreur && !a.derniere ? ['Non vérifié', 'is-amber'] : !a.derniere ? ['Pas encore vérifié', ''] : neuf ? [a.nouvelles.length > 1 ? a.nouvelles.length + ' versions de retard' : 'Nouvelle version', 'is-amber'] : ['À jour', 'is-ok'];
+        return h('div', {class: 'card ver-ag', 'data-ver': a.id},
+          h('div', {class: 'ver-h'}, h('b', {text: a.nom}), h('span', {class: 'mchip ' + etat[1], text: etat[0]})),
+          h('p', {class: 'ver-v', text: 'Installée : ' + (a.installee || '?') + (a.derniere ? ' · dernière sortie : ' + a.derniere + (a.le ? ' (' + vrDate(a.le) + ')' : '') : '')}),
+          notes.length ? h('ul', {class: 'ver-notes'}, notes.slice(0, 5).map((t) => h('li', {text: t}))) : neuf ? h('p', {class: 'muted', text: 'Notes de version non publiées.'}) : null,
+          neuf ? h('p', {class: 'muted', text: 'Rien ne s’installe tout seul : Claude Code la relit (scripts root, empreinte, banc) avant de l’installer. Demande-la-lui.'}) : null,
+          a.erreur ? h('p', {class: 'muted', text: 'Dernier regard en échec : ' + a.erreur + '.'}) : null,
+          url && neuf ? h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn sm ghost', onclick: () => window.open(url, '_blank', 'noopener')}, 'Voir les notes')) : null);
+      });
+      const p = panel('Versions des agents', h('span', {class: 'aside ver-quand', text: d ? vrDepuis(d.verifieLe) : ''}), ...corps, h('div', {class: 'row-actions'}, btn));
+      p.id = 'ver-agents';
+      return p;
+    }
+    const VEQ164 = VIEWS.equipe;
+    VIEWS.equipe = (el) => {
+      VEQ164(el);
+      if (typeof AGENT !== 'undefined' && AGENT) return;
+      if (!vrOn()) return;
+      const on = el.querySelector('.ux-seg [aria-pressed="true"]'); if (on && on.dataset.f !== 'bots') return;
+      vrLoad(false); el.append(vrPanel());
+      if (VR.scroll) { VR.scroll = false; setTimeout(() => { const x = document.getElementById('ver-agents'); if (x) x.scrollIntoView({block: 'start'}); }, 60); }
+    };
+    const VU164 = voirUrl;
+    voirUrl = function (hash) {
+      if (/^#voir-versions$/.test(String(hash || ''))) { VR.scroll = true; try { history.replaceState(null, '', '#equipe'); } catch (e) { /* rien */ } go('equipe'); vrLoad(true); return true; }
+      return VU164(hash);
+    };
+    window.__VR164 = {load: vrLoad, etat: () => VR.data};
   }
 
   boot();

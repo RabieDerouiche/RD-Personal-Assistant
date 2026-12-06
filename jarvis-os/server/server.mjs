@@ -53,6 +53,7 @@ import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from 
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
 import {createCommandes} from './commandes.mjs';
 import {createInitiatives} from './initiatives.mjs';
+import {createVersions} from './versions.mjs';   /* 0.164.0 : les nouvelles versions d'OpenBot, Nod et Hermes, notifiées avec leurs nouveautés */
 import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau réveille le Radar, les commandes et les initiatives */
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
@@ -60,7 +61,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.163.0';
+const VERSION = '0.164.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2163,6 +2164,19 @@ const INITIATIVES = createInitiatives({file: path.join(DATA, 'initiatives.json')
 const GUETTEUR = createGuetteur({now, log: (t) => console.log(t),
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true})},
   modules: [{nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
+/* 0.164.0 : les nouvelles versions des agents IA (versions.mjs) : toutes les 6 heures, jamais entre 6 h 40 et 7 h 50 (heure de la Veille) ;
+   la version de référence est celle figée dans chaque kit de ce dépôt ; une notification par version nouvelle ; rien n'est installé.
+   JARVIS_VERSIONS=0 coupe la vérification automatique ; JARVIS_GITHUB_API : l'adresse de l'API (banc) */
+const minutesParis = (ms) => { const [h, m] = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(ms).split(':').map(Number); return h * 60 + m; };
+const VERSIONS_FICHIER = path.join(DATA, 'versions.json');
+const VERSIONS = createVersions({now, api: process.env.JARVIS_GITHUB_API || undefined,
+  lireKit: (k) => { try { return fs.readFileSync(path.join(HERE, '..', k), 'utf8'); } catch { return null; } },
+  lire: () => { try { return JSON.parse(fs.readFileSync(VERSIONS_FICHIER, 'utf8')); } catch { return null; } },
+  ecrire: (o) => { fs.writeFileSync(VERSIONS_FICHIER + '.tmp', JSON.stringify(o), {mode: 0o600}); fs.renameSync(VERSIONS_FICHIER + '.tmp', VERSIONS_FICHIER); },
+  notifier: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
+  pause: () => { const m = minutesParis(now()); return m >= 400 && m < 470; }, log: (t) => console.log(t)});
+/* le premier regard 30 minutes après le démarrage (un banc qui lance le serveur n'appelle pas GitHub), puis toutes les 10 minutes un tick qui ne fait rien avant 6 heures */
+if (process.env.JARVIS_VERSIONS !== '0') setTimeout(() => { VERSIONS.tick().catch(() => {}); setInterval(() => VERSIONS.tick().catch(() => {}), 10 * 60e3).unref(); }, +process.env.JARVIS_VERSIONS_PREMIER_MS || 30 * 60e3).unref();
 /* 0.94.0 : une ligne de JARVIS dans le Journal de Pilotage quand une réponse à un mail du mois arrive (jours.mjs) : les colonnes de
    pilotage_ajouter (Date et heure, Bot, Type, Sujet, Détail), Bot « JARVIS », Type « ETAT » ; ni nom ni adresse, jamais un extrait du mail */
 const journalJarvis = async ({sujet, detail}) => {
@@ -2921,6 +2935,8 @@ const server = http.createServer(async (req, res) => {
       /* 0.96.0 : administrer les routines d'Hermes. Ces routes sont derrière `authed` (un appareil relié, verrou passé : ni invité, ni jeton MCP,
          ni clé du Raccourci) ; JARVIS n'exécute rien, il pose un ordre que root lit. Aucun outil MCP n'y mène. */
       if (p === '/api/hermes/routine' || p === '/api/hermes/routine/ordre' || p === '/api/hermes/routines/ordre') { const r = await HERMES_ADMIN.traiter(req, p, url, {readBody}); if (r) return json(res, r.status, r.body); }
+      if (p === '/api/versions' && req.method === 'GET') return json(res, 200, VERSIONS.etat());   /* 0.164.0 */
+      if (p === '/api/versions/verifier' && req.method === 'POST') { const e = VERSIONS.etat(); return json(res, 200, now() - (e.verifieLe || 0) < 10 * 60e3 ? e : await VERSIONS.verifier()); }   /* 0.164.0 : « Vérifier maintenant », 10 min d'écart au moins */
       if (p === '/api/hermes/routines' && req.method === 'GET') return json(res, 200, HERMES_ADMIN.liste());   /* 0.92.0 : les routines d'Hermes en direct, ou « indisponible » et pourquoi */
       if (p === '/api/routines' && req.method === 'GET') return json(res, 200, {routines: ROUT.liste(), brief: S.brief || null});
       if (p === '/api/routines/lire' && req.method === 'POST') { const b = await readBody(req), l = lirePhrase(b.phrase); return json(res, 200, {lu: l, quand: l.erreur ? '' : quandDit(l)}); }

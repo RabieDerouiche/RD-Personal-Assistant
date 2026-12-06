@@ -26,4 +26,6 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   `docs/openbot.md`, fin : premier tour à la Veille du 6/12 ; mémoire à 1,8 Go sur 2 Go à surveiller) ; JARVIS 0.163.0 : le bot
   Achats propose un produit dans Prix (« Proposée »), il choisit Suivre ou Écarter dans Achats (`docs/jarvis-os.md`, 0.163.0) ;
   recherche sur la voix d'OpenBot (réponse dans la session).
+- 5/12, nuit : JARVIS 0.164.0 : les nouvelles versions d'OpenBot, Nod et Hermes notifiées avec leurs nouveautés (`versions.mjs` ;
+  Équipe › « Versions des agents ») ; l'installation reste manuelle (relecture par Claude Code).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.

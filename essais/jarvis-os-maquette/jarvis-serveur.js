@@ -611,6 +611,9 @@
       maintenant: () => req('/api/sauvegarde/maintenant', {}).then((r) => r.j).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },
     /* veilleur de santé du serveur (0.16.0) : accès Google, Claude, sauvegarde, lecture de Pilotage, notifications */
+    /* 0.164.0 : les nouvelles versions des agents (OpenBot, Nod, Hermes) ; null = pas de réponse (serveur d'avant : 404) */
+    versions: () => req('/api/versions').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+    versionsVerifier: () => req('/api/versions/verifier', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     sante: () => req('/api/sante').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     santeMaintenant: () => req('/api/sante/maintenant', {}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     /* 0.92.0 : « Hermes et ses routines » en direct (le résumé du cron d'Hermes écrit par root, relu par le serveur) ; null = pas de réponse */

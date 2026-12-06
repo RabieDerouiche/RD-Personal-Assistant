@@ -39,7 +39,7 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 
 1. Consigne ou routine : le texte dans le dépôt d'abord, puis il le recolle dans l'app (dis-lui où, libellés vérifiés dans
    `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
-2. Nouvelle version d'OpenBot : **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
+2. Nouvelle version d'OpenBot : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
    version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
 3. Sur le serveur : skill `serveur-jarvis`.
 

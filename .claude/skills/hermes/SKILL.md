@@ -34,6 +34,10 @@ Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail,
 4. Sur le serveur : skill `serveur-jarvis` (`git -C /root/rd pull`, le kit lancé **depuis `/root/rd`**, root n'écrit rien dans le
    dossier de l'agent : celui du portail est `/home/hermes-portail/hermes/`). Puis l'état dans `docs/hermes-portail.md`.
 
+## Nouvelle version
+
+JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0). On ne l'installe qu'après relecture : version et empreinte de l'installeur figées dans `jarvis-os/hermes/install.sh`, banc, puis la skill `serveur-jarvis`.
+
 ## Garde-fous
 
 - La clé du coffre ne vit qu'en mémoire (jarvis-coffre) ; il la saisit dans Termius. Jamais d'identifiant du portail par une session.
