@@ -144,7 +144,12 @@ const resultatDe = (lastRun, fallbackAt, vide) => {
 };
 
 export function createNodEspace({nod, confFile, S, now = () => Date.now(), veilleIA = null, jeuxParNod = false, pilotageNote = null, sain = () => true, log = () => {}, ecartLancerMs = 60000,
-  outils = [], horairesFile = null}) {
+  outils = [], horairesFile = null, aFaire = {}, save = () => {}}) {
+  /* 0.165.0 (sa demande du 6/12/2026 : « les routines ne s'exécutent que s'il y a des choses à faire ») : aFaire[nom]() rend vrai (de quoi
+     faire), faux (rien : aucun produit ou jeu suivi) ou null (on ne sait pas : rien n'est touché). JARVIS met en pause chez Nod une routine
+     sans rien à faire et la note dans S.nodAVide ; il ne reprend que celles-là. Une pause posée par lui reste à lui. */
+  const AV = () => { if (!S.nodAVide || typeof S.nodAVide !== 'object' || Array.isArray(S.nodAVide)) S.nodAVide = {}; return S.nodAVide; };
+  const ATTENTE = 'En attente : rien à surveiller pour l’instant ; JARVIS la remet en route dès qu’il y a de quoi faire.';
   let cache = {at: 0, list: []};
   const catalogue = () => {
     if (now() - cache.at < 60000 && cache.list.length) return cache.list;
@@ -240,6 +245,8 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
       ...(dit ? {dit, ditAt} : {}),
       ...(rd && pts.length ? {points: pts, renduAt: rd.at, signal: signalDe(rd.texte)} : {}),
       lienEspace: item.lienEspace,
+      aVide: !!AV()[item.nom],
+      ...(AV()[item.nom] ? {attente: ATTENTE} : {}),
       lancable: disponible && !!sched && active && !enCours,
       erreurApercu: errTxt ? errTxt.split('\n')[0].slice(0, 140) : null
     };
@@ -402,6 +409,7 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     if (!item) return {status: 400, body: {ok: false, error: 'Routine Nod inconnue.'}};
     if (!nod || !nod.relie) return {status: 503, body: {ok: false, error: 'Nod n’est pas encore relié à JARVIS (relancer « relier.sh lancement » sur le serveur).'}};
     if (enCooldown(nom)) return {status: 409, body: {ok: false, error: 'Déjà lancée à l’instant : attends quelques secondes.'}};
+    if (AV()[nom]) return {status: 409, body: {ok: false, error: 'Rien à surveiller pour l’instant : JARVIS la remet en route dès qu’il y a de quoi faire.'}};
     const l = await nod.lister();
     if (!l || !l.ok) return {status: (l && l.status) || 502, body: {ok: false, error: (l && l.error) || 'Nod est injoignable sur la machine.'}};
     const sc = (l.schedules || []).find((x) => x && x.title === item.titre);
@@ -422,7 +430,9 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     if (action !== 'pause' && action !== 'reprendre') return {status: 400, body: {ok: false, error: 'Action attendue : « pause » ou « reprendre ».'}};
     if (!nod || !nod.relie) return {status: 503, body: {ok: false, error: 'Nod n’est pas encore relié à JARVIS (relancer « relier.sh lancement » sur le serveur).'}};
     const active = action === 'reprendre';
+    if (active && AV()[nom]) return {status: 409, body: {ok: false, error: 'Rien à surveiller pour l’instant : JARVIS la remet en route dès qu’il y a de quoi faire.'}};
     const r = await nod.etatSchedule(item.titre, active);
+    if (r && r.ok && AV()[nom]) { delete AV()[nom]; save(); }
     if (!r || !r.ok) return {status: (r && r.status) || 502, body: {ok: false, error: (r && r.error) || 'Nod n’a pas changé l’état de la routine.'}};
     log('[nod] routine ' + action + ' : ' + nom);
     return {status: 200, body: {ok: true, nom, active, at: now()}};
@@ -500,5 +510,29 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     return null;
   }
 
-  return {traiter, etat, detail, sante, frise};
+  /* 0.165.0 : appelée toutes les 10 minutes par le serveur (et après un changement de ses suivis) */
+  let garde = null;
+  function garderAVide() {
+    if (garde) return garde;
+    garde = (async () => {
+      if (!nod || !nod.relie) return;
+      const noms = Object.keys(aFaire || {}).filter((n) => typeof aFaire[n] === 'function'); if (!noms.length) return;
+      const l = await nod.lister(); if (!l || !l.ok) return;
+      for (const item of catalogue()) {
+        if (!noms.includes(item.nom)) continue;
+        const sc = (l.schedules || []).find((x) => x && x.title === item.titre); if (!sc) continue;
+        let v = null; try { v = await aFaire[item.nom](); } catch { v = null; }
+        if (v === false && sc.enabled && !sc.activeRun) {
+          const r = await nod.etatSchedule(item.titre, false);
+          if (r && r.ok) { AV()[item.nom] = now(); save(); log('[nod] ' + item.nom + ' : rien à faire, mise en pause par JARVIS'); }
+        } else if (v === true && !sc.enabled && AV()[item.nom]) {
+          const r = await nod.etatSchedule(item.titre, true);
+          if (r && r.ok) { delete AV()[item.nom]; save(); log('[nod] ' + item.nom + ' : de quoi faire, reprise par JARVIS'); }
+        } else if (v === true && sc.enabled && AV()[item.nom]) { delete AV()[item.nom]; save(); }
+      }
+    })().catch((e) => log('[nod] garde des routines à vide : ' + TXT((e && e.message) || e, 80))).finally(() => { garde = null; });
+    return garde;
+  }
+
+  return {traiter, etat, detail, sante, frise, garderAVide};
 }

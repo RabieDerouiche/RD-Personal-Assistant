@@ -39,8 +39,8 @@
      un prix introuvable reste une case qui le dit, elle ne disparaît pas. Le meilleur prix du jeu est désigné.
    - La veille : une par jour, à partir de 18 h (heure de Paris). Si le serveur était éteint à 18 h, elle part à son retour, jusqu'à 6 h du
      matin (comptée pour la veille de la nuit) ; de 6 h à 18 h, aucune. Jamais deux fois pour le même jour, même après un redémarrage (le jour
-     est noté AVANT de commencer). UNE notification, le topo : le nombre de jeux relus ; aucun montant, sauf le meilleur prix d'un jeu qui
-     baisse (comme les prix suivis). Jamais le prix payé.
+     est noté AVANT de commencer). Depuis la 0.165.0, une notification SEULEMENT pour un prix plus bas qu'hier sur la même plateforme et
+     la même sorte de prix (bilan) ; plus de topo quotidien. Jamais le prix payé.
    - « Relire les prix » à la main : les sources officielles tout de suite ; Claude pas plus d'une fois en 6 heures pour un même jeu (forfait).
    - Les jeux de ses achats suivis (onglet Prix) : repérés SANS IA ni réseau (la plateforme dans le nom, ou un magasin de jeux dans ses
      vendeurs ou son lien ; jamais une manette, une console, une carte PSN, un abonnement) et proposés au déplacement ; son oui ajoute le jeu
@@ -357,10 +357,9 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       const lu = lireAilleurs(texte, demande), ids = Object.keys(lu);
       if (!ids.length) return {ok: false, error: 'Réponse illisible ou sans jeu connu : rien n’a changé. Attendu : {"jeux": [{"id", "offres": [...]}]}, les id de jeux_a_relever.'};
       const t = now(), jour = jourDe(t), baisses = [];
-      for (const id of ids) { const j = trouve(id); if (!j) continue; appliquerAilleurs(j, lu[id], t); if (bilan(j, jour)) baisses.push(j); }
+      for (const id of ids) { const j = trouve(id); if (!j) continue; appliquerAilleurs(j, lu[id], t); baisses.push(...bilan(j, jour)); }
       sauver();
-      if (baisses.length) { const b0 = baisses[0];
-        try { await push({title: 'Jeux : un prix baisse', body: b0.nom + ' : ' + eurFr(b0.meilleur.prix) + ' chez ' + b0.meilleur.boutique + (baisses.length > 1 ? ' ; ' + (baisses.length - 1) + (baisses.length > 2 ? ' autres jeux baissent' : ' autre jeu baisse') : '') + '.', url: '/#jeux', tag: 'jeux-ailleurs'}); } catch { /* rien */ } }
+      if (baisses.length) { try { await push({title: 'Jeux : un prix baisse', body: texteBaisses(baisses), url: '/#jeux', tag: 'jeux-ailleurs'}); } catch { /* rien */ } }
       return {ok: true, jeux: ids.length, offres: ids.reduce((n, id) => n + lu[id].length, 0), baisses: baisses.length};
     });
   }
@@ -380,7 +379,28 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       const pt = {j: jour, prix: o.prix}; if (o.source === 'ailleurs') pt.b = o.boutique;
       j.histo[k] = (j.histo[k] || []).filter((x) => x.j !== jour).concat([pt]).sort((a, b) => (a.j < b.j ? -1 : 1)).slice(-1100);
     }
-    return avant != null && j.meilleur && j.meilleur.prix < avant - 0.005;
+    /* 0.165.0 (sa demande du 6/12/2026 : « me notifier seulement si le prix est inférieur à celui d'hier, sur la plateforme et la catégorie
+       du prix ») : chaque plateforme et chaque sorte de prix (PlayStation Store, Steam, boîte, clé, boutique officielle, autre boutique) garde
+       son prix du jour ; il se compare au dernier jour d'avant (hier, ou le dernier jour relu). Rend les baisses, une au plus par sorte et par
+       jour. Le premier jour d'une sorte n'a rien à comparer : aucune baisse. */
+    j.cats = j.cats && typeof j.cats === 'object' ? j.cats : {}; j.dits = j.dits && typeof j.dits === 'object' ? j.dits : {};
+    const baisses = [], parCat = new Map();
+    for (const o of (j.offres || [])) {
+      if (!frais(o) || !pfs.includes(o.plateforme || (o.source === 'psn' ? 'ps5' : o.source === 'steam' ? 'pc' : ''))) continue;
+      const pf = o.plateforme || (o.source === 'psn' ? 'ps5' : 'pc'), k = pf + '|' + (o.source === 'ailleurs' ? o.sorte || 'boutique' : o.source);
+      const d = parCat.get(k); if (!d || o.prix < d.prix) parCat.set(k, o);
+    }
+    for (const [k, o] of parCat) {
+      const l = (j.cats[k] || []).filter((x) => x.j !== jour), hier = l.filter((x) => x.j < jour).pop();
+      j.cats[k] = l.concat([{j: jour, prix: o.prix, b: o.boutique}]).sort((a, b) => (a.j < b.j ? -1 : 1)).slice(-30);
+      if (hier && o.prix < hier.prix - 0.005 && j.dits[k] !== jour) { j.dits[k] = jour; baisses.push({jeu: j, k, o, hier: hier.prix}); }
+    }
+    return baisses;
+  }
+  const SORTES = {psn: 'PlayStation Store', steam: 'Steam', boite: 'boîte', cle: 'clé', officielle: 'boutique officielle', boutique: 'boutique'};
+  function texteBaisses(baisses) {
+    const dire = (x) => { const [pf, so] = x.k.split('|'); return x.jeu.nom + ', ' + NOM_PLAT[pf] + ' (' + (SORTES[so] || so) + ') : ' + eurFr(x.o.prix) + (so === 'psn' || so === 'steam' ? '' : ' chez ' + x.o.boutique) + ', hier ' + eurFr(x.hier); };
+    return dire(baisses[0]) + (baisses.length > 1 ? ' ; ' + (baisses.length - 1) + (baisses.length > 2 ? ' autres baisses' : ' autre baisse') : '') + '.';
   }
   const jourDe = (t) => jourDeVeille(t, {heure}) || parisDe(t).ymd;
 
@@ -410,15 +430,13 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       for (const j of suivis) { try { await relireOfficiels(j, sp); } catch (e) { log('jeux : ' + j.nom + ' : ' + erreurDe(e)); } }
       sauver();
       if (!parNod) for (let k = 0; k < suivis.length; k += 6) await relireAilleurs(suivis.slice(k, k + 6));
-      const baisses = []; for (const j of suivis) if (bilan(j, jour)) baisses.push(j);
+      const baisses = []; for (const j of suivis) baisses.push(...bilan(j, jour));
       const erreurs = suivis.filter((j) => j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs)).length;
       J.veille = {...J.veille, fin: now(), statut: erreurs ? 'partielle' : 'ok', erreur: erreurs ? 'Ailleurs : ' + (suivis.find((j) => j.erreurs.ailleurs).erreurs.ailleurs) : '', relus: suivis.length, baisses: baisses.length};
       sauver();
-      /* le topo : aucun montant, sauf le meilleur prix d'un jeu qui baisse ; jamais le prix payé */
-      const n = suivis.length, b0 = baisses[0];
-      const body = b0 ? b0.nom + ' : ' + eurFr(b0.meilleur.prix) + ' chez ' + b0.meilleur.boutique + (baisses.length > 1 ? ' ; ' + (baisses.length - 1) + (baisses.length > 2 ? ' autres jeux baissent' : ' autre jeu baisse') : '') + '.'
-        : n + (n > 1 ? ' jeux relus' : ' jeu relu') + ' : aucun prix en baisse.';
-      try { await push({title: b0 ? 'Jeux : un prix baisse' : 'Jeux : le topo du jour', body, url: '/#jeux', tag: 'jeux-veille'}); } catch { /* rien */ }
+      /* 0.165.0 : plus de « topo du jour » : une notification seulement pour un prix plus bas qu'hier (même plateforme, même sorte) ;
+         jamais le prix payé */
+      if (baisses.length) { try { await push({title: 'Jeux : un prix baisse', body: texteBaisses(baisses), url: '/#jeux', tag: 'jeux-veille'}); } catch { /* rien */ } }
     });
   }
   function tic() {

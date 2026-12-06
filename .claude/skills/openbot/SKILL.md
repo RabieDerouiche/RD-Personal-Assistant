@@ -10,7 +10,9 @@ il parle, comme Grok Bot avant : ses mails (écrire, répondre dans le fil, piè
 crédit et assurance (plus de web depuis le 5/12/2026 : bots Recherche, Voyage, Sorties, Achats ; il s'appelle « Assistant » dans l'app) ; et les routines Veille du matin, Réveil, Bilan. « OpenBot » = **nightly-labs/openbot**
 (openbot.run), ni OpenClaw ni l'OpenBot de CopilotKit (il l'a redit).
 Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant (voyage, sorties, achats, recherche web), un jeton
-« recherche » chacun : `docs/openbot.md`, « Les bots spécialisés ».
+« recherche » chacun : `docs/openbot.md`, « Les bots spécialisés ». Depuis le 6/12/2026 (0.165.0 du kit), un cinquième, le
+« Conseiller » (finances : crédits, rachat), **sans aucun connecteur** : les chiffres de ses crédits restent dans sa mémoire d'OpenBot
+(`jarvis-os/openbot/bots/finances.md`).
 
 ## Avant d'agir
 
@@ -30,7 +32,7 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
 | Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
 | Profil de jeton `courrier` (bornes d'envoi) | `jarvis-os/server/mcp.mjs`, `jarvis-os/server/courrier.mjs` |
-| Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
+| Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Conseiller financier sans connecteur, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
 | Skills métier des bots (vrai prix, vols, formalités, sorties en famille, sources croisées), collées par lui dans le chat du bot | `jarvis-os/openbot/skills/`, même banc |
 | Un produit proposé par le bot Achats (ligne de Prix « Proposée », il choisit Suivre ou Écarter dans JARVIS, 0.163.0) | `docs/jarvis-os.md`, 0.163.0 ; consigne `bots/achats.md`, étape 6 |
 | « Partager vers un bot » depuis l'iPhone : ce que chaque agent fait d'un contenu partagé sans message (6/12/2026) | `docs/openbot.md`, « 6/12/2026 : Partager vers un bot » ; ligne « Partagé sans message » des consignes |

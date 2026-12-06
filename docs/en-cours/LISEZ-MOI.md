@@ -12,23 +12,17 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 4/12/2026, nuit (Claude ; branche `claude/sleepy-dijkstra-3ymd0n`)
+## État au 6/12/2026, soir (Claude ; branche `claude/brave-edison-dwkil1`)
 
-**Équipe de bots spécialisés dans OpenBot** (voyage, sorties, achats, recherche web, Atelier en lecture seule).
-- Fusionné (#427) : JARVIS 0.161.0, profil de jeton « recherche » (`docs/jarvis-os.md`, 0.161.0), consignes des quatre bots.
-- Fait ensuite (même version, à fusionner) : envoi durci (une réponse à une adresse jamais écrite attend son oui, même dans un fil) ;
-  garde des routines d'OpenBot (`jarvis-os/openbot/garde.sh`, avis par JARVIS) ; consigne de l'Atelier ; docs, skills.
-- Serveur : MausBot retiré (18 h 31) ; lectures du verrou faites (`docs/openbot.md`, fin : OpenBot tourne en 0.83.0).
-- Fusionné (#429). Garde et verrou posés sur le serveur (20 h 16, `docs/openbot.md`, fin). Essai du verrou réussi (les deux lectures
-  refusées). Consignes des bots raccourcies sous 2000 caractères (limite du champ de l'app). 0.162.0 (5/12) : 10 jetons fixes au plus (la création du 4e bot butait sur 6) ; à fusionner une fois les bancs verts, puis « Mettre à jour » dans JARVIS. Assistant d'OpenBot : plus de web, renommé « Assistant » (#434, #435). Reste : la création des bots et des jetons « recherche »
-  (marche à suivre complète donnée dans la session) ; l'import des souvenirs de Grok Bot ; le premier tour d'OpenBot sans erreur de réglages.
-- 5/12, soir : skills métier des bots (`jarvis-os/openbot/skills/`, fusionnées, #438) ; OpenBot 0.85.0 sur le serveur (21 h 14,
-  `docs/openbot.md`, fin : premier tour à la Veille du 6/12 ; mémoire à 1,8 Go sur 2 Go à surveiller) ; JARVIS 0.163.0 : le bot
-  Achats propose un produit dans Prix (« Proposée »), il choisit Suivre ou Écarter dans Achats (`docs/jarvis-os.md`, 0.163.0) ;
-  recherche sur la voix d'OpenBot (réponse dans la session).
-- 5/12, nuit : JARVIS 0.164.0 : les nouvelles versions d'OpenBot, Nod et Hermes notifiées avec leurs nouveautés (`versions.mjs` ;
-  Équipe › « Versions des agents ») ; l'installation reste manuelle (relecture par Claude Code).
-- 6/12 : « Partager vers un bot » : chaque consigne d'OpenBot dit ce qu'elle fait d'un contenu partagé sans message (`docs/openbot.md`,
-  6/12) ; canal « Demandes » (4 bots, Recherche en agent principal, sans l'Assistant) et « près de moi » pour Sorties ;
-  à recoller dans l'app et canal à créer sur l'iPhone ; banc du kit vert (72).
-- Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.
+**Ses 12 demandes du 6/12** (routines, jeux, sites, finances, ordres, Trafic, pièces jointes, versions, PS5, OCR, MCP, OpenBot).
+- Fait, à fusionner une fois les bancs verts : **0.165.0** (`docs/jarvis-os.md`) : routines de Nod mises en pause sans rien à faire ;
+  jeux notifiés seulement sous le prix d'hier (même plateforme, même sorte) ; Trafic du jour ; page « Équipe » avec « Demander la mise
+  à jour » (outil `jarvis_versions` pour Claude Code).
+- Attend ses réponses (QCM posé dans la session) : ordres urgents d'OpenBot vers JARVIS (quelles actions), bot Conseiller financier
+  (ce qu'il sait), mises à jour quotidiennes (tâche planifiée ou pas), jeux ailleurs (comparateurs, clé GG.deals).
+- Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
+  `docs/demandes-serveur-en-attente.md`) ; et il ne relit pas les papiers déjà rangés.
+- Pièces jointes envoyées dans le chat d'OpenBot : un modèle ne peut pas recopier une photo dans un appel d'outil ; il faut que JARVIS
+  lise le fichier là où OpenBot le garde : à étudier dans OpenBot (non vérifié).
+- Toujours ouvert (d'avant) : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; consignes d'OpenBot
+  à recoller, canal « Demandes » à créer.

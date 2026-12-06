@@ -327,9 +327,12 @@ export function createTrafic(opts = {}) {
     };
   }
 
+  /* 0.165.0 (sa demande du 6/12/2026) : seulement les alertes du jour (heure de Paris) ; trafic.json garde toujours 7 jours pour ne pas
+     renotifier un incident */
   function historiqueListe() {
+    const auj = paris(new Date(now())).ymd;
     return Object.values(D.notifies)
-      .filter((x) => x && Number.isFinite(x.notifieA))
+      .filter((x) => x && Number.isFinite(x.notifieA) && paris(new Date(x.notifieA)).ymd === auj)
       .sort((a, b) => b.notifieA - a.notifieA)
       .slice(0, MAX_HISTORIQUE)
       .map((x) => ({
