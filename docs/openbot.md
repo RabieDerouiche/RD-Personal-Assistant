@@ -404,3 +404,20 @@ bouton Action ; widget « Vous attend » ; CarPlay ; canaux (un chef qui confie 
 webhook, coût en crédits non vérifié) ; routines à une date (rappels : l'horaire des routines d'OpenBot est tenu par JARVIS, qui
 alerte sur une routine non lancée par lui) ; Slack, Discord, Telegram, WhatsApp (client non officiel pour WhatsApp : risque de blocage
 du numéro).
+
+## 6/12/2026 : canal « Demandes » et « près de moi » (consignes du kit, rien sur le serveur)
+
+Canaux (relus dans `docs/architecture/channels-and-messaging.md` d'OpenBot 0.85.0) : un canal a des membres et un **agent principal** ;
+une demande qui nomme un membre (`@Voyage …`) va à lui sans tri ; sinon le modèle de l'agent principal, dans une session à part **sans
+outil**, choisit le ou les membres du domaine (un appel de plus par demande) ; une demande floue va à l'agent principal. Les membres
+peuvent se confier une part (`channel_assign`, `channel_transfer` ; 8 au plus par demande, 2 en même temps). L'app iPhone crée un
+canal (accueil du serveur › « Nouveau canal » : Nom, Titre, Instructions, Agents, Agent principal).
+
+Canal « Demandes » : membres Recherche (agent principal), Voyage, Sorties, Achats ; **ni l'Assistant ni Atelier**. Les quatre
+consignes : « tu ne touches à aucun autre agent (routine, skill, profil) et ne lui écris que dans un canal dont vous êtes membres ».
+L'Assistant : membre d'aucun canal, rien envoyé par `send_to_channel` (le résultat d'un canal reviendrait dans l'agent qui tient le
+jeton `courrier`).
+
+« Près de moi » : l'outil `request_location` d'OpenBot montre une carte, la position part une fois (« Partager une fois ») et le
+serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
+consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
