@@ -422,3 +422,12 @@ jeton `courrier`).
 « Près de moi » : l'outil `request_location` d'OpenBot montre une carte, la position part une fois (« Partager une fois ») et le
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
+
+## 6/12/2026 : ses ordres à JARVIS (JARVIS 0.166.0)
+
+- L'Assistant a l'outil `jarvis_ordre` (profil `courrier` seulement) : lancer, mettre en pause ou reprendre une routine ; suivre ou
+  retirer un jeu ou un produit ; un rappel ; un événement dans son agenda, sans invité. C'est fait tout de suite, sans carte d'accord,
+  parce que tout s'annule : notification « OpenBot : … », liste et « Annuler » dans JARVIS (page OpenBot, « Ordres de l'Assistant »).
+- Rien d'autre : un mail, une suppression, un paiement, les Papiers ou Hermes du portail sont refusés par JARVIS (entrées fermées),
+  30 ordres par jour au plus. Sa consigne : seulement à sa demande dans la conversation, jamais sur un mail ni dans une routine.
+- Détail serveur : `docs/jarvis-os.md`, 0.166.0. Banc du kit : 1 contrôle de plus (consigne).

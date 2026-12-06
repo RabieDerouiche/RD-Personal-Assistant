@@ -15,11 +15,15 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 ## État au 6/12/2026, soir (Claude ; branche `claude/brave-edison-dwkil1`)
 
 **Ses 12 demandes du 6/12** (routines, jeux, sites, finances, ordres, Trafic, pièces jointes, versions, PS5, OCR, MCP, OpenBot).
-- Fait, à fusionner une fois les bancs verts : **0.165.0** (`docs/jarvis-os.md`) : routines de Nod mises en pause sans rien à faire ;
-  jeux notifiés seulement sous le prix d'hier (même plateforme, même sorte) ; Trafic du jour ; page « Équipe » avec « Demander la mise
-  à jour » (outil `jarvis_versions` pour Claude Code).
-- Attend ses réponses (QCM posé dans la session) : ordres urgents d'OpenBot vers JARVIS (quelles actions), bot Conseiller financier
-  (ce qu'il sait), mises à jour quotidiennes (tâche planifiée ou pas), jeux ailleurs (comparateurs, clé GG.deals).
+- Fusionné (PR #443) : **0.165.0** (`docs/jarvis-os.md`) : routines de Nod mises en pause sans rien à faire ; jeux notifiés
+  seulement sous le prix d'hier (même plateforme, même sorte) ; Trafic du jour ; page « Équipe » avec « Demander la mise à jour »
+  (outil `jarvis_versions` pour Claude Code) ; bot « Conseiller » d'OpenBot (`jarvis-os/openbot/bots/finances.md`).
+- Fait, à fusionner une fois les bancs verts : **0.166.0** et **0.167.0** : ordres de l'Assistant d'OpenBot vers JARVIS (`jarvis_ordre`, faits tout
+  de suite, annulables dans la page OpenBot) ; jeux ailleurs par les comparateurs (Ledenicheur, Idealo,
+  GG.deals, AllKeyShop) et code PSN pour la PS5.
+- Reste à faire, dans l'ordre : tâche quotidienne des mises à jour (session Claude Code dédiée, lit `jarvis_versions`, relit, banc,
+  envoie à la session du serveur) ; API de GG.deals pour le PC (sa clé, à saisir sur le serveur) ; installation de l'OCR (demande au serveur) ; pièces jointes du chat d'OpenBot ;
+  réglages MCP et manques d'OpenBot face à Grok Bot (à lui demander).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
   `docs/demandes-serveur-en-attente.md`) ; et il ne relit pas les papiers déjà rangés.
 - Pièces jointes envoyées dans le chat d'OpenBot : un modèle ne peut pas recopier une photo dans un appel d'outil ; il faut que JARVIS

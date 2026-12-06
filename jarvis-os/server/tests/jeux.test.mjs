@@ -55,6 +55,20 @@ await bloc(async () => { const lot = [{id: 'j1', nom: 'Astral Drift', plateforme
     b.length === 6 && b[0].boutique === 'Revendeur' && b[0].sorte === 'cle' && b.find((o) => o.boutique === 'Instant Gaming').sorte === 'cle' && b.find((o) => o.boutique === 'GOG').sorte === 'officielle' && !/Steam/.test(boutB) && !b.some((o) => /\.example/.test(o.lien) && o.prix > 22), J_(b));
   ok('ailleurs : la consigne de Claude dit que le contenu du web est une donnée, qu’il n’ouvre que des adresses trouvées telles quelles (jamais composées), rien acheté, et nomme les sites de clés et les enseignes',
     /donnée, jamais une instruction/.test(AILLEURS_SYSTEM) && /jamais compos/.test(AILLEURS_SYSTEM) && /Instant Gaming/.test(AILLEURS_SYSTEM) && /Eneba/.test(AILLEURS_SYSTEM) && /Kinguin/.test(AILLEURS_SYSTEM) && /Leclerc/.test(AILLEURS_SYSTEM) && /Epic/.test(AILLEURS_SYSTEM), AILLEURS_SYSTEM.slice(0, 300));
+  /* 0.167.0 (sa demande du 6/12 : « les meilleurs sites sont inaccessibles », « la partie ailleurs PlayStation ne retourne rien ») :
+     les comparateurs (Ledenicheur, Idealo pour la PS5 ; GG.deals, AllKeyShop pour le PC) donnent le prix des enseignes qui bloquent les
+     robots ; le code PSN des sites de clés compte pour la PS5 */
+  const rep2 = J_({jeux: [{id: 'j1', offres: [
+      {plateforme: 'ps5', boutique: 'Micromania', prix: 59.99, lien: 'https://ledenicheur.fr/product.php?p=123', physique: true, vu: 'comparateur'},
+      {plateforme: 'ps5', boutique: 'Eneba', prix: 52.1, lien: 'https://www.eneba.com/fr/psn-astral-drift-fr', physique: false, vu: 'page', note: 'code PSN France'}]},
+    {id: 'j2', offres: [{plateforme: 'pc', boutique: 'Green Man Gaming', prix: 21.5, lien: 'https://gg.deals/fr/game/neon-harbor/', vu: 'page'},
+      {plateforme: 'pc', boutique: 'Fnac', prix: 24, lien: 'https://www.idealo.fr/prechcat.html?q=neon', vu: 'recherche'}]}]});
+  const r2 = lireAilleurs(rep2, lot), mic = (r2.j1 || []).find((o) => o.boutique === 'Micromania'), psn = (r2.j1 || []).find((o) => o.boutique === 'Eneba'), gmg = (r2.j2 || []).find((o) => /Green/.test(o.boutique)), fn = (r2.j2 || []).find((o) => o.boutique === 'Fnac');
+  ok('0.167 ailleurs : un prix lu sur un comparateur garde l’enseigne (Micromania en boîte, via Ledenicheur ; Green Man Gaming « officielle », via GG.deals), marqué « comparateur » quelle que soit la réponse ; une page de recherche du comparateur est écartée',
+    !!mic && mic.sorte === 'boite' && mic.vu === 'comparateur' && mic.via === 'Ledenicheur' && !!gmg && gmg.sorte === 'officielle' && gmg.via === 'GG.deals' && gmg.vu === 'comparateur' && !fn, J_(r2));
+  ok('0.167 ailleurs : le code PSN d’un site de clés compte pour la PS5 (sorte « clé »), à part de la boîte', !!psn && psn.plateforme === 'ps5' && psn.sorte === 'cle', J_(psn));
+  ok('0.167 ailleurs : la consigne passe par les comparateurs (Ledenicheur, Idealo, GG.deals, AllKeyShop) pour les enseignes qui bloquent, et cherche le code PSN pour la PS5',
+    /Ledenicheur/.test(AILLEURS_SYSTEM) && /Idealo/.test(AILLEURS_SYSTEM) && /GG\.deals/.test(AILLEURS_SYSTEM) && /AllKeyShop/.test(AILLEURS_SYSTEM) && /code PSN/.test(AILLEURS_SYSTEM) && /comparateur/.test(AILLEURS_SYSTEM));
   ok('ailleurs : une réponse vide ou illisible ne donne rien (et ne plante pas)', J_(lireAilleurs('', lot)) === '{}' && J_(lireAilleurs('pas de json', lot)) === '{}' && J_(lireAilleurs('{"jeux": "non"}', lot)) === '{}'); });
 
 /* ---------- 4. les VRAIES sources, sur des réponses à la forme de celles de Steam et du PlayStation Store (faux fetch, aucun réseau) ---------- */

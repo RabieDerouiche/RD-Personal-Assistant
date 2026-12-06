@@ -14300,6 +14300,8 @@ void main(){
     const jeux = () => (JX.data && JX.data.jeux) || [];
     const PF = {ps5: 'PS5', pc: 'PC', les2: 'PS5 et PC'};
     const SORTE = {boite: 'boîte', cle: 'clé', officielle: 'boutique officielle', boutique: '', officiel: 'officiel'};
+    /* 0.167.0 : une clé pour la PS5 est un code PSN */
+    const sorteDe = (o) => (o && o.sorte === 'cle' && o.plateforme === 'ps5' ? 'code PSN' : SORTE[o && o.sorte]);
     const prix = (v) => (typeof v === 'number' ? (v === 0 ? 'Gratuit' : eur2(v)) : '—');
     const hm = (t) => { const d = new Date(t); return d.getHours() + ' h' + (d.getMinutes() ? ' ' + String(d.getMinutes()).padStart(2, '0') : ''); };
     const quand = (t) => { if (!t) return ''; const d = new Date(t), a = new Date(), j = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
@@ -14394,7 +14396,7 @@ void main(){
         h('span', {text: lab}), estMeilleur(j, x) ? h('em', {class: 'jx-best', text: 'Meilleur'}) : null, h('b', {text: x && typeof x.prix === 'number' ? prix(x.prix) : vide}));
       return h('div', {class: 'jx-grp', 'data-pf': c.plateforme}, pastille(c.plateforme), h('ul', {class: 'jx-prix'},
         li(o, o.boutique + (o.remise ? ' −' + o.remise + ' %' : ''), etatOff(o), 'off'),
-        li(a, 'Ailleurs' + (a ? ' · ' + a.boutique + (SORTE[a.sorte] && a.sorte !== 'officielle' ? ' · ' + SORTE[a.sorte] : '') : ''), etatAil(c, ailLu), 'ail')));
+        li(a, 'Ailleurs' + (a ? ' · ' + a.boutique + (sorteDe(a) && a.sorte !== 'officielle' ? ' · ' + sorteDe(a) : '') : ''), etatAil(c, ailLu), 'ail')));
     }));
     const vueMaj = (j) => { const t = (j.maj && (j.maj.officiel || j.maj.ailleurs)) || 0, e = j.erreurs && j.erreurs.ailleurs && !/rien trouvé/.test(j.erreurs.ailleurs);
       return h('p', {class: 'jx-maj' + (e ? ' ko' : ''), text: t ? 'Relu ' + quand(t) + (e ? ' · ailleurs : pas relu cette fois' : '') : 'Prix en cours de recherche…'}); };
@@ -14416,8 +14418,8 @@ void main(){
     function fiche(j) {
       const pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme], m = j.meilleur, achete = j.statut === 'achete';
       const offre = (o) => h('li', {class: estMeilleur(j, o) ? 'best' : '', 'data-src': o.source},
-        h('span', {}, o.boutique, o.sorte && SORTE[o.sorte] ? h('em', {class: 'jx-sorte ' + o.sorte, text: SORTE[o.sorte]}) : null), h('b', {text: prix(o.prix)}),
-        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
+        h('span', {}, o.boutique, o.sorte && sorteDe(o) ? h('em', {class: 'jx-sorte ' + o.sorte, text: sorteDe(o)}) : null), h('b', {text: prix(o.prix)}),
+        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : o.vu === 'comparateur' ? 'prix vu sur ' + (o.via || 'un comparateur') + ', à vérifier chez ' + o.boutique : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
@@ -15816,6 +15818,74 @@ void main(){
       return VU164(hash);
     };
     window.__VR164 = {load: vrLoad, etat: () => VR.data};
+  }
+
+  /* ================= 0.166.0 (6/12/2026, sa décision) : les ordres de l'Assistant d'OpenBot =================
+     Serveur : ordres-ob.mjs (outil jarvis_ordre au profil courrier ; GET /api/ordres-ob, POST /api/ordres-ob/annuler). Ce qui est
+     réversible se fait tout de suite, sans son oui : ici, la liste (ce qui est fait, quand, « Annuler » pour ce qui s'annule) et les
+     rappels à venir, en bas de la page OpenBot (Équipe, filtre Bots). La notification d'un ordre (#voir-ordres) y mène. Maquette :
+     window.__ORDRES_OB. Tout texte passe par h({text}). */
+  {
+    const OR = {data: null, at: 0, loading: null, err: '', voir: false};
+    const orApi = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.ordresOB ? window.JarvisServeur : null);
+    const orOn = () => !!(orApi() || window.__ORDRES_OB);
+    const orCopie = () => (window.__ORDRES_OB ? JSON.parse(JSON.stringify(window.__ORDRES_OB)) : null);
+    function orLoad(force) {
+      if (OR.loading || (!force && OR.data && Date.now() - OR.at < 60000)) return OR.loading;
+      const api = orApi();
+      OR.loading = (api ? api.ordresOB() : Promise.resolve(orCopie()))
+        .then((d) => { if (d && Array.isArray(d.ordres)) { OR.data = d; OR.err = ''; } else if (!OR.data) OR.err = 'le serveur de JARVIS ne répond pas sur les ordres (pas encore à jour ?)'; OR.at = Date.now(); })
+        .catch(() => { OR.err = 'lecture impossible'; }).finally(() => { OR.loading = null; if (TAB === 'equipe') renderView(true); });
+      return OR.loading;
+    }
+    const orQuand = (ms) => { const d = new Date(ms); if (!ms || isNaN(d)) return ''; const auj = new Date().toDateString() === d.toDateString();
+      return (auj ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short'})) + ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}); };
+    function orAnnuler(id, btn) {
+      btn.disabled = true; btn.textContent = 'Annulation…';
+      const api = orApi();
+      const p = api && api.ordresAnnuler ? api.ordresAnnuler(id) : Promise.resolve((() => { const d = orCopie(), o = d && d.ordres.find((x) => x.id === id);
+        if (!o || !o.annulable) return {ok: false, error: 'Cet ordre ne s’annule plus.'}; o.annulable = false; o.annule = Date.now(); window.__ORDRES_OB = d; return {ok: true, ...d}; })());
+      p.then((d) => { if (d && d.ok && Array.isArray(d.ordres)) { OR.data = {ordres: d.ordres, rappels: d.rappels || []}; OR.at = Date.now(); toast('Ordre annulé.'); } else toast((d && d.error) || 'L’annulation n’est pas passée.'); })
+        .finally(() => { if (TAB === 'equipe') renderView(true); });
+    }
+    function orPanneau() {
+      const d = OR.data, corps = [];
+      if (!d) corps.push(h('p', {class: 'muted', text: OR.err ? 'Indisponible : ' + OR.err + '.' : 'Lecture des ordres…'}));
+      else {
+        if (!d.ordres.length) corps.push(h('p', {class: 'muted', text: 'Aucun ordre pour l’instant. Dis à l’Assistant, par exemple : « mets le suivi des prix en pause » ou « rappelle-moi d’appeler la crèche à 18 h ».'}));
+        for (const o of d.ordres.slice(0, 12)) {
+          const b = o.annulable ? h('button', {type: 'button', class: 'btn sm ghost', 'data-or': 'annuler'}, 'Annuler') : null;
+          if (b) b.onclick = () => orAnnuler(o.id, b);
+          corps.push(h('div', {class: 'or-li' + (o.annule ? ' is-off' : ''), 'data-ordre': o.id},
+            h('div', {class: 'or-t'}, h('b', {text: o.quoi}), h('span', {class: 'muted', text: (o.par || 'OpenBot') + ' · ' + orQuand(o.at) + (o.annule ? ' · annulé ' + orQuand(o.annule) : '')})), b));
+        }
+        if ((d.rappels || []).length) {
+          corps.push(h('p', {class: 'or-sous', text: 'Rappels à venir'}));
+          for (const r of d.rappels.slice(0, 10)) corps.push(h('div', {class: 'or-li', 'data-rappel': r.id}, h('div', {class: 'or-t'}, h('b', {text: r.texte}), h('span', {class: 'muted', text: orQuand(r.quand)}))));
+        }
+      }
+      const p = panel('Ordres de l’Assistant', h('span', {class: 'aside', text: 'faits tout de suite, annulables'}), h('div', {class: 'or-list'}, ...corps));
+      p.id = 'ordres-ob'; return p;
+    }
+    const VEQ166 = VIEWS.equipe;
+    VIEWS.equipe = (el) => {
+      VEQ166(el);
+      if (!orOn() || (typeof AGENT !== 'undefined' && AGENT)) return;
+      const on = el.querySelector('.ux-seg [aria-pressed="true"]'); if (on && on.dataset.f !== 'bots') return;
+      orLoad(false);
+      const p = orPanneau(), lien = el.querySelector('[data-go-agents]');
+      if (lien) lien.before(p); else el.append(p);
+      if (OR.voir && OR.data) { OR.voir = false; setTimeout(() => { const x = document.getElementById('ordres-ob'); if (x) x.scrollIntoView({block: 'start'}); }, 60); }
+    };
+    document.head.append(h('style', {id: 'ordres-166', text: '.or-list{display:grid;gap:8px;min-width:0}'
+      + '.or-li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card2, rgba(127,127,127,.08));min-width:0;box-sizing:border-box}'
+      + '.or-li.is-off{opacity:.6}.or-t{display:grid;gap:2px;flex:1;min-width:0}.or-t b,.or-t span{overflow-wrap:anywhere}.or-t span{font-size:12.5px}'
+      + '.or-li .btn{flex:none}.or-sous{margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}'}));
+    const VU166 = voirUrl;
+    voirUrl = function (hash) {
+      if (/^#voir-ordres$/.test(String(hash || ''))) { try { history.replaceState(null, '', '#equipe'); } catch (e) { /* rien */ } OR.voir = true; go('equipe'); orLoad(true); return true; }
+      return VU166(hash);
+    };
   }
 
   boot();

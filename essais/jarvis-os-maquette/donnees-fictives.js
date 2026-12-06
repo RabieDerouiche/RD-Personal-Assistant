@@ -66,6 +66,12 @@
     ['Casque audio', '399', '299', '359', '', 'Fnac', '', '289', stamp(at(-20, 10, 0)), 'Fnac', 'Acheté', '289', fr(D(-19))],
     ['Lecteur enfant', '99', '79', '89', '', 'Fnac', '', '', '', '', "En pause jusqu'au 23/11", '', '']
   ];
+  /* 0.166.0 : les ordres de l'Assistant d'OpenBot (même forme que GET /api/ordres-ob ; données inventées) */
+  window.__ORDRES_OB = {ordres: [
+    {id: 'o3', at: Date.now() - 20 * 60e3, par: 'OpenBot', type: 'routine', quoi: 'routine « prix-suivis » en pause', annulable: true, annule: 0},
+    {id: 'o2', at: Date.now() - 3 * 3600e3, par: 'OpenBot', type: 'routine', quoi: 'routine « veille-ia » lancée', annulable: false, annule: 0},
+    {id: 'o1', at: Date.now() - 26 * 3600e3, par: 'OpenBot', type: 'jeu', quoi: 'jeu « Jeu Gamma » suivi', annulable: false, annule: Date.now() - 25 * 3600e3}],
+    rappels: [{id: 'r1', texte: 'Appeler la crèche', quand: Date.now() + 5 * 3600e3}]};
   /* 0.164.0 : les versions des agents (même forme que GET /api/versions ; données inventées) */
   window.__VERSIONS = {verifieLe: Date.now() - 2 * 3600e3, agents: [
     {id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', installee: '0.85.0', derniere: '0.86.0', le: '2026-12-06T09:00:00Z', url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0',
@@ -789,7 +795,8 @@
     const j1 = {id: 'jx1', nom: 'Astral Drift', plateforme: 'ps5', statut: 'suivi', ajoute: nowT - 20 * 864e5, depuis: '', achat: null, jaquette: {f: '', w: 600, h: 900, url: jaq('ASTRAL DRIFT', '#1d4ed8', '#7c3aed', 600, 900)},
       offres: [off({source: 'psn', plateforme: 'ps5', boutique: 'PlayStation Store', prix: 69.99, prixBase: 69.99, sorte: 'officiel', lien: 'https://store.playstation.com/fr-fr/product/EP0000-PPSA00000_00-ASTRALDRIFT00000', vu: ''}),
         off({plateforme: 'ps5', boutique: 'E.Leclerc', prix: 49.99, sorte: 'boite', lien: 'https://www.exemple-enseigne.fr/astral-drift-ps5'}), off({plateforme: 'ps5', boutique: 'Fnac', prix: 54.99, sorte: 'boite', lien: 'https://www.exemple-fnac.fr/astral-drift', vu: 'recherche'}),
-        off({plateforme: 'ps5', boutique: 'Micromania', prix: 59.99, sorte: 'boite', lien: 'https://www.exemple-micro.fr/astral-drift'})],
+        off({plateforme: 'ps5', boutique: 'Micromania', prix: 59.99, sorte: 'boite', lien: 'https://www.exemple-comparateur.fr/astral-drift', vu: 'comparateur', via: 'Ledenicheur'}),
+        off({plateforme: 'ps5', boutique: 'Eneba', prix: 62.5, sorte: 'cle', lien: 'https://www.exemple-cles.com/psn-astral-drift', note: 'code PSN'})],
       meilleur: {prix: 49.99, boutique: 'E.Leclerc', plateforme: 'ps5', source: 'ailleurs'}, historique: hist(49.99, 1.25), histo: {psn: hist(69.99, 0).map((x) => ({j: x.j, prix: x.prix})), ps5: hist(49.99, 1.25).map((x) => ({j: x.j, prix: x.prix, b: 'E.Leclerc'}))}, maj: {officiel: le, ailleurs: le}, erreurs: {}};
     const j2 = {id: 'jx2', nom: 'Neon Harbor', plateforme: 'pc', statut: 'suivi', ajoute: nowT - 9 * 864e5, depuis: 'achats', achat: null, jaquette: {f: '', w: 1024, h: 1024, url: jaq('NEON HARBOR', '#db2777', '#0e7490', 1024, 1024)},
       offres: [off({source: 'steam', plateforme: 'pc', boutique: 'Steam', prix: 19.99, prixBase: 24.99, remise: 20, sorte: 'officiel', lien: 'https://store.steampowered.com/app/100001/', vu: ''}),

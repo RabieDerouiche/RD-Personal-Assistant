@@ -13,6 +13,8 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 « recherche » chacun : `docs/openbot.md`, « Les bots spécialisés ». Depuis le 6/12/2026 (0.165.0 du kit), un cinquième, le
 « Conseiller » (finances : crédits, rachat), **sans aucun connecteur** : les chiffres de ses crédits restent dans sa mémoire d'OpenBot
 (`jarvis-os/openbot/bots/finances.md`).
+Depuis la 0.166.0 de JARVIS, l'Assistant passe ses ordres à JARVIS par `jarvis_ordre` (profil `courrier`) : routines, jeux et
+produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, annulables dans la page OpenBot (`docs/jarvis-os.md`, 0.166.0).
 
 ## Avant d'agir
 
