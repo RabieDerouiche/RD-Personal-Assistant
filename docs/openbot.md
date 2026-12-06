@@ -251,6 +251,7 @@ donné à ce bot seul (Marketplace › JARVIS › Agents). L'Assistant garde seu
 | Sorties | sorties en famille (météo, créneaux libres, âge de l'enfant) | une sortie dans Sorties, « Proposée » |
 | Achats | comparatifs, vrais prix, fausses promos | rien : il donne la ligne à ajouter dans JARVIS › Achats |
 | Recherche | toute question à chercher sur le web | rien |
+| Conseiller (6/12, 0.165.0 du kit) | crédits, rachat de prêt, assurance emprunteur : calcul du coût avant et après | rien (aucun connecteur) ; les chiffres de ses crédits dans sa mémoire d'OpenBot seulement |
 | Atelier | lit les autres agents, signale une routine inconnue, propose des retouches | rien (aucun connecteur) |
 
 Profil « recherche » (outils, refus, retour arrière) : `docs/jarvis-os.md`, 0.161.0. Banc des consignes : `essais/openbot/kit.test.sh`
