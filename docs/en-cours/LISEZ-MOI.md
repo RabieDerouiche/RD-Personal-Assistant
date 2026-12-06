@@ -28,4 +28,6 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   recherche sur la voix d'OpenBot (réponse dans la session).
 - 5/12, nuit : JARVIS 0.164.0 : les nouvelles versions d'OpenBot, Nod et Hermes notifiées avec leurs nouveautés (`versions.mjs` ;
   Équipe › « Versions des agents ») ; l'installation reste manuelle (relecture par Claude Code).
+- 6/12 : « Partager vers un bot » : chaque consigne d'OpenBot dit ce qu'elle fait d'un contenu partagé sans message (`docs/openbot.md`,
+  6/12) ; à recoller dans l'app ; banc du kit vert (66).
 - Toujours ouvert : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre dans JARVIS.
