@@ -142,6 +142,9 @@ par une tâche planifiée. Elle ne fait rien de plus que ceci, à chaque réveil
 5. Une version qui touche à la sécurité (nouvel hôte ouvert, nouveau droit, secret) ou qu'elle ne comprend pas : elle n'installe
    rien et le dit dans sa réponse ; la demande reste dans JARVIS.
 
+Une session ouverte avant une mise à jour du serveur ne voit pas les outils MCP ajoutés depuis (constaté le 6/12/2026 : la liste du
+connecteur est lue au démarrage) : si `jarvis_versions` lui manque, ouvrir une session neuve et y rattacher la tâche planifiée.
+
 Elle ne lance aucune autre tâche, ne relance aucune routine et n'écrit rien dans la mémoire. Le forfait est partagé : rien de lourd
 dans l'heure avant la Veille (7 h 40) ni le vendredi avant midi.
 
