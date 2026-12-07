@@ -425,6 +425,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 7/12/2026 : 0.171.0, Réglages › Assistants reliés : « Relier un agent » ; Équipe : consignes d'OpenBot
+
+- **Fait** (`mcpCard`) : section `.mcp-relier` (agent `.mcp-rel-agent`, jeton `.mcp-rel-jeton`, « Préparer » `.mcp-rel-go`, étapes `.mcp-rel-etape` avec boutons « Copier », valeur `.mcp-rel-valeur` montrée une fois, consigne dans un `textarea` (sous « La voir » quand la minuterie l'écrit seule)) ; par jeton : `select.mcp-prof` (profil changé sur place) et `details.mcp-droits` ; style `mcp-171`. Équipe (bloc 0.171.0 après les cartes de versions) : ligne `.ag-cons` de la carte d'OpenBot. Client : `mcp.agents`, `mcp.relier`, `mcp.profil`, `openbot.consignes`. Données d'exemple : `window.__CONSIGNES_OB`.
+- **Vérifié au banc** : segment 171 (6 contrôles ; vu rouge sur la page d'avant ; dépassements : 0) ; segments 0.158, 0.161 et 165 verts.
+- **Reste** : rien sur cette page.
+
 ### 7/12/2026 : 0.170.0, Jeux : les prix de GG.deals
 
 - **Fait** (bloc des Jeux, `offre`) : une offre `gg` (relevée par l'API de GG.deals) dit « meilleur prix relevé par GG.deals (sa page compare les sites) » au lieu de « à vérifier chez … ». Données d'exemple : Neon Harbor, « Sites de clés » à 12,20 €.

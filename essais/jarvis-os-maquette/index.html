@@ -10640,6 +10640,19 @@ void main(){
           neuf && JS.mcp.suspendre ? h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { const etait = !!f.suspendu; if (maj(await JS.mcp.suspendre(f.id, !etait))) dire(etait ? f.nom + ' a de nouveau accès à JARVIS.' : f.nom + ' est suspendu : JARVIS refuse ses appels jusqu’à « Reprendre ».'); else dire('Le serveur ne répond pas : rien n’est changé.', true); }}, f.suspendu ? 'Reprendre' : 'Suspendre') : null,
           h('button', {type: 'button', class: 'btn ghost sm danger', onclick: () => confirmSheet({bot: 'claude', title: 'Retirer le jeton de ' + f.nom + ' ?', ok: 'Oui, retirer', cost: 'free', say: 'Son jeton ne marchera plus. Pour le relier de nouveau, il faudra créer un jeton et le lui redonner. Pour une pause, « Suspendre » suffit.', run: async () => { if (maj(await JS.mcp.retirer(f.id))) dire('Jeton de ' + f.nom + ' retiré.'); else dire('Le serveur ne répond pas : rien n’est retiré.', true); }})}, 'Retirer')))));
       rel.replaceChildren(...(items.length ? items : [h('li', {class: 'muted', text: 'Aucun assistant relié pour l’instant.'})]));
+      /* 0.171.0 : chaque jeton : son profil se change sur place (le même jeton : rien à recoller), et ce qu'il peut faire, en mots simples */
+      rel.querySelectorAll('.mcp-jeton').forEach((li) => {
+        const f = (st.fixes || []).find((x) => x.id === li.dataset.jeton); if (!f) return;
+        const dr = st.droits && st.droits[f.profil];
+        if (Array.isArray(dr)) li.append(h('details', {class: 'mcp-droits'}, h('summary', {text: 'Ce qu’il peut faire (' + dr.length + ')'}), h('ul', {class: 'mcp-droits-l'}, dr.map((t) => h('li', {text: t})))));
+        if (JS.mcp.profil && neuf) {
+          const sel = h('select', {class: 'inp mcp-prof', 'aria-label': 'Profil de ' + f.nom}, (st.profils || []).map((p) => h('option', {value: p, text: (MCP_PROFILS[p] || p).split(' : ')[0]})));
+          sel.value = f.profil;
+          sel.addEventListener('change', async () => { const r = await JS.mcp.profil(f.id, sel.value);
+            if (r && !r.error) { maj(r); dire(f.nom + ' : ' + (MCP_PROFILS[sel.value] || sel.value).split(' : ')[0] + ', avec le même jeton (rien à recoller).'); } else { sel.value = f.profil; dire((r && r.error) || 'Le serveur ne répond pas : rien n’a changé.', true); } });
+          const act = li.querySelector('.rout-act'); if (act) act.prepend(sel);
+        }
+      });
       const vus = (st.journal || []).filter((x) => x.genre === 'outil').slice(0, 3);
       jr.textContent = vus.length ? 'Derniers accès : ' + vus.map((x) => x.nom + ', ' + x.outil.replace(/^jarvis_/, '').replace(/_/g, ' ') + ' (' + fmt(new Date(x.at), {hour: '2-digit', minute: '2-digit'}) + ')').join(' · ') : '';
       /* ce que les exécutants ont écrit (Pilotage, brouillons, notifications), le plus récent d'abord */
@@ -10677,9 +10690,49 @@ void main(){
       const jeton = r.jeton; delete r.jeton; delete r.id; maj(r); nomJ.value = ''; out.classList.remove('is-bad');
       out.replaceChildren(document.createTextNode('Jeton de ' + (n || 'Jeton fixe') + (sg ? ' (il signe « ' + sg + ' »)' : '') + ', montré une seule fois (en-tête « Authorization: Bearer … ») : '), h('code', {class: 'mcp-jeton-neuf', text: jeton}), copier(jeton));
     };
+    /* 0.171.0 (sa demande du 6/12/2026 : le va-et-vient agent, connecteur, jeton) : « Relier un agent d'OpenBot », en un passage. OpenBot
+       n'a pas d'API pour créer un agent : JARVIS prépare tout, dans l'ordre, sur un seul écran ; la consigne s'écrit seule quand la
+       minuterie du kit est installée (consignes.sh), sinon elle est là, à copier. */
+    let relier = null; const low = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const agents = JS.mcp.agents ? await JS.mcp.agents() : null;
+    if (Array.isArray(agents) && agents.length && JS.mcp.relier) {
+      const cons = JS.openbot && JS.openbot.consignes ? await JS.openbot.consignes() : null, auto = !!(cons && Array.isArray(cons.agents));
+      const ida = 'mcp-' + (++SEQ), idj = 'mcp-' + (++SEQ), res = h('div', {class: 'mcp-rel-res'});
+      const selA = h('select', {class: 'inp mcp-rel-agent', id: ida}, agents.map((a) => h('option', {value: a.id, text: a.nom})));
+      const selJ = h('select', {class: 'inp mcp-rel-jeton', id: idj}), lJ = h('div', {class: 'mcp-rel-jeton-l'}, h('label', {for: idj, class: 'pick-label', text: 'Son jeton'}), selJ);
+      const ag = () => agents.find((a) => a.id === selA.value) || agents[0];
+      const jetons = () => { const a = ag(); lJ.hidden = !a.profil; if (!a.profil) { selJ.replaceChildren(); return; }
+        const memes = (st.fixes || []).filter((f) => f.profil === a.profil), deja = memes.find((f) => low(f.nom) === low(a.jeton));
+        selJ.replaceChildren(...(deja ? [] : [h('option', {value: '', text: 'Nouveau jeton « ' + a.jeton + ' »'})]), ...memes.map((f) => h('option', {value: f.id, text: 'Remplacer « ' + f.nom + ' »'})));
+        selJ.value = deja ? deja.id : ''; };
+      const etape = (n, titre, ...corps) => h('li', {class: 'mcp-rel-etape'}, h('b', {text: n + '. ' + titre}), ...corps);
+      const ligne = (lab, val, cl) => h('div', {class: 'set-uri'}, h('small', {text: lab}), h('code', {class: cl || '', text: val}), copier(val));
+      const preparer = async () => {
+        const a = ag(), r = await JS.mcp.relier(a.id, a.profil ? selJ.value : '');
+        if (!r || r.error || !r.agent) { dire((r && r.error) || 'Le serveur ne répond pas : rien n’est préparé.', true); return; }
+        const jeton = r.jeton; delete r.jeton; maj(r); jetons();
+        const ta = h('textarea', {class: 'inp mcp-rel-consigne', readonly: '', rows: '6', 'aria-label': 'Consigne de ' + a.nom}); ta.value = r.agent.consigne;
+        const consigne = auto && (cons.agents || []).some((x) => x.id === a.id)
+          ? etape(a.profil ? 3 : 2, 'Sa consigne', h('p', {class: 'muted', text: 'Rien à coller : JARVIS l’écrit seul dans l’agent (dans l’heure), et la met à jour à chaque changement du kit.'}), h('details', {}, h('summary', {text: 'La voir'}), ta, copier(r.agent.consigne)))
+          : etape(a.profil ? 3 : 2, 'Sa consigne (Infos › Connaissances › Fichier d’instructions)', ta, copier(r.agent.consigne));
+        res.replaceChildren(h('ol', {class: 'mcp-rel-l'},
+          etape(1, 'Dans OpenBot, crée l’agent « ' + a.nom + ' »', h('p', {class: 'mcp-rel-reg', text: r.agent.reglages})),
+          a.profil ? etape(2, 'Son connecteur JARVIS (Marketplace › Apps › Ajout personnalisé)', ligne('Nom', 'JARVIS'), ligne('Adresse', st.adresse || r.adresse || ''), ligne('En-tête', 'Authorization'),
+            ligne('Valeur (montrée une seule fois)', 'Bearer ' + jeton, 'mcp-rel-valeur'), h('p', {class: 'muted', text: 'Jeton « ' + r.nomJeton + ' »' + (r.remplace ? ' : l’ancien ne marche plus.' : '.') + ' Puis, dans le connecteur, Agents : coche « ' + a.nom + ' » seulement.'})) : null,
+          consigne));
+        dire(a.profil ? 'Prêt : suis les étapes dans l’ordre, sans revenir ici.' : 'Prêt : cet agent n’a pas de connecteur.');
+      };
+      selA.addEventListener('change', () => { jetons(); res.replaceChildren(); });
+      jetons();
+      relier = h('details', {class: 'mcp-relier'}, h('summary', {text: 'Relier un agent d’OpenBot, en un passage'}),
+        h('p', {class: 'muted', text: 'Choisis l’agent : JARVIS prépare son jeton et tout ce qu’il faut coller, dans l’ordre.'}),
+        h('label', {for: ida, class: 'pick-label', text: 'L’agent'}), selA, lJ,
+        h('button', {type: 'button', class: 'btn sm mcp-rel-go', onclick: preparer}, 'Préparer'), res);
+    }
     card.append(h('p', {class: 'muted', text: 'L’app Claude (et tes assistants reliés) peut lire JARVIS (ta journée, tes missions, ce qu’il retient, la météo) et te proposer une mission ou un ordre à un bot : la proposition attend ton accord dans Équipe, filtre Demandes. Rien ne part sans toi.'}),
       h('div', {class: 'set-uri'}, h('small', {text: 'Adresse à donner (app Claude : Réglages, Connecteurs, « Ajouter un connecteur personnalisé ») :'}), h('code', {text: st.adresse}), copier(st.adresse)),
       dem, rel, jr,
+      relier,
       h('details', {class: 'mcp-fixe'}, h('summary', {text: 'Jeton fixe, pour un assistant qui accepte un en-tête (OpenBot, Nod, Hermes du portail)'}),
         h('form', {class: 'pick-form mcp-form', onsubmit: creer},
           h('label', {for: idn, class: 'pick-label', text: 'Son nom'}), nomJ,
@@ -10702,6 +10755,9 @@ void main(){
     setTimeout(tick, 3000);
     return card;
   }
+  document.head.append(h('style', {id: 'mcp-171', text: '.mcp-relier{display:grid;gap:8px;min-width:0}.mcp-relier>summary{cursor:pointer;font-weight:600}.mcp-rel-l{display:grid;gap:12px;padding-left:20px;margin:6px 0 0}'
+    + '.mcp-rel-etape{display:grid;gap:6px;min-width:0}.mcp-rel-reg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:13px;color:var(--muted)}.mcp-rel-consigne{width:100%;box-sizing:border-box;min-height:110px;font-size:12.5px;line-height:1.4}'
+    + '.mcp-rel-res .set-uri code{overflow-wrap:anywhere;min-width:0}.mcp-droits{flex-basis:100%;font-size:13px}.mcp-droits>summary{cursor:pointer;color:var(--muted)}.mcp-droits-l{margin:4px 0 0;padding-left:18px}.mcp-prof{max-width:100%;min-width:0;width:auto;font-size:13px}'}));
   window.__MCP_CARTE = mcpCard;   /* 0.158.0 : le banc de l'app lit les libellés des profils avec un faux serveur (la maquette n'a pas de serveur MCP) */
   /* 0.38.0 (choix du 21/11/2026, « Skills ») : les modes d'emploi relus que les missions de Claude chargent */
   async function skillsCard(JS) {
@@ -15824,6 +15880,24 @@ void main(){
       const p = panel('Versions des agents', h('span', {class: 'aside ver-quand', text: d ? vrDepuis(d.verifieLe) : ''}), h('div', {class: 'ag-list'}, ...corps), h('div', {class: 'row-actions'}, btn));
       p.id = 'ver-agents'; el.append(p);
     };
+    /* 0.171.0 (sa décision du 7/12/2026) : les consignes des agents d'OpenBot s'écrivent seules (minuterie du kit) : la carte d'OpenBot dit
+       où elles en sont (à jour, dernière réécriture et pour qui, un agent pas mis à jour). Hors serveur : window.__CONSIGNES_OB. */
+    const CO = {data: null, at: 0, loading: null};
+    const coLoad = () => {
+      const api = SRV_OS ? window.JarvisServeur && window.JarvisServeur.openbot : null;
+      if (CO.loading || (CO.at && Date.now() - CO.at < 60000)) return;
+      CO.loading = Promise.resolve(api && api.consignes ? api.consignes() : window.__CONSIGNES_OB || null).then((d) => { CO.data = d && Array.isArray(d.agents) ? d : null; })
+        .catch(() => {}).finally(() => { CO.at = Date.now(); CO.loading = null; if (TAB === 'agents' && CO.data) renderView(true); });
+    };
+    const coLigne = () => {
+      const d = CO.data; if (!d) return null;
+      const ko = d.agents.filter((a) => a.etat === 'refuse' || a.etat === 'introuvable'), bons = d.agents.filter((a) => a.etat === 'a-jour' || a.etat === 'ecrit').length, e = (d.ecrits || [])[0];
+      return h('p', {class: 'ag-cons' + (ko.length ? ' is-amber' : ''), text: 'Consignes : ' + bons + ' agent' + (bons > 1 ? 's' : '') + ' à jour, écrites par JARVIS (rien à coller)'
+        + (e && e.quand ? ' · dernière réécriture le ' + new Date(e.quand * 1000).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' : ' + e.noms.join(', ') : '')
+        + (ko.length ? ' · pas mis à jour : ' + ko.map((a) => a.nom + (a.etat === 'introuvable' ? ' (introuvable)' : ' (refusé)')).join(', ') : '') + '.'});
+    };
+    { const VA171 = VIEWS.agents;
+      VIEWS.agents = (el) => { VA171(el); coLoad(); const c = el.querySelector('[data-agent="openbot"]'), l = coLigne(); if (c && l) { const r = c.querySelector('.ver-v'); if (r) r.after(l); else c.append(l); } }; }
     const VEQ164 = VIEWS.equipe;
     VIEWS.equipe = (el) => {
       VEQ164(el);

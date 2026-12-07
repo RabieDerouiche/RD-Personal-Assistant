@@ -695,8 +695,14 @@
       /* 0.71.0 : un jeton fixe par assistant, avec son profil (« lecture » ou « executant ») ; un refus (400) revient avec sa raison.
          0.72.0 : profil « veilleur », et `signe` (facultatif), le nom d'un jeton exécutant sous lequel il écrit dans Pilotage */
       jeton: (nom, profil, signe) => req('/api/mcp/jeton', {nom, profil: profil || 'lecture', ...(signe ? {signe} : {})}).then((r) => (r.status === 200 || (r.status === 400 && r.j && r.j.error) ? r.j : null)).catch(() => null),
-      suspendre: (id, oui) => req('/api/mcp/suspendre', {id, oui}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null)
+      suspendre: (id, oui) => req('/api/mcp/suspendre', {id, oui}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      /* 0.171.0 : « Relier un agent » (le catalogue du kit, le jeton préparé), le profil d'un jeton changé sur place */
+      agents: () => req('/api/mcp/agents').then((r) => (r.status === 200 && r.j && Array.isArray(r.j.agents) ? r.j.agents : null)).catch(() => null),
+      relier: (agent, remplace) => req('/api/mcp/relier', {agent, remplace: remplace || ''}).then((r) => (r.j && (r.status === 200 || r.j.error) ? r.j : null)).catch(() => null),
+      profil: (id, profil) => req('/api/mcp/profil', {id, profil}).then((r) => (r.j && (r.status === 200 || r.j.error) ? r.j : null)).catch(() => null)
     },
+    /* 0.171.0 : l'état des consignes des agents d'OpenBot (minuterie du kit) */
+    openbot: {consignes: () => req('/api/openbot/consignes').then((r) => (r.status === 200 && r.j && !r.j.absent ? r.j : null)).catch(() => null)},
     missionStatut: (id, status) => req('/api/missions/' + encodeURIComponent(id), {status}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
     /* 0.38.0 : les skills relues des missions */
     skills: () => req('/api/skills').then((r) => (r.status === 200 ? r.j.skills : null)).catch(() => null),

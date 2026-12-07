@@ -1028,7 +1028,9 @@ try {
             && at.status === 200 && !at.body.jeton && inc.status === 404 && [401, 403].includes(sansApp.status) && [401, 403].includes(sansApp2.status), JSON.stringify([ag.status, r1.status, r1.body.error, r2.body.remplace, l1.status, l2.status, at.status, inc.status, sansApp.status, sansApp2.status]));
           ok('0.171 changer ses droits sur place : le même jeton passe en lecture (il ne voit plus « preferences_lire »), sans rien recoller ; un profil inconnu est refusé ; les droits de chaque profil sont listés',
             pr.status === 200 && (pr.body.fixes || []).find((f) => f.id === fv.id).profil === 'lecture' && l3.status === 200 && !nomsL3.includes('preferences_lire') && prBad.status === 400 && Array.isArray(pr.body.droits && pr.body.droits.recherche) && pr.body.droits.recherche.length > 0, JSON.stringify([pr.status, prBad.status, nomsL3.length]));
-          await P('/api/mcp/retirer', {id: fv.id}); }
+          await P('/api/mcp/retirer', {id: fv.id});
+          const co = await call('/api/openbot/consignes', {headers: A}), co0 = await call('/api/openbot/consignes');
+          ok('0.171 consignes d’OpenBot : l’état de la minuterie (absent tant qu’elle n’est pas installée), réservé à un appareil relié', co.status === 200 && co.body.absent === true && [401, 403].includes(co0.status), JSON.stringify([co.status, co.body, co0.status])); }
         /* 0.156.0 : un jeton au profil « courrier » (OpenBot) ne voit que ses outils : retrouver, ton, Papiers, brouillon, envoi, et lire Gmail */
         { const jc = await P('/api/mcp/jeton', {nom: 'OpenBot', profil: 'courrier'}), lc = await rpc(jc.body.jeton, 'tools/list', {}), nomsC = ((lc.body.result || {}).tools || []).map((x) => x.name).sort();
           const ic = await rpc(jc.body.jeton, 'initialize', {protocolVersion: '2025-06-18'}), xc = await rpc(jc.body.jeton, 'tools/call', {name: 'pilotage_lire', arguments: {onglet: 'Canal'}});

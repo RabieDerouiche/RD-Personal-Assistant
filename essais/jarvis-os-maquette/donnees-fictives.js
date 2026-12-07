@@ -633,6 +633,9 @@
         return {ok: true, ajoutes: 1, vus: 2, reste: 0}; }
     };
   }
+  /* 0.171.0 : l'état des consignes des agents d'OpenBot (même forme que GET /api/openbot/consignes) */
+  { const q = Math.floor(now / 1000) - 7200; window.__CONSIGNES_OB = {maj: q, agents: ['Assistant', 'Recherche', 'Voyage', 'Sorties', 'Achats', 'Atelier', 'Conseiller'].map((n) => ({id: n.toLowerCase(), nom: n, etat: 'a-jour', quand: q})),
+    ecrits: [{quand: q, noms: ['Voyage', 'Sorties']}]}; }
   /* 0.92.0 : les routines d'Hermes en direct (données inventées, même forme que GET /api/hermes/routines) ; elles ne sont pas celles de
      l'onglet Routines plus haut (« Semaine à venir » n'y est plus) : la page ne doit montrer que celles-ci. SCEN.hermesIndispo : résumé indisponible */
   if (SCEN.grokOff) {

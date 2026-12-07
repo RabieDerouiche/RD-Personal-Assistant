@@ -27,16 +27,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   (Paris) par la tâche planifiée `trig_012cTJw8g459dpeiHCHt1nDf` ; méthode : `docs/jarvis-os-reprise.md`. Son premier envoi à la
   session du serveur demandera la carte « appareil de confiance ». La première session (`session_01JvDfx1rfAEBWnD1q2zx75c`) est
   archivée.
-- 7/12 (branche, pas encore fusionné) : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son
-  oui) ; **0.170.0** prix PC de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui).
-- **En cours (0.171.0, pas fini)** : « Relier un agent » : serveur fait et vert (`relier.mjs`, routes `/api/mcp/agents`, `/api/mcp/relier`,
-  `/api/mcp/profil`, `changerProfil` et `droits` dans `mcp.mjs` ; bancs `relier` et `server`) ; l'écran de Réglages reste à écrire
-  (segment 171 du banc de l'app écrit, rouge). Trouvé le 7/12 : la consigne d'un agent d'OpenBot est le fichier `AGENTS.md` à la racine
-  de son espace de travail, relu à chaque tour : un script du kit peut l'écrire pour tous les agents (à confirmer sur le serveur :
-  chemins des espaces de travail).
-- Reste à faire, dans l'ordre : passage complet des bancs puis fusion ; demande groupée au serveur (OCR `install/ocr.sh`, `git pull`
-  de `/root/rd`) ; « Relier un agent » en un passage (réglages MCP) ; pièces jointes du chat d'OpenBot et ses manques face à Grok Bot
-  (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
+- 7/12 : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son oui) ; **0.170.0** prix PC
+  de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui) ; **0.171.0** « Relier un agent » (Réglages) et consignes
+  d'OpenBot écrites seules (`jarvis-os/openbot/consignes.sh`, minuterie horaire ; `docs/openbot.md`, « 7/12/2026 »).
+- Reste à faire, dans l'ordre : fusion (après le passage complet) ; demande groupée au serveur : OCR (`install/ocr.sh`), `git pull` de
+  `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
+  face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
   `docs/demandes-serveur-en-attente.md`) ; et il ne relit pas les papiers déjà rangés.
 - Pièces jointes envoyées dans le chat d'OpenBot : un modèle ne peut pas recopier une photo dans un appel d'outil ; il faut que JARVIS
