@@ -79,7 +79,14 @@ export function createOrdresOB({S, save = () => {}, now = Date.now, push = async
       const r = exiger(await faire.agenda({titre, debut: String(a.debut), fin: a.fin ? String(a.fin) : null, ...(lieu ? {lieu} : {})}));
       return {quoi: 'dans l’agenda le ' + heure(debut) + ' : « ' + titre + ' »', inverse: r.id ? {type: 'agenda', id: r.id} : null};
     }
-    throw new Error('« type » : routine, jeu, produit, rappel, agenda, annuler ou liste. Rien d’autre (pas de mail, pas de suppression, pas de paiement).');
+    if (type === 'commande') {   /* 0.175.0 : ses colis (son choix du 7/12/2026) ; l'état d'avant est gardé pour l'annuler */
+      const id = TXT(a.id, 80), geste = String(a.geste || '');
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new Error('« id » : l’identifiant de la commande (commandes_lire).');
+      if (!['livree', 'annulee', 'retournee'].includes(geste)) throw new Error('« geste » : livree (livrée ou retirée en point relais), annulee ou retournee.');
+      const r = exiger(await faire.commande({id, statut: geste})), titre = TXT(r.titre, 80) || 'commande';
+      return {quoi: '« ' + titre + ' » marquée ' + ({livree: 'livrée', annulee: 'annulée', retournee: 'retournée'})[geste], inverse: {type: 'commande', id, statut: ['livree', 'annulee', 'retournee'].includes(r.avant) ? r.avant : 'auto'}};
+    }
+    throw new Error('« type » : routine, jeu, produit, rappel, agenda, commande, annuler ou liste. Rien d’autre (pas de mail, pas de suppression, pas de paiement).');
   }
 
   async function annuler(id) {
@@ -93,6 +100,7 @@ export function createOrdresOB({S, save = () => {}, now = Date.now, push = async
       else if (v.type === 'jeu') exiger(await faire.jeu(v.geste === 'retirer' ? {geste: 'retirer', id: v.id} : {geste: 'suivre', nom: v.nom, plateforme: v.plateforme}));
       else if (v.type === 'produit') exiger(await faire.produit({geste: v.geste, produit: v.produit}));
       else if (v.type === 'agenda') exiger(await faire.agendaRetirer(v.id));
+      else if (v.type === 'commande') exiger(await faire.commande({id: v.id, statut: v.statut}));
       else if (v.type === 'rappel') { const e = E(), r = e.rappels.find((x) => x.id === v.id); if (r && r.envoye) throw new Error('Le rappel est déjà parti.'); e.rappels = e.rappels.filter((x) => x.id !== v.id); }
     } catch (e) { return {ok: false, status: 502, error: TXT(e && e.message, 200)}; }
     o.annule = now(); save();
@@ -101,8 +109,8 @@ export function createOrdresOB({S, save = () => {}, now = Date.now, push = async
 
   const outil = {
     name: 'jarvis_ordre', title: 'Ordre à JARVIS (immédiat)', ecriture: true,
-    description: 'Fait tout de suite, sans attendre son oui, ce qui s’annule : « type » routine (nom, geste : lancer, pause ou reprendre ; Nod ou OpenBot), jeu (geste suivre : nom et plateforme ps5, pc ou les2 ; geste retirer : id), produit (geste suivre ou retirer, produit = marque et modèle exacts, seuil facultatif en euros), rappel (texte, quand = AAAA-MM-JJTHH:MM heure de Paris), agenda (titre, debut, fin facultative, lieu facultatif ; jamais d’invité). « annuler » (id) défait un ordre ; « liste » donne les derniers. Chaque ordre lui est notifié et s’annule aussi dans JARVIS. ' + ORDRES_JOUR + ' ordres par jour au plus. Rien d’autre : ni mail, ni suppression, ni paiement.',
-    inputSchema: {type: 'object', properties: {type: {type: 'string', enum: ['routine', 'jeu', 'produit', 'rappel', 'agenda', 'annuler', 'liste']}, nom: {type: 'string'}, geste: {type: 'string'}, plateforme: {type: 'string'},
+    description: 'Fait tout de suite, sans attendre son oui, ce qui s’annule : « type » routine (nom, geste : lancer, pause ou reprendre ; Nod ou OpenBot), jeu (geste suivre : nom et plateforme ps5, pc ou les2 ; geste retirer : id), produit (geste suivre ou retirer, produit = marque et modèle exacts, seuil facultatif en euros), rappel (texte, quand = AAAA-MM-JJTHH:MM heure de Paris), agenda (titre, debut, fin facultative, lieu facultatif ; jamais d’invité), commande (id de commandes_lire, geste livree, annulee ou retournee). « annuler » (id) défait un ordre ; « liste » donne les derniers. Chaque ordre lui est notifié et s’annule aussi dans JARVIS. ' + ORDRES_JOUR + ' ordres par jour au plus. Rien d’autre : ni mail, ni suppression, ni paiement.',
+    inputSchema: {type: 'object', properties: {type: {type: 'string', enum: ['routine', 'jeu', 'produit', 'rappel', 'agenda', 'commande', 'annuler', 'liste']}, nom: {type: 'string'}, geste: {type: 'string'}, plateforme: {type: 'string'},
       id: {type: 'string'}, produit: {type: 'string'}, seuil: {type: 'number'}, texte: {type: 'string'}, quand: {type: 'string'}, titre: {type: 'string'}, debut: {type: 'string'}, fin: {type: 'string'}, lieu: {type: 'string'}}, required: ['type']},
     run: async (a, client = {}) => {
       a = a && typeof a === 'object' ? a : {};

@@ -14,7 +14,8 @@ const faire = {
   jeu: async (a) => { faits.push(['jeu', a]); return a.geste === 'suivre' ? {ok: true, id: 'j1'} : {ok: true}; },
   produit: async (a) => { faits.push(['produit', a]); return {ok: true}; },
   agenda: async (a) => { faits.push(['agenda', a]); return {ok: true, id: 'ev42'}; },
-  agendaRetirer: async (id) => { faits.push(['agendaRetirer', id]); return {ok: true}; }
+  agendaRetirer: async (id) => { faits.push(['agendaRetirer', id]); return {ok: true}; },
+  commande: async (a) => { faits.push(['commande', a]); return a.id === 'inconnue' ? {ok: false, error: 'Commande introuvable.'} : {ok: true, titre: 'Lecteur audio', avant: a.statut === 'auto' ? 'livree' : 'auto'}; }
 };
 const O = createOrdresOB({S, save: () => {}, now: () => T, push: async (m) => { pushs.push(m); }, faire});
 const cli = {id: 'c1', nom: 'OpenBot', profil: 'courrier'};
@@ -48,6 +49,16 @@ try {
   ok('rappel : rien avant l’heure', pushs.length === np);
   T = Date.parse('2026-12-06T18:30:30Z'); await O.tick(); await O.tick();
   ok('rappel : notifié une fois à l’heure dite, avec son texte', pushs.length === np + 1 && /Appeler la crèche/.test(pushs[np].body + pushs[np].title), J_(pushs.slice(np)));
+
+  /* 0.175.0 : ses colis (son choix du 7/12/2026) : marquer une commande livrée, annulée ou retournée, tout de suite, annulable */
+  const nc = faits.length, npc = pushs.length;
+  const rc = await run({type: 'commande', id: 'c-42', geste: 'livree'});
+  ok('0.175 commande : marquée livrée tout de suite (le statut passe à JARVIS), notifiée, dite avec son titre', rc.ok && J_(faits[nc]) === J_(['commande', {id: 'c-42', statut: 'livree'}]) && pushs.length === npc + 1 && /Lecteur audio/.test(rc.t + pushs[npc].title) && /livrée/.test(rc.t), J_([rc, faits.slice(nc), pushs.slice(npc)]));
+  const idc = O.etat().ordres[0].id, ac = await run({type: 'annuler', id: idc});
+  ok('0.175 commande : annulée, elle revient à son statut d’avant (ici automatique)', ac.ok && J_(faits[nc + 1]) === J_(['commande', {id: 'c-42', statut: 'auto'}]), J_([ac, faits.slice(nc)]));
+  const badc = await Promise.all([run({type: 'commande', id: 'c-42', geste: 'payee'}), run({type: 'commande', id: '', geste: 'annulee'}), run({type: 'commande', id: 'inconnue', geste: 'retournee'}), run({type: 'commande', id: 'x/../y', geste: 'livree'})]);
+  ok('0.175 commande : un geste hors liste (livree, annulee, retournee), un id vide ou piégé sont refusés ; une commande inconnue rend l’erreur de JARVIS', badc.every((x) => !x.ok) && /introuvable/.test(badc[2].t) && faits.filter((f) => f[0] === 'commande').length === 3, J_(badc.map((x) => x.t)));
+  ok('0.175 la description de l’outil nomme les commandes', /commande/.test(O.outil.description) && O.outil.inputSchema.properties.type.enum.includes('commande'));
 
   const bad = await Promise.all([run({type: 'mail', a: 'x@y.fr'}), run({type: 'routine', nom: 'prix-suivis', geste: 'supprimer'}), run({type: 'jeu', geste: 'suivre', nom: '', plateforme: 'pc'}),
     run({type: 'jeu', geste: 'suivre', nom: 'X', plateforme: 'xbox'}), run({type: 'rappel', texte: 'x', quand: '2020-01-01T10:00'}), run({type: 'agenda', titre: 'Réunion', debut: '2026-12-09T14:30', invites: 'a@b.fr'}),
