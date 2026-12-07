@@ -21,10 +21,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   (`proactif.mjs`), consigne de l'Assistant (MausBot aligné), `versions.mjs` (étiquette datée écartée, suite d'une demande, alerte
   à 18 h sans suite), outil MCP `jarvis_versions_suite`, app (carte regroupée, suite dans Équipe).
 - Nod 0.10.9 : la branche `claude/maj-nod-0.10.9` (PR #450, banc de Nod 24 sur 24 le matin) est fusionnée dans cette branche.
-- À faire dans l'ordre : passage des bancs lu (CI), fusion dans main, **une** demande groupée nᵒ 7 au serveur (JARVIS 0.177.0,
-  `consignes.sh appliquer`, `jarvis-os/nod/install.sh` pour la 0.10.9, lecture des cartes mises de côté), puis écrire la suite de
-  la demande Nod (`prete`) et celle d'Hermes par `jarvis_versions_suite` (outil visible seulement d'une session ouverte après la
-  mise à jour du serveur).
+- PR #461 ouverte (bancs verts ici ; CI en cours le 7/12 à 17 h 15). Ensuite : fusion, puis **la demande groupée nᵒ 7 à la
+  session du serveur** (`docs/demandes-serveur-en-attente.md`, en tête, prête) : JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes écrite
+  dans `versions.json`, `consignes.sh appliquer`, `nod/install.sh` (0.10.9), lecture des cartes mises de côté.
+- À faire à son compte rendu : le noter (`docs/jarvis-os.md`, `docs/nod.md`, passer la demande en FAIT) ; ouvrir une session
+  neuve pour la tâche quotidienne des mises à jour (elle seule voit `jarvis_versions_suite`) et y rattacher la tâche planifiée
+  (`trig_012cTJw8g459dpeiHCHt1nDf`).
 - Hermes : la demande du 6/12 visait l'étiquette datée `2026.9.24` ; après la 0.177.0 elle vise la vraie dernière version. Sa
   relecture reste à faire par la tâche quotidienne (9 h 40), avec la procédure corrigée (`docs/jarvis-os-reprise.md`).
 - La session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`) était restée à attendre la CI le 7/12 au matin.

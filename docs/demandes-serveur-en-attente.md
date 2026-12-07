@@ -1,5 +1,20 @@
 # Demandes au serveur en attente
 
+**PRÊTE, À ENVOYER après la fusion de la PR #461 (7/12/2026, à « Serveur JARVIS 4 ») : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
+(`docs/jarvis-os.md`, 0.177.0 ; `docs/nod.md`, « Mise à jour 0.10.9 »). Lectures d'avant : commits de `/opt/rd` et `/root/rd`,
+version servie ; `nod/install.sh --etat`, `nod/routines.sh --liste` ; `initiatives.json` (nombre de propositions, genre, dossier oui
+ou non, aucun titre) ; `versions.json` (demandes, dernière version vue pour Hermes) ; les cartes mises de côté de `state.json`.
+Étape 0 : `/opt/rd` à main, JARVIS arrêté puis relancé (pas un simple redémarrage : la suite de la demande d'Hermes s'écrit
+entre les deux). Modifications (une question) : C, la suite « en_cours » de la demande d'Hermes dans `versions.json`, JARVIS
+arrêté, copie gardée (sans elle, la 0.177.0 notifie au premier tour que personne ne l'a prise) ; A, `openbot/consignes.sh
+appliquer` ; B, `nod/install.sh` (0.10.6 → 0.10.9). Contrôles : version servie 0.177.0, journal sans exception ; consignes
+« a-jour », la phrase « Ce qui est réglé avec toi se dit à JARVIS » dans la consigne gardée par OpenBot ; Nod en 0.10.9, mêmes
+routines, liaison acceptée ; 20 minutes après, `initiatives.json` relu (moins de cartes, des dossiers) ; 35 minutes après,
+`versions.json` (plus de demande pour Nod ; pour Hermes une dernière version en 0.x et la suite). Retour arrière : `/opt/rd` au
+commit noté et redémarrage, copie de `versions.json`, consigne d'avant ; Nod : `versions.conf` d'avant puis `nod/install.sh`.
+Après son compte rendu : ouvrir une session neuve pour la tâche quotidienne (elle voit `jarvis_versions_suite`) et y rattacher
+la tâche planifiée.
+
 **FAIT (5/12/2026, 21 h 14 ; envoyée le soir à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (résultat : `docs/openbot.md`, fin) (`docs/openbot.md`, fin). Lectures : `/root/rd` à
 main ; `free -m` ; `openbot/install.sh etat` ; `garde.sh etat` ; `webhook.sh etat`. Modification (une question) : `openbot/install.sh
 installer`. Contrôles : `etat` (0.85.0, actif, 2000M), bornes, `garde.sh passer` (3 routines, rien de changé), `webhook.sh etat`,
