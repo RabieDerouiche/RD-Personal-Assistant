@@ -73,7 +73,7 @@ const bancs = [{nom: 'app', sorte: 'app', poids: POIDS.navigateur, cmd: ['node',
 const PAGE = ['index.html', 'jarvis-serveur.js', 'donnees-fictives.js', 'jarvis-voix.js', 'sw.js', 'manifest.webmanifest', 'invite'].map((x) => APP + '/' + x);
 /* ce qu'un banc du serveur lit, d'après son texte : le serveur toujours ; la page s'il l'ouvre ; le kit d'Hermes s'il en parle ; un dossier
    voisin de jarvis-os/ s'il en importe un module (`../../coffre/…` : avant le 1/12/2026 un changement du coffre ne relançait pas coffre-app) */
-const lus = (src) => [SERVEUR].concat(/jarvis-os-maquette|essais\//.test(src) ? PAGE : [], /hermes/.test(src) ? [HERMES] : [], /outils\.conf|digest-ia/.test(src) ? ['jarvis-os/nod'] : [],   /* 0.177.0 : la liste de ses outils et la consigne de la Veille IA */
+const lus = (src) => [SERVEUR].concat(/jarvis-os-maquette|essais\//.test(src) ? PAGE : [], /hermes/.test(src) ? [HERMES] : [], /outils\.conf|digest-ia/.test(src) ? ['jarvis-os/nod'] : [],   /* 0.178.0 : la liste de ses outils et la consigne de la Veille IA */
   [...new Set([...src.matchAll(/(?:from|import\()\s*['"`]\.\.\/\.\.\/([\w-]+)\//g)].map((m) => 'jarvis-os/' + m[1]))]);
 for (const f of fs.readdirSync(path.join(RACINE, SERVEUR, 'tests')).filter((x) => x.endsWith('.test.mjs')).sort()) {
   const src = fs.readFileSync(path.join(RACINE, SERVEUR, 'tests', f), 'utf8');

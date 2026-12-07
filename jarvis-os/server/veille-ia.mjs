@@ -7,14 +7,14 @@
    0.141.0 (sa demande du 2/12/2026 : « lancer cette veille à volonté depuis l'écran, et garder le résultat de la dernière exécution, manuelle
    ou auto ») : POST /api/veille-ia/lancer réveille la routine de Nod (`lancer`, nod.mjs) ; la veille est « en cours » 45 min au plus (gardé sur
    disque) ; le passage rendu ensuite est marqué `manuel` ; sans rendu, « sans réponse » est dit et on peut relancer.
-   0.177.0 (sa remarque du 7/12/2026 : la veille proposait des optimisations d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une
+   0.178.0 (sa remarque du 7/12/2026 : la veille proposait des optimisations d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une
    discussion avec Claude) :
    - JARVIS connaît SES outils (`outils`, lus de jarvis-os/nod/outils.conf) : un point se rattache à l'un d'eux (champ `outil`, sinon son nom
      reconnu dans le titre) ; un point sur un autre outil est LAISSÉ DE CÔTÉ (son titre et la raison gardés, pour qu'il voie ce que le tri
      retire), sauf un « nouvel outil » déclaré (`genre: "nouveau"`) qui dit ce qu'il rapporterait (`gain`) : deux au plus par passage ;
    - un passage sans rien de neuf pour ses outils est gardé (« rien de neuf »), sans notification ;
    - il tranche chaque point dans l'app (POST /api/veille-ia/decision : voulu, ecarte, fait, aucun) : ce qu'il veut est rendu à Claude Code
-     (`voulues()`, outil MCP jarvis_veille_ia, lecture), ce qu'il écarte et retient est rendu à Nod (`contexte()`, joint à digest_deja_dit)
+     (`voulues()`, outils MCP jarvis_veille_ia et jarvis_versions, lecture : la session quotidienne des mises à jour les met en place), ce qu'il écarte et retient est rendu à Nod (`contexte()`, joint à digest_deja_dit)
      pour ne pas le reproposer. Sans liste d'outils (réglage absent) : rien n'est filtré, comme avant. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ const lienOk = (u) => { try { const x = new URL(String(u || '')); return /^https
 const MAX_POINTS = 12, MAX_PASSAGES = 30, EN_COURS_MAX = 45 * 60000, MEME_PASSAGE = 10 * 60000, MAX_NOUVEAUX = 2, MAX_DECISIONS = 300, GAIN_MIN = 20;
 const CHOIX = ['voulu', 'ecarte', 'fait', 'aucun'];
 
-/* 0.177.0 : SES outils (jarvis-os/nod/outils.conf) : « id | nom | alias, alias | ce qu'il fait chez lui | jusqu'au (AAAA-MM-JJ, facultatif) » */
+/* 0.178.0 : SES outils (jarvis-os/nod/outils.conf) : « id | nom | alias, alias | ce qu'il fait chez lui | jusqu'au (AAAA-MM-JJ, facultatif) » */
 const plat = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9.+#]+/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
 export function lireOutils(texte) {
   const out = [];
@@ -79,7 +79,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   }
 
   /* ce que Nod rend : {points: [...], a_essayer: titre ou rang, non_controle: [...]} ; rend {ok, points, ecartes} ou {ok: false, error}.
-     0.177.0 : `points: []` = « rien de neuf pour ses outils » (gardé, sans notification) ; des points tous illisibles restent refusés */
+     0.178.0 : `points: []` = « rien de neuf pour ses outils » (gardé, sans notification) ; des points tous illisibles restent refusés */
   function recevoir(donnee, par) {
     let d = donnee;
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return {ok: false, error: 'Veille illisible : attendu {"points": [...]}.'}; } }
@@ -103,12 +103,18 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     return {ok: true, points: points.length, ecartes: hors};
   }
 
-  /* 0.177.0 : ce qu'il tranche. Un point se retrouve par son identifiant dans les passages gardés ; la décision garde son titre, son outil et
+  /* 0.178.0 : ce qu'il tranche. Un point se retrouve par son identifiant dans les passages gardés ; la décision garde son titre, son outil et
      ce qu'il faut à Claude Code pour le faire (le passage peut sortir de l'historique avant que ce soit fait). */
   const tousLesPoints = () => { const m = new Map(); for (const pa of V.passages.map(servi)) for (const p of pa.points || []) { const id = p.id || idDe(p.titre, p.lien); if (!m.has(id)) m.set(id, Object.assign({}, p, {id})); } return m; };
-  function decider(id, choix) {
+  function decider(id, choix, point) {
     if (!CHOIX.includes(choix)) return {status: 400, body: {ok: false, error: 'Choix inconnu.'}};
-    const deja = V.decisions[id], p = tousLesPoints().get(String(id || ''));
+    /* un point que l'app a rangé depuis le texte de secours n'est pas dans les passages : elle l'envoie, le serveur le relit et le trie */
+    let lu = null;
+    if (!id && point) { lu = lirePoint(point);
+      if (!lu || interdit([lu.titre, lu.quoi, lu.chezToi, lu.scenario, lu.cout, lu.risque, lu.gain].join(' '))) return {status: 400, body: {ok: false, error: 'Point illisible.'}};
+      if (!trier([lu]).gardes.length) return {status: 400, body: {ok: false, error: 'Ce point parle d’un outil que tu n’as pas.'}};
+      id = lu.id; }
+    const deja = V.decisions[id], p = lu || tousLesPoints().get(String(id || ''));
     if (!p && !deja) return {status: 404, body: {ok: false, error: 'Ce point n’est plus dans la Veille IA.'}};
     if (choix === 'aucun') delete V.decisions[id];
     else { const b = p || deja;
@@ -116,7 +122,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
         chezToi: b.chezToi || '', scenario: b.scenario || '', cout: b.cout || '', risque: b.risque || '', gain: b.gain || ''}; }
     const ids = Object.keys(V.decisions); if (ids.length > MAX_DECISIONS) ids.sort((a, b) => V.decisions[a].at - V.decisions[b].at).slice(0, ids.length - MAX_DECISIONS).forEach((k) => delete V.decisions[k]);
     sauver(); log('veille IA : ' + choix + ' (' + String(id).slice(0, 12) + ')');
-    return {status: 200, body: Object.assign({ok: true}, etat())};
+    return {status: 200, body: Object.assign({ok: true, id}, etat())};
   }
   const parChoix = (c) => Object.entries(V.decisions).filter(([, d]) => d && d.choix === c).sort((a, b) => b[1].at - a[1].at);
   /* pour Claude Code : ce qu'il veut et qui n'est pas fait */
@@ -147,7 +153,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   };
   const repondu = () => { const x = texteSecours(); return !!(x && V.demande && x.at >= V.demande.at); };
   const enCours = () => (V.demande && now() - V.demande.at < EN_COURS_MAX && !repondu() ? {depuis: V.demande.at} : null);
-  /* 0.177.0 : chaque point servi a son identifiant, son outil et son genre ; une veille gardée AVANT le tri (sans `horsSujet`) est triée à la
+  /* 0.178.0 : chaque point servi a son identifiant, son outil et son genre ; une veille gardée AVANT le tri (sans `horsSujet`) est triée à la
      lecture, sans réécrire le fichier : l'écran ne montre plus d'outil qu'il n'a pas dès la mise à jour */
   const servi = (pa) => {
     let points = (pa.points || []).map((p) => Object.assign({outil: '', outilNom: '', genre: 'maj', gain: '', remplace: ''}, p, {id: p.id || idDe(p.titre, p.lien)})), hors = pa.horsSujet || [], ae = pa.aEssayer;
@@ -174,7 +180,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   async function traiter(method, p, corps) {
     if (p === '/api/veille-ia' && method === 'GET') return {status: 200, body: etat()};
     if (p === '/api/veille-ia/lancer' && method === 'POST') return lancerMaintenant();
-    if (p === '/api/veille-ia/decision' && method === 'POST') return decider(String((corps && corps.id) || ''), String((corps && corps.choix) || ''));
+    if (p === '/api/veille-ia/decision' && method === 'POST') return decider(String((corps && corps.id) || ''), String((corps && corps.choix) || ''), corps && corps.point && typeof corps.point === 'object' ? corps.point : null);
     return null;
   }
   return {recevoir, etat, traiter, decider, voulues, contexte};

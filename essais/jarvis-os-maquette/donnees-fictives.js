@@ -836,7 +836,7 @@
   /* 0.140.0 : la Veille IA rendue par Nod (modèles, agents, sources et liens inventés) ; `veilleIA: 'vide'` : pas encore de passage */
   { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const P = (o) => Object.assign({sortie: ci(-1), lien: 'https://exemple.ai/' + String(o.titre).toLowerCase().replace(/[^a-z0-9]+/g, '-'), cout: '', risque: '', source: 'exemple.ai'}, o);
-    /* 0.177.0 : la veille ne parle que de SES outils (versions et liens inventés) ; un nouvel outil à part, avec ce qu'il rapporterait ; ce que
+    /* 0.178.0 : la veille ne parle que de SES outils (versions et liens inventés) ; un nouvel outil à part, avec ce qu'il rapporterait ; ce que
        JARVIS a laissé de côté (`horsSujet`) ; ses décisions par point. Scénarios : `veilleIA: 'tranche'` (deux points déjà tranchés),
        `veilleIA: 'rien'` (dernier passage : rien de neuf pour ses outils). */
     const O = (id, nom, role, alias) => ({id, nom, role, jusqua: '', alias: alias || [nom.toLowerCase()]});
@@ -864,17 +864,24 @@
       if (SCEN.veilleIA === 'rien') passages.unshift({at: at1 + 60000, par: 'Nod Web', points: [], aEssayer: null, nonControle: [], manuel: false, horsSujet: hors1.slice(0, 1)});
       const dc = (p, choix, j) => Object.assign({}, p, {choix, at: Date.now() - j * 864e5});
       return {dernier: passages[0], passages, outils, decisions: SCEN.veilleIA === 'tranche' ? {v4: dc(p1[3], 'voulu', 0), v6: dc(p1[5], 'ecarte', 0), v0: dc(p0[0], 'fait', 2)} : {}}; })();
+    /* 0.178.0 : `veilleIA: 'panne'` : le serveur ne rend pas la veille (la lecture échoue, comme un 401 ou un 502) ; `veilleIA: 'long'` : des
+       textes au plus long de ce que le serveur garde, avec des mots insécables (mise en page mesurée au banc) */
+    if (SCEN.veilleIA === 'panne') window.__VEILLE_IA = {panne: true};
+    if (SCEN.veilleIA === 'long') { const L = (n) => ('Une phrase longue qui décrit dans le détail ce que la nouveauté change dans ton système et pourquoi elle compte. ').repeat(9).slice(0, n), M = 'jarvis-os/openbot/routines/veille-du-matin/une-consigne-tres-longue-sans-espace-du-tout.md';
+      Object.assign(window.__VEILLE_IA.passages[0].points[1], {titre: 'Nod 0.99.123456789-beta.2026.12.07 : ' + M + ' et un titre qui va jusqu’au bout des 120 caractères gardés par le serveur'.slice(0, 40), quoi: L(600), chezToi: M + ' ' + L(520), scenario: L(600), cout: L(120), risque: M + ' ' + L(70), source: 'Notes de version + Hacker News + une chaîne YouTube au nom très long'});
+      Object.assign(window.__VEILLE_IA.passages[0].points[5], {outilNom: 'Un-nouvel-outil-au-nom-interminable-sans-espace-1.0', gain: L(400), remplace: L(200)}); }
     /* 0.141.0 : « Lancer maintenant » ; `veilleIA: 'enCours'` : une veille lancée il y a 3 min ; `veilleIA: 'nonRelie'` : pas de lancement à la demande */
     Object.assign(window.__VEILLE_IA, {lancable: SCEN.veilleIA !== 'nonRelie', enCours: SCEN.veilleIA === 'enCours' ? {depuis: Date.now() - 180000} : null, sansReponse: null});
+    /* 0.178.0 : le point 2 du texte parle d'un outil qu'il n'a pas : l'app le laisse de côté ; le point à regarder d'abord est le 3 */
     /* 0.146.0 : `veilleIA: 'secours'` : le dernier passage n'a rendu que du texte (compte rendu de routine_fin), plus récent que les cartes ;
        `veilleIA: 'secoursSeul'` : aucune veille en cartes, seulement ce texte. Contenu inventé. */
     if (/^secours/.test(SCEN.veilleIA || '')) { if (SCEN.veilleIA === 'secoursSeul') Object.assign(window.__VEILLE_IA, {dernier: null, passages: []});
       /* 0.154.0 / 0.159.0 : la forme réelle du compte rendu de Nod (date (AAAA-MM-JJ) — URL en fin de titre, espace avant « ; »), contenu inventé */
       window.__VEILLE_IA.secours = {at: Date.now() - 20 * 60000, texte: 'Veille IA du 3/12/2026 (exemple inventé)\n\n'
         + '1. Claude Code 2.1.999 : skills servis par les serveurs MCP (bêta)\n- Ce qui sort : 25/11/2026, les skills d\'un serveur MCP apparaissent dans le menu / ; nouveau hook qui peut refuser une commande. https://exemple.org/notes/2.1.999\n- Chez toi : le serveur MCP de JARVIS pourrait fournir lui-même ses skills au Claude Code du serveur.\n- Scénario : exposer un skill de test depuis le MCP JARVIS. Coût : faible. Risque : bêta, un skill venu d\'un serveur doit rester sous contrôle.\n\n'
-        + '2. Modèle Exemple 8 : plus rapide, même prix (2026-12-01) — https://exemple.org/modele-8\n- Ce qui sort : un modèle plus rapide.\n- Chez toi : la Veille du matin d\'Hermes passerait en moins d\'une minute.\n- Scénario : un essai à blanc de la Veille avec ce modèle. Coût : aucun surcoût de forfait ; 15 minutes de réglage. Risque : faible.\n\n'
-        + '3. Un outil qui écrit <b>pas une balise</b>\n- Ce qui sort : une note de version.\n- Chez toi : rien à faire pour l\'instant.\n\n'
-        + '🎯 À essayer en premier : 2 (Modèle Exemple 8)\n\nNon contrôlé : un forum fermé ; une vidéo sans date.'}; } }
+        + '2. Modèle Exemple 8 : plus rapide, même prix (2026-12-01) — https://exemple.org/modele-8\n- Ce qui sort : un modèle plus rapide.\n- Chez toi : la Veille du matin passerait en moins d\'une minute.\n- Scénario : un essai à blanc de la Veille avec ce modèle. Coût : aucun surcoût de forfait ; 15 minutes de réglage. Risque : faible.\n\n'
+        + '3. OpenBot 0.99 : un outil qui écrit <b>pas une balise</b>\n- Ce qui sort : une note de version.\n- Chez toi : rien à faire pour l\'instant.\n\n'
+        + '🎯 À essayer en premier : 3 (OpenBot 0.99)\n\nNon contrôlé : un forum fermé ; une vidéo sans date.'}; } }
   /* 0.145.0 : l'espace « Nod » (données inventées, même forme que GET /api/nod, GET /api/nod/routine, POST /api/nod/routine/lancer et /etat).
      Scénarios : `nodNonRelie`, `nodIndispo`, `nodEnCours`, `nodErreur`, `nodVide` (0.155.0 : Prix suivis « réussi » chez Nod sans compte rendu reçu). */
   {

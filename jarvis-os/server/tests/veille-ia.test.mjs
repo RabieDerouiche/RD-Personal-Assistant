@@ -96,7 +96,7 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   sec4 = {at: t4 + 15 * 60000, texte: '1. Passage suivant en texte seul'};
   ok('0.159 : un secours plus tardif (au-delà de la fenêtre même-passage, sans demande manuelle) reste servi', S4.etat().secours && S4.etat().secours.texte === '1. Passage suivant en texte seul', J_(S4.etat().secours));
 }
-/* 0.177.0 (sa remarque du 7/12/2026 : la veille parlait d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une discussion) :
+/* 0.178.0 (sa remarque du 7/12/2026 : la veille parlait d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une discussion) :
    - JARVIS connaît SES outils (jarvis-os/nod/outils.conf) : un point sur un autre outil est laissé de côté (son titre et la raison gardés),
      sauf un « nouvel outil » déclaré, avec ce qu'il rapporterait (deux au plus par passage) ;
    - un passage sans rien de neuf pour ses outils est gardé tel quel (« rien de neuf »), sans notification ;
@@ -104,7 +104,7 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
 { const conf = '# commentaire\nclaude-code | Claude Code | claude code, agent sdk | Le moteur de JARVIS sur le serveur |\nclaude | Claude (modèles, abonnement) | claude, anthropic, sonnet, opus | Son abonnement Max |\n'
     + 'nod | Nod | nod | Les routines du web |\nopenbot | OpenBot | openbot | Son assistant |\ngemini | Gemini et Antigravity | gemini, antigravity | Tests | 2027-01-01\nligne illisible\n';
   const outils = lireOutils(conf);
-  ok('0.177 outils.conf : une ligne par outil (id, nom, alias, rôle, date de fin) ; commentaires et lignes illisibles sautés',
+  ok('0.178 outils.conf : une ligne par outil (id, nom, alias, rôle, date de fin) ; commentaires et lignes illisibles sautés',
     outils.length === 5 && outils[0].id === 'claude-code' && outils[0].nom === 'Claude Code' && J_(outils[0].alias) === J_(['claude code', 'agent sdk']) && outils[4].jusqua === '2027-01-01', J_(outils));
   let tt = Date.parse('2026-12-07T08:10:00Z'), pushs = [];
   const F = path.join(DIR, 'v-outils.json');
@@ -122,74 +122,83 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
     point(9, {titre: 'Sonnet 5.6 annoncé', genre: 'nouveau', outil: 'Claude', gain: 'Plus rapide que le modèle actuel pour le même forfait.'}),
     point(10, {titre: 'Gemini 4.1 : contexte doublé', outil: 'Gemini'})], a_essayer: 'Nod 0.10.9 : mémoire automatique'}, 'Nod Web');
   const d = O.etat().dernier, T = (d.points || []).map((p) => p.titre.split(' ')[0] + ':' + p.outil + ':' + p.genre);
-  ok('0.177 : seuls les points sur SES outils restent (outil nommé, ou reconnu dans le titre), chacun rattaché à son outil',
+  ok('0.178 : seuls les points sur SES outils restent (outil nommé, ou reconnu dans le titre), chacun rattaché à son outil',
     r.ok && J_(T.filter((x) => /:maj$/.test(x))) === J_(['Claude:claude-code:maj', 'Nod:nod:maj', 'Sonnet:claude:maj', 'Gemini:gemini:maj']), J_(T));
-  ok('0.177 : un point sur un outil qu’il n’a pas (OpenClaw, OpenCode) est laissé de côté ; son titre et la raison sont gardés, rien d’autre',
+  ok('0.178 : un point sur un outil qu’il n’a pas (OpenClaw, OpenCode) est laissé de côté ; son titre et la raison sont gardés, rien d’autre',
     Array.isArray(d.horsSujet) && d.horsSujet.filter((x) => /qu’il n’a pas/.test(x.raison)).map((x) => x.titre.split(' ')[0]).join() === 'OpenClaw,OpenCode' && Object.keys(d.horsSujet[0]).sort().join() === 'raison,titre', J_(d.horsSujet));
-  ok('0.177 : un « nouvel outil » n’est gardé que s’il dit ce qu’il rapporterait ; deux au plus par passage ; ce qu’il remplace est gardé',
+  ok('0.178 : un « nouvel outil » n’est gardé que s’il dit ce qu’il rapporterait ; deux au plus par passage ; ce qu’il remplace est gardé',
     J_(d.points.filter((p) => p.genre === 'nouveau').map((p) => p.titre.split(' ')[0])) === J_(['Instinct', 'Truc']) && d.points.find((p) => /^Instinct/.test(p.titre)).gain.startsWith('Téléphoner') && /complète OpenBot/.test(d.points.find((p) => /^Instinct/.test(p.titre)).remplace)
       && d.horsSujet.some((x) => /^Agent Machin/.test(x.titre) && /rapporterait/.test(x.raison)) && d.horsSujet.some((x) => /^Bidule/.test(x.titre) && /deux/.test(x.raison)), J_([d.points.map((p) => p.genre), d.horsSujet]));
-  ok('0.177 : un « nouveau » qui est en fait un de ses outils (Sonnet) redevient une évolution de cet outil', d.points.find((p) => /^Sonnet/.test(p.titre)).genre === 'maj' && d.points.find((p) => /^Sonnet/.test(p.titre)).outil === 'claude');
-  ok('0.177 : « à regarder d’abord » suit le point désigné après le tri (Nod 0.10.9)', d.aEssayer != null && /^Nod 0\.10\.9/.test(d.points[d.aEssayer].titre), J_(d.aEssayer));
-  ok('0.177 : la réponse à Nod dit ce qui est gardé et ce qui est laissé de côté, avec la raison', r.points === 6 && Array.isArray(r.ecartes) && r.ecartes.length === 4, J_(r));
-  ok('0.177 : la notification compte les nouveautés de ses outils et les nouveaux outils à part', pushs.length === 1 && /4 nouveautés pour tes outils/.test(pushs[0].body) && /2 nouveaux outils à considérer/.test(pushs[0].body) && /Nod 0\.10\.9/.test(pushs[0].body), J_(pushs));
-  ok('0.177 : chaque point a un identifiant stable (le même titre et le même lien rendent le même)', d.points.every((p) => /^[0-9a-f]{12}$/.test(p.id)) && new Set(d.points.map((p) => p.id)).size === d.points.length, J_(d.points.map((p) => p.id)));
+  ok('0.178 : un « nouveau » qui est en fait un de ses outils (Sonnet) redevient une évolution de cet outil', d.points.find((p) => /^Sonnet/.test(p.titre)).genre === 'maj' && d.points.find((p) => /^Sonnet/.test(p.titre)).outil === 'claude');
+  ok('0.178 : « à regarder d’abord » suit le point désigné après le tri (Nod 0.10.9)', d.aEssayer != null && /^Nod 0\.10\.9/.test(d.points[d.aEssayer].titre), J_(d.aEssayer));
+  ok('0.178 : la réponse à Nod dit ce qui est gardé et ce qui est laissé de côté, avec la raison', r.points === 6 && Array.isArray(r.ecartes) && r.ecartes.length === 4, J_(r));
+  ok('0.178 : la notification compte les nouveautés de ses outils et les nouveaux outils à part', pushs.length === 1 && /4 nouveautés pour tes outils/.test(pushs[0].body) && /2 nouveaux outils à considérer/.test(pushs[0].body) && /Nod 0\.10\.9/.test(pushs[0].body), J_(pushs));
+  ok('0.178 : chaque point a un identifiant stable (le même titre et le même lien rendent le même)', d.points.every((p) => /^[0-9a-f]{12}$/.test(p.id)) && new Set(d.points.map((p) => p.id)).size === d.points.length, J_(d.points.map((p) => p.id)));
   const e0 = O.etat();
-  ok('0.177 : l’état donne ses outils (nom, rôle, date de fin) pour l’écran', Array.isArray(e0.outils) && e0.outils.length === 5 && e0.outils[2].nom === 'Nod' && e0.outils[4].jusqua === '2027-01-01', J_(e0.outils));
+  ok('0.178 : l’état donne ses outils (nom, rôle, date de fin) pour l’écran', Array.isArray(e0.outils) && e0.outils.length === 5 && e0.outils[2].nom === 'Nod' && e0.outils[4].jusqua === '2027-01-01', J_(e0.outils));
   /* il tranche */
   const idNod = d.points.find((p) => /^Nod/.test(p.titre)).id, idCC = d.points[0].id, idInst = d.points.find((p) => /^Instinct/.test(p.titre)).id;
   const a1 = await O.traiter('POST', '/api/veille-ia/decision', {id: idNod, choix: 'voulu'});
   const a2 = await O.traiter('POST', '/api/veille-ia/decision', {id: idInst, choix: 'ecarte'});
-  ok('0.177 : « Je le veux » et « Pas pour moi » sont gardés par point (date, titre, outil) et rendus dans l’état',
+  ok('0.178 : « Je le veux » et « Pas pour moi » sont gardés par point (date, titre, outil) et rendus dans l’état',
     a1.status === 200 && a2.status === 200 && a2.body.decisions[idNod].choix === 'voulu' && a2.body.decisions[idNod].at === tt && a2.body.decisions[idInst].choix === 'ecarte' && a2.body.decisions[idNod].titre.startsWith('Nod 0.10.9'), J_([a1, a2.body && a2.body.decisions]));
   const a3 = await O.traiter('POST', '/api/veille-ia/decision', {id: 'inconnu00000', choix: 'voulu'}), a4 = await O.traiter('POST', '/api/veille-ia/decision', {id: idCC, choix: 'peut-être'});
-  ok('0.177 : un point inconnu (404) ou un choix inconnu (400) ne change rien', a3.status === 404 && a4.status === 400 && Object.keys(O.etat().decisions).length === 2, J_([a3, a4]));
+  ok('0.178 : un point inconnu (404) ou un choix inconnu (400) ne change rien', a3.status === 404 && a4.status === 400 && Object.keys(O.etat().decisions).length === 2, J_([a3, a4]));
   const v = O.voulues();
-  ok('0.177 : ce qu’il veut est rendu à Claude Code (titre, outil, lien, l’idée chez lui, le scénario, coût, risque, date) ; ce qu’il écarte n’y est pas',
+  ok('0.178 : ce qu’il veut est rendu à Claude Code (titre, outil, lien, l’idée chez lui, le scénario, coût, risque, date) ; ce qu’il écarte n’y est pas',
     v.length === 1 && v[0].titre.startsWith('Nod 0.10.9') && v[0].outil === 'Nod' && v[0].lien === 'https://exemple.ai/n3' && v[0].chezToi && v[0].scenario && v[0].le === tt, J_(v));
   const c = O.contexte();
-  ok('0.177 : le contexte rendu à Nod liste ses outils (version installée et dernière quand JARVIS la connaît, date de fin), ce qu’il a écarté et ce qu’il a retenu',
+  ok('0.178 : le contexte rendu à Nod liste ses outils (version installée et dernière quand JARVIS la connaît, date de fin), ce qu’il a écarté et ce qu’il a retenu',
     /SES OUTILS/.test(c) && /- Claude Code : Le moteur de JARVIS/.test(c) && /- Nod : .*installée 0\.10\.6, dernière sortie 0\.10\.9/.test(c) && /- Gemini et Antigravity : .*jusqu’au 01\/01\/2027/.test(c)
       && /ÉCARTÉ[^\n]*\n- Instinct 1\.0/.test(c) && /RETENU[^\n]*\n- Nod 0\.10\.9/.test(c), c);
   tt += 3600e3; const a5 = await O.traiter('POST', '/api/veille-ia/decision', {id: idNod, choix: 'fait'});
-  ok('0.177 : « C’est fait » clôt un point voulu (il sort de la liste de Claude Code, reste dit à Nod comme retenu)', a5.status === 200 && a5.body.decisions[idNod].choix === 'fait' && O.voulues().length === 0 && /RETENU[^\n]*\n- Nod 0\.10\.9/.test(O.contexte()), J_(a5.body && a5.body.decisions));
+  ok('0.178 : « C’est fait » clôt un point voulu (il sort de la liste de Claude Code, reste dit à Nod comme retenu)', a5.status === 200 && a5.body.decisions[idNod].choix === 'fait' && O.voulues().length === 0 && /RETENU[^\n]*\n- Nod 0\.10\.9/.test(O.contexte()), J_(a5.body && a5.body.decisions));
   const a6 = await O.traiter('POST', '/api/veille-ia/decision', {id: idInst, choix: 'aucun'});
-  ok('0.177 : « Annuler » retire la décision', a6.status === 200 && !a6.body.decisions[idInst] && !/Instinct/.test(O.contexte()), J_(a6.body && a6.body.decisions));
-  ok('0.177 : les décisions survivent au redémarrage', mk().etat().decisions[idNod].choix === 'fait');
+  ok('0.178 : « Annuler » retire la décision', a6.status === 200 && !a6.body.decisions[idInst] && !/Instinct/.test(O.contexte()), J_(a6.body && a6.body.decisions));
+  ok('0.178 : les décisions survivent au redémarrage', mk().etat().decisions[idNod].choix === 'fait');
+  /* un point rangé par l'app depuis le texte de secours n'a pas d'identifiant : la décision le porte (titre, lien…), le serveur le relit et le trie */
+  const s1 = await O.traiter('POST', '/api/veille-ia/decision', {choix: 'voulu', point: {titre: 'OpenBot 0.99 : les routines en parallèle', lien: 'https://exemple.ai/ob', chez_toi: 'La Veille et le Bilan le même matin.', scenario: 'Essai sur deux routines.'}});
+  const s2 = await O.traiter('POST', '/api/veille-ia/decision', {choix: 'voulu', point: {titre: 'OpenClaw 9 : thèmes', lien: 'https://exemple.ai/oc'}});
+  const s3 = await O.traiter('POST', '/api/veille-ia/decision', {choix: 'voulu', point: {titre: ''}});
+  const idSec = s1.body && s1.body.id;
+  ok('0.178 : un point du texte de secours se tranche aussi (le serveur le relit, lui donne son identifiant et son outil) ; un outil qu’il n’a pas ou un point illisible est refusé',
+    s1.status === 200 && /^[0-9a-f]{12}$/.test(idSec || '') && s1.body.decisions[idSec].choix === 'voulu' && s1.body.decisions[idSec].outil === 'openbot' && /Bilan/.test(s1.body.decisions[idSec].chezToi)
+      && O.voulues().some((x) => x.id === idSec) && s2.status === 400 && s3.status === 400, J_([s1.status, idSec, s2, s3]));
+  await O.traiter('POST', '/api/veille-ia/decision', {id: idSec, choix: 'aucun'});
   /* rien de neuf */
   tt += 3 * 864e5; pushs = [];
   const r0 = O.recevoir({points: [point(20, {titre: 'OpenClaw 2026.12.9 : thèmes', outil: 'OpenClaw'})]}, 'Nod Web');
   const d0 = O.etat().dernier;
-  ok('0.177 : un passage où rien ne concerne ses outils est gardé comme « rien de neuf » (0 point, ce qui a été laissé de côté), sans notification',
+  ok('0.178 : un passage où rien ne concerne ses outils est gardé comme « rien de neuf » (0 point, ce qui a été laissé de côté), sans notification',
     r0.ok && r0.points === 0 && d0.at === tt && d0.points.length === 0 && d0.horsSujet.length === 1 && pushs.length === 0, J_([r0, d0, pushs]));
   tt += 3 * 864e5;
   const r00 = O.recevoir({points: []}, 'Nod Web');
-  ok('0.177 : Nod peut rendre « rien de neuf » (aucun point) : gardé, sans notification ; un rendu illisible reste refusé', r00.ok && O.etat().dernier.at === tt && O.etat().dernier.points.length === 0 && pushs.length === 0 && !O.recevoir('pas du json', 'Nod Web').ok && !O.recevoir({}, 'Nod Web').ok, J_(r00));
+  ok('0.178 : Nod peut rendre « rien de neuf » (aucun point) : gardé, sans notification ; un rendu illisible reste refusé', r00.ok && O.etat().dernier.at === tt && O.etat().dernier.points.length === 0 && pushs.length === 0 && !O.recevoir('pas du json', 'Nod Web').ok && !O.recevoir({}, 'Nod Web').ok, J_(r00));
   /* sans liste d'outils (serveur pas encore réglé) : comme avant, rien n'est filtré */
   const S = createVeilleIA({file: path.join(DIR, 'v-sans-outils.json'), now: () => tt, push: async () => []});
   S.recevoir({points: [point(1, {titre: 'OpenClaw 1'})]}, 'Nod Web');
-  ok('0.177 : sans liste d’outils, rien n’est filtré (comme avant)', S.etat().dernier.points.length === 1 && S.etat().dernier.points[0].genre === 'maj' && S.etat().dernier.points[0].outil === '', J_(S.etat().dernier));
+  ok('0.178 : sans liste d’outils, rien n’est filtré (comme avant)', S.etat().dernier.points.length === 1 && S.etat().dernier.points[0].genre === 'maj' && S.etat().dernier.points[0].outil === '', J_(S.etat().dernier));
 }
-/* 0.177.0 : les veilles gardées AVANT le tri (sans `horsSujet`) sont triées à la lecture : l'écran est propre dès la mise à jour */
+/* 0.178.0 : les veilles gardées AVANT le tri (sans `horsSujet`) sont triées à la lecture : l'écran est propre dès la mise à jour */
 { const F = path.join(DIR, 'v-avant.json'), outils = lireOutils('nod | Nod | nod | Les routines du web |\nclaude-code | Claude Code | claude code | Le moteur |\n');
   fs.writeFileSync(F, J_({passages: [{at: 1, par: 'Nod Web', points: [{titre: 'OpenClaw 2026.12.4 : le transport', lien: 'https://exemple.ai/oc', chezToi: 'x'}, {titre: 'Nod 0.10.9 : mémoire automatique', lien: 'https://exemple.ai/nod', chezToi: 'y'}, {titre: 'Claude Code 2.1.337', lien: '', chezToi: 'z'}], aEssayer: 1, nonControle: [], manuel: false}], demande: null}));
   const A = createVeilleIA({file: F, now: () => t, push: async () => [], outils}), d = A.etat().dernier;
-  ok('0.177 : une veille gardée avant le tri est triée à la lecture (ses outils seulement, le reste laissé de côté, « à regarder d’abord » suit son point) ; le fichier n’est pas réécrit',
+  ok('0.178 : une veille gardée avant le tri est triée à la lecture (ses outils seulement, le reste laissé de côté, « à regarder d’abord » suit son point) ; le fichier n’est pas réécrit',
     d.points.map((p) => p.outil).join() === 'nod,claude-code' && d.horsSujet.length === 1 && /^OpenClaw/.test(d.horsSujet[0].titre) && d.aEssayer === 0 && d.points.every((p) => /^[0-9a-f]{12}$/.test(p.id)) && JSON.parse(fs.readFileSync(F, 'utf8')).passages[0].points.length === 3, J_(d));
-  ok('0.177 : l’état donne aussi les alias de ses outils (l’app trie de la même façon une veille rendue en texte)', A.etat().outils[0].alias.join() === 'nod', J_(A.etat().outils)); }
-/* 0.177.0 : la vraie liste (jarvis-os/nod/outils.conf) et la consigne de la routine (jarvis-os/nod/routines/digest-ia.md) */
+  ok('0.178 : l’état donne aussi les alias de ses outils (l’app trie de la même façon une veille rendue en texte)', A.etat().outils[0].alias.join() === 'nod', J_(A.etat().outils)); }
+/* 0.178.0 : la vraie liste (jarvis-os/nod/outils.conf) et la consigne de la routine (jarvis-os/nod/routines/digest-ia.md) */
 { const NOD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'nod');
   const vrais = lireOutils(fs.readFileSync(path.join(NOD, 'outils.conf'), 'utf8')), ids = vrais.map((o) => o.id);
   const lignes = fs.readFileSync(path.join(NOD, 'outils.conf'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).length;
-  ok('0.177 outils.conf : chaque ligne se lit ; ses agents en service y sont (Claude Code, Claude, OpenBot, Nod, Hermes), aucun agent arrêté (MausBot, Orca, Grok Bot), identifiants uniques',
+  ok('0.178 outils.conf : chaque ligne se lit ; ses agents en service y sont (Claude Code, Claude, OpenBot, Nod, Hermes), aucun agent arrêté (MausBot, Orca, Grok Bot), identifiants uniques',
     vrais.length === lignes && ['claude-code', 'claude', 'openbot', 'nod', 'hermes'].every((x) => ids.includes(x)) && !vrais.some((o) => /mausbot|orca|grok/i.test(o.id + o.nom + o.alias.join())) && new Set(ids).size === ids.length, J_([vrais.length, lignes, ids]));
   const R = createVeilleIA({file: path.join(DIR, 'v-vrais.json'), now: () => t, push: async () => [], outils: vrais});
   R.recevoir({points: ['Claude Code 2.1.337 : correctif des skills servis par MCP', 'Nod 0.10.9 : mémoire automatique, écran Artifacts', 'OpenClaw 2026.12.4 : le transport', 'n8n 3.5.2 : correctif de sécurité', 'OpenCode v2.4.4 : politiques gérées', 'Cursor CLI v2026.11.17 : hooks', 'Qwen4-35B-A3B : modèle ouvert', '.NET 11 aperçu 1 : AOT plus léger', 'Hermes Agent 0.23.4 : correctif', 'Correctif de sécurité pour Caddy.'].map((x) => ({titre: x}))}, 'Nod Web');
   const dr = R.etat().dernier;
-  ok('0.177 : sur de vrais titres des veilles passées, seuls ses outils restent (Claude Code, Nod, .NET, Hermes, Caddy) ; OpenClaw, n8n, OpenCode, Cursor et Qwen sont laissés de côté',
+  ok('0.178 : sur de vrais titres des veilles passées, seuls ses outils restent (Claude Code, Nod, .NET, Hermes, Caddy) ; OpenClaw, n8n, OpenCode, Cursor et Qwen sont laissés de côté',
     dr.points.map((p) => p.outil).join() === 'claude-code,nod,dotnet,hermes,serveur' && dr.horsSujet.map((x) => x.titre.split(' ')[0]).join() === 'OpenClaw,n8n,OpenCode,Cursor,Qwen4-35B-A3B', J_([dr.points.map((p) => p.outil), dr.horsSujet.map((x) => x.titre)]));
   const txt = fs.readFileSync(path.join(NOD, 'routines', 'digest-ia.md'), 'utf8');
-  ok('0.177 routine : elle lit d’abord SES outils (digest_deja_dit), ne décrit plus son système en dur, ne cite aucun outil qu’il n’a pas, rend `outil` et, pour un nouvel outil, `genre`, `gain`, `remplace` ; « rien de neuf » est prévu ; une seule notification (celle de JARVIS)',
+  ok('0.178 routine : elle lit d’abord SES outils (digest_deja_dit), ne décrit plus son système en dur, ne cite aucun outil qu’il n’a pas, rend `outil` et, pour un nouvel outil, `genre`, `gain`, `remplace` ; « rien de neuf » est prévu ; une seule notification (celle de JARVIS)',
     /D'abord\*\* : appelle `digest_deja_dit`/.test(txt) && !/Son système\*\*|OpenClaw|NanoClaw|OpenCode|Cursor|n8n\b|DeepSeek|Qwen|Mistral/.test(txt) && /"outil"/.test(txt) && /"genre": "nouveau"/.test(txt) && /"gain"/.test(txt) && /"remplace"/.test(txt) && /"points": \[\]/.test(txt) && /Pas de `jarvis_notifier`/.test(txt), '');
 }
 fs.rmSync(DIR, {recursive: true, force: true});
