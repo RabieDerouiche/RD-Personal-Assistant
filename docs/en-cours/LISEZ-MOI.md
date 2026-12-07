@@ -36,8 +36,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Depuis le 7/12 (PR #448) : la session du serveur fait la mise à jour de JARVIS elle-même (étape 0 de chaque demande groupée).
 - Fusionné (PR #449) et **sur le serveur le 7/12 à 9 h 50** : **0.172.0** ses Papiers pour OpenBot ; consigne de l'Assistant réécrite
   (`appliquer`), 7 « a-jour ». Fichiers du chat : `OpenBot/Shared/Transfers`. Le lien de dépôt répond 404 à un jeton inconnu.
-- En cours (branche) : **0.173.0** OpenBot de lui-même (chaque mail, routines dans la consigne, textes d'une ligne). Après la fusion :
-  demande nᵒ 3 au serveur (mise à jour, `appliquer`), puis il recolle les 3 textes d'une ligne dans OpenBot.
+- Fusionné (PR #451, 92c208f) et **sur le serveur le 7/12 à 10 h 20** : **0.173.0** OpenBot de lui-même (chaque mail de la boîte
+  principale en file, réveil immédiat ou en lot de 15 min ; routines dans la consigne, 3 sections vérifiées). Relevé à 10 h 41 : aucune
+  erreur, `toutDepuis` posé, aucun mail arrivé encore (non éprouvé en réel). Reste pour lui : recoller une dernière fois les 3 textes
+  d'une ligne (`jarvis-os/openbot/routines.md`). Le premier mail reçu sera le premier essai (à lire : `lotReveil`, son brouillon).
 - Ensuite : « L'Assistant confie » (le web aux bots spécialisés par JARVIS, réponse par notification), colis, missions au Claude du serveur.
 - Fait le 7/12 : fusion ; demande groupée au serveur. Ce qui suit est l'ancien plan, gardé pour mémoire : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
