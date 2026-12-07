@@ -23,8 +23,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Sur le serveur : rien de ce chantier. **Demande groupée nᵒ 8** (`docs/demandes-serveur-en-attente.md`, en tête) : elle passe
   **après la nᵒ 7** (JARVIS 0.177.0, qui écrit une suite dans `versions.json` JARVIS arrêté) ; mise à jour de JARVIS,
   `nod/routines.sh`, lectures.
-- Tâche planifiée « Mises à jour des agents » (`trig_012cTJw8g459dpeiHCHt1nDf`) : son texte dit aussi de traiter ce qu'il a retenu
-  de la Veille IA (un point par passage).
+- Tâche planifiée « Mises à jour des agents » (`trig_012cTJw8g459dpeiHCHt1nDf`) : son texte n'a pas pu être changé d'ici (il ne se
+  change que depuis la session où elle écrit ; refus du 7/12). Il renvoie à la section de `docs/jarvis-os-reprise.md`, dont le
+  point 6 dit quoi faire de la Veille IA, et `jarvis_versions` présente ces points comme des demandes : cela suffit. À la session
+  neuve de la tâche quotidienne, mettre dans son texte : « puis ce qu'il a retenu de la Veille IA, un point par passage ».
 - Non éprouvé en réel : un passage de Nod avec la nouvelle consigne ; un point voulu mis en place par la session quotidienne ;
   l'écran sur son iPhone.
 
