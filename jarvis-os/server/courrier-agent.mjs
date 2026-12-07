@@ -170,7 +170,7 @@ export function createCourrierAgent({S, save = () => {}, now = Date.now, gg, pap
         C.brouillons.push({id: r.id, client: client.id, nom: client.signe || client.name, at: now(), to, cc, fil: fil || '', objet, pieces: pieces.map((p) => p.filename), envoye: 0});
         if (C.brouillons.length > COURRIER_BROUILLONS_GARDES) C.brouillons.splice(0, C.brouillons.length - COURRIER_BROUILLONS_GARDES);
         save();
-        if (noter) { try { noter({id: r.id, fil: fil || r.threadId || '', a: [...to, ...cc], objet, texte}); } catch { /* 0.175.0 : le suivi ne bloque jamais un brouillon */ } }
+        if (noter) { try { noter({id: r.id, fil: fil || r.threadId || '', a: [...to, ...cc], objet, texte}); } catch { /* 0.176.0 : le suivi ne bloque jamais un brouillon */ } }
         return 'Brouillon prêt dans Gmail (rien n’est parti), identifiant ' + r.id + ' :\nÀ : ' + to.join(', ') + (cc.length ? '\nCc : ' + cc.join(', ') : '') + '\nObjet : ' + objet + (pieces.length ? '\nPièces jointes : ' + pieces.map((p) => p.filename).join(', ') : '') + (fil ? '\n(en réponse au fil ' + fil + ')' : '')
           + '\n\nMontre-lui ce mail en entier et attends son accord explicite avant d’appeler courrier_send avec cet identifiant.';
       }},

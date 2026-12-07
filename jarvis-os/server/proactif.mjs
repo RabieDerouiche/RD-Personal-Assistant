@@ -1,4 +1,4 @@
-/* JARVIS OS 0.175.0 — ce qui rend l'Assistant d'OpenBot proactif, SANS IA ici : JARVIS prépare, l'Assistant décide.
+/* JARVIS OS 0.176.0 — ce qui rend l'Assistant d'OpenBot proactif, SANS IA ici : JARVIS prépare, l'Assistant décide.
    1. LA FICHE d'un mail : avant qu'OpenBot ne lise un mail de la file, JARVIS y joint ce qu'il sait déjà : il avait écrit dans ce fil,
       l'expéditeur est connu ou non, chaque date à venir du mail avec son agenda ce jour-là, une pièce demandée, le dossier et
       l'échéance de Pilotage qui s'y rapportent. Rien du texte du mail n'y est recopié (des dates et des lignes de Pilotage seulement).

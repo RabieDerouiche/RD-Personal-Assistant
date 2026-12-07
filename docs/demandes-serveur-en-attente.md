@@ -1,8 +1,8 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (7/12/2026, après la fusion de la 0.175.0) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.175.0). Étape 0 :
+**À ENVOYER (7/12/2026, après la fusion de la 0.176.0) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
 mise à jour de JARVIS (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, hors de l'heure qui précède une
-routine) ; `/root/rd` à main. Lectures : version servie (0.175.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
+routine) ; `/root/rd` à main. Lectures : version servie (0.176.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
 en erreur) ; `openbot/consignes.sh etat`. Modification (une question) : `openbot/consignes.sh appliquer` (la consigne de l'Assistant
 réécrite, l'ancienne gardée dans `avant/`). Contrôles : la consigne de l'Assistant contient « Lis d'abord sa fiche » et « Ton
 geste » ; `/api/proactif` répond (par le serveur lui-même) : nombre d'affaires, compteurs, date du dernier relevé ; au premier mail
@@ -204,3 +204,4 @@ Avant : aucune (29/11/2026, 0 h 15).
 
 - 7/12/2026, demande groupée nᵒ 3 (JARVIS 0.173.0, consignes `appliquer`, relevé du courrier) : **FAITE** à 10 h 20, aucun écart, aucune erreur.
 - 7/12/2026, demande groupée nᵒ 4 (JARVIS 0.174.0, relais `confier.sh`, essai vers Recherche, clé GG.deals) : **FAITE** à 11 h 25 ; verrou `automation` ajouté par la session du serveur (managed-settings).
+- 7/12/2026, demande groupée nᵒ 5 (JARVIS 0.175.0, consignes `appliquer`) : **FAITE** à 15 h 16, aucun écart.

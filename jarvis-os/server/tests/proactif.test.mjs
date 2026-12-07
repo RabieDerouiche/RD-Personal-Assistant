@@ -1,4 +1,4 @@
-/* Banc de ce qui rend l'Assistant d'OpenBot proactif (0.175.0) : la fiche jointe à chaque mail, le registre de ce qui attend,
+/* Banc de ce qui rend l'Assistant d'OpenBot proactif (0.176.0) : la fiche jointe à chaque mail, le registre de ce qui attend,
    le suivi des brouillons, les mails restés sans traitement, le bilan : node jarvis-os/server/tests/proactif.test.mjs — données inventées */
 import {createProactif, lier, etiquetteDe, RELANCE_JOURS, ATTENTES_OUVERTES, NON_TRAITE_MS} from '../proactif.mjs';
 const results = []; let fails = 0;

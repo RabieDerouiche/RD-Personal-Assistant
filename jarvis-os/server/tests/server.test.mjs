@@ -1034,10 +1034,14 @@ try {
         /* 0.156.0 : un jeton au profil « courrier » (OpenBot) ne voit que ses outils : retrouver, ton, Papiers, brouillon, envoi, et lire Gmail */
         { const jc = await P('/api/mcp/jeton', {nom: 'OpenBot', profil: 'courrier'}), lc = await rpc(jc.body.jeton, 'tools/list', {}), nomsC = ((lc.body.result || {}).tools || []).map((x) => x.name).sort();
           const ic = await rpc(jc.body.jeton, 'initialize', {protocolVersion: '2025-06-18'}), xc = await rpc(jc.body.jeton, 'tools/call', {name: 'pilotage_lire', arguments: {onglet: 'Canal'}});
-          const nomsCAttendus = [...new Set([...nomsH, 'courrier_brouillon', 'courrier_contacts', 'courrier_send', 'courrier_exemples', 'papiers_chercher', 'jarvis_ordre' /* 0.166.0 */, 'papiers_lire', 'papiers_trier', 'papiers_deposer' /* 0.172.0 */, 'jarvis_confier' /* 0.174.0 */, 'assistant_bilan' /* 0.175.0 */])].sort();
+          const nomsCAttendus = [...new Set([...nomsH, 'courrier_brouillon', 'courrier_contacts', 'courrier_send', 'courrier_exemples', 'papiers_chercher', 'jarvis_ordre' /* 0.166.0 */, 'papiers_lire', 'papiers_trier', 'papiers_deposer' /* 0.172.0 */, 'jarvis_confier' /* 0.174.0 */, 'commandes_lire' /* 0.175.0 */, 'assistant_bilan' /* 0.176.0 */])].sort();
           ok('0.156 courrier (0.158 : il hérite de l’exécutant) : le jeton « OpenBot » voit ses outils et ceux de l’exécutant, chacun une fois ; sa consigne dit d’attendre son accord avant l’envoi',
             jc.status === 200 && jc.body.fixes.some((x) => x.nom === 'OpenBot' && x.profil === 'courrier') && JSON.stringify(nomsC) === JSON.stringify(nomsCAttendus) && new Set(nomsC).size === nomsC.length && nomsC.includes('routine_fin') && nomsC.includes('canal_repondre') && !nomsH.includes('courrier_send') && !nomsC.includes('courrier_envoyer')
             && /accord explicite sur CE mail/.test(ic.body.result.instructions) && !/jarvis_maintenant/.test(ic.body.result.instructions), JSON.stringify([jc.status, nomsC]));
+          { const cl = await rpc(jc.body.jeton, 'tools/call', {name: 'commandes_lire', arguments: {}}), tc = JSON.stringify(cl.body);
+            const oc = await rpc(jc.body.jeton, 'tools/call', {name: 'jarvis_ordre', arguments: {type: 'commande', id: 'inconnue', geste: 'livree'}}), toc = JSON.stringify(oc.body);
+            ok('0.175 colis : le jeton « OpenBot » lit ses commandes (aucune ici : il le dit) ; marquer une commande inconnue rend « introuvable » ; l’exécutant n’a pas commandes_lire',
+              cl.status === 200 && /Aucune commande/.test(tc) && /introuvable/i.test(toc) && !nomsH.includes('commandes_lire'), JSON.stringify([tc.slice(0, 300), toc.slice(0, 300)])); }
           /* 0.166.0 (sa décision du 6/12) : l'Assistant passe des ordres immédiats ; un rappel part, s'annule depuis l'app ; aucun autre profil n'a l'outil */
           { const o1 = await rpc(jc.body.jeton, 'tools/call', {name: 'jarvis_ordre', arguments: {type: 'rappel', texte: 'Appeler la crèche', quand: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10) + 'T10:00'}}), t1 = JSON.stringify(o1.body);
             const o2 = await rpc(jc.body.jeton, 'tools/call', {name: 'jarvis_ordre', arguments: {type: 'mail', a: 'x@example.org'}}), e1 = (await call('/api/ordres-ob', {headers: A})).body;
@@ -1045,11 +1049,11 @@ try {
             ok('0.166 ordres : le jeton « OpenBot » (courrier) pose un rappel tout de suite ; un type hors liste est refusé ; l’app voit l’ordre et l’annule (refusé sans appareil relié) ; ni l’exécutant ni la lecture n’ont l’outil',
               /Fait : rappel/.test(t1) && /routine, jeu, produit/.test(JSON.stringify(o2.body)) && !!id && e1.rappels.length === 1 && an.status === 200 && e2.ordres[0].annule > 0 && e2.rappels.length === 0 && sansAuth.status === 401
                 && !nomsH.includes('jarvis_ordre') && !nomsG.includes('jarvis_ordre'), JSON.stringify([t1, o2.body, e1, an.status, e2])); }
-          /* 0.175.0 : ce qui rend l'Assistant proactif. Le bilan de ses 7 jours (lui seul), l'état pour l'app (refusé sans appareil relié), et
+          /* 0.176.0 : ce qui rend l'Assistant proactif. Le bilan de ses 7 jours (lui seul), l'état pour l'app (refusé sans appareil relié), et
              courrier_traite qui ne prend pas une affaire inventée. Le détail (fiche, relances, échéances, brouillons) : proactif.test.mjs */
           { const bl = await rpc(jc.body.jeton, 'tools/call', {name: 'assistant_bilan', arguments: {}}), tb = JSON.stringify(bl.body), ep = await call('/api/proactif', {headers: A}), sansAuth = await call('/api/proactif');
             const ca = await rpc(jc.body.jeton, 'tools/call', {name: 'courrier_a_traiter', arguments: {}}), ct = await rpc(jc.body.jeton, 'tools/call', {name: 'courrier_traite', arguments: {id: 'rel-inventee', resume: 'Rien à faire.'}});
-            ok('0.175 proactif : le jeton « OpenBot » lit son bilan de la semaine ; l’app lit ce qui attend (refusé sans appareil relié) ; ni l’exécutant ni la lecture n’ont le bilan ; une affaire inconnue est refusée',
+            ok('0.176 proactif : le jeton « OpenBot » lit son bilan de la semaine ; l’app lit ce qui attend (refusé sans appareil relié) ; ni l’exécutant ni la lecture n’ont le bilan ; une affaire inconnue est refusée',
               /Sur 7 jours, l’Assistant de lui-même/.test(tb) && /Brouillons préparés de lui-même : 0/.test(tb) && ep.status === 200 && Array.isArray(ep.body.attentes) && typeof ep.body.bilan === 'string' && sansAuth.status === 401
                 && /Aucun courrier à traiter/.test(JSON.stringify(ca.body)) && /Courrier inconnu/.test(JSON.stringify(ct.body)) && !nomsH.includes('assistant_bilan') && !nomsG.includes('assistant_bilan'), JSON.stringify([tb, ep.status, ep.body, sansAuth.status, ca.body, ct.body]).slice(0, 900)); }
           /* 0.157.0 (son QCM du 3/12 : relances de dossiers et démarches pour OpenBot) : il lit Dossiers et Échéances, rien d'autre, et n'écrit rien dans Pilotage */

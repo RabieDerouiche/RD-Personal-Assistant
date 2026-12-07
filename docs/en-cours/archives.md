@@ -32,7 +32,12 @@
   activé par lui sur les 4 bots, essai vers Recherche « envoyee » (11 h 25) ; verrou de lecture du dossier `automation` pour Claude
   (managed-settings). Clé GG.deals posée (600 root, drop-in chargé) ; aucun appel encore journalisé : preuve au prochain relevé des jeux PC.
   Non éprouvé : la notification de la réponse d'un bot sur son iPhone ; un vrai mail traité par le Réveil (0.173.0).
-- Ensuite : colis, missions au Claude du serveur.
+- Notification de Recherche reçue sur son iPhone (7/12) : le chemin de « L'Assistant confie » est prouvé. Routines recollées (textes d'une ligne).
+- Fusionné (PR #456, ca6d7ec) et **sur le serveur le 7/12 à 15 h 16** : **0.175.0** ses colis (`commandes_lire`, `jarvis_ordre` type
+  commande) et les missions (consigne ; l'outil était déjà hérité). Consigne de l'Assistant réécrite, 7 « a-jour ». Une vraie demande
+  confiée par l'Assistant à Recherche est passée par le relais à 11 h 26 (« envoyee »).
+- Ses demandes du 7/12 (proactivité, confier, colis, missions) sont toutes livrées. Non éprouvé en réel : un vrai mail traité par le
+  Réveil ; un colis marqué par l'Assistant ; une mission proposée par lui ; le dépôt d'une photo (papiers_deposer).
 - Fait le 7/12 : fusion ; demande groupée au serveur. Ce qui suit est l'ancien plan, gardé pour mémoire : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).

@@ -423,7 +423,7 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
-## 7/12/2026 : il prépare et décide (JARVIS 0.175.0)
+## 7/12/2026 : il prépare et décide (JARVIS 0.176.0)
 
 Constat après la 0.173.0 : le Réveil lisait chaque mail seul. Comparé aux agents dits proactifs (revues d'octobre et novembre 2026),
 il manquait quatre choses, toutes hors d'OpenBot, donc faisables dans JARVIS :
@@ -436,8 +436,13 @@ il manquait quatre choses, toutes hors d'OpenBot, donc faisables dans JARVIS :
 - **La preuve** : un mail pas traité relance le Réveil une fois, puis le prévient ; `assistant_bilan` compte sur 7 jours les mails
   traités, les brouillons envoyés tels quels, retouchés ou jetés, les actions faites seul et annulées (lu par le Bilan de la semaine).
 - Message du Réveil : « Prêt : … → Ton geste : … », une recommandation, pas une liste d'options.
-- Détail serveur : `docs/jarvis-os.md`, 0.175.0. Non éprouvé en réel tant que la 0.175.0 n'est pas sur le serveur et qu'un vrai mail
+- Détail serveur : `docs/jarvis-os.md`, 0.176.0. Non éprouvé en réel tant que la 0.176.0 n'est pas sur le serveur et qu'un vrai mail
   n'est pas passé ; à lire alors : `GET /api/proactif`, puis `assistant_bilan` au Bilan suivant.
+
+## 7/12/2026 : ses colis et les missions (JARVIS 0.175.0)
+
+- `commandes_lire` : ses commandes (celles de JARVIS › Achats › Commandes). Marquer livrée, annulée, retournée : `jarvis_ordre`, type `commande`, seulement quand il le dit ; notifié, annulable dans JARVIS › OpenBot › Ordres.
+- Missions : `jarvis_proposer_mission` (déjà dans ses outils par l'héritage de l'exécutant) ; la mission attend son oui dans JARVIS.
 
 ## 7/12/2026 : l'Assistant confie (JARVIS 0.174.0)
 
