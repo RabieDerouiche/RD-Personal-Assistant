@@ -554,6 +554,20 @@ export function createGoogle({S, save, log = () => {}}) {
       const j = await api('GET', `${URLS.drive}/files?` + new URLSearchParams({q: `name = ${qs(nom)} and ${qs(idSur(dossier))} in parents and trashed = false`, fields: 'files(id)', pageSize: '1'}));
       return !!(j.files || []).length;
     },
+    /* 0.169.0 (relire « À trier ») : les PDF et photos posés directement dans un dossier (pas ses sous-dossiers), leurs octets, leurs
+       métadonnées, et leur DÉPLACEMENT (un parent remplacé par un autre, le nom changé) : jamais copié, jamais effacé, jamais partagé. */
+    lister: async (dossier, n = 100) => {
+      const qs = (v) => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const j = await api('GET', `${URLS.drive}/files?` + new URLSearchParams({q: `${qs(idSur(dossier))} in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`,
+        fields: 'files(id,name,mimeType,size,parents)', pageSize: String(Math.min(200, Math.max(1, n)))}));
+      return (j.files || []).filter((f) => f && f.id).map((f) => ({id: String(f.id), nom: String(f.name || ''), mime: String(f.mimeType || ''), taille: +f.size || 0}));
+    },
+    lire: (id, max) => apiOctets(`${URLS.drive}/files/${enc(idSur(id))}?alt=media`, max),
+    meta: (id) => api('GET', `${URLS.drive}/files/${enc(idSur(id))}?fields=${enc('id,name,parents,md5Checksum,trashed')}`),
+    deplacer: async ({id, de, vers, nom}) => {
+      const j = await api('PATCH', `${URLS.drive}/files/${enc(idSur(id))}?` + new URLSearchParams({addParents: idSur(vers), removeParents: idSur(de), fields: 'id,name,parents,webViewLink'}), {name: String(nom).slice(0, 200)});
+      return {id: String(j.id || id), name: String(j.name || nom), parents: Array.isArray(j.parents) ? j.parents.map(String) : [], lien: j.webViewLink || 'https://drive.google.com/file/d/' + (j.id || id) + '/view'};
+    },
     /* l'envoi en deux temps de Google (« resumable », fait pour un fichier de plus de 5 Mo) : les métadonnées, puis les octets à l'adresse
        rendue. Cette adresse doit être chez Google (même origine que l'adresse d'envoi) : sinon rien ne part. Le fichier créé est marqué « jarvis ». */
     envoyer: async ({dossier, nom, mime, octets}, retry = true) => {

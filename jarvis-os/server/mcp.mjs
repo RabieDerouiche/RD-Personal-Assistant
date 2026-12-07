@@ -358,9 +358,20 @@ export function createMcp({S, save, now = Date.now, version, base, outils, preve
     M.jetons.push({h: sha(t), type: 'fixe', id, nom: sien, profil: PROFILS.includes(profil) ? profil : 'lecture', ...(sg ? {signe: sg} : {}), at: now(), vu: null, suspendu: false}); save(); journal('jeton', n);
     return {jeton: t, id};
   }
+  /* 0.171.0 : changer le profil d'un jeton fixe SUR PLACE : le même jeton continue de marcher, rien à recoller dans l'agent.
+     Le nom d'un profil autre que « lecture » est vérifié par la route (comme à la création). « Signe comme » ne vaut que pour un veilleur. */
+  function changerProfil(id, profil) {
+    const f = fixes().find((x) => x.id === String(id || '')); if (!f) return {error: 'Ce jeton n’existe plus.'};
+    if (!PROFILS.includes(profil)) return {error: 'Profil inconnu.'};
+    if (f.profil === profil) return {ok: true, inchange: true};
+    const avant = f.profil || 'lecture'; f.profil = profil; if (profil !== 'veilleur') delete f.signe;
+    save(); journal('profil', f.nom + ' : ' + avant + ' → ' + profil); return {ok: true};
+  }
+  /* 0.171.0 : ce que chaque profil peut faire, en titres d'outils (le même calcul que tools/list) */
+  const droits = () => Object.fromEntries(PROFILS.map((p) => [p, permis({profil: p}).map((o) => String(o.title || o.name))]));
   const etat = () => {
     const fx = fixes().map((x) => ({id: x.id, nom: x.nom || 'Jeton fixe', profil: PROFILS.includes(x.profil) ? x.profil : 'lecture', ...(x.signe && x.signe !== x.nom ? {signe: x.signe} : {}), depuis: x.at, vu: x.vu || null, suspendu: !!x.suspendu}));
-    return {demandes: enAttente(), relies: relies(), fixes: fx, profils: PROFILS, fixe: fx.length ? {nom: fx[0].nom} : null};   /* « fixe » : pour une page de l'app encore en cache */
+    return {demandes: enAttente(), relies: relies(), fixes: fx, profils: PROFILS, droits: droits(), fixe: fx.length ? {nom: fx[0].nom} : null};   /* « fixe » : pour une page de l'app encore en cache */
   };
-  return {traiter, etat, decider, retirer, suspendre, jetonFixe, qui};
+  return {traiter, etat, decider, retirer, suspendre, jetonFixe, changerProfil, qui};
 }

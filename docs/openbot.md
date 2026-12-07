@@ -423,6 +423,25 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : les consignes s'écrivent seules (JARVIS 0.171.0, kit `consignes.sh`)
+
+Sa décision du 7/12 : ne plus recoller chaque consigne. Trouvé dans la doc d'OpenBot (`docs/architecture/agents.md`, non relu dans le
+code) : la consigne d'un agent est le fichier `AGENTS.md` (ou `CLAUDE.md` s'il n'y a que lui) à la racine de son espace de travail,
+relue à chaque tour ; aucune API ni commande ne crée un agent, ne change sa consigne ni ne branche un connecteur (l'API locale ne
+change que modèle et compte).
+- `jarvis-os/openbot/consignes.sh` : `chercher` (lecture seule), `installer` (depuis `/root/rd` : lien agent → dossier trouvé par la
+  première ligne de la consigne déjà collée ou par le nom du dossier, `/etc/jarvis-openbot/consignes.conf` ; copie
+  `/usr/local/sbin/jarvis-openbot-consignes` ; minuterie `jarvis-openbot-consignes.timer` à la 7e minute de chaque heure),
+  `etat`, `appliquer [--essai]`, `retirer`. Le texte vient de `/opt/rd` (donnée, jamais exécutée). L'écriture se fait sous
+  l'utilisateur openbot (`runuser`), jamais par root ; un lien ou un dossier hors de `/var/lib/openbot` est refusé ; la version
+  d'avant est gardée (root, 600, 5 par agent) dans `/var/lib/jarvis-openbot-consignes/avant/` ; l'état (noms, heures) dans
+  `etat.json` (644). Un agent créé après l'installation est cherché à chaque passage.
+- JARVIS (`server/consignes-ob.mjs`) : la carte d'OpenBot dans Équipe dit où en sont les consignes ; une notification par réécriture
+  (« Rien à coller ») ; une alerte par jour si un agent est introuvable ou refusé.
+- Reste manuel, une fois par agent : le créer dans l'app et brancher son connecteur (Réglages › Assistants reliés › « Relier un agent
+  d'OpenBot, en un passage » : réglages, connecteur avec son jeton, consigne, dans l'ordre). Les skills des bots se collent encore.
+- À confirmer à l'installation : le chemin des espaces de travail (`consignes.sh chercher`).
+
 ## 6/12/2026 : ses ordres à JARVIS (JARVIS 0.166.0)
 
 - L'Assistant a l'outil `jarvis_ordre` (profil `courrier` seulement) : lancer, mettre en pause ou reprendre une routine ; suivre ou

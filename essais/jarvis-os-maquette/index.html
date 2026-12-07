@@ -10640,6 +10640,21 @@ void main(){
           neuf && JS.mcp.suspendre ? h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { const etait = !!f.suspendu; if (maj(await JS.mcp.suspendre(f.id, !etait))) dire(etait ? f.nom + ' a de nouveau accès à JARVIS.' : f.nom + ' est suspendu : JARVIS refuse ses appels jusqu’à « Reprendre ».'); else dire('Le serveur ne répond pas : rien n’est changé.', true); }}, f.suspendu ? 'Reprendre' : 'Suspendre') : null,
           h('button', {type: 'button', class: 'btn ghost sm danger', onclick: () => confirmSheet({bot: 'claude', title: 'Retirer le jeton de ' + f.nom + ' ?', ok: 'Oui, retirer', cost: 'free', say: 'Son jeton ne marchera plus. Pour le relier de nouveau, il faudra créer un jeton et le lui redonner. Pour une pause, « Suspendre » suffit.', run: async () => { if (maj(await JS.mcp.retirer(f.id))) dire('Jeton de ' + f.nom + ' retiré.'); else dire('Le serveur ne répond pas : rien n’est retiré.', true); }})}, 'Retirer')))));
       rel.replaceChildren(...(items.length ? items : [h('li', {class: 'muted', text: 'Aucun assistant relié pour l’instant.'})]));
+      /* 0.171.0 : chaque jeton : son profil se change sur place (le même jeton : rien à recoller), et ce qu'il peut faire, en mots simples ;
+         sur une ligne à part (« .mcp-jeton-plus », juste sous la sienne) : la ligne du jeton garde son texte (nom, profil, état, boutons) */
+      rel.querySelectorAll('.mcp-jeton').forEach((li) => {
+        const f = (st.fixes || []).find((x) => x.id === li.dataset.jeton); if (!f) return;
+        const dr = st.droits && st.droits[f.profil], plus = h('li', {class: 'mcp-jeton-plus', 'data-jeton': f.id});
+        if (Array.isArray(dr)) plus.append(h('details', {class: 'mcp-droits'}, h('summary', {text: 'Ce qu’il peut faire (' + dr.length + ')'}), h('ul', {class: 'mcp-droits-l'}, dr.map((t) => h('li', {text: t})))));
+        if (JS.mcp.profil && neuf) {
+          const sel = h('select', {class: 'inp mcp-prof', 'aria-label': 'Profil de ' + f.nom}, (st.profils || []).map((p) => h('option', {value: p, text: (MCP_PROFILS[p] || p).split(' : ')[0]})));
+          sel.value = f.profil;
+          sel.addEventListener('change', async () => { const r = await JS.mcp.profil(f.id, sel.value);
+            if (r && !r.error) { maj(r); dire(f.nom + ' : ' + (MCP_PROFILS[sel.value] || sel.value).split(' : ')[0] + ', avec le même jeton (rien à recoller).'); } else { sel.value = f.profil; dire((r && r.error) || 'Le serveur ne répond pas : rien n’a changé.', true); } });
+          plus.prepend(h('label', {class: 'mcp-prof-l'}, h('small', {class: 'muted', text: 'Profil '}), sel));
+        }
+        if (plus.childNodes.length) li.after(plus);
+      });
       const vus = (st.journal || []).filter((x) => x.genre === 'outil').slice(0, 3);
       jr.textContent = vus.length ? 'Derniers accès : ' + vus.map((x) => x.nom + ', ' + x.outil.replace(/^jarvis_/, '').replace(/_/g, ' ') + ' (' + fmt(new Date(x.at), {hour: '2-digit', minute: '2-digit'}) + ')').join(' · ') : '';
       /* ce que les exécutants ont écrit (Pilotage, brouillons, notifications), le plus récent d'abord */
@@ -10677,9 +10692,49 @@ void main(){
       const jeton = r.jeton; delete r.jeton; delete r.id; maj(r); nomJ.value = ''; out.classList.remove('is-bad');
       out.replaceChildren(document.createTextNode('Jeton de ' + (n || 'Jeton fixe') + (sg ? ' (il signe « ' + sg + ' »)' : '') + ', montré une seule fois (en-tête « Authorization: Bearer … ») : '), h('code', {class: 'mcp-jeton-neuf', text: jeton}), copier(jeton));
     };
+    /* 0.171.0 (sa demande du 6/12/2026 : le va-et-vient agent, connecteur, jeton) : « Relier un agent d'OpenBot », en un passage. OpenBot
+       n'a pas d'API pour créer un agent : JARVIS prépare tout, dans l'ordre, sur un seul écran ; la consigne s'écrit seule quand la
+       minuterie du kit est installée (consignes.sh), sinon elle est là, à copier. */
+    let relier = null; const low = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const agents = JS.mcp.agents ? await JS.mcp.agents() : null;
+    if (Array.isArray(agents) && agents.length && JS.mcp.relier) {
+      const cons = JS.openbot && JS.openbot.consignes ? await JS.openbot.consignes() : null, auto = !!(cons && Array.isArray(cons.agents));
+      const ida = 'mcp-' + (++SEQ), idj = 'mcp-' + (++SEQ), res = h('div', {class: 'mcp-rel-res'});
+      const selA = h('select', {class: 'inp mcp-rel-agent', id: ida}, agents.map((a) => h('option', {value: a.id, text: a.nom})));
+      const selJ = h('select', {class: 'inp mcp-rel-jeton', id: idj}), lJ = h('div', {class: 'mcp-rel-jeton-l'}, h('label', {for: idj, class: 'pick-label', text: 'Son jeton'}), selJ);
+      const ag = () => agents.find((a) => a.id === selA.value) || agents[0];
+      const jetons = () => { const a = ag(); lJ.hidden = !a.profil; if (!a.profil) { selJ.replaceChildren(); return; }
+        const memes = (st.fixes || []).filter((f) => f.profil === a.profil), deja = memes.find((f) => low(f.nom) === low(a.jeton));
+        selJ.replaceChildren(...(deja ? [] : [h('option', {value: '', text: 'Nouveau jeton « ' + a.jeton + ' »'})]), ...memes.map((f) => h('option', {value: f.id, text: 'Remplacer « ' + f.nom + ' »'})));
+        selJ.value = deja ? deja.id : ''; };
+      const etape = (n, titre, ...corps) => h('li', {class: 'mcp-rel-etape'}, h('b', {text: n + '. ' + titre}), ...corps);
+      const ligne = (lab, val, cl) => h('div', {class: 'set-uri'}, h('small', {text: lab}), h('code', {class: cl || '', text: val}), copier(val));
+      const preparer = async () => {
+        const a = ag(), r = await JS.mcp.relier(a.id, a.profil ? selJ.value : '');
+        if (!r || r.error || !r.agent) { dire((r && r.error) || 'Le serveur ne répond pas : rien n’est préparé.', true); return; }
+        const jeton = r.jeton; delete r.jeton; maj(r); jetons();
+        const ta = h('textarea', {class: 'inp mcp-rel-consigne', readonly: '', rows: '6', 'aria-label': 'Consigne de ' + a.nom}); ta.value = r.agent.consigne;
+        const consigne = auto && (cons.agents || []).some((x) => x.id === a.id)
+          ? etape(a.profil ? 3 : 2, 'Sa consigne', h('p', {class: 'muted', text: 'Rien à coller : JARVIS l’écrit seul dans l’agent (dans l’heure), et la met à jour à chaque changement du kit.'}), h('details', {}, h('summary', {text: 'La voir'}), ta, copier(r.agent.consigne)))
+          : etape(a.profil ? 3 : 2, 'Sa consigne (Infos › Connaissances › Fichier d’instructions)', ta, copier(r.agent.consigne));
+        res.replaceChildren(h('ol', {class: 'mcp-rel-l'},
+          etape(1, 'Dans OpenBot, crée l’agent « ' + a.nom + ' »', h('p', {class: 'mcp-rel-reg', text: r.agent.reglages})),
+          a.profil ? etape(2, 'Son connecteur JARVIS (Marketplace › Apps › Ajout personnalisé)', ligne('Nom', 'JARVIS'), ligne('Adresse', st.adresse || r.adresse || ''), ligne('En-tête', 'Authorization'),
+            ligne('Valeur (montrée une seule fois)', 'Bearer ' + jeton, 'mcp-rel-valeur'), h('p', {class: 'muted', text: 'Jeton « ' + r.nomJeton + ' »' + (r.remplace ? ' : l’ancien ne marche plus.' : '.') + ' Puis, dans le connecteur, Agents : coche « ' + a.nom + ' » seulement.'})) : null,
+          consigne));
+        dire(a.profil ? 'Prêt : suis les étapes dans l’ordre, sans revenir ici.' : 'Prêt : cet agent n’a pas de connecteur.');
+      };
+      selA.addEventListener('change', () => { jetons(); res.replaceChildren(); });
+      jetons();
+      relier = h('details', {class: 'mcp-relier'}, h('summary', {text: 'Relier un agent d’OpenBot, en un passage'}),
+        h('p', {class: 'muted', text: 'Choisis l’agent : JARVIS prépare son jeton et tout ce qu’il faut coller, dans l’ordre.'}),
+        h('label', {for: ida, class: 'pick-label', text: 'L’agent'}), selA, lJ,
+        h('button', {type: 'button', class: 'btn sm mcp-rel-go', onclick: preparer}, 'Préparer'), res);
+    }
     card.append(h('p', {class: 'muted', text: 'L’app Claude (et tes assistants reliés) peut lire JARVIS (ta journée, tes missions, ce qu’il retient, la météo) et te proposer une mission ou un ordre à un bot : la proposition attend ton accord dans Équipe, filtre Demandes. Rien ne part sans toi.'}),
       h('div', {class: 'set-uri'}, h('small', {text: 'Adresse à donner (app Claude : Réglages, Connecteurs, « Ajouter un connecteur personnalisé ») :'}), h('code', {text: st.adresse}), copier(st.adresse)),
       dem, rel, jr,
+      relier,
       h('details', {class: 'mcp-fixe'}, h('summary', {text: 'Jeton fixe, pour un assistant qui accepte un en-tête (OpenBot, Nod, Hermes du portail)'}),
         h('form', {class: 'pick-form mcp-form', onsubmit: creer},
           h('label', {for: idn, class: 'pick-label', text: 'Son nom'}), nomJ,
@@ -10702,6 +10757,9 @@ void main(){
     setTimeout(tick, 3000);
     return card;
   }
+  document.head.append(h('style', {id: 'mcp-171', text: '.mcp-relier{display:grid;gap:8px;min-width:0}.mcp-relier>summary{cursor:pointer;font-weight:600}.mcp-rel-l{display:grid;gap:12px;padding-left:20px;margin:6px 0 0}'
+    + '.mcp-rel-etape{display:grid;gap:6px;min-width:0}.mcp-rel-reg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:13px;color:var(--muted)}.mcp-rel-consigne{width:100%;box-sizing:border-box;min-height:110px;font-size:12.5px;line-height:1.4}'
+    + '.mcp-rel-res .set-uri code{overflow-wrap:anywhere;min-width:0}.mcp-jeton-plus{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-4px 0 8px}.mcp-prof-l{display:flex;align-items:center;gap:6px;min-width:0}.mcp-droits{flex-basis:100%;font-size:13px}.mcp-droits>summary{cursor:pointer;color:var(--muted)}.mcp-droits-l{margin:4px 0 0;padding-left:18px}.mcp-prof{max-width:100%;min-width:0;width:auto;font-size:13px}'}));
   window.__MCP_CARTE = mcpCard;   /* 0.158.0 : le banc de l'app lit les libellés des profils avec un faux serveur (la maquette n'a pas de serveur MCP) */
   /* 0.38.0 (choix du 21/11/2026, « Skills ») : les modes d'emploi relus que les missions de Claude chargent */
   async function skillsCard(JS) {
@@ -12575,9 +12633,20 @@ void main(){
       delete DP.occupe[x.id];
       if (r.ok && r.range) {
         delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id);
-        toast('Rangé dans ton Drive', '« ' + r.range.nom + ' » dans ' + cheminDit(r.range.chemin) + '.', true);
+        toast(x.source === 'a-trier' ? 'Déplacé dans ton Drive' : 'Rangé dans ton Drive', '« ' + r.range.nom + ' » dans ' + cheminDit(r.range.chemin) + '.', true);
         PT.at = 0;   /* l'arbre de Papiers sera relu : le fichier y apparaît */
       } else toast(r.code === 'portee' ? 'Reconnecte Google une fois' : 'Pas rangé', r.error || 'Erreur.', true);
+      depotDessine(); depotLoad(true);
+    }
+    /* 0.169.0 : relire « À trier » : ses papiers déjà dans Drive (d'avant l'OCR) sont lus et proposés ; son oui les déplace */
+    async function depotRelire() {
+      const api = depotAPI(); if (!api || !api.relire || DP.relit) return;
+      DP.relit = true; depotDessine();
+      let r; try { r = await api.relire(); } catch (e) { r = {ok: false, error: 'Relecture impossible.'}; }
+      DP.relit = false;
+      if (!r.ok) toast(r.code === 'portee' ? 'Reconnecte Google une fois' : 'Pas relu', r.error || 'Erreur.', true);
+      else if (!r.ajoutes) toast('Rien de neuf dans « À trier »', r.vus ? 'Ce qui y est déjà a été proposé, ou n’est ni un PDF ni une photo.' : 'Le dossier est vide.', true);
+      else toast(r.ajoutes + (r.ajoutes > 1 ? ' papiers de « À trier » attendent' : ' papier de « À trier » attend') + ' ton oui', (r.reste ? 'Encore ' + r.reste + ' à relire : relance quand ceux-ci sont rangés. ' : '') + 'Les photos sont lues sur le serveur : la proposition arrive en quelques secondes.', true);
       depotDessine(); depotLoad(true);
     }
     async function depotRetirer(x) {
@@ -12586,7 +12655,7 @@ void main(){
       DP.conf = ''; DP.occupe[x.id] = 'Retrait…'; depotDessine();
       let r; try { r = await api.retirer(x.id); } catch (e) { r = {ok: false, error: 'Retrait impossible.'}; }
       delete DP.occupe[x.id];
-      if (r.ok) { delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id); toast('Retiré', 'Le fichier est effacé du serveur ; rien n’est parti dans ton Drive.', true); }
+      if (r.ok) { delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id); toast('Retiré', x.source === 'a-trier' ? 'Il reste dans « À trier » de ton Drive ; il ne sera plus reproposé.' : 'Le fichier est effacé du serveur ; rien n’est parti dans ton Drive.', true); }
       else toast('Pas retiré', r.error || 'Erreur.', true);
       depotDessine(); depotLoad(true);
     }
@@ -12601,12 +12670,12 @@ void main(){
       const corrige = e.dossier != null || e.nom != null;
       return h('article', {class: 'card dep-item' + (p.prive ? ' is-prive' : ''), 'data-depot': x.id},
         h('div', {class: 'dep-recu'}, h('span', {class: 'pf-x', 'data-x': ext, text: ext}), h('div', {class: 'dep-recu-t'}, h('b', {text: x.nom}),
-          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
+          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : x.source === 'a-trier' ? ' dans « À trier » de ton Drive' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
         h('p', {class: 'dep-raison' + (p.prive ? ' is-prive' : ''), text: x.reflexion ? 'JARVIS cherche une meilleure proposition…' : p.raison || 'Proposition de JARVIS.'}),
         h('div', {class: 'field'}, h('label', {for: sid, class: 'pick-label', text: corrige ? 'Dossier (choisi par toi)' : 'Dossier proposé'}), sel),
         h('div', {class: 'field'}, h('label', {for: nid, class: 'pick-label', text: 'Nom du fichier'}), h('div', {class: 'dep-nom-l'}, nom, h('span', {class: 'dep-ext', text: '.' + (x.ext || '')}))),
         h('div', {class: 'row-actions'},
-          h('button', {type: 'button', class: 'btn main dep-oui', disabled: !!occ, onclick: () => depotValider(x)}, occ || 'Oui, ranger ici'),
+          h('button', {type: 'button', class: 'btn main dep-oui', disabled: !!occ, onclick: () => depotValider(x)}, occ || (x.source === 'a-trier' ? 'Oui, déplacer ici' : 'Oui, ranger ici')),
           h('button', {type: 'button', class: 'btn ghost dep-non', disabled: !!occ, onclick: () => depotRetirer(x)}, DP.conf === x.id ? 'Retirer pour de bon ?' : 'Retirer')));
     }
     function depotAide() {
@@ -12631,6 +12700,8 @@ void main(){
       const file = h('input', {class: 'inp dep-file', type: 'file', id, multiple: true, accept: 'application/pdf,image/jpeg,image/png,image/heic,image/heif,.pdf,.jpg,.jpeg,.png,.heic', onchange: () => { const l = [...(file.files || [])]; file.value = ''; depotEnvoyer(l); }});
       out.push(h('div', {class: 'field'}, h('label', {for: id, class: 'pick-label', text: 'Le fichier (PDF ou photo, ' + Math.round((d.max || 26214400) / 1048576) + ' Mo au plus)'}), file),
         DP.envoi ? h('p', {class: 'muted dep-envoi', role: 'status', text: 'Envoi en cours…'}) : null,
+        d.lie && d.portee !== 'non' && depotAPI().relire ? h('div', {class: 'dep-relire-l'}, h('button', {type: 'button', class: 'btn ghost sm dep-relire', disabled: !!DP.relit, onclick: depotRelire}, DP.relit ? 'Relecture…' : 'Relire « À trier »'),
+          h('small', {class: 'muted dep-relire-aide', text: 'Tes papiers déjà dans ton Drive, dans « À trier » : JARVIS les lit (photos comprises) et propose ; ton oui les y déplace, rien n’est copié.'})) : null,
         h('h3', {class: 'dep-h'}, 'En attente de ton oui', d.attente.length ? h('small', {text: String(d.attente.length)}) : null),
         d.attente.length ? h('p', {class: 'muted', text: 'Gardé ' + (d.jours || 30) + ' jours sur ton serveur, puis effacé.'}) : h('p', {class: 'muted dep-vide', text: 'Rien n’attend.'}),
         d.attente.map((x) => depotCarte(x, d)));
@@ -12677,7 +12748,7 @@ void main(){
       DP.at = 0; depotLoad(true); partageEnvoie();
       return true;
     };
-    document.head.append(h('style', {id: 'ux-0910', text: '.dep-jarvis{display:grid;gap:10px;padding:16px}.dep-jarvis .dep-t{font:700 17px var(--display)}.dep-jarvis p{margin:0}'
+    document.head.append(h('style', {id: 'ux-0910', text: '.dep-jarvis{display:grid;gap:10px;padding:16px}.dep-jarvis .dep-t{font:700 17px var(--display)}.dep-jarvis p{margin:0}.dep-relire-l{display:grid;gap:4px;justify-items:start}'
       + '.dep-h{display:flex;align-items:baseline;gap:8px;margin:8px 0 0;font:700 15px var(--display);color:var(--fg)}.dep-h small{font:600 12px var(--display);color:var(--muted)}'
       + '.dep-relier{display:grid;gap:6px;justify-items:start;padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--warn),.55);background:rgba(var(--warn),.08)}.dep-relier p{font-size:14px;color:var(--fg)}'
       + '.dep-item{display:grid;gap:10px;padding:14px!important}.dep-recu{display:flex;gap:10px;align-items:center;min-width:0}.dep-recu-t{display:grid;gap:2px;min-width:0}.dep-recu-t b{font-size:15px;overflow-wrap:anywhere}.dep-recu-t small{font-size:12.5px;color:var(--muted)}'
@@ -14419,7 +14490,7 @@ void main(){
       const pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme], m = j.meilleur, achete = j.statut === 'achete';
       const offre = (o) => h('li', {class: estMeilleur(j, o) ? 'best' : '', 'data-src': o.source},
         h('span', {}, o.boutique, o.sorte && sorteDe(o) ? h('em', {class: 'jx-sorte ' + o.sorte, text: sorteDe(o)}) : null), h('b', {text: prix(o.prix)}),
-        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : o.vu === 'comparateur' ? 'prix vu sur ' + (o.via || 'un comparateur') + ', à vérifier chez ' + o.boutique : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
+        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : o.gg ? 'meilleur prix relevé par GG.deals (sa page compare les sites)' : o.vu === 'comparateur' ? 'prix vu sur ' + (o.via || 'un comparateur') + ', à vérifier chez ' + o.boutique : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],
@@ -15811,6 +15882,24 @@ void main(){
       const p = panel('Versions des agents', h('span', {class: 'aside ver-quand', text: d ? vrDepuis(d.verifieLe) : ''}), h('div', {class: 'ag-list'}, ...corps), h('div', {class: 'row-actions'}, btn));
       p.id = 'ver-agents'; el.append(p);
     };
+    /* 0.171.0 (sa décision du 7/12/2026) : les consignes des agents d'OpenBot s'écrivent seules (minuterie du kit) : la carte d'OpenBot dit
+       où elles en sont (à jour, dernière réécriture et pour qui, un agent pas mis à jour). Hors serveur : window.__CONSIGNES_OB. */
+    const CO = {data: null, at: 0, loading: null};
+    const coLoad = () => {
+      const api = SRV_OS ? window.JarvisServeur && window.JarvisServeur.openbot : null;
+      if (CO.loading || (CO.at && Date.now() - CO.at < 60000)) return;
+      CO.loading = Promise.resolve(api && api.consignes ? api.consignes() : window.__CONSIGNES_OB || null).then((d) => { CO.data = d && Array.isArray(d.agents) ? d : null; })
+        .catch(() => {}).finally(() => { CO.at = Date.now(); CO.loading = null; if (TAB === 'agents' && CO.data) renderView(true); });
+    };
+    const coLigne = () => {
+      const d = CO.data; if (!d) return null;
+      const ko = d.agents.filter((a) => a.etat === 'refuse' || a.etat === 'introuvable'), bons = d.agents.filter((a) => a.etat === 'a-jour' || a.etat === 'ecrit').length, e = (d.ecrits || [])[0];
+      return h('p', {class: 'ag-cons' + (ko.length ? ' is-amber' : ''), text: 'Consignes : ' + bons + ' agent' + (bons > 1 ? 's' : '') + ' à jour, écrites par JARVIS (rien à coller)'
+        + (e && e.quand ? ' · dernière réécriture le ' + new Date(e.quand * 1000).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' : ' + e.noms.join(', ') : '')
+        + (ko.length ? ' · pas mis à jour : ' + ko.map((a) => a.nom + (a.etat === 'introuvable' ? ' (introuvable)' : ' (refusé)')).join(', ') : '') + '.'});
+    };
+    { const VA171 = VIEWS.agents;
+      VIEWS.agents = (el) => { VA171(el); coLoad(); const c = el.querySelector('[data-agent="openbot"]'), l = coLigne(); if (c && l) { const r = c.querySelector('.ver-v'); if (r) r.after(l); else c.append(l); } }; }
     const VEQ164 = VIEWS.equipe;
     VIEWS.equipe = (el) => {
       VEQ164(el);

@@ -3191,8 +3191,8 @@ srv.listen(0, async () => {
       const f = await lireFiche();
       if (process.env.JEUX_CAPTURE) await q.screenshot({path: process.env.JEUX_CAPTURE + '-fiche.png', fullPage: true});
       ok('0.136 fiche d’un jeu (toucher la carte) : toutes ses offres, l’officielle d’abord puis de la moins chère à la plus chère, le meilleur marqué ; chaque « Ouvrir chez … » mène au lien tel que rendu, nouvel onglet ; l’historique ; la prudence sur les sites de clés',
-        !!f && f.titre === 'Neon Harbor' && /^Jeu · PC$/.test(f.kicker) && f.offres.map((x) => x.replace(/\s/g, ' ')).join('|') === 'Steamofficiel=19,99 €|*Enebaclé=11,90 €|Instant Gamingclé=12,49 €|GOGboutique officielle=17,99 €'
-          && f.liens.length === 4 && f.liens[1][0] === 'https://www.exemple-cles.com/neon-harbor' && f.liens.every((l) => l[1] === '_blank' && /noopener/.test(l[2])) && /site de clés/.test(f.note), JSON.stringify(f));
+        !!f && f.titre === 'Neon Harbor' && /^Jeu · PC$/.test(f.kicker) && f.offres.map((x) => x.replace(/\s/g, ' ')).join('|') === 'Steamofficiel=19,99 €|*Enebaclé=11,90 €|Sites de clésclé=12,20 €|Instant Gamingclé=12,49 €|GOGboutique officielle=17,99 €'   /* 0.170.0 : l’offre de GG.deals */
+          && f.liens.length === 5 && f.liens[1][0] === 'https://www.exemple-cles.com/neon-harbor' && f.liens.every((l) => l[1] === '_blank' && /noopener/.test(l[2])) && /site de clés/.test(f.note), JSON.stringify(f));
       ok('0.137 fiche : un historique PAR SOURCE (sa demande du 2/12) : pour un jeu PC, Steam puis « ailleurs PC », chacun sa courbe (un point par jour) et son dernier prix', !!f && f.courbes.map((x) => x.replace(/\s/g, ' ')).join('|') === 'steam:2:19,99 €|pc:2:11,90 €', JSON.stringify(f && f.courbes));
       ok('0.137 fiche : un seul geste d’achat (« Je l’ai acheté », dont la feuille propose « Juste « acheté » ») ; « Relire les prix », « Retirer du suivi » ; mesurée : rien ne dépasse, aucun bouton sous 40 px', !!f && f.gestes.join('|') === 'Je l’ai acheté|Relire les prix|Retirer du suivi' && f.dehors === 0 && f.petits === 0, JSON.stringify(f && [f.gestes, f.dehors, f.petits]));
       await q.evaluate(() => { document.querySelector('#sheet .sheet-close').click(); }); await q.waitForTimeout(400);
@@ -3957,6 +3957,91 @@ srv.listen(0, async () => {
         const mic = (F || []).find((x) => /Micromania/.test(x)) || '', en = (F || []).find((x) => /Eneba/.test(x)) || '';
         ok('0.167 fiche d’un jeu PS5 : l’offre lue sur un comparateur le dit (« prix vu sur Ledenicheur, à vérifier chez Micromania ») ; la clé PS5 d’Eneba s’appelle « code PSN »',
           /prix vu sur Ledenicheur, à vérifier chez Micromania/.test(mic) && /code PSN/.test(en) && !/\bclé\b/.test(en) && errs.length === e0, JSON.stringify(F));
+        await q.context().close(); }
+    });
+    await seg(171, async () => {
+      /* 0.171.0 (sa demande du 6/12/2026 : réglages MCP pénibles, le va-et-vient) : « Relier un agent d'OpenBot » : choisir l'agent, préparer ;
+         un écran donne, dans l'ordre, les réglages, le connecteur (nom, adresse, en-tête, jeton montré une fois) et la consigne à copier ;
+         chaque jeton : son profil se change sur place, « Ce qu'il peut faire » en mots simples. Faux serveur (la maquette n'a pas de MCP). */
+      { const q = await page('#reglages'); await calme(q); const e0 = errs.length;
+        const R = await q.evaluate(async () => { if (typeof window.__MCP_CARTE !== 'function') return null;
+          const pause = () => new Promise((z) => setTimeout(z, 200));
+          const st = {adresse: 'https://exemple.invalid/mcp', profils: ['lecture', 'executant', 'veilleur', 'courrier', 'recherche'], fixes: [{id: 'j1', nom: 'OpenBot', profil: 'courrier', vu: Date.now() - 3600e3}, {id: 'j3', nom: 'Voyage perso', profil: 'recherche'}],
+            droits: {courrier: ['Ce qui compte maintenant', 'Écrire un brouillon'], recherche: ['Ses préférences pour une recherche'], lecture: ['Ce qui compte maintenant'], executant: [], veilleur: []}, demandes: [], relies: [], journal: [], actes: []};
+          const AG = [{id: 'assistant', nom: 'Assistant', profil: 'courrier', jeton: 'OpenBot', reglages: 'Réglages de l’Assistant', consigne: 'Tu es l’assistant.'},
+            {id: 'voyage', nom: 'Voyage', profil: 'recherche', jeton: 'OpenBot Voyage', reglages: 'Infos › Règles › Autorisations › Espace de travail uniquement', consigne: 'Tu es le bot Voyage.'},
+            {id: 'atelier', nom: 'Atelier', profil: '', jeton: '', reglages: 'Aucun connecteur (ni JARVIS, ni autre).', consigne: 'Tu es l’Atelier.'}];
+          const appels = [], JS = {mcp: {etat: async () => st, agents: async () => AG,
+            relier: async (agent, remplace) => { appels.push('relier:' + agent + ':' + (remplace || '')); const a = AG.find((x) => x.id === agent); return a.profil ? {ok: true, agent: a, nomJeton: remplace ? 'Voyage perso' : a.jeton, jeton: 'jvf_exemple123', ...st} : {ok: true, agent: a, ...st}; },
+            profil: async (id, pr) => { appels.push('profil:' + id + ':' + pr); st.fixes.find((f) => f.id === id).profil = pr; return {ok: true, ...st}; }}};
+          const c = await window.__MCP_CARTE(JS); document.querySelector('#view').append(c);
+          const rel = c.querySelector('.mcp-relier'); if (!rel) return {rel: false}; rel.open = true;
+          const r = {sum: rel.querySelector('summary').textContent, opts: [...rel.querySelectorAll('.mcp-rel-agent option')].map((o) => o.textContent)};
+          const sa = rel.querySelector('.mcp-rel-agent'); sa.value = 'voyage'; sa.dispatchEvent(new Event('change'));
+          const sj = rel.querySelector('.mcp-rel-jeton'); r.jopts = [...sj.options].map((o) => o.textContent); r.jdef = sj.value; sj.value = 'j3'; sj.dispatchEvent(new Event('change'));
+          rel.querySelector('.mcp-rel-go').click(); await pause();
+          r.etapes = [...rel.querySelectorAll('.mcp-rel-res .mcp-rel-etape')].map((x) => x.innerText.replace(/\s+/g, ' '));
+          r.valeur = (rel.querySelector('.mcp-rel-res .mcp-rel-valeur') || {}).textContent; r.consigne = (rel.querySelector('.mcp-rel-res textarea') || {}).value;
+          r.copies = rel.querySelectorAll('.mcp-rel-res button').length;
+          sa.value = 'atelier'; sa.dispatchEvent(new Event('change')); r.jcache = rel.querySelector('.mcp-rel-jeton-l').hidden; r.vide = !rel.querySelector('.mcp-rel-res .mcp-rel-etape');
+          rel.querySelector('.mcp-rel-go').click(); await pause();
+          r.etapes2 = [...rel.querySelectorAll('.mcp-rel-res .mcp-rel-etape')].map((x) => x.innerText.replace(/\s+/g, ' '));
+          const ps = c.querySelector('.mcp-jeton-plus[data-jeton="j3"] .mcp-prof'); r.prof = !!ps; if (ps) { r.pval = ps.value; ps.value = 'lecture'; ps.dispatchEvent(new Event('change')); await pause(); }
+          const dj = c.querySelector('.mcp-jeton-plus[data-jeton="j1"] .mcp-droits'); if (dj) dj.open = true; r.droits = ((dj || {}).textContent || '');
+          const W = innerWidth; r.deb = [...c.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length;
+          r.appels = appels; c.remove(); return r; });
+        ok('0.171 Réglages › Assistants reliés : « Relier un agent d’OpenBot » liste les agents du kit ; pour Voyage, le jeton se crée « OpenBot Voyage » ou remplace un jeton du même profil',
+          !!R && /Relier un agent d’OpenBot/.test(R.sum) && R.opts.join() === 'Assistant,Voyage,Atelier' && R.jopts.join('|') === 'Nouveau jeton « OpenBot Voyage »|Remplacer « Voyage perso »' && R.jdef === '', JSON.stringify(R));
+        ok('0.171 « Préparer » : trois étapes dans l’ordre (créer l’agent et ses réglages ; le connecteur JARVIS : adresse, en-tête Authorization, « Bearer » et le jeton montré une fois ; la consigne à copier), chacune avec son bouton « Copier »',
+          !!R && R.appels.includes('relier:voyage:j3') && R.etapes.length === 3 && /crée l’agent « Voyage »/.test(R.etapes[0]) && /Espace de travail uniquement/.test(R.etapes[0]) && /JARVIS/.test(R.etapes[1]) && /exemple\.invalid\/mcp/.test(R.etapes[1])
+          && /Authorization/.test(R.etapes[1]) && R.valeur === 'Bearer jvf_exemple123' && /montrée? une seule fois/.test(R.etapes[1]) && R.consigne === 'Tu es le bot Voyage.' && R.copies >= 4, JSON.stringify(R && [R.etapes, R.valeur, R.copies]));
+        ok('0.171 un agent sans connecteur (Atelier) : pas de jeton à choisir, deux étapes, « Aucun connecteur » dit ; changer d’agent efface l’écran d’avant (le jeton n’y reste pas)',
+          !!R && R.jcache === true && R.vide === true && R.etapes2.length === 2 && /Aucun connecteur/.test(R.etapes2[0]) && !R.etapes2.join(' ').includes('jvf_'), JSON.stringify(R && R.etapes2));
+        ok('0.171 chaque jeton : son profil se change sur place (le même jeton) ; « Ce qu’il peut faire » liste ses outils en mots simples ; rien ne dépasse',
+          !!R && R.prof && R.pval === 'recherche' && R.appels.includes('profil:j3:lecture') && /Ce qu’il peut faire/.test(R.droits) && /Écrire un brouillon/.test(R.droits) && R.deb === 0, JSON.stringify(R && [R.pval, R.appels, R.droits, R.deb]));
+        ok('0.171 aucune erreur de page', errs.length === e0, errs.slice(e0).join(' | '));
+        await q.context().close(); }
+      /* Équipe : la carte d'OpenBot dit où en sont les consignes (écrites par JARVIS, rien à coller) */
+      { const q = await page('#agents'); await calme(q); await jusqua(q, () => !!document.querySelector('#view [data-agent="openbot"] .ag-cons'), null, 6000);
+        const C = await q.evaluate(() => { const x = document.querySelector('#view [data-agent="openbot"] .ag-cons'), W = innerWidth; return x ? {t: x.textContent, deb: x.getBoundingClientRect().right > W + 1} : null; });
+        ok('0.171 Équipe : la carte d’OpenBot dit « Consignes : 7 agents à jour, écrites par JARVIS (rien à coller) » et la dernière réécriture (Voyage, Sorties)',
+          !!C && /^Consignes : 7 agents à jour, écrites par JARVIS \(rien à coller\) · dernière réécriture le .+ : Voyage, Sorties\.$/.test(C.t) && !C.deb, JSON.stringify(C));
+        await q.context().close(); }
+    });
+    await seg(170, async () => {
+      /* 0.170.0 : les prix PC de GG.deals (sa clé) : « Sites de clés » et « Boutiques PC », dits relevés par GG.deals, la page du jeu à ouvrir */
+      { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('#view .jx-card[data-jeu="jx2"] h3'));
+        await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx2"] h3').click()); await q.waitForTimeout(700);
+        const F = await q.evaluate(() => { const s = document.getElementById('sheet'); if (!s || s.hidden) return null;
+          return [...s.querySelectorAll('.jx-offres li')].map((li) => ({t: li.innerText.replace(/\s+/g, ' '), a: (li.querySelector('a') || {}).href || ''})); });
+        const gg = (F || []).find((x) => /Sites de clés/.test(x.t));
+        ok('0.170 fiche d’un jeu PC : « Sites de clés », « meilleur prix relevé par GG.deals », sans « à vérifier chez Sites de clés » ; le lien ouvre la page du jeu sur gg.deals',
+          !!gg && /meilleur prix relevé par GG\.deals/.test(gg.t) && !/à vérifier chez Sites/.test(gg.t) && /^https:\/\/gg\.deals\//.test(gg.a) && errs.length === e0, JSON.stringify(F));
+        await q.context().close(); }
+    });
+    await seg(169, async () => {
+      /* 0.169.0 (sa demande du 6/12/2026 : l'OCR, et relire les papiers déjà dans « À trier ») : Papiers › Déposer, « Relire « À trier » » :
+         les PDF et photos de ce dossier sont lus et proposés ; son oui les DÉPLACE dans Drive ; « Retirer » les laisse là, sans retour. */
+      { const q = await page('#papiers'); await calme(q); const e0 = errs.length;
+        await q.evaluate(() => document.querySelector('#view .dm-seg [data-f="depot"]').click()); await q.waitForTimeout(900);
+        const b0 = await q.evaluate(() => { const b = document.querySelector('.dep-jarvis .dep-relire'); return b ? {t: b.textContent, aide: (document.querySelector('.dep-relire-aide') || {}).textContent || ''} : null; });
+        ok('0.169 Papiers › Déposer : un bouton « Relire « À trier » », expliqué (ses papiers déjà dans Drive, déplacés après son oui)', !!b0 && /Relire « À trier »/.test(b0.t) && /déjà dans ton Drive/.test(b0.aide) && /déplac/.test(b0.aide), JSON.stringify(b0));
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => document.querySelector('.dep-jarvis .dep-relire').click()); await q.waitForTimeout(1200);
+        const r1 = await q.evaluate(() => { const c = [...document.querySelectorAll('.dep-item')].find((x) => /IMG_3001/.test(x.textContent));
+          return {toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '), carte: c ? {meta: c.querySelector('.dep-recu-t small').textContent, oui: c.querySelector('.dep-oui').textContent, dossier: c.querySelector('.dep-dossier').selectedOptions[0].textContent} : null}; });
+        ok('0.169 relire : le papier de « À trier » arrive dans la liste, dit « dans « À trier » de ton Drive », avec « Oui, déplacer ici » et le dossier proposé ; un message dit combien',
+          !!r1.carte && /dans « À trier » de ton Drive/.test(r1.carte.meta) && r1.carte.oui === 'Oui, déplacer ici' && r1.carte.dossier === 'Voiture' && /1 papier de « À trier »/.test(r1.toasts), JSON.stringify(r1));
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => document.querySelector('.dep-jarvis .dep-relire').click()); await q.waitForTimeout(1200);
+        const r2 = await q.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '));
+        ok('0.169 relire de nouveau : « Rien de neuf dans « À trier » »', /Rien de neuf dans « À trier »/.test(r2), r2);
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => [...document.querySelectorAll('.dep-item')].find((x) => /IMG_3001/.test(x.textContent)).querySelector('.dep-oui').click()); await q.waitForTimeout(1500);
+        const r3 = await q.evaluate(() => ({reste: [...document.querySelectorAll('.dep-item')].some((x) => /IMG_3001/.test(x.textContent)), toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || ')}));
+        ok('0.169 son oui : « Déplacé dans ton Drive », il sort de la liste', !r3.reste && /Déplacé dans ton Drive/.test(r3.toasts) && /Voiture/.test(r3.toasts), JSON.stringify(r3));
+        ok('0.169 aucune erreur de page', errs.length === e0, errs.slice(e0).join(' | '));
         await q.context().close(); }
     });
     await seg(165, async () => {

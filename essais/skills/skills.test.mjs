@@ -17,7 +17,7 @@ const SKILLS = path.join(RACINE, '.claude', 'skills');
 /* les skills d'agent ou d'outil IA ; une de plus = une ligne ici, sa skill, et sa ligne dans CLAUDE.md */
 const AGENTS = ['hermes', 'openbot', 'mausbot', 'orca', 'nod', 't3code', 'antigravity', 'serveur-jarvis'];
 /* les dossiers de jarvis-os/ qui ne sont pas un agent (l'app, son serveur, ses services sans IA) */
-const NON_AGENTS = ['app', 'server', 'web', 'coffre', 'memoire', 'searxng', 'changedetection', 'laposte', 'trafic'];
+const NON_AGENTS = ['app', 'server', 'web', 'coffre', 'memoire', 'searxng', 'changedetection', 'laposte', 'trafic', 'ggdeals'];
 
 let ok = 0, ko = 0;
 const verif = (nom, vrai, detail = '') => { if (vrai) { ok++; console.log('  ✓ ' + nom); } else { ko++; console.log('  ✗ ' + nom + (detail ? ' : ' + detail : '')); } };

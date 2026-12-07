@@ -39,12 +39,15 @@ produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, 
 | Un produit proposé par le bot Achats (ligne de Prix « Proposée », il choisit Suivre ou Écarter dans JARVIS, 0.163.0) | `docs/jarvis-os.md`, 0.163.0 ; consigne `bots/achats.md`, étape 6 |
 | « Partager vers un bot » depuis l'iPhone : ce que chaque agent fait d'un contenu partagé sans message (6/12/2026) | `docs/openbot.md`, « 6/12/2026 : Partager vers un bot » ; ligne « Partagé sans message » des consignes |
 | Canal « Demandes » (les 4 bots, sans l'Assistant) ; « près de moi » de Sorties (`request_location`, hors canal) (6/12/2026) | `docs/openbot.md`, « 6/12/2026 : canal « Demandes » » |
+| Consignes écrites sans rien coller (7/12/2026, 0.171.0) : `AGENTS.md` de chaque agent réécrit chaque heure sous l'utilisateur openbot, état lu par JARVIS (Équipe, notification) ; « Relier un agent » dans Réglages › Assistants reliés | `jarvis-os/openbot/consignes.sh`, banc `node essais/bancs.mjs consignes` ; `jarvis-os/server/consignes-ob.mjs`, `relier.mjs` ; `docs/openbot.md`, « 7/12/2026 » |
 | Garde des routines (root, lecture seule de la base, avis par JARVIS) | `jarvis-os/openbot/garde.sh`, `jarvis-os/openbot/garde.py` |
 
 ## Comment on change quelque chose
 
-1. Consigne ou routine : le texte dans le dépôt d'abord, puis il le recolle dans l'app (dis-lui où, libellés vérifiés dans
-   `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
+1. Consigne : le texte dans le dépôt (sous le trait « --- » du fichier du kit) ; une fois fusionné et « Mettre à jour » fait, la
+   minuterie `consignes.sh` l'écrit seule dans l'agent dans l'heure (0.171.0) : **plus rien à recoller** (sauf si Équipe dit un agent
+   « introuvable » ou « refusé » : corriger le lien du kit). Un nouvel agent : l'ajouter à `AGENTS` de `consignes.sh` ET de
+   `server/relier.mjs`. Routine : le texte dans le dépôt, puis il la recolle (libellés dans `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
 2. Nouvelle version d'OpenBot : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
    version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
 3. Sur le serveur : skill `serveur-jarvis`.
