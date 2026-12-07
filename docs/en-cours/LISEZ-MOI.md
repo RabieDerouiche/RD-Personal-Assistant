@@ -18,16 +18,17 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Sur le serveur (7/12, 15 h 16) : JARVIS **0.175.0** (0.169.0 à 0.175.0 : Papiers pour OpenBot, consignes écrites seules, « de
   lui-même », l'Assistant confie, ses colis et les missions). Prouvé en réel : la notification de la réponse d'un bot (Recherche).
   Non éprouvé en réel : un vrai mail traité par le Réveil ; un colis marqué par l'Assistant ; une mission proposée par lui.
-- Dans la branche (main fusionné dedans le 7/12 : le numéro 0.175.0 était pris par les colis, ce chantier est la **0.176.0**),
+- Dans main (le numéro 0.175.0 était pris par les colis, ce chantier est la **0.176.0**),
   bancs touchés verts (`proactif`, `ordres-ob`, `server`, `openbot`, `mausbot`, `courrier`, `courrier-agent`, `trafic`, `skills`) :
   fiche jointe à chaque mail, registre de ce qui attend, ordres faits seul en routine (bornés ; l'ordre `commande` y reste refusé),
   mails sans traitement relancés, `assistant_bilan`, routine Réveil réécrite (`docs/jarvis-os.md`, 0.176.0).
 - CI : la tâche « Serveur et kits » était rouge sur main depuis plusieurs fusions (banc `openbot`, 6 contrôles du garde : `garde.sh`
   imposait root comme propriétaire même au banc, la CI ne tourne pas en root ; banc `mausbot` : consigne plus alignée sur celle
   d'OpenBot). Corrigés dans cette branche, vus rouges puis verts sans root (`runuser -u nobody`).
-- À faire, dans l'ordre : passage complet des bancs (CI), fusion dans main (PR #458), **demande groupée au serveur** (mise à jour de
-  JARVIS, `consignes.sh appliquer` pour l'Assistant, lecture de `/api/proactif` et du journal ; texte dans
-  `docs/demandes-serveur-en-attente.md`).
+- Fusionné (PR #458, 4ec0f7d ; CI : un passage complet vert, le second avec le banc `ecran` instable, vert ici). **Demande groupée
+  nᵒ 6 envoyée à « Serveur JARVIS 4 » le 7/12 à 16 h 35** (mise à jour de JARVIS, `consignes.sh appliquer`, lecture de
+  `/api/proactif` et du journal ; texte dans `docs/demandes-serveur-en-attente.md`). À faire : lire son résultat (`list_events`) et le
+  noter ici et dans `docs/jarvis-os.md`.
 - Preuve attendue en réel : au premier mail, `courrier_a_traiter` rend la fiche ; le message du Réveil a la forme « Prêt … → Ton
   geste … » ; au Bilan suivant, la ligne 📊.
 - Pas fait dans cette version : aucun écran dans l'app pour ce qui attend et le bilan (API seulement).
