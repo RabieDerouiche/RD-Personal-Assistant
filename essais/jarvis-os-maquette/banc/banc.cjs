@@ -3462,6 +3462,20 @@ srv.listen(0, async () => {
           a.id === 'v2' && !a.dehors.length && a.barVue && !b2.dehors.length && b2.barVue && c.id === 'v6' && !c.dehors.length && c.barVue, JSON.stringify([a.id, a.dehors, a.barVue, b2.dehors, b2.barVue, c.id, c.dehors, c.barVue]));
         await lg.context().close();
       }
+      /* 0.181.0 : une sortie majeure (un agent grand public devenu disponible en France) a son étiquette et son compte dans l'en-tête, mesurée sur 430 et 375 px */
+      for (const larg of [0, 375]) {
+        const sm = await pageWith({veilleIA: 'majeure'}, '#veille-ia'); if (larg) await sm.setViewportSize({width: larg, height: 760}); await calme(sm); await jusqua(sm, () => !!document.querySelector('#view .vj-carte'));
+        const t0 = await lire(sm); for (let k = 0; k < 5; k++) await appui(sm, '#view .vj-plus-tard');
+        const c = await lire(sm);
+        await sm.evaluate(() => document.querySelector('#view .vj-pile-bar .btn.main').click()); await sm.waitForTimeout(400); await calme(sm);
+        await appui(sm, '#view .vj-suivi'); await sm.waitForTimeout(300);
+        await sm.evaluate(() => { const r = [...document.querySelectorAll('#sheet .vj-row')].find((x) => x.dataset.id === 'v6'); if (r) r.click(); }); await sm.waitForTimeout(500);
+        const kicker = await sm.evaluate(() => { const s = document.getElementById('sheet'); return s.hidden ? '' : s.textContent; });
+        ok('0.181 Veille IA (' + (larg || 430) + ' px) : une sortie majeure est dite telle quelle (« Sortie majeure » sur la carte ambre et dans sa fiche, « 1 sortie majeure » dans l’en-tête, pas « nouvel outil »), avec ce qu’elle ferait de plus ; rien ne dépasse, la barre des boutons reste visible',
+          /5 nouveautés pour tes outils · 1 sortie majeure$/.test(t0.tete) && !/nouvel outil/.test(t0.tete) && !t0.dehors.length && c.id === 'v6' && c.neuf && c.outil === 'Sortie majeure' && /enseignes partenaires/.test(c.gain) && /Concurrent d’OpenBot/.test(c.scen[0] || '') && !c.dehors.length && c.barVue && /Sortie majeure/.test(kicker) && !/Nouvel outil/.test(kicker),
+          JSON.stringify([t0.tete, t0.dehors, c.id, c.neuf, c.outil, c.gain, c.scen, c.dehors, c.barVue, kicker.slice(0, 160)]));
+        await sm.context().close();
+      }
     });
     await seg(141, async () => {
       /* 0.141.0 (2/12/2026) : relancer la veille à volonté depuis l'écran ; « Nod cherche… » ; le passage rendu est gardé et marqué.

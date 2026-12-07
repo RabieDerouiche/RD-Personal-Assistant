@@ -15,14 +15,18 @@
    - un passage sans rien de neuf pour ses outils est gardé (« rien de neuf »), sans notification ;
    - il tranche chaque point dans l'app (POST /api/veille-ia/decision : voulu, ecarte, fait, aucun) : ce qu'il veut est rendu à Claude Code
      (`voulues()`, outils MCP jarvis_veille_ia et jarvis_versions, lecture : la session quotidienne des mises à jour les met en place), ce qu'il écarte et retient est rendu à Nod (`contexte()`, joint à digest_deja_dit)
-     pour ne pas le reproposer. Sans liste d'outils (réglage absent) : rien n'est filtré, comme avant. */
+     pour ne pas le reproposer. Sans liste d'outils (réglage absent) : rien n'est filtré, comme avant.
+   0.181.0 (défaut constaté le 7/12/2026 : un agent grand public majeur est sorti en France, et la veille, réglée sur ses seuls outils, ne
+   pouvait pas le dire) : une « sortie majeure » (`genre: "sortie"`), UNE au plus par passage, en plus des deux nouveaux outils, même si
+   elle concurrence un de ses outils. Elle est gardée comme un nouvel outil marqué `majeure` (l'écran dit « Sortie majeure ») et doit dire
+   ce qu'elle ferait de plus chez lui (`gain`) ; sans gain, ou au-delà d'une, elle est laissée de côté avec la raison. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
 const TXT = (s, n) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').trim().slice(0, n);
 const CATEGORIES = ['modele', 'agent', 'skill', 'plugin', 'mcp', 'outil', 'abonnement', 'securite', 'dotnet', 'autre'];
 const lienOk = (u) => { try { const x = new URL(String(u || '')); return /^https?:$/.test(x.protocol) && !x.username && !x.password ? x.href.slice(0, 500) : ''; } catch { return ''; } };
-const MAX_POINTS = 12, MAX_PASSAGES = 30, EN_COURS_MAX = 45 * 60000, MEME_PASSAGE = 10 * 60000, MAX_NOUVEAUX = 2, MAX_DECISIONS = 300, GAIN_MIN = 20;
+const MAX_POINTS = 12, MAX_PASSAGES = 30, EN_COURS_MAX = 45 * 60000, MEME_PASSAGE = 10 * 60000, MAX_NOUVEAUX = 2, MAX_MAJEURES = 1, MAX_DECISIONS = 300, GAIN_MIN = 20;
 const CHOIX = ['voulu', 'ecarte', 'fait', 'aucun'];
 
 /* 0.178.0 : SES outils (jarvis-os/nod/outils.conf) : « id | nom | alias, alias | ce qu'il fait chez lui | jusqu'au (AAAA-MM-JJ, facultatif) » */
@@ -59,19 +63,21 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     const titre = TXT(p.titre, 120); if (titre.length < 2) return null;
     const cat = String(p.categorie || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '');
     const lien = lienOk(p.lien), nomme = TXT(p.outil, 60), o = nomme ? outilDe(nomme) : outilDe(titre);
-    const nouveau = !o && /^nouv/.test(plat(p.genre ?? p.type ?? (p.nouveau ? 'nouveau' : '')));
-    return {id: idDe(titre, lien), titre, sortie: TXT(p.sortie, 20), lien, quoi: TXT(p.quoi, 600), chezToi: TXT(p.chez_toi ?? p.chezToi, 600),
+    const g = plat(p.genre ?? p.type ?? (p.nouveau ? 'nouveau' : '')), majeure = !o && /^sortie/.test(g), nouveau = !o && (majeure || /^nouv/.test(g));
+    return Object.assign({id: idDe(titre, lien), titre, sortie: TXT(p.sortie, 20), lien, quoi: TXT(p.quoi, 600), chezToi: TXT(p.chez_toi ?? p.chezToi, 600),
       scenario: TXT(p.scenario, 600), cout: TXT(p.cout, 120), risque: TXT(p.risque, 160), categorie: CATEGORIES.includes(cat) ? cat : 'autre',
       source: TXT(p.source, 80), outil: o ? o.id : '', outilNom: o ? o.nom : (nouveau ? nomme : ''), genre: nouveau ? 'nouveau' : 'maj',
-      gain: nouveau ? TXT(p.gain, 400) : '', remplace: nouveau ? TXT(p.remplace ?? p.a_la_place_de, 200) : ''};
+      gain: nouveau ? TXT(p.gain, 400) : '', remplace: nouveau ? TXT(p.remplace ?? p.a_la_place_de, 200) : ''}, majeure ? {majeure: true} : null);
   }
-  /* le tri : ses outils, et deux nouveaux outils au plus qui disent ce qu'ils rapporteraient ; le reste est laissé de côté (titre et raison) */
+  /* le tri : ses outils, deux nouveaux outils au plus et (0.181.0) une sortie majeure au plus, qui disent ce qu'ils rapporteraient ; le reste
+     est laissé de côté (titre et raison) */
   function trier(points) {
     if (!OUTILS.length) return {gardes: points.slice(0, MAX_POINTS), hors: []};
-    const gardes = [], hors = []; let nv = 0;
+    const gardes = [], hors = []; let nv = 0, sm = 0;
     for (const p of points) {
       if (p.genre === 'maj') { if (p.outil) gardes.push(p); else hors.push({titre: p.titre, raison: 'un outil qu’il n’a pas'}); continue; }
       if (p.gain.length < GAIN_MIN) hors.push({titre: p.titre, raison: 'nouvel outil sans ce qu’il rapporterait (champ gain)'});
+      else if (p.majeure) { if (sm >= MAX_MAJEURES) hors.push({titre: p.titre, raison: 'une sortie majeure au plus par passage'}); else { sm++; gardes.push(p); } }
       else if (nv >= MAX_NOUVEAUX) hors.push({titre: p.titre, raison: 'deux nouveaux outils au plus par passage'});
       else { nv++; gardes.push(p); }
     }
@@ -95,8 +101,9 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     const passage = {at: now(), par: TXT(par, 40), points, aEssayer: i >= 0 ? i : null, nonControle, manuel, horsSujet: hors};
     V.passages = [passage, ...V.passages].slice(0, MAX_PASSAGES); V.demande = null; sauver();
     if (points.length) {
-      const top = passage.aEssayer != null ? points[passage.aEssayer].titre : points[0].titre, nv = points.filter((p) => p.genre === 'nouveau').length, mj = points.length - nv;
-      const corps = OUTILS.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils à considérer' : ' nouvel outil à considérer') : ''].filter(Boolean).join(' ; ') + '. À regarder d’abord : ' + top + '.'
+      const top = passage.aEssayer != null ? points[passage.aEssayer].titre : points[0].titre, sm = points.filter((p) => p.majeure), nv = points.filter((p) => p.genre === 'nouveau' && !p.majeure).length, mj = points.length - nv - sm.length;
+      const corps = OUTILS.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils à considérer' : ' nouvel outil à considérer') : '',
+        sm.length ? '1 sortie majeure : ' + (sm[0].outilNom || sm[0].titre) : ''].filter(Boolean).join(' ; ') + '. À regarder d’abord : ' + top + '.'
         : points.length + (points.length > 1 ? ' points' : ' point') + ' ; à essayer en premier : ' + top + '.';
       push({title: 'Veille IA', body: corps, url: '/#veille-ia', tag: 'veille-ia'}).catch(() => {});
     }
@@ -119,20 +126,20 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     if (choix === 'aucun') delete V.decisions[id];
     else { const b = p || deja;
       V.decisions[id] = {choix, at: choix === 'fait' && deja ? deja.at : now(), faitLe: choix === 'fait' ? now() : undefined, titre: b.titre, outil: b.outil || '', outilNom: b.outilNom || '', genre: b.genre || 'maj', lien: b.lien || '',
-        chezToi: b.chezToi || '', scenario: b.scenario || '', cout: b.cout || '', risque: b.risque || '', gain: b.gain || ''}; }
+        chezToi: b.chezToi || '', scenario: b.scenario || '', cout: b.cout || '', risque: b.risque || '', gain: b.gain || '', majeure: b.majeure ? true : undefined}; }
     const ids = Object.keys(V.decisions); if (ids.length > MAX_DECISIONS) ids.sort((a, b) => V.decisions[a].at - V.decisions[b].at).slice(0, ids.length - MAX_DECISIONS).forEach((k) => delete V.decisions[k]);
     sauver(); log('veille IA : ' + choix + ' (' + String(id).slice(0, 12) + ')');
     return {status: 200, body: Object.assign({ok: true, id}, etat())};
   }
   const parChoix = (c) => Object.entries(V.decisions).filter(([, d]) => d && d.choix === c).sort((a, b) => b[1].at - a[1].at);
   /* pour Claude Code : ce qu'il veut et qui n'est pas fait */
-  const voulues = () => parChoix('voulu').map(([id, d]) => ({id, titre: d.titre, outil: d.outilNom || d.outil || '', genre: d.genre, lien: d.lien, chezToi: d.chezToi, scenario: d.scenario, cout: d.cout, risque: d.risque, gain: d.gain, le: d.at}));
+  const voulues = () => parChoix('voulu').map(([id, d]) => ({id, titre: d.titre, outil: d.outilNom || d.outil || '', genre: d.genre, lien: d.lien, chezToi: d.chezToi, scenario: d.scenario, cout: d.cout, risque: d.risque, gain: d.gain, majeure: !!d.majeure, le: d.at}));
   /* pour Nod, en tête de son passage : ses outils (les seuls dont parler), ce qu'il a écarté, ce qu'il a déjà retenu */
   function contexte() {
     if (!OUTILS.length) return '';
     let vs = []; try { vs = versions() || []; } catch { vs = []; }
     const jour = (ymd) => ymd.slice(8) + '/' + ymd.slice(5, 7) + '/' + ymd.slice(0, 4);
-    const l = ['SES OUTILS (ne parle que d’eux ; tout autre outil est un « nouvel outil » : ' + MAX_NOUVEAUX + ' au plus par passage, seulement s’il lui rapporterait quelque chose de net) :'];
+    const l = ['SES OUTILS (ne parle que d’eux ; tout autre outil est un « nouvel outil » : ' + MAX_NOUVEAUX + ' au plus par passage, seulement s’il lui rapporterait quelque chose de net ; en plus, ' + MAX_MAJEURES + ' « sortie majeure » au plus : un agent ou un assistant grand public majeur devenu disponible en France, même si elle concurrence un de ses outils) :'];
     for (const o of OUTILS) { const v = vs.find((x) => x && x.id === o.id);
       l.push('- ' + o.nom + ' : ' + o.role + (v && v.installee ? ' (installée ' + v.installee + (v.derniere ? ', dernière sortie ' + v.derniere : '') + ')' : '') + (o.jusqua ? ' (jusqu’au ' + jour(o.jusqua) + ' seulement)' : '')); }
     const ec = parChoix('ecarte').slice(0, 40), re = [...parChoix('voulu'), ...parChoix('fait')].slice(0, 40);

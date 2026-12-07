@@ -179,6 +179,39 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   S.recevoir({points: [point(1, {titre: 'OpenClaw 1'})]}, 'Nod Web');
   ok('0.178 : sans liste d’outils, rien n’est filtré (comme avant)', S.etat().dernier.points.length === 1 && S.etat().dernier.points[0].genre === 'maj' && S.etat().dernier.points[0].outil === '', J_(S.etat().dernier));
 }
+/* 0.181.0 (7/12/2026 ; défaut constaté : un agent grand public majeur est sorti en France et la Veille IA, réglée sur ses seuls outils, ne
+   pouvait pas le dire) : une « sortie majeure » (`genre: "sortie"`), une au plus par passage, en plus des deux nouveaux outils, même si
+   elle concurrence un de ses outils ; elle dit ce qu'elle ferait de plus chez lui (`gain`), sinon elle est laissée de côté. */
+{ const outils = lireOutils('nod | Nod | nod | Les routines du web |\nopenbot | OpenBot | openbot | Son assistant |\n');
+  let tt = Date.parse('2026-12-10T08:10:00Z'), pushs = [];
+  const F = path.join(DIR, 'v-majeure.json'), mk = () => createVeilleIA({file: F, now: () => tt, push: async (m) => { pushs.push(m); return []; }, outils});
+  const M = mk();
+  const r = M.recevoir({points: [
+    point(1, {titre: 'Nod 0.11 : les routines en parallèle'}),
+    point(2, {titre: 'Instinct 1.0 : il téléphone', genre: 'nouveau', outil: 'Instinct', gain: 'Téléphoner et réserver à sa place, ce qu’aucun de ses agents ne fait.'}),
+    point(3, {titre: 'Truc 2 : un autre agent', genre: 'nouveau', outil: 'Truc', gain: 'Un gain assez long pour passer le contrôle de longueur.'}),
+    point(4, {titre: 'Grand Agent disponible en France', genre: 'sortie', outil: 'Grand Agent', gain: 'Des enseignes partenaires que le bot Achats ne peut pas ouvrir.', remplace: 'Concurrent d’OpenBot : à essayer à part.'}),
+    point(5, {titre: 'Autre Géant arrive en France', genre: 'sortie', outil: 'Autre Géant', gain: 'Une seconde sortie majeure, de trop pour un seul passage.'}),
+    point(6, {titre: 'Sans Gain arrive en France', genre: 'Sortie majeure', outil: 'Sans Gain'}),
+    point(7, {titre: 'OpenBot 1.0 sort en France', genre: 'sortie', outil: 'OpenBot', gain: 'Une sortie qui concerne en fait un de ses outils.'})]}, 'Nod Web');
+  const d = M.etat().dernier, sm = d.points.filter((p) => p.majeure);
+  ok('0.181 : une « sortie majeure » est gardée en plus des deux nouveaux outils, à part (genre « nouveau », marquée `majeure`), avec ce qu’elle ferait de plus et ce qu’elle concurrence',
+    r.ok && sm.length === 1 && /^Grand Agent/.test(sm[0].titre) && sm[0].genre === 'nouveau' && sm[0].outilNom === 'Grand Agent' && /enseignes partenaires/.test(sm[0].gain) && /Concurrent/.test(sm[0].remplace)
+      && d.points.filter((p) => p.genre === 'nouveau' && !p.majeure).length === 2, J_(d.points.map((p) => [p.titre, p.genre, p.majeure])));
+  ok('0.181 : une sortie majeure au plus par passage ; sans ce qu’elle ferait de plus (gain), elle est laissée de côté ; la raison est dite à Nod',
+    d.horsSujet.some((x) => /^Autre Géant/.test(x.titre) && /une sortie majeure au plus/.test(x.raison)) && d.horsSujet.some((x) => /^Sans Gain/.test(x.titre) && /rapporterait/.test(x.raison)) && r.ecartes.length === 2, J_(d.horsSujet));
+  ok('0.181 : une « sortie » qui concerne un de ses outils reste une évolution de cet outil (pas une sortie majeure) ; un point ordinaire ne porte pas la marque',
+    d.points.find((p) => /^OpenBot/.test(p.titre)).genre === 'maj' && !d.points.find((p) => /^OpenBot/.test(p.titre)).majeure && !('majeure' in d.points.find((p) => /^Nod/.test(p.titre))), J_(d.points.map((p) => [p.titre, p.genre, p.majeure])));
+  ok('0.181 : la notification nomme la sortie majeure, à part des nouveautés de ses outils et des nouveaux outils',
+    pushs.length === 1 && /2 nouveautés pour tes outils/.test(pushs[0].body) && /2 nouveaux outils à considérer/.test(pushs[0].body) && /1 sortie majeure : Grand Agent/.test(pushs[0].body), J_(pushs));
+  const a = await M.traiter('POST', '/api/veille-ia/decision', {id: sm[0].id, choix: 'voulu'}), v = M.voulues();
+  ok('0.181 : « Je le veux » sur une sortie majeure la rend à Claude Code, marquée comme telle ; la marque survit au redémarrage',
+    a.status === 200 && v.length === 1 && v[0].majeure === true && v[0].genre === 'nouveau' && mk().voulues()[0].majeure === true && mk().etat().dernier.points.filter((p) => p.majeure).length === 1, J_(v));
+  ok('0.181 : le contexte rendu à Nod annonce la sortie majeure (une au plus, même concurrente d’un de ses outils)', /sortie majeure/.test(M.contexte()) && /même si elle concurrence/.test(M.contexte()), M.contexte().split('\n')[0]);
+  const NOD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'nod'), txt = fs.readFileSync(path.join(NOD, 'routines', 'digest-ia.md'), 'utf8');
+  ok('0.181 routine : la consigne a sa rubrique « Sortie majeure » (une au plus, disponible en France, même concurrente, page officielle, `"genre": "sortie"`, `gain`), dit où la chercher, et n’écarte plus un concurrent sans la regarder',
+    /\*\*Sortie majeure\*\* \(1 au plus par passage/.test(txt) && /"genre": "sortie"/.test(txt) && /en France/.test(txt) && /même s[’']il concurrence/.test(txt) && /page officielle/.test(txt) && /sauf une « sortie majeure »/.test(txt) && /4\. Pour la sortie majeure/.test(txt), '');
+}
 /* 0.178.0 : les veilles gardées AVANT le tri (sans `horsSujet`) sont triées à la lecture : l'écran est propre dès la mise à jour */
 { const F = path.join(DIR, 'v-avant.json'), outils = lireOutils('nod | Nod | nod | Les routines du web |\nclaude-code | Claude Code | claude code | Le moteur |\n');
   fs.writeFileSync(F, J_({passages: [{at: 1, par: 'Nod Web', points: [{titre: 'OpenClaw 2026.12.4 : le transport', lien: 'https://exemple.ai/oc', chezToi: 'x'}, {titre: 'Nod 0.10.9 : mémoire automatique', lien: 'https://exemple.ai/nod', chezToi: 'y'}, {titre: 'Claude Code 2.1.337', lien: '', chezToi: 'z'}], aEssayer: 1, nonControle: [], manuel: false}], demande: null}));
