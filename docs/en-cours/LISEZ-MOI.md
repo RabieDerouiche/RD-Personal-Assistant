@@ -30,7 +30,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - 7/12 : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son oui) ; **0.170.0** prix PC
   de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui) ; **0.171.0** « Relier un agent » (Réglages) et consignes
   d'OpenBot écrites seules (`jarvis-os/openbot/consignes.sh`, minuterie horaire ; `docs/openbot.md`, « 7/12/2026 »).
-- Reste à faire, dans l'ordre : fusion (après le passage complet) ; demande groupée au serveur : OCR (`install/ocr.sh`), `git pull` de
+- Fusionné (PR #447, 7e880a2) : 0.169.0 à 0.171.0. Demande groupée envoyée à « Serveur JARVIS 4 » le 7/12 (`docs/demandes-serveur-en-attente.md`), réponse à relire.
+- Reste à faire, dans l'ordre : ~~fusion~~ ; demande groupée au serveur (envoyée) : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
