@@ -4020,6 +4020,14 @@ srv.listen(0, async () => {
           !!gg && /meilleur prix relevé par GG\.deals/.test(gg.t) && !/à vérifier chez Sites/.test(gg.t) && /^https:\/\/gg\.deals\//.test(gg.a) && errs.length === e0, JSON.stringify(F));
         await q.context().close(); }
     });
+    await seg(172, async () => {
+      /* 0.172.0 : un papier envoyé dans le chat d'OpenBot, déposé par son lien à usage unique, attend son oui comme les autres ; la carte dit d'où il vient */
+      { const q = await pageWith({depotOpenbot: true}, '#papiers'); await calme(q); const e0 = errs.length;
+        await q.evaluate(() => document.querySelector('#view .dm-seg [data-f="depot"]').click()); await q.waitForTimeout(900);
+        const c = await q.evaluate(() => { const x = [...document.querySelectorAll('.dep-item')].find((y) => /Scan reçu dans le chat/.test(y.textContent)); return x ? {meta: x.querySelector('.dep-recu-t small').textContent, oui: x.querySelector('.dep-oui').textContent} : null; });
+        ok('0.172 Papiers › Déposer : le papier déposé par OpenBot dit « envoyé à OpenBot » et attend « Oui, ranger ici »', !!c && /envoyé à OpenBot/.test(c.meta) && c.oui === 'Oui, ranger ici' && errs.length === e0, JSON.stringify(c));
+        await q.context().close(); }
+    });
     await seg(169, async () => {
       /* 0.169.0 (sa demande du 6/12/2026 : l'OCR, et relire les papiers déjà dans « À trier ») : Papiers › Déposer, « Relire « À trier » » :
          les PDF et photos de ce dossier sont lus et proposés ; son oui les DÉPLACE dans Drive ; « Retirer » les laisse là, sans retour. */

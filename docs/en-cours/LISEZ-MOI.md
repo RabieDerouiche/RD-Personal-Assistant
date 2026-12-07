@@ -30,7 +30,14 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - 7/12 : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son oui) ; **0.170.0** prix PC
   de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui) ; **0.171.0** « Relier un agent » (Réglages) et consignes
   d'OpenBot écrites seules (`jarvis-os/openbot/consignes.sh`, minuterie horaire ; `docs/openbot.md`, « 7/12/2026 »).
-- Reste à faire, dans l'ordre : fusion (après le passage complet) ; demande groupée au serveur : OCR (`install/ocr.sh`), `git pull` de
+- Fusionné (PR #447, 7e880a2) et **sur le serveur le 7/12 à 9 h 08** : 0.169.0 à 0.171.0. OCR installé (`/home/jarvis/ocr`, 387 Mo, « QUITTANCE DE LOYER » lu).
+  Consignes d'OpenBot : 7 agents trouvés (dossiers `OpenBot/Agents/agent-…`), minuterie `jarvis-openbot-consignes.timer` à :07 ;
+  au premier passage la consigne de l'Assistant était en retard et a été réécrite (l'ancienne dans `avant/`). Clé GG.deals : à poser par lui.
+- Depuis le 7/12 (PR #448) : la session du serveur fait la mise à jour de JARVIS elle-même (étape 0 de chaque demande groupée).
+- En cours (branche) : **0.172.0** ses Papiers pour OpenBot : `papiers_lire`, `papiers_trier`, `papiers_deposer` (lien de dépôt à
+  usage unique, `/api/depot/lien/<jeton>`) ; bancs `courrier-agent` et `depot` verts ; reste : version, docs, skill, passage complet.
+  `chercher` a vu un dossier `Downloads` sous les espaces d'OpenBot : sans doute là que vont les fichiers du chat (à vérifier).
+- Fait le 7/12 : fusion ; demande groupée au serveur. Ce qui suit est l'ancien plan, gardé pour mémoire : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,

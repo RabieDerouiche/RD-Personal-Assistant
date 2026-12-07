@@ -250,6 +250,23 @@ try {
   const sansG = await refus(() => mk({drive: G3.papiers, dir: path.join(DIR, 'depot8'), fichier: path.join(DIR, 'depot8.json')}).relire());
   ok('0.169 Google pas relié : la relecture le dit (409), sans rien tenter', sansG && sansG.status === 409, sansG && sansG.message);
 
+  /* ---------- 0.172.0 : un fichier reçu dans le chat d'OpenBot, déposé par un lien à usage unique (outil papiers_deposer) ---------- */
+  { let T9 = QUAND; const p9 = [], R9 = D.createDepot({dir: path.join(DIR, 'depot9'), fichier: path.join(DIR, 'depot9.json'), racine: 'pap', prives: 'priv', drive: G.papiers, push: async (m) => { p9.push(m); return []; }, now: () => T9, log: () => {}});
+    const corps = (octets, nom) => { const b = 'frontiereBanc9'; return {type: 'multipart/form-data; boundary=' + b, octets: Buffer.concat([Buffer.from('--' + b + '\r\nContent-Disposition: form-data; name="fichier"; filename="' + nom + '"\r\nContent-Type: application/octet-stream\r\n\r\n'), octets, Buffer.from('\r\n--' + b + '--\r\n')])}; };
+    const poster = (jeton, octets, nom) => { const c = corps(octets, nom); return R9.duLien({headers: {'content-type': c.type, 'content-length': String(c.octets.length)}, resume() {}}, new URL('http://x/'), async () => c.octets, jeton); };
+    const l1 = R9.lien('OpenBot'), j1 = (l1 || {}).jeton || '';
+    ok('0.172 lien de dépôt : un jeton long tiré au sort, valable 15 minutes', /^[A-Za-z0-9_-]{32,}$/.test(j1) && l1.jusqua - QUAND === 15 * 60e3, JSON.stringify(l1));
+    const r1 = await poster(j1, QUITTANCE, 'scan reçu.pdf'), r1b = await poster(j1, LETTRE, 'autre.pdf'), att9 = (await R9.liste()).attente;
+    ok('0.172 lien : le fichier est gardé en attente (source « openbot »), proposé, notifié ; le lien ne sert qu’une fois ; rien n’est écrit dans Drive',
+      r1.status === 200 && /Reçu/.test(r1.texte) && /son oui/.test(r1.texte) && r1b.status === 404 && att9.length === 1 && att9[0].source === 'openbot' && !!att9[0].proposition
+      && p9.length === 1 && /OpenBot/.test(p9[0].body) && p9[0].url === '/#voir-papiers-depot', JSON.stringify([r1, r1b, att9.map((x) => x.source), p9]));
+    const l2 = R9.lien('OpenBot'); T9 += 15 * 60e3 + 1; const r2 = await poster(l2.jeton, LETTRE, 'tard.pdf'), r3 = await poster('inventeInventeInventeInventeInvente12', LETTRE, 'x.pdf');
+    ok('0.172 lien : périmé après 15 minutes, ou inventé : refusé (404), rien n’est gardé', r2.status === 404 && r3.status === 404 && (await R9.liste()).attente.length === 1, JSON.stringify([r2, r3]));
+    const l4 = R9.lien('OpenBot'), r4 = await poster(l4.jeton, Buffer.from('#!/bin/sh\necho pas un papier'), 'x.sh');
+    ok('0.172 lien : un fichier qui n’est ni un PDF ni une image : refusé (415), et le lien est usé', r4.status === 415 && (await poster(l4.jeton, LETTRE, 'y.pdf')).status === 404, JSON.stringify(r4));
+    const n9 = []; for (let i = 0; i < 8; i++) n9.push(R9.lien('OpenBot'));
+    ok('0.172 lien : cinq liens ouverts au plus (le plus ancien tombe)', n9.filter(Boolean).length === 8 && (await poster(n9[0].jeton, LETTRE, 'z.pdf')).status === 404 && (await poster(n9[7].jeton, LETTRE, 'z.pdf')).status === 200); }
+
   /* ---------- les portées demandées, et ce qui n'écrit PAS dans Drive ---------- */
   const lk = G.link('https://serveur.example/api/google/callback'), sc = new URL(lk.url).searchParams.get('scope').split(' ');
   ok('« Connecter Google » demande aussi « drive » (et toujours drive.file), sans les compter parmi les droits obligatoires', sc.includes(SCOPE_DRIVE) && sc.includes(SCOPE_DRIVE_FILE) && SCOPES_OPTION.includes(SCOPE_DRIVE) && SCOPES.every((s) => s !== SCOPE_DRIVE && s !== SCOPE_DRIVE_FILE) && SCOPES.every((s) => sc.includes(s)));
@@ -260,7 +277,7 @@ try {
   ok('aucun outil MCP n’écrit dans Drive : mcp.mjs ne connaît ni le dépôt ni l’envoi ; la zone des outils MCP de server.mjs non plus ; l’envoi (GOOGLE.papiers) n’est donné qu’au dépôt',
     iOutils > 0 && iMcp > iOutils && !/depot|papiers\.|upload|uploadType/i.test(MCP) && !/DEPOT\b|GOOGLE\.papiers|\.papiers\b|upload/.test(zoneMcp) && SRV.split('GOOGLE.papiers').length === 2 && /createDepot\(\{[^\n]*drive: GOOGLE\.papiers/.test(SRV) && !/GG\.papiers|GOOGLE\.drive\.envoyer\(/.test(SRV));
   const appels = [...SRV.matchAll(/DEPOT\.(\w+)/g)].map((m) => m[1]).sort().join();
-  ok('server.mjs n’appelle du dépôt que sa santé, le dépôt du Raccourci et les routes de l’appareil relié ; Claude y est lancé sans aucun outil ; aucun appel « permissions » dans google.mjs', appels === 'duRaccourci,sante,traiter'
+  ok('server.mjs n’appelle du dépôt que sa santé, le dépôt du Raccourci et les routes de l’appareil relié ; Claude y est lancé sans aucun outil ; aucun appel « permissions » dans google.mjs', appels === 'duLien,duRaccourci,lien,relire,sante,traiter'   /* 0.172.0 : relire (« À trier ») et le lien de dépôt, pour OpenBot ; jamais valider */
     && /kind: 'depot'[^\n]*\n\s*tools: \{allow: \[\], deny: \[/.test(SRV) && !/permissions/.test(GOO.replace(/aucun appel « permissions »/g, '')) && SRV.indexOf("if (p === '/api/depot' ||") > SRV.indexOf("if (!authed(req)) return appareil(req) ? json(res, 423"), appels);
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 FG.close(); fs.rmSync(DIR, {recursive: true, force: true});

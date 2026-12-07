@@ -16,6 +16,9 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 Depuis la 0.166.0 de JARVIS, l'Assistant passe ses ordres à JARVIS par `jarvis_ordre` (profil `courrier`) : routines, jeux et
 produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, annulables dans la page OpenBot (`docs/jarvis-os.md`, 0.166.0).
 
+Depuis la 0.172.0 de JARVIS, ses Papiers : `papiers_lire`, `papiers_trier`, `papiers_deposer` (lien de dépôt à usage unique pour un
+fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs/openbot.md`, « 7/12/2026 : ses Papiers ».
+
 ## Avant d'agir
 
 - `docs/openbot.md` : ses choix, ce que dit la doc d'OpenBot, « Le point qui décide » (où est le bouton Envoyer), le kit,
