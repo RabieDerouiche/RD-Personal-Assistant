@@ -1113,6 +1113,8 @@
       }
     };
   }
+  /* 0.178.0 : une carte mise de côté deux fois, préparée par l'assistant (banc : __SCEN.cotePrep) : sa phrase sur la carte « Passeport » */
+  if (SCEN.cotePrep) window.__COTE_PREPS = [{id: 'a:Passeport', etat: 'prete', at: Date.now() - 3 * 3600e3, texte: 'Prêt : la page de rendez-vous du consulat, la liste des pièces à apporter et le montant du timbre sont dans ma conversation, avec les créneaux ouverts cette semaine → Ton geste : réserver le créneau qui te convient.'}];
   if (SCEN.initiatives) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     /* 0.177.0 : `initiatives: 'suivi'` : une carte par sujet (une réponse qui donne une date), ce que l'assistant a fait sur le fil, deux cartes du même dossier qui se suivent */
     if (SCEN.initiatives === 'suivi') window.__INITIATIVES = {maj: now, lecture: {enCours: false, erreur: ''}, propositions: [

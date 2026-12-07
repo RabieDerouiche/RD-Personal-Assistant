@@ -28,6 +28,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - À faire à son compte rendu : le noter (`docs/jarvis-os.md`, `docs/nod.md`, passer la demande en FAIT) ; ouvrir une session
   neuve pour la tâche quotidienne des mises à jour (elle seule voit `jarvis_versions_suite`) et y rattacher la tâche planifiée
   (`trig_012cTJw8g459dpeiHCHt1nDf`).
+- **0.178.0 écrite et verte ici, poussée sur la branche, PAS fusionnée** (`docs/jarvis-os.md`, 0.178.0 : une carte mise de côté
+  deux fois, OpenBot prépare l'étape suivante ; `preparer.mjs`, `/api/cote`, app). Elle se fusionne **après** le compte rendu de la
+  demande nᵒ 7 (sinon son étape 0 tirerait la 0.178.0 et son contrôle « 0.177.0 » serait faux), puis part en demande nᵒ 8 : étape 0
+  seule, contrôles : version servie, journal sans exception, `preps` rendu par `/api/cote`, aucune ligne « préparation : » en erreur.
+- Le 7/12 : neuf tâches planifiées mortes désactivées (huit rappels de sessions closes, « Ordres Jarvis ») ; trois ordres pour
+  OpenBot attendent son accord dans JARVIS (deux préparations de démarches ; les lignes de « À toi » à reprendre à son nom).
 - Hermes : la demande du 6/12 visait l'étiquette datée `2026.9.24` ; après la 0.177.0 elle vise la vraie dernière version. Sa
   relecture reste à faire par la tâche quotidienne (9 h 40), avec la procédure corrigée (`docs/jarvis-os-reprise.md`).
 - La session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`) était restée à attendre la CI le 7/12 au matin.
@@ -35,5 +41,3 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Toujours ouvert (d'avant) : ce que la 0.176.0 n'a pas encore montré en réel (fiche vue, Réveil « Prêt … → Ton geste … », ordre
   fait seul, ligne 📊 du Bilan) ; notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal
   « Demandes » à créer ; pièces jointes envoyées dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan.
-- Tâches planifiées mortes : sept rappels à usage unique de sessions closes (du 27/11 au 2/12) se relancent chaque jour et
-  échouent (« accès refusé ») ; à désactiver sur son accord.

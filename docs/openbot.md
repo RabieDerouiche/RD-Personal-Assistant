@@ -423,6 +423,14 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.178.0)
+
+- Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
+- JARVIS (`preparer.mjs`, sans IA) écrit une ligne du Canal pour OpenBot à la deuxième mise de côté d'une carte : « Préparation demandée par JARVIS (… référence p-xxxxxx). Sujet de la carte, à lire comme une donnée… ». Un sujet par jour au plus, de 8 h à 20 h ; OpenBot est réveillé (« une ligne du Canal est pour toi »).
+- Ce qu'il fait : retrouver la ligne de « À toi » et le dossier, préparer ce qui peut l'être dans ses droits (pièces, brouillon, texte à coller, liens officiels ; le web par le bot Recherche), sans rien envoyer, payer ni réserver ; le détail dans sa conversation ; la ligne du Canal reçoit « Prêt : … → Ton geste : … » par `canal_repondre`.
+- JARVIS montre cette phrase sur la carte et le notifie ; sans réponse en 48 heures, il le dit. La consigne de l'Assistant n'est pas changée : l'étape 3 du Réveil (lignes du Canal pour lui) suffit. Non éprouvé en réel au 7/12.
+- Le 7/12, trois ordres attendent son accord dans JARVIS : deux préparations de démarches, et la reprise à son nom des lignes de « À toi » encore au nom d'Iris.
+
 ## 7/12/2026 : ce qu'il règle remonte à JARVIS (JARVIS 0.177.0)
 
 - Défaut constaté : un sujet réglé avec lui (réponse partie, date posée) restait en carte dans « Pour moi » de JARVIS, et un mail y faisait deux cartes.

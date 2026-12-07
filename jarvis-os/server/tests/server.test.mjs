@@ -783,6 +783,10 @@ try {
         await new Promise((z) => setTimeout(z, 1400)); const n1 = got.length; r = await G('/api/cote/rappel', {}); const ms2 = got.slice(n1).map((b) => open(b));
         ok('de côté : la carte datée revient seule (notification « De retour »), puis le rappel des cartes encore de côté', r.body.revenues === 1 && r.body.rappel === true && ms2.some((x) => x.title === 'De retour dans Pour moi' && x.body === 'Bientôt de retour') && ms2.some((x) => x.title === '1 carte mise de côté' && x.body === 'Passeport' && sansN(x.navigate) === '/#voir-cote'), JSON.stringify(ms2));
         r = await G('/api/cote/retirer', {id: 'a:Passeport'}); ok('de côté : remise dans Pour moi', r.body.retiree === true && !((await G('/api/cote')).body.cartes || []).length); }
+      /* 0.178.0 : la deuxième mise de côté d'une même carte la met en file pour être préparée par OpenBot (preparer.mjs) */
+      { const c1 = await G('/api/cote', {id: 'a:Prep', titre: 'À préparer', bot: 'Iris'}), c2 = await G('/api/cote', {id: 'a:Prep', titre: 'À préparer', bot: 'Iris'}), lp = (await G('/api/cote')).body; await G('/api/cote/retirer', {id: 'a:Prep'});
+        ok('0.178 de côté : le serveur compte les mises de côté d’une carte ; à la deuxième, elle attend sa préparation (lue avec la liste) ; rien n’est promis tant qu’OpenBot n’est pas joignable',
+          c1.status === 200 && c1.body.fois === 1 && c2.body.fois === 2 && c2.body.prepare === false && Array.isArray(lp.preps) && lp.preps.some((x) => x.id === 'a:Prep' && x.etat === 'attente') && !lp.preps.some((x) => x.id === 'a:Bientôt'), JSON.stringify([c1.body, c2.body, lp.preps])); }
       const q2 = await rac({texte: 'Mission : prépare une liste de questions pour le notaire'});
       m = await until(async () => ((await G('/api/missions')).body.missions || []).find((x) => /liste de questions pour le notaire/.test(x.text) && x.status === 'terminee'));
       ok('missions : « Dis Siri, Jarvis, mission … » la lance et prévient', /^Mission lancée : prépare une liste/.test(q2) && /Je te préviens/.test(q2) && m, q2);

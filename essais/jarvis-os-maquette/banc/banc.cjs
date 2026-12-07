@@ -3126,6 +3126,33 @@ srv.listen(0, async () => {
       ok('0.177 Pour moi : son oui sur la carte regroupée la retire en une fois (plus de seconde carte « réponse » pour le même mail)', b.reste === 2 && /agenda/i.test(b.toast), JSON.stringify(b));
       await q.context().close();
     });
+    await seg(174, async () => {
+      /* 0.178.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième
+         mise de côté, la préparation est demandée à son assistant ; ce qu'il a préparé se lit sur la carte ; mesuré à la largeur de son iPhone */
+      const q = await pageWith({cotePrep: true}, '#demandes'); await calme(q);
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      const carte = (re) => { const W = document.documentElement.clientWidth, a = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(re).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')), pr = a && a.querySelector('.item-prep');
+        return {W, la: !!a, prep: pr ? pr.textContent : '', etat: pr ? pr.dataset.prep : '', dehors: a ? [a, ...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1, coupe: pr ? +(pr.scrollWidth > pr.clientWidth + 1) : -1}; };
+      const c1 = await q.evaluate(carte, '^Passeport'), c0 = await q.evaluate(carte, '^Relance syndic');
+      ok('0.178 Pour moi : la carte que son assistant a préparée le dit, avec sa phrase (« Prêt : … → Ton geste : … ») ; une carte sans préparation ne porte rien ; rien ne dépasse ni n’est coupé',
+        c1.la && c1.etat === 'prete' && /^Préparé par OpenBot/.test(c1.prep) && /Ton geste : réserver/.test(c1.prep) && c1.dehors === 0 && c1.coupe === 0 && c0.la && !c0.prep && c1.W <= 430, JSON.stringify([c1, c0]));
+      const ouvrir = async (re) => { await q.evaluate((src) => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); const c = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(src).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')); [...c.querySelectorAll('button')].find((x) => /^(Plus…|Ouvrir ›)$/.test(x.textContent.trim())).click(); }, re); await q.waitForTimeout(700); };
+      await ouvrir('^Passeport'); const f1 = await q.evaluate(() => { const s = document.getElementById('sheet'); return s && !s.hidden ? s.innerText : ''; });
+      ok('0.178 Pour moi : la feuille de la carte dit aussi ce qui a été préparé', /Préparé par OpenBot/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
+      await q.evaluate(() => { const x = document.querySelector('#sheet .sheet-close, #sheet [aria-label="Fermer"]'); if (x) x.click(); }); await q.keyboard.press('Escape').catch(() => {}); await q.waitForTimeout(400);
+      /* première mise de côté : rien n'est demandé ; remise dans Pour moi, puis deuxième mise de côté : la préparation est demandée */
+      const plusTard = async (re) => { await ouvrir(re); await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].find((x) => /^Plus tard/.test(x.textContent)).click()); await q.waitForTimeout(400);
+        await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-pick .btn')].find((x) => /Sans date/.test(x.textContent)).click()); await q.waitForTimeout(700);
+        return q.evaluate(() => ({toast: (document.getElementById('toasts') || {}).textContent || '', cote: [...document.querySelectorAll('.cote-it')].map((x) => ({t: x.textContent, prep: (x.querySelector('.cote-prep') || {}).textContent || ''}))})); };
+      const t1 = await plusTard('^Dates du voyage');
+      await q.evaluate(() => [...document.querySelectorAll('.cote-it')].find((x) => /^Dates du voyage/.test(x.textContent)).querySelector('.btn').click()); await q.waitForTimeout(600);
+      const t2 = await plusTard('^Dates du voyage'), it2 = t2.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''};
+      ok('0.178 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la préparation de l’étape suivante est demandée à son assistant, dit dans le message et sur la carte de côté',
+        !/OpenBot/.test(t1.toast) && !(t1.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''}).prep && /deuxième fois/.test(t2.toast) && /OpenBot/.test(t2.toast) && /Préparation demandée à OpenBot/.test(it2.prep), JSON.stringify([t1.toast, t2.toast, it2]));
+      const m = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.cote-it')].map((c) => [[c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, [...c.querySelectorAll('small, b')].filter((e) => e.scrollWidth > e.clientWidth + 1).length]); });
+      ok('0.178 Pour moi : dans « En attente, plus tard, en rappel », rien ne dépasse ni n’est coupé avec la ligne de préparation', m.length >= 1 && m.every((x) => x[0] === 0 && x[1] === 0), JSON.stringify(m));
+      await q.context().close();
+    });
     await seg(101, async () => {
       /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
          boucle ne doit animer que `transform` et `opacity` (le processeur graphique s'en charge) ; une ombre, un tracé, une couleur animés en
