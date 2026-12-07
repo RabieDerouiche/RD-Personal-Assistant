@@ -14,6 +14,13 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 7/12/2026, soir (Claude ; branche `claude/sweet-tesla-mepmt8`)
 
+**Petit chantier du 7/12 au soir (Claude ; branche `claude/exciting-faraday-jq1hyq`) : le rappel d'un colis à retirer revient (0.179.0).**
+Détail : `docs/jarvis-os.md` (0.179.0). Écrit et vert : `commandes.mjs`, banc `commandes` 82. Sur le serveur : rien tant que la
+mise à jour n'est pas passée (étape 0 de la prochaine demande ; aucune demande propre à ce chantier). Ouvert : la géolocalisation
+(alerte à l'approche du point de retrait, retour à déposer, heure de départ, rappel dicté à un lieu) : rien d'écrit, la voie
+(app de position vers JARVIS, ou rappel d'Apple) attend sa décision ; avant d'écrire : lire l'adresse du point de retrait dans le
+mail, vérifier la doc d'OwnTracks (mode HTTP, régions).
+
 **Chantier : la Veille IA ne parle que de ses outils, se tranche et s'exécute (0.178.0).** Détail : `docs/jarvis-os.md` (0.178.0),
 `docs/journal-jarvis.md` (7/12), `docs/nod.md`, `docs/jarvis-os-reprise.md` (« Mises à jour des agents », point 6).
 - Écrit et vert ici : `veille-ia.mjs` (liste `jarvis-os/nod/outils.conf`, tri, nouvel outil sous condition, décisions, contexte
