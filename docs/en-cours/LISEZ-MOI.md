@@ -20,7 +20,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   rendu à Nod), `server.mjs` (`jarvis_veille_ia`, la veille à la fin de `jarvis_versions`, route des décisions), consigne
   `digest-ia.md`, app (une carte à la fois, « Retenu », panne dite, plus de second glissement), bancs `veille-ia` 56, `server` 415,
   app segments 178, 141, 146.
-- Sur le serveur : rien de ce chantier. **Demande groupée nᵒ 8** (`docs/demandes-serveur-en-attente.md`, en tête) : mise à jour
+- Dans main : PR #463 (commit `725c4db`). Sur le serveur : rien de ce chantier tant que la demande n'est pas passée.
+  **Demande groupée nᵒ 8, envoyée le 7/12 vers 18 h 30** (`docs/demandes-serveur-en-attente.md`, en tête ; compte rendu à lire
+  par `list_events`, `kinds: ["result"]`, petite limite, puis à noter dans `docs/jarvis-os.md` et `docs/nod.md`) : mise à jour
   de JARVIS, `nod/routines.sh`, lectures ; accordée avec la nᵒ 7 (un seul redémarrage si la nᵒ 7 n'est pas encore passée).
 - Tâche planifiée « Mises à jour des agents » (`trig_012cTJw8g459dpeiHCHt1nDf`) : son texte n'a pas pu être changé d'ici (il ne se
   change que depuis la session où elle écrit ; refus du 7/12). Il renvoie à la section de `docs/jarvis-os-reprise.md`, dont le

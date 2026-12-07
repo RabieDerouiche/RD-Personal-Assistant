@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**PRÊTE, À ENVOYER après la fusion (7/12/2026, à « Serveur JARVIS 4 ») : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
+**EN ATTENTE (envoyée le 7/12/2026 vers 18 h 30 à « Serveur JARVIS 4 », après la fusion, PR #463) : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
 (`docs/jarvis-os.md`, 0.178.0 ; `docs/nod.md`). Elle s'accorde avec la nᵒ 7 (envoyée vers 17 h 30, elle attend 18 h 30) : si la nᵒ 7
 n'est pas encore passée, les deux se font ensemble (une seule mise à jour, un seul redémarrage : main contient les deux versions,
 JARVIS servira la 0.178.0) et `nod/routines.sh` passe après `nod/install.sh` ; si elle est passée, l'étape 0 suffit avant.
