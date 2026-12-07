@@ -192,3 +192,5 @@ Avant : aucune (29/11/2026, 0 h 15).
 - `routines.sh` recrée les trois routines du web : leur « dernier passage » repart à « jamais passée » ;
 - le dossier `jarvis.service.d/` contient `hardening.conf`, `pilotage.conf` et `sources.conf` : ne pas les écraser ;
 - plus aucun fichier temporaire à supprimer (fait le 30/11 à minuit).
+
+- 7/12/2026, demande groupée nᵒ 3 (JARVIS 0.173.0, consignes `appliquer`, relevé du courrier) : **FAITE** à 10 h 20, aucun écart, aucune erreur.
