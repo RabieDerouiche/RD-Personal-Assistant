@@ -23,6 +23,11 @@ dans `jarvis-os/agents/claude-serveur.md` (pas de root, pas de `send_message`).
 4. Jamais de secret dans le message (jeton, connexion Claude, code) : ils se saisissent par lui dans Termius. Donne-lui la
    commande exacte à taper, dans le « De ton côté ».
 5. Un correctif de sécurité se pousse au moment où sa demande part, pas avant.
+6. **La mise à jour de JARVIS, c'est elle (depuis le 7/12/2026)** : quand la demande suit une fusion, son étape 0 est
+   `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis` (exactement ce que fait « Mettre à jour »), puis le
+   contrôle de la version servie. Elle n'attend jamais qu'il touche « Mettre à jour ». Garde-fous : pas dans l'heure avant une
+   routine ; aucune mission ni routine en cours au moment du redémarrage ; un redémarrage hors du bouton reverrouille l'app (Face ID
+   à la prochaine ouverture). Retour arrière : `sudo -u jarvis git -C /opt/rd reset --hard <commit d'avant>` puis le même redémarrage.
 
 ## Envoyer et lire
 
