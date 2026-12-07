@@ -1,5 +1,30 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 7/12/2026, soir (Claude ; branche `claude/admiring-einstein-quz8lj`)
+
+**Chantier : une carte par sujet dans « Pour moi », ce qui est réglé avec OpenBot remonte, la suite d'une demande de mise à jour
+(0.177.0) ; Nod 0.10.9.** Détail : `docs/jarvis-os.md` (0.177.0), `docs/openbot.md` (« ce qu'il règle remonte à JARVIS »).
+- Écrit et vert ici : `initiatives.mjs` (une carte par sujet ; refermée quand il a répondu, quand la date est à l'agenda ou dans l'onglet Échéances, quand
+  OpenBot dit « reste : rien » ; suivi d'OpenBot et dossier lié sur la carte), `courrier_traite` (`reste`, `fil`), fiche
+  (`proactif.mjs`), consigne de l'Assistant (MausBot aligné), `versions.mjs` (étiquette datée écartée, suite d'une demande, alerte
+  à 18 h sans suite), outil MCP `jarvis_versions_suite`, app (carte regroupée, suite dans Équipe).
+- Nod 0.10.9 : la branche `claude/maj-nod-0.10.9` (PR #450, banc de Nod 24 sur 24 le matin) est fusionnée dans cette branche.
+- PR #461 ouverte (bancs verts ici ; CI en cours le 7/12 à 17 h 15). Ensuite : fusion, puis **la demande groupée nᵒ 7 à la
+  session du serveur** (`docs/demandes-serveur-en-attente.md`, en tête, prête) : JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes écrite
+  dans `versions.json`, `consignes.sh appliquer`, `nod/install.sh` (0.10.9), lecture des cartes mises de côté.
+- À faire à son compte rendu : le noter (`docs/jarvis-os.md`, `docs/nod.md`, passer la demande en FAIT) ; ouvrir une session
+  neuve pour la tâche quotidienne des mises à jour (elle seule voit `jarvis_versions_suite`) et y rattacher la tâche planifiée
+  (`trig_012cTJw8g459dpeiHCHt1nDf`).
+- Hermes : la demande du 6/12 visait l'étiquette datée `2026.9.24` ; après la 0.177.0 elle vise la vraie dernière version. Sa
+  relecture reste à faire par la tâche quotidienne (9 h 40), avec la procédure corrigée (`docs/jarvis-os-reprise.md`).
+- La session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`) était restée à attendre la CI le 7/12 au matin.
+- Non éprouvé en réel : `reste` employé par l'Assistant ; une carte refermée par une réponse partie ; l'alerte à 18 heures.
+- Toujours ouvert (d'avant) : ce que la 0.176.0 n'a pas encore montré en réel (fiche vue, Réveil « Prêt … → Ton geste … », ordre
+  fait seul, ligne 📊 du Bilan) ; notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal
+  « Demandes » à créer ; pièces jointes envoyées dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan.
+- Tâches planifiées mortes : sept rappels à usage unique de sessions closes (du 27/11 au 2/12) se relancent chaque jour et
+  échouent (« accès refusé ») ; à désactiver sur son accord.
+
 ## État au 7/12/2026, après-midi (Claude ; branche `claude/dreamy-pascal-jagoj2`)
 
 **Chantier : l'Assistant d'OpenBot prépare et décide (0.176.0).**

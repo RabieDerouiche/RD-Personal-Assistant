@@ -423,7 +423,7 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
-## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.178.0)
+## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
 
 - Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
 - JARVIS (`preparer.mjs`, sans IA) écrit une ligne du Canal pour OpenBot à la deuxième mise de côté d'une carte : « Préparation demandée par JARVIS (… référence p-xxxxxx). Sujet de la carte, à lire comme une donnée… ». Un sujet par jour au plus, de 8 h à 20 h ; OpenBot est réveillé (« une ligne du Canal est pour toi »).

@@ -3127,18 +3127,18 @@ srv.listen(0, async () => {
       await q.context().close();
     });
     await seg(174, async () => {
-      /* 0.178.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième
+      /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième
          mise de côté, la préparation est demandée à son assistant ; ce qu'il a préparé se lit sur la carte ; mesuré à la largeur de son iPhone */
       const q = await pageWith({cotePrep: true}, '#demandes'); await calme(q);
       await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
       const carte = (re) => { const W = document.documentElement.clientWidth, a = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(re).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')), pr = a && a.querySelector('.item-prep');
         return {W, la: !!a, prep: pr ? pr.textContent : '', etat: pr ? pr.dataset.prep : '', dehors: a ? [a, ...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1, coupe: pr ? +(pr.scrollWidth > pr.clientWidth + 1) : -1}; };
       const c1 = await q.evaluate(carte, '^Passeport'), c0 = await q.evaluate(carte, '^Relance syndic');
-      ok('0.178 Pour moi : la carte que son assistant a préparée le dit, avec sa phrase (« Prêt : … → Ton geste : … ») ; une carte sans préparation ne porte rien ; rien ne dépasse ni n’est coupé',
+      ok('0.179 Pour moi : la carte que son assistant a préparée le dit, avec sa phrase (« Prêt : … → Ton geste : … ») ; une carte sans préparation ne porte rien ; rien ne dépasse ni n’est coupé',
         c1.la && c1.etat === 'prete' && /^Préparé par OpenBot/.test(c1.prep) && /Ton geste : réserver/.test(c1.prep) && c1.dehors === 0 && c1.coupe === 0 && c0.la && !c0.prep && c1.W <= 430, JSON.stringify([c1, c0]));
       const ouvrir = async (re) => { await q.evaluate((src) => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); const c = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(src).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')); [...c.querySelectorAll('button')].find((x) => /^(Plus…|Ouvrir ›)$/.test(x.textContent.trim())).click(); }, re); await q.waitForTimeout(700); };
       await ouvrir('^Passeport'); const f1 = await q.evaluate(() => { const s = document.getElementById('sheet'); return s && !s.hidden ? s.innerText : ''; });
-      ok('0.178 Pour moi : la feuille de la carte dit aussi ce qui a été préparé', /Préparé par OpenBot/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
+      ok('0.179 Pour moi : la feuille de la carte dit aussi ce qui a été préparé', /Préparé par OpenBot/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
       await q.evaluate(() => { const x = document.querySelector('#sheet .sheet-close, #sheet [aria-label="Fermer"]'); if (x) x.click(); }); await q.keyboard.press('Escape').catch(() => {}); await q.waitForTimeout(400);
       /* première mise de côté : rien n'est demandé ; remise dans Pour moi, puis deuxième mise de côté : la préparation est demandée */
       const plusTard = async (re) => { await ouvrir(re); await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].find((x) => /^Plus tard/.test(x.textContent)).click()); await q.waitForTimeout(400);
@@ -3147,11 +3147,54 @@ srv.listen(0, async () => {
       const t1 = await plusTard('^Dates du voyage');
       await q.evaluate(() => [...document.querySelectorAll('.cote-it')].find((x) => /^Dates du voyage/.test(x.textContent)).querySelector('.btn').click()); await q.waitForTimeout(600);
       const t2 = await plusTard('^Dates du voyage'), it2 = t2.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''};
-      ok('0.178 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la préparation de l’étape suivante est demandée à son assistant, dit dans le message et sur la carte de côté',
+      ok('0.179 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la préparation de l’étape suivante est demandée à son assistant, dit dans le message et sur la carte de côté',
         !/OpenBot/.test(t1.toast) && !(t1.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''}).prep && /deuxième fois/.test(t2.toast) && /OpenBot/.test(t2.toast) && /Préparation demandée à OpenBot/.test(it2.prep), JSON.stringify([t1.toast, t2.toast, it2]));
       const m = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.cote-it')].map((c) => [[c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, [...c.querySelectorAll('small, b')].filter((e) => e.scrollWidth > e.clientWidth + 1).length]); });
-      ok('0.178 Pour moi : dans « En attente, plus tard, en rappel », rien ne dépasse ni n’est coupé avec la ligne de préparation', m.length >= 1 && m.every((x) => x[0] === 0 && x[1] === 0), JSON.stringify(m));
+      ok('0.179 Pour moi : dans « En attente, plus tard, en rappel », rien ne dépasse ni n’est coupé avec la ligne de préparation', m.length >= 1 && m.every((x) => x[0] === 0 && x[1] === 0), JSON.stringify(m));
       await q.context().close();
+    });
+    await seg(179, async () => {
+      /* 0.179.0 (7/12/2026 ; défaut constaté : trois ordres proposés par Claude attendaient son accord au bas d'Équipe › Demandes, sous
+         « Missions de Claude », texte coupé sur une ligne : introuvables) : ce qui attend son oui est en tête de « Pour moi », texte entier */
+      const q = await pageWith({grokOff: true, accords: true}, '#demandes'); await calme(q);
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      await q.waitForFunction(() => document.querySelectorAll('#view .acc-card').length === 2, null, {timeout: 8000}).catch(() => {});
+      const lis = () => q.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .acc-card')], pn = cs[0] && cs[0].closest('.panel');
+        return {W, titre: pn ? (pn.querySelector('h2') || {}).textContent : '', premier: pn ? +(pn === document.querySelector('#view .panel')) : -1,
+          cartes: cs.map((c) => ({id: c.dataset.acc, tete: (c.querySelector('.item-bot') || {}).textContent || '', etat: (c.querySelector('.ndf-etat') || {}).textContent || '', txt: (c.querySelector('p') || {}).textContent || '', btn: [...c.querySelectorAll('button')].map((x) => x.textContent.trim()), h: Math.min(...[...c.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().height))),
+            dehors: [c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, coupe: [...c.querySelectorAll('p, small, span')].filter((e) => e.scrollWidth > e.clientWidth + 1).length})),
+          toast: (document.getElementById('toasts') || {}).textContent || ''}; });
+      const a = await lis(), o = a.cartes.find((x) => x.id === 'acc1') || {btn: []}, m = a.cartes.find((x) => x.id === 'acc2') || {btn: []};
+      ok('0.179 Pour moi : ce que Claude a proposé et qui attend son oui est en tête, en cartes « Attend ton oui » (un ordre, une mission ; une mission finie n’y est pas)',
+        a.cartes.length === 2 && /^Attend ton oui/.test(a.titre) && a.premier === 1 && a.cartes.every((x) => x.etat === 'Attend ton oui'), JSON.stringify({titre: a.titre, premier: a.premier, n: a.cartes.length}));
+      ok('0.179 Pour moi : l’ordre dit à qui il part (OpenBot, Grok Bot arrêté), qui le propose, et se lit EN ENTIER (jusqu’à sa dernière phrase) ; « Oui » dit où il part, « Non » à côté',
+        /^Ordre pour OpenBot/.test(o.tete) && /proposé par Claude/.test(o.tete) && /Ton geste : … » quand le brouillon est dans mes brouillons\.$/.test(o.txt) && o.btn[0] === 'Oui, envoie-le à OpenBot' && o.btn[1] === 'Non' && /^Mission pour Claude/.test(m.tete) && m.btn[0] === 'Oui, lance-la', JSON.stringify([o, m]).slice(0, 700));
+      ok('0.179 Pour moi : avec un texte long et un mot insécable, rien ne dépasse ni n’est coupé ; boutons d’au moins 44 px (largeur de son iPhone)', a.W <= 430 && a.cartes.every((x) => x.dehors === 0 && x.coupe === 0 && x.h >= 44), JSON.stringify(a.cartes.map((x) => [x.dehors, x.coupe, x.h])));
+      await q.evaluate(() => [...document.querySelectorAll('#view .acc-card[data-acc="acc2"] button')].find((x) => x.textContent.trim() === 'Non').click()); await q.waitForTimeout(700); const b1 = await lis();
+      ok('0.179 Pour moi : « Non » retire la carte et dit que rien n’est parti', b1.cartes.length === 1 && b1.cartes[0].id === 'acc1' && /Refusé/.test(b1.toast) && /Rien n’est parti/.test(b1.toast), JSON.stringify([b1.cartes.map((x) => x.id), b1.toast]));
+      await q.evaluate(() => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); [...document.querySelectorAll('#view .acc-card[data-acc="acc1"] button')].find((x) => /^Oui/.test(x.textContent.trim())).click(); }); await q.waitForTimeout(700); const b2 = await lis();
+      ok('0.179 Pour moi : « Oui » retire la carte et dit que l’ordre est parti à OpenBot', b2.cartes.length === 0 && /Ordre parti à OpenBot/.test(b2.toast), JSON.stringify([b2.cartes.length, b2.toast]));
+      await q.context().close();
+      /* avec un serveur (simulé : ses réponses sont écrites ici) : les mêmes cartes viennent de /api/missions, « Oui » poste l'accord ; la
+         notification (#voir-mission-<id>) ouvre « Pour moi » sur la carte ; dans Équipe › Demandes, une fiche dépliée montre tout son texte */
+      { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT);
+        await ctx.addInitScript(() => { try { localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: 'jeton-essai'})); } catch (e) { /* rien */ } });
+        const T = Date.now(), long = 'Ordre inventé pour le banc, assez long pour ne pas tenir sur une ligne : retrouve le dossier, prépare le brouillon, ne l’envoie pas, et termine par la phrase de fin.';
+        let MS = [{id: 'm1', text: long, status: 'a_approuver', at: T - 6e4, agent: 'iris', agentNom: 'Iris', par: 'Claude', source: 'mcp'}, {id: 'm0', text: 'Mission finie', status: 'terminee', at: T - 9e5, done: T - 8e5, agent: 'claude', agentNom: '', result: 'Fait.'}]; const posts = [];
+        await ctx.route(base + 'api/**', async (r) => { const u = new URL(r.request().url()), j = (s, x) => r.fulfill({status: s, contentType: 'application/json', body: JSON.stringify(x)});
+          if (u.pathname === '/api/missions') return j(200, {missions: MS});
+          if (u.pathname === '/api/missions/m1' && r.request().method() === 'POST') { const bd = JSON.parse(r.request().postData() || '{}'); posts.push(bd.status); MS = MS.map((x) => (x.id === 'm1' ? {...x, status: 'terminee', done: Date.now(), result: 'Ligne écrite dans le Canal.'} : x)); return j(200, {mission: MS[0]}); }
+          return j(404, {error: 'Adresse inconnue du serveur.'}); });
+        const p2 = await ctx.newPage(); p2.on('pageerror', (e) => errs.push('accords : ' + e.message)); await p2.goto(base + '?serveur#suivi'); await p2.waitForTimeout(3500);
+        const eq = await p2.evaluate(() => { const d = document.querySelector('#missions .mis-it[data-mission="m1"]'), t = d && d.querySelector('.mis-t'); return {la: !!d, ouvert: !!(d && d.open), coupe: t ? +(t.scrollWidth > t.clientWidth + 1) : -1, lignes: t ? Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)) : 0, dehors: d ? [d, ...d.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > document.documentElement.clientWidth + 1 || k.left < -1); }).length : -1}; });
+        ok('0.179 Équipe › Demandes : une proposition à approuver montre tout son texte (plus coupé sur une ligne), sans rien qui dépasse', eq.la && eq.ouvert && eq.coupe === 0 && eq.lignes >= 2 && eq.dehors === 0, JSON.stringify(eq));
+        await p2.goto('about:blank'); await p2.goto(base + '?serveur#voir-mission-m1'); await p2.waitForTimeout(3800);
+        const v = await p2.evaluate(() => { const c = document.querySelector('#view .acc-card[data-acc="m1"]'); return {hash: location.hash, la: !!c, vise: !!(c && c.classList.contains('vise')), tete: c ? (c.querySelector('.item-bot') || {}).textContent : ''}; });
+        ok('0.179 notification d’une proposition (#voir-mission-<id>) : elle ouvre « Pour moi » sur sa carte (avant : le bas d’Équipe)', v.hash === '#demandes' && v.la && v.vise && /^Ordre pour Iris/.test(v.tete), JSON.stringify(v));
+        await p2.evaluate(() => [...document.querySelectorAll('#view .acc-card[data-acc="m1"] button')].find((x) => /^Oui/.test(x.textContent.trim())).click()); await p2.waitForTimeout(1200);
+        const ap = await p2.evaluate(() => ({n: document.querySelectorAll('#view .acc-card').length, toast: (document.getElementById('toasts') || {}).textContent || ''}));
+        ok('0.179 avec le serveur : « Oui » poste l’accord (une fois), la carte part', posts.join() === 'approuvee' && ap.n === 0 && /Ordre parti à Iris/.test(ap.toast), JSON.stringify([posts, ap]));
+        await ctx.close(); }
     });
     await seg(101, async () => {
       /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
@@ -3306,102 +3349,150 @@ srv.listen(0, async () => {
         e1 === 'Donne le nom du jeu.' && e2 === 'Choisis PS5, PC ou les deux.' && !!o && o.pf.join() === 'PS5,PC' && o.lignes.length === 4 && /^PlayStation Store=recherche…$/.test(o.lignes[0]) && /^Ailleurs=recherche…$/.test(o.lignes[1]) && o.ini === 'OR' && /en cours de recherche/.test(o.maj), JSON.stringify([e1, e2, o]));
       await q.context().close();
     });
-    await seg(140, async () => {
-      /* 0.140.0 (sa demande du 2/12/2026 : « je veux que la Veille IA soit bien affichée, surtout les exemples qu'il va donner ») : la tuile, la vue,
-         « À essayer en premier » en tête, l'exemple « Chez toi » mis en avant, les filtres, les passages d'avant, « Je veux l'essayer » sans envoi ; mesurées */
+    await seg(178, async () => {
+      /* 0.178.0 (7/12/2026 : l'écran proposait des optimisations d'outils qu'il n'a pas ; « Je veux l'essayer » n'ouvrait qu'une discussion
+         préparée ; écran cassé, lent ou vide) : une carte à la fois, sur ses outils seulement ; chaque point se tranche ; ce qu'il veut est
+         suivi ; une lecture en échec est dite et ne boucle pas ; la mise en page est mesurée, textes au plus long compris */
       const q = await page('#espaces'); await calme(q);
       await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
-      const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="veille-ia"]');
-        return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: b.querySelector('.esp-s').textContent} : null; });
-      ok('0.140 Espaces : une tuile « Veille IA » en fin de grille (les tuiles de tous les jours ne bougent pas) ; le nombre de points du dernier passage et le point à essayer en premier',
-        !!t && t.ordre.indexOf('veille-ia') === t.ordre.length - 1 && t.n === 'Veille IA' && t.v === '5 points' && /^🎯 Agent Exemple 2\.0/.test(t.s), JSON.stringify(t));
-      await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"]').click()); await calme(q);
-      await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 5);
-      /* la liste sous l'écran apparaît au défilement (ux-rv, inclinée jusque-là) : la mesure la prend posée */
-      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}#view .ux-rv{opacity:1!important;transform:none!important}'}); await q.waitForTimeout(250);
-      /* les cartes entrent en cascade (animation de la page) : la mesure attend qu'elles soient posées */
-      const posees = () => q.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#view .vi-card, #view .vi-liste')), null, {timeout: 5000}).catch(() => {});
-      const lireVue = async () => { await posees(); return lireVue0(); };
-      const lireVue0 = () => q.evaluate(() => { const W = document.documentElement.clientWidth, vue = document.getElementById('view');
-        const carte = (c) => { const k = c.getBoundingClientRect(), ch = c.querySelector('.vi-chez p'), qu = c.querySelector('.vi-quoi'), a = c.querySelector('.vi-acts a');
-          return {top: c.classList.contains('vi-une'), bandeau: (c.querySelector('.vi-top') || {}).textContent || '', cat: (c.querySelector('.vi-cat') || {}).textContent || '', titre: c.querySelector('.vi-titre').textContent,
-            chez: ch ? ch.textContent : '', chezLbl: (c.querySelector('.vi-chez b') || {}).textContent || '', chezPx: ch ? parseFloat(getComputedStyle(ch).fontSize) : 0, quoiPx: qu ? parseFloat(getComputedStyle(qu).fontSize) : 0,
-            chezFond: ch ? getComputedStyle(ch.parentElement).backgroundImage !== 'none' : false, scen: (c.querySelector('.vi-scen p') || {}).textContent || '', tags: [...c.querySelectorAll('.vi-tag')].map((x) => x.classList[1] + ':' + x.textContent),
-            lien: a ? a.href : '', cible: a ? a.target : '', rel: a ? a.rel : '', marges: [Math.round(k.left), Math.round(W - k.right)], boutons: [...c.querySelectorAll('.btn')].map((b) => Math.round(b.getBoundingClientRect().height))}; };
-        const dehors = [...vue.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1 && !e.closest('.seg,.ux-seg,.vi-filtres,.vi-som' /* 0.154.0 : le sommaire défile aussi */); }).map((e) => e.className).slice(0, 5);
-        return {titre: document.getElementById('view-title').textContent, hash: location.hash, intro: (vue.querySelector('.vi-intro') || {}).textContent || '', quand: (vue.querySelector('.vi-quand') || {}).textContent || '',
-          dates: [...vue.querySelectorAll('.vi-dates button')].map((x) => x.textContent + ':' + x.getAttribute('aria-pressed')), filtres: [...vue.querySelectorAll('.vi-filtres button')].map((x) => x.dataset.f),
-          cartes: [...vue.querySelectorAll('.vi-card')].map(carte), nc: [...vue.querySelectorAll('.vi-nc li')].map((x) => x.textContent), dehors}; });
-      const v = await lireVue(), c0 = v.cartes[0] || {};
-      ok('0.140 Veille IA : la vue (titre, adresse #veille-ia) dit d’où vient la veille et quand (dernière, heure, automatique ou lancée par toi, 5 points, par Nod Web) ; deux passages en haut',
-        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /Tous les 3 jours, Nod lit/.test(v.intro) && /ce que tu peux en faire chez toi/.test(v.intro) && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · automatique · 5 points · par Nod Web$/.test(v.quand) && v.dates.length === 2 && v.dates[0] === 'Dernière:true', JSON.stringify([v.titre, v.hash, v.quand, v.dates]));
-      ok('0.140 Veille IA : « 🎯 À essayer en premier » en tête, en grand : le point choisi par Nod (Agent Exemple 2.0), sa catégorie, son exemple « Chez toi », son scénario, son coût et son risque',
-        c0.top && c0.bandeau === '🎯 À essayer en premier' && /^Agent Exemple 2\.0/.test(c0.titre) && c0.cat === 'Agent' && /^Nod pourrait être réveillé/.test(c0.chez) && /webhook/.test(c0.scen) && c0.tags.length === 2 && /^cout:⏱/.test(c0.tags[0]) && /^risque:⚠/.test(c0.tags[1]) && v.cartes.filter((x) => x.top).length === 1, JSON.stringify(c0));
-      ok('0.140 Veille IA : sur chaque carte, l’exemple « Chez toi » est le bloc mis en avant (son libellé, un fond, un texte plus grand que « ce qui sort »)',
-        v.cartes.length === 5 && v.cartes.every((x) => x.chezLbl === 'Chez toi' && x.chezFond && x.chezPx > x.quoiPx && x.chez.length > 10), JSON.stringify(v.cartes.map((x) => [x.chezLbl, x.chezFond, x.chezPx, x.quoiPx])));
-      ok('0.140 Veille IA : « Lire la source » ouvre le lien tel que rendu (nouvel onglet, sans référent) ; ce qui n’a pas été contrôlé est dit en bas',
-        /^https:\/\/exemple\.ai\//.test(c0.lien) && c0.cible === '_blank' && /noopener/.test(c0.rel) && /noreferrer/.test(c0.rel) && v.nc.length === 1 && /rumeur/.test(v.nc[0]), JSON.stringify([c0.lien, c0.rel, v.nc]));
-      ok('0.140 Veille IA, mesuré (iPhone) : rien ne dépasse à droite, chaque carte a la même marge des deux côtés, ses boutons font 42 px au moins',
-        !v.dehors.length && v.cartes.every((c) => Math.abs(c.marges[0] - c.marges[1]) <= 2 && c.marges[0] >= 8 && c.boutons.every((x) => x >= 42)), JSON.stringify([v.dehors, v.cartes.map((c) => [c.marges, c.boutons])]));
-      ok('0.140 Veille IA : les filtres ne montrent que les catégories présentes (Tout, Modèles, Skills/plugins/MCP, .NET)', v.filtres.join() === 'tout,modele,ext,dotnet', JSON.stringify(v.filtres));
-      await q.evaluate(() => document.querySelector('#view .vi-filtres [data-f="dotnet"]').click()); await calme(q);
-      const vf = await lireVue();
-      ok('0.140 Veille IA : le filtre « .NET » ne garde que le point .NET (le point à essayer reste en tête)', vf.cartes.length === 2 && vf.cartes[0].top && /^\.NET 11/.test(vf.cartes[1].titre), JSON.stringify(vf.cartes.map((x) => x.titre)));
-      await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[1].click()); await calme(q);
-      const v2 = await lireVue();
-      ok('0.140 Veille IA : le passage d’avant (il y a 3 jours) se relit : un point, à essayer, sans filtres', !/^Dernière/.test(v2.quand) && /1 point/.test(v2.quand) && v2.cartes.length === 1 && v2.cartes[0].top && /^Abonnement Exemple/.test(v2.cartes[0].titre) && !v2.filtres.length && v2.dates[1].endsWith(':true'), JSON.stringify([v2.quand, v2.dates, v2.cartes.map((x) => x.titre)]));
-      await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[0].click()); await calme(q);
-      /* « Je veux l'essayer » : la question est prête dans la discussion, rien n'est envoyé (pas de forfait dépensé sans son geste) */
+      const t = await q.evaluate(() => { const g = [...document.querySelectorAll('#view .esp-grid > .esp-tile')].map((x) => x.dataset.go), b = document.querySelector('#view .esp-tile[data-go="veille-ia"]'), s = b && b.querySelector('.esp-s'), cs = s && getComputedStyle(s);
+        return b ? {ordre: g, n: b.querySelector('.esp-n').textContent, v: b.querySelector('.esp-v').textContent, s: s.textContent, clamp: cs.webkitLineClamp || cs.lineClamp || '', ov: cs.overflow} : null; });
+      ok('0.178 Espaces : la tuile « Veille IA », en fin de grille, dit ce qui reste à trancher et le point à regarder d’abord (sous-titre borné à 3 lignes)',
+        !!t && t.ordre.indexOf('veille-ia') === t.ordre.length - 1 && t.n === 'Veille IA' && t.v === '6 à trancher' && /^D’abord : Nod 0\.99/.test(t.s) && t.clamp === '3' && t.ov === 'hidden', JSON.stringify(t));
+      /* l'écran n'arrive qu'une fois : la relecture de la veille, juste après l'ouverture, redessinait la vue à l'identique et la remettait en
+         place, ce qui rejouait son animation d'entrée (l'écran glissait une seconde fois, 0,6 s après la première) */
+      const gl = await q.evaluate(async () => { document.querySelector('#view .esp-tile[data-go="veille-ia"]').click(); const t0 = performance.now(), out = [];
+        while (performance.now() - t0 < 1500) { await new Promise((z) => setTimeout(z, 40)); const v = document.querySelector('#view .view-in'); if (v && performance.now() - t0 > 520) out.push(Math.round(v.getBoundingClientRect().left)); } return out; });
+      ok('0.178 Veille IA : l’écran n’arrive qu’une fois (plus de second glissement quand la veille est relue juste après l’ouverture)', gl.length > 10 && Math.max(...gl) <= 17 && Math.min(...gl) >= 15, JSON.stringify(gl));
+      await calme(q);
+      await jusqua(q, () => !!document.querySelector('#view .vj-carte'));
+      await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      /* la vue, mesurée : rien ne dépasse de l'écran, la barre des deux boutons reste au-dessus des onglets, quel que soit le défilement */
+      const LIRE = () => { const W = document.documentElement.clientWidth, V = document.getElementById('view'), c = V.querySelector('.vj-carte'), bar = V.querySelector('.vj-pile-bar'), br = bar && bar.getBoundingClientRect(), nav = document.getElementById('tabs').getBoundingClientRect();
+        const dehors = [...V.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && (k.right > W + 1 || k.left < -1); }).map((e) => e.className || e.tagName).slice(0, 5);
+        const a = c && c.querySelector('.vj-src'), ch = c && c.querySelector('.vi-chez p'), qu = c && c.querySelector('.vi-quoi');
+        return {titre: document.getElementById('view-title').textContent, hash: location.hash, tete: (V.querySelector('.vj-tete-t') || {}).textContent || '', relance: (V.querySelector('.vj-relance') || {}).textContent || '', relanceOff: !!(V.querySelector('.vj-relance') || {}).disabled, pouls: !!V.querySelector('.vj-tete .vi-pouls'),
+          dates: [...V.querySelectorAll('.vi-dates button')].map((x) => x.textContent + ':' + x.getAttribute('aria-pressed')), n: (V.querySelector('.vj-pile-n') || {}).textContent || '', pos: (V.querySelector('.vj-pile-pos') || {}).textContent || '',
+          cartes: V.querySelectorAll('.vj-carte').length, id: c ? c.dataset.id || '' : '', outil: c ? (c.querySelector('.vj-outil') || {}).textContent || '' : '', neuf: !!c && c.classList.contains('neuf'), une: c ? (c.querySelector('.vj-une') || {}).textContent || '' : '', ct: c ? c.querySelector('.vi-titre').textContent : '',
+          chez: ch ? ch.textContent : '', chezPx: ch ? parseFloat(getComputedStyle(ch).fontSize) : 0, quoiPx: qu ? parseFloat(getComputedStyle(qu).fontSize) : 0, gain: c ? (c.querySelector('.vj-gain p') || {}).textContent || '' : '', scen: c ? [...c.querySelectorAll('.vi-scen p')].map((x) => x.textContent) : [],
+          tags: c ? [...c.querySelectorAll('.vi-tag')].map((x) => x.classList[1]) : [], lien: a ? a.href : '', cible: a ? a.target : '', rel: a ? a.rel : '', html: c ? c.querySelectorAll('img,i,script').length : -1,
+          btns: bar ? [...bar.querySelectorAll('.btn')].map((b) => b.textContent.trim() + ':' + Math.round(b.getBoundingClientRect().height)) : [], barVue: !!br && br.top >= 60 && br.bottom <= nav.top + 1 && br.left >= 8 && br.right <= W - 8, plusTard: !!V.querySelector('.vj-plus-tard'),
+          rien: (V.querySelector('.vj-rien') || {}).textContent || '', suivi: (V.querySelector('.vj-suivi') || {}).textContent || '', plies: [...V.querySelectorAll('.vj-plie summary')].map((x) => x.textContent), hors: [...V.querySelectorAll('.vj-hors li')].map((x) => x.textContent),
+          nc: [...V.querySelectorAll('.vi-nc li')].map((x) => x.textContent), anciens: V.querySelectorAll('.vi-card,.vi-som,.vi-filtres,.vi-acts,.vi-intro').length, panne: (V.querySelector('.vj-panne') || {}).textContent || '', dehors}; };
+      const lire = (p) => p.evaluate(LIRE), toastDe = (p) => p.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' | '));
+      const appui = async (p, sel) => { await p.evaluate((s) => document.querySelector(s).click(), sel); await p.waitForTimeout(350); await calme(p); };
+      const v = await lire(q);
+      ok('0.178 Veille IA : la vue (titre, adresse #veille-ia) dit quand la veille est passée et ce qu’elle rend (nouveautés pour ses outils, nouvel outil), avec « Relancer » ; deux passages ; plus rien de l’ancien écran (sommaire, filtres, « Je veux l’essayer »)',
+        v.titre === 'Veille IA' && v.hash === '#veille-ia' && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d5 nouveautés pour tes outils · 1 nouvel outil$/.test(v.tete) && v.relance === 'Relancer' && !v.relanceOff && v.dates.join() === 'Dernière:true,le ' + v.dates[1].split(':')[0].slice(3) + ':false' && v.anciens === 0, JSON.stringify(v));
+      ok('0.178 Veille IA : une carte à la fois (6 à trancher, « 1 sur 6 »), d’abord le point à regarder d’abord, avec son outil, l’exemple « Chez toi » plus gros que le reste, ce qu’il y a à mettre en place, le coût, le risque et la source (lien http(s), nouvel onglet)',
+        v.cartes === 1 && v.n === '6' && v.pos === '1 sur 6' && v.id === 'v2' && v.outil === 'Nod' && v.une === 'À regarder d’abord' && /^Nod 0\.99/.test(v.ct) && /JARVIS réveillerait Nod/.test(v.chez) && v.chezPx > v.quoiPx && v.scen.length === 1 && /webhook/.test(v.scen[0])
+          && v.tags.join() === 'cout,risque' && /^https:\/\/exemple\.ai\//.test(v.lien) && v.cible === '_blank' && /noopener/.test(v.rel), JSON.stringify(v));
+      const sc1 = await q.evaluate(async () => { const s = document.getElementById('scroller'); s.scrollTo(0, 260); await new Promise((z) => setTimeout(z, 300)); return s.scrollTop; }), v1 = await lire(q);
+      ok('0.178 Veille IA : rien ne dépasse de l’écran ; « Pas pour moi » et « Je le veux » (50 px) restent sous le pouce, au-dessus des onglets, en haut de page comme après défilement ; « Plus tard » passe à la suivante',
+        !v.dehors.length && v.btns.join() === 'Pas pour moi:50,Je le veux:50' && v.barVue && sc1 > 100 && v1.barVue && !v1.dehors.length && v.plusTard, JSON.stringify([v.dehors, v.btns, v.barVue, sc1, v1.barVue, v1.dehors]));
+      ok('0.178 Veille IA : ce que JARVIS a laissé de côté (des outils qu’il n’a pas) n’est jamais en carte : replié en bas, titres seulement ; le non contrôlé est dit',
+        v.plies.join('|') === 'Laissé de côté par JARVIS (2) : des outils que tu n’as pas' && v.hors.length === 2 && /^Agent Exemple 3/.test(v.hors[0]) && v.nc.length === 1, JSON.stringify([v.plies, v.hors, v.nc]));
+      /* « Je le veux » : aucune discussion ouverte, rien d'envoyé à Claude ; le point est retenu et suivi, la carte suivante arrive */
       const moi0 = await q.evaluate(() => document.querySelectorAll('#chat .msg.me').length);
-      await q.evaluate(() => document.querySelector('#view .vi-card.vi-une .vi-acts .btn').click()); await q.waitForTimeout(600);
-      const e = await q.evaluate(() => ({v: (document.getElementById('chat-in') || {}).value || '', moi: document.querySelectorAll('#chat .msg.me').length}));
-      ok('0.140 « Je veux l’essayer » : la discussion avec Claude s’ouvre, la question prête (le point, l’exemple chez lui, vérifier la sortie, coût, risque, mission) ; rien n’est envoyé',
-        /« Agent Exemple 2\.0/.test(e.v) && /L’idée chez moi : Nod pourrait/.test(e.v) && /Vérifie d’abord que c’est bien sorti/.test(e.v) && /propose la mission/.test(e.v) && e.moi === moi0, JSON.stringify(e));
+      await appui(q, '#view .vj-pile-bar .btn.main');
+      const w = await lire(q), tw = await toastDe(q), ch = await q.evaluate(() => ({v: (document.getElementById('chat-in') || {}).value || '', moi: document.querySelectorAll('#chat .msg.me').length, dec: JSON.parse(JSON.stringify(window.__VEILLE_IA.decisions))}));
+      ok('0.178 « Je le veux » : le point est retenu (décision gardée), dit (« Retenu », Claude Code le met en place à son passage du matin) et suivi en haut ; aucune discussion ne s’ouvre, rien n’est écrit ni envoyé à Claude ; la carte suivante arrive (5 à trancher)',
+        ch.dec.v2 && ch.dec.v2.choix === 'voulu' && /Retenu/.test(tw) && /passage du matin/.test(tw) && w.hash === '#veille-ia' && ch.v === '' && ch.moi === moi0 && w.n === '5' && w.pos === '1 sur 5' && w.id === 'v1' && /^Retenu 1 à mettre en place par Claude Code/.test(w.suivi), JSON.stringify([ch, tw, w.n, w.pos, w.id, w.suivi]));
+      await appui(q, '#view .vj-pile-bar .btn:not(.main)');
+      const x = await lire(q), tx = await toastDe(q);
+      ok('0.178 « Pas pour moi » : le point est écarté (Nod ne le reproposera pas), il reste repris en bas (« Écarté dans cette veille (1) ») ; 4 à trancher',
+        (await q.evaluate(() => window.__VEILLE_IA.decisions.v1.choix)) === 'ecarte' && /Écarté/.test(tx) && /reproposera pas/.test(tx) && x.n === '4' && x.id === 'v3' && x.plies[0] === 'Écarté dans cette veille (1)', JSON.stringify([tx, x.n, x.id, x.plies]));
+      await appui(q, '#view .vj-plus-tard');
+      const y = await lire(q);
+      ok('0.178 « Plus tard » : la carte suivante s’affiche sans rien trancher (« 2 sur 4 »)', y.n === '4' && y.pos === '2 sur 4' && y.id === 'v4' && Object.keys(await q.evaluate(() => window.__VEILLE_IA.decisions)).length === 2, JSON.stringify([y.n, y.pos, y.id]));
+      await appui(q, '#view .vj-plus-tard'); await appui(q, '#view .vj-plus-tard');
+      const nv = await lire(q);
+      ok('0.178 Veille IA : un nouvel outil est à part (carte ambre, « Nouvel outil »), avec ce qu’il rapporterait et à la place de quoi',
+        nv.id === 'v6' && nv.neuf && nv.outil === 'Nouvel outil' && /Téléphoner et réserver à ta place/.test(nv.gain) && nv.scen.length === 2 && /compléterait OpenBot/.test(nv.scen[0]) && !nv.dehors.length && nv.barVue, JSON.stringify(nv));
+      /* « Retenu » : la feuille de ce qu'il a voulu ; toucher une ligne ouvre la fiche (les gestes d'abord) ; « C'est fait » */
+      await appui(q, '#view .vj-suivi'); await q.waitForTimeout(300);
+      const f1 = await q.evaluate(() => { const s = document.getElementById('sheet'); return {ouverte: !s.hidden, titre: (s.querySelector('h2,.sheet-title') || {}).textContent || '', lignes: [...s.querySelectorAll('.vj-row')].map((r) => r.dataset.id + ':' + r.dataset.etat)}; });
+      await q.evaluate(() => document.querySelector('#sheet .vj-row').click()); await q.waitForTimeout(500);
+      const f2 = await q.evaluate(() => { const s = document.getElementById('sheet'), f = s.querySelector('.vj-fiche'), k = f ? [...f.children] : [];
+        return {ouverte: !s.hidden, id: f ? f.dataset.id : '', gestesDabord: k.length >= 2 && k[0].classList.contains('vj-gest') && k[1].classList.contains('vj-det'), etat: (s.querySelector('.vj-etat') || {}).textContent || '', btns: [...s.querySelectorAll('.vj-btns .btn')].map((b) => b.textContent.trim())}; });
+      await q.evaluate(() => [...document.querySelectorAll('#sheet .vj-btns .btn')].find((b) => /C’est fait/.test(b.textContent)).click()); await q.waitForTimeout(500); await calme(q);
+      const f3 = await q.evaluate(() => ({fermee: document.getElementById('sheet').hidden, choix: window.__VEILLE_IA.decisions.v2.choix, suivi: (document.querySelector('#view .vj-suivi') || {}).textContent || ''}));
+      ok('0.178 « Retenu » : la feuille liste ce qu’il a voulu ; toucher une ligne ouvre sa fiche, les gestes d’abord (« Annuler », « C’est fait ») puis le détail ; « C’est fait » le clôt et le dit en haut',
+        f1.ouverte && f1.lignes.join() === 'v2:voulu' && f2.ouverte && f2.id === 'v2' && f2.gestesDabord && /^Retenu le \d{1,2}\/\d{1,2} · Claude Code le met en place/.test(f2.etat) && f2.btns.join() === 'Annuler,C’est fait' && f3.fermee && f3.choix === 'fait' && /^Retenu 1 fait›?$/.test(f3.suivi), JSON.stringify([f1, f2, f3]));
       /* le contenu vient du web : du texte, jamais du HTML ; un lien autre que http(s) n'est pas proposé */
-      const s = await q.evaluate(async () => { const d = window.__VEILLE_IA, at = Date.now(); d.passages.unshift({at, par: 'Nod Web', aEssayer: 0, nonControle: [], points: [{titre: '<img src=x onerror="window.__piege=1">Piège', quoi: '<b>gras</b>', chezToi: 'Chez toi <i>x</i>', scenario: '', cout: '', risque: '', categorie: 'autre', lien: 'javascript:window.__piege=2', sortie: '', source: ''}]}); d.dernier = d.passages[0];
+      const s = await q.evaluate(async () => { const d = window.__VEILLE_IA, at = Date.now(); d.passages.unshift({at, par: 'Nod Web', aEssayer: 0, nonControle: [], horsSujet: [], points: [{id: 'vx', titre: '<img src=x onerror="window.__piege=1">Piège Nod', outil: 'nod', outilNom: 'Nod', genre: 'maj', quoi: '<b>gras</b>', chezToi: 'Chez toi <i>x</i>', scenario: '', cout: '', risque: '', categorie: 'autre', lien: 'javascript:window.__piege=2', sortie: '', source: ''}]}); d.dernier = d.passages[0];
         location.hash = '#espaces'; await new Promise((z) => setTimeout(z, 300)); await window.__VI140.load(true); location.hash = '#veille-ia'; await new Promise((z) => setTimeout(z, 900));
-        const c = document.querySelector('#view .vi-card'); return {titre: c && c.querySelector('.vi-titre').textContent, html: c ? c.querySelectorAll('img,b:not(.vi-chez b):not(.vi-scen b),i').length : -1, lien: c ? !!c.querySelector('.vi-acts a') : null, piege: window.__piege || 0}; });
-      ok('0.140 Veille IA : le contenu du web s’affiche en texte (aucune balise interprétée) ; un lien « javascript: » n’est pas proposé', /^<img src=x/.test(s.titre) && s.html === 0 && s.lien === false && !s.piege, JSON.stringify(s));
+        const c = document.querySelector('#view .vj-carte'); return {titre: c && c.querySelector('.vi-titre').textContent, html: c ? c.querySelectorAll('img,i,.vi-quoi b').length : -1, lien: c ? !!c.querySelector('.vj-src') : null, piege: window.__piege || 0}; });
+      ok('0.178 Veille IA : le contenu du web s’affiche en texte (aucune balise interprétée) ; un lien « javascript: » n’est pas proposé', /^<img src=x/.test(s.titre) && s.html === 0 && s.lien === false && !s.piege, JSON.stringify(s));
       await q.context().close();
-      const z = await pageWith({veilleIA: 'vide'}, '#veille-ia'); await calme(z); await jusqua(z, () => !!document.querySelector('#view .empty'));
-      const vz = await z.evaluate(() => ({t: (document.querySelector('#view .empty') || {}).textContent || '', n: document.querySelectorAll('#view .vi-card').length}));
+      /* tout tranché d'avance, rien de neuf, avant le premier passage */
+      const tr = await pageWith({veilleIA: 'tranche'}, '#veille-ia'); await calme(tr); await jusqua(tr, () => !!document.querySelector('#view .vj-carte'));
+      const vt = await lire(tr);
+      ok('0.178 Veille IA : ce qui est déjà tranché ne revient pas dans la pile (4 à trancher) ; « Retenu » compte ce qui attend et ce qui est fait ; l’écarté se reprend en bas',
+        vt.n === '4' && /^Retenu 1 à mettre en place par Claude Code · 1 fait›?$/.test(vt.suivi) && vt.plies[0] === 'Écarté dans cette veille (1)' && !vt.dehors.length, JSON.stringify([vt.n, vt.suivi, vt.plies, vt.dehors]));
+      await tr.context().close();
+      const ri = await pageWith({veilleIA: 'rien'}, '#veille-ia'); await calme(ri); await jusqua(ri, () => !!document.querySelector('#view .vj-rien'));
+      const vr = await lire(ri);
+      await ri.evaluate(() => { location.hash = '#espaces'; }); await calme(ri); await jusqua(ri, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
+      const tri = await ri.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-v').textContent);
+      ok('0.178 Veille IA : un passage sans rien de neuf pour ses outils le dit (pas de carte, pas de remplissage), la tuile aussi ; ce qui a été laissé de côté reste lisible',
+        /rien de neuf pour tes outils$/.test(vr.tete) && /^Rien de neuf pour tes outils/.test(vr.rien) && vr.cartes === 0 && vr.plies.join() === 'Laissé de côté par JARVIS (1) : des outils que tu n’as pas' && tri === 'Rien de neuf', JSON.stringify([vr.tete, vr.rien, vr.cartes, vr.plies, tri]));
+      await ri.context().close();
+      const z = await pageWith({veilleIA: 'vide'}, '#veille-ia'); await calme(z); await jusqua(z, () => !!document.querySelector('#view .vj-rien'));
+      const vz = await lire(z);
       await z.evaluate(() => { location.hash = '#espaces'; }); await calme(z); await jusqua(z, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
       const tz = await z.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="veille-ia"]'); return b ? b.querySelector('.esp-v').textContent + '|' + b.querySelector('.esp-s').textContent : ''; });
-      ok('0.140 Veille IA, avant le premier passage : la vue le dit (prochain passage de Nod), la tuile dit « Bientôt »', /Pas encore de Veille IA/.test(vz.t) && !vz.n && tz === 'Bientôt|Tous les 3 jours', JSON.stringify([vz, tz]));
+      ok('0.178 Veille IA, avant le premier passage : la vue le dit (prochain passage de Nod), la tuile dit « Bientôt »', /^Pas encore de Veille IA/.test(vz.rien) && !vz.cartes && tz === 'Bientôt|Tous les 3 jours', JSON.stringify([vz.rien, tz]));
       await z.context().close();
+      /* la lecture en échec : dite, avec « Réessayer » ; elle ne repart pas seule en boucle (avant : la page se figeait) */
+      const pn = await pageWith({veilleIA: 'panne'}, '#espaces'); await calme(pn); await pn.waitForTimeout(3000);
+      const rp = await Promise.race([pn.evaluate(async () => { const n0 = window.__VI_LECTURES || 0; location.hash = '#veille-ia'; await new Promise((z) => setTimeout(z, 2000));
+        const V = document.getElementById('view'), b = V.querySelector('.vj-panne .btn'); const n1 = window.__VI_LECTURES || 0; if (b) b.click(); await new Promise((z) => setTimeout(z, 600));
+        return {lectures: n1 - n0, apres: (window.__VI_LECTURES || 0) - n1, panne: (V.querySelector('.vj-panne') || {}).textContent || '', bouton: b ? b.textContent.trim() : ''}; }), new Promise((z) => setTimeout(() => z({figee: true}), 9000))]);
+      ok('0.178 Veille IA : si le serveur ne rend pas la veille, l’écran le dit (« ne s’affiche pas », rien n’est perdu) avec « Réessayer » ; la lecture ne se relance pas en boucle (2 au plus en 2 s ; avant, la page se figeait) ; « Réessayer » relit une fois',
+        !rp.figee && rp.lectures <= 2 && rp.apres === 1 && /^La Veille IA ne s’affiche pas/.test(rp.panne) && rp.bouton === 'Réessayer', JSON.stringify(rp));
+      await pn.context().close();
+      /* des textes au plus long de ce que le serveur garde, avec des mots insécables : rien ne dépasse, sur 430 px comme sur 375 px */
+      for (const larg of [0, 375]) {
+        const lg = await pageWith({veilleIA: 'long'}, '#veille-ia'); if (larg) await lg.setViewportSize({width: larg, height: 760}); await calme(lg); await jusqua(lg, () => !!document.querySelector('#view .vj-carte'));
+        const a = await lire(lg); await lg.evaluate(async () => { document.getElementById('scroller').scrollTo(0, 900); await new Promise((z) => setTimeout(z, 300)); }); const b2 = await lire(lg);
+        await appui(lg, '#view .vj-plus-tard'); await appui(lg, '#view .vj-plus-tard'); await appui(lg, '#view .vj-plus-tard'); await appui(lg, '#view .vj-plus-tard'); await appui(lg, '#view .vj-plus-tard');
+        const c = await lire(lg);
+        ok('0.178 Veille IA, textes au plus long et mots insécables (' + (larg || 430) + ' px) : rien ne dépasse de l’écran (carte du haut, carte défilée, nouvel outil au nom interminable) et la barre des boutons reste visible',
+          a.id === 'v2' && !a.dehors.length && a.barVue && !b2.dehors.length && b2.barVue && c.id === 'v6' && !c.dehors.length && c.barVue, JSON.stringify([a.id, a.dehors, a.barVue, b2.dehors, b2.barVue, c.id, c.dehors, c.barVue]));
+        await lg.context().close();
+      }
     });
     await seg(141, async () => {
-      /* 0.141.0 (sa demande du 2/12/2026 : « donne la possibilité de lancer cette veille IA à volonté depuis l'écran, et garde le résultat de la
-         dernière exécution, qu'elle soit manuelle ou auto ») : « Lancer maintenant », « Nod cherche… », le passage rendu gardé et marqué */
-      const q = await page('#veille-ia'); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 5);
+      /* 0.141.0 (2/12/2026) : relancer la veille à volonté depuis l'écran ; « Nod cherche… » ; le passage rendu est gardé et marqué.
+         0.178.0 : le bouton est dans l'en-tête (« Relancer ») */
+      const q = await page('#veille-ia'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vj-carte'));
       await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
-      const lire = () => q.evaluate(() => { const W = document.documentElement.clientWidth, l = document.querySelector('#view .vi-lance'), b = l && l.querySelector('.btn'), r = b && b.getBoundingClientRect(), lr = l && l.getBoundingClientRect();
-        return {lance: !!l, on: !!l && l.classList.contains('on'), txt: l ? l.querySelector('p').textContent : '', btn: b ? b.textContent : '', main: !!b && b.classList.contains('main'), off: !!b && b.disabled, h: r ? Math.round(r.height) : 0,
-          dedans: !!lr && lr.left >= 8 && lr.right <= W - 8, quand: (document.querySelector('#view .vi-quand') || {}).textContent || '', dates: document.querySelectorAll('#view .vi-dates button').length, cartes: document.querySelectorAll('#view .vi-card').length}; });
-      const a = await lire();
-      ok('0.141 Veille IA : « Lancer maintenant » en tête (bouton principal, 42 px, dans l’écran) ; le dernier passage dit « automatique »',
-        a.lance && !a.on && a.btn === 'Lancer maintenant' && a.main && !a.off && a.h >= 42 && a.dedans && /· automatique ·/.test(a.quand) && /forfait/.test(a.txt), JSON.stringify(a));
+      const lire = (p) => p.evaluate(() => { const W = document.documentElement.clientWidth, V = document.getElementById('view'), l = V.querySelector('.vj-tete'), b = l && l.querySelector('.vj-relance'), r = b && b.getBoundingClientRect();
+        return {on: !!l && l.classList.contains('on'), txt: l ? l.querySelector('.vj-tete-t').textContent : '', btn: b ? b.textContent : '', off: !!b && b.disabled, h: r ? Math.round(r.height) : 0, dedans: !!r && r.left >= 8 && r.right <= W - 8, pouls: !!(l && l.querySelector('.vi-pouls')),
+          dates: V.querySelectorAll('.vi-dates button').length, n: (V.querySelector('.vj-pile-n') || {}).textContent || '', cartes: V.querySelectorAll('.vj-carte').length}; });
+      const a = await lire(q);
+      ok('0.141 Veille IA : « Relancer » dans l’en-tête (44 px, dans l’écran)', !a.on && a.btn === 'Relancer' && !a.off && a.h >= 44 && a.dedans, JSON.stringify(a));
       await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[1].click()); await calme(q);
-      ok('0.141 Veille IA : un passage d’avant lancé à la main le dit (« lancée par toi »)', /· lancée par toi ·/.test((await lire()).quand));
+      ok('0.141 Veille IA : un passage d’avant lancé à la main le dit (« lancée par toi »)', /· lancée par toi$/.test((await lire(q)).txt));
       await q.evaluate(() => { window.__VI_DELAI = 1500; document.querySelectorAll('#view .vi-dates button')[0].click(); }); await calme(q);
-      await q.evaluate(() => document.querySelector('#view .vi-lance .btn').click()); await q.waitForTimeout(500);
-      const b = await lire();
-      ok('0.141 « Lancer maintenant » : la veille passe « en cours » (« Nod cherche… », l’heure du geste, le bouton « En cours… » désactivé) ; le dernier résultat reste affiché en attendant',
-        b.on && /^Nod cherche… lancée à \d{1,2} h \d\d/.test(b.txt) && b.btn === 'En cours…' && b.off && b.cartes >= 5, JSON.stringify(b));
-      await q.evaluate(() => document.querySelector('#view .vi-lance .btn').click()); await q.waitForTimeout(200);
-      await jusqua(q, () => { const l = document.querySelector('#view .vi-lance'); return !!l && !l.classList.contains('on'); }, null, 6000); await calme(q);
-      const c = await lire();
+      await q.evaluate(() => document.querySelector('#view .vj-relance').click()); await q.waitForTimeout(500);
+      const b = await lire(q);
+      ok('0.141 « Relancer » : la veille passe « en cours » (« Nod cherche… », l’heure du geste, le bouton « En cours… » désactivé) ; le dernier résultat reste affiché en attendant',
+        b.on && /^Nod cherche…lancée à \d{1,2} h \d\d/.test(b.txt) && b.pouls && b.btn === 'En cours…' && b.off && b.cartes === 1, JSON.stringify(b));
+      await jusqua(q, () => { const l = document.querySelector('#view .vj-tete'); return !!l && !l.classList.contains('on'); }, null, 6000); await calme(q);
+      const c = await lire(q);
       ok('0.141 : le résultat arrive et devient le dernier passage, marqué « lancée par toi » ; l’ancien reste dans les dates ; on peut relancer',
-        !c.on && c.btn === 'Lancer maintenant' && !c.off && /^Dernière veille aujourd’hui à \d{1,2} h \d\d · lancée par toi · 3 points/.test(c.quand) && c.dates === 3 && c.cartes === 3, JSON.stringify(c));
+        !c.on && c.btn === 'Relancer' && !c.off && /^Dernière veille aujourd’hui à \d{1,2} h \d\d.*· lancée par toi$/.test(c.txt) && c.dates === 3, JSON.stringify(c));
       await q.context().close();
       const e = await pageWith({veilleIA: 'enCours'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"]'));
       const te = await e.evaluate(() => document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s').textContent);
-      await e.evaluate(() => { location.hash = '#veille-ia'; }); await calme(e); await jusqua(e, () => !!document.querySelector('#view .vi-lance'));
-      const ve = await e.evaluate(() => { const l = document.querySelector('#view .vi-lance'); return {on: l.classList.contains('on'), off: l.querySelector('.btn').disabled, pouls: !!l.querySelector('.vi-pouls')}; });
+      await e.evaluate(() => { location.hash = '#veille-ia'; }); await calme(e); await jusqua(e, () => !!document.querySelector('#view .vj-tete'));
+      const ve = await lire(e);
       ok('0.141 : une veille déjà en cours (lancée avant d’ouvrir l’app) : la tuile d’Espaces dit « Nod cherche… », la vue aussi, bouton désactivé', te === 'Nod cherche…' && ve.on && ve.off && ve.pouls, JSON.stringify([te, ve]));
       await e.context().close();
-      const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 5);
-      ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vi-lance') && document.querySelectorAll('#view .vi-card').length === 5));
+      const n = await pageWith({veilleIA: 'nonRelie'}, '#veille-ia'); await calme(n); await jusqua(n, () => !!document.querySelector('#view .vj-carte'));
+      ok('0.141 : sans lancement relié sur le serveur, pas de bouton (la veille automatique s’affiche comme avant)', await n.evaluate(() => !document.querySelector('#view .vj-relance') && document.querySelectorAll('#view .vj-carte').length === 1));
       await n.context().close();
     });
     await seg(152, async () => {
@@ -3467,121 +3558,37 @@ srv.listen(0, async () => {
       await q.context().close();
     });
     await seg(146, async () => {
-      /* 0.146.0 : le dernier passage rendu en texte seulement reste affiché (sa demande du 2/12 : « garder le résultat de la dernière exécution »).
-         0.154.0 (sa capture du 3/12/2026, 10 h 34 : « le texte de la veille n'est pas bien organisé et mis en valeur et manque d'interactivité ») :
-         JARVIS range ce texte en cartes, comme celles que Nod rend d'habitude (« Chez toi » mis en avant, coût et risque en étiquettes, la source,
-         « Je veux l'essayer ») ; un sommaire numéroté mène à chaque carte ; le texte d'origine reste dépliable, en texte (une balise reste du texte) */
-      const vue = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, V = document.querySelector('#view'), cs = [...V.querySelectorAll('.vi-card')], t = V.querySelector('.vi-secours .vi-texte');
-        const top = V.querySelector('.vi-card.vi-une'), som = [...V.querySelectorAll('.vi-som button')];
-        return {quand: (V.querySelector('.vi-quand') || {}).textContent || '', cartes: cs.length, titres: cs.map((c) => (c.querySelector('.vi-titre') || {}).textContent), cats: [...V.querySelectorAll('.vi-som button')].map((x) => { const n = x.querySelector('.vi-som-n').textContent; return (V.querySelector('.vi-card[data-n="' + n + '"]') || {dataset: {}}).dataset.cat; }),
-          top: top ? top.querySelector('.vi-titre').textContent : '', chez: cs.filter((c) => c.querySelector('.vi-chez')).length, tags: V.querySelectorAll('.vi-tag.cout').length,
-          liens: cs.filter((c) => { const a = c.querySelector('a.btn'); return a && /^https:\/\/exemple\.org\//.test(a.href) && a.rel.includes('noopener'); }).length,
-          essayer: cs.filter((c) => /Je veux l’essayer/.test(c.textContent)).length, src: cs[0] ? (cs[0].querySelector('.vi-src') || {}).textContent : '', quoi: cs[0] ? (cs[0].querySelector('.vi-quoi') || {}).textContent : '',
-          som: som.length, nc: /un forum fermé/.test((V.querySelector('.vi-nc') || {}).textContent || ''), texte: t ? t.textContent : '', ouvert: !!(V.querySelector('details.vi-secours') || {}).open, balise: !!(t && t.querySelector('b')),
-          dedans: cs.every((c) => { const k = c.getBoundingClientRect(); return k.left >= 8 && k.right <= W - 8; }), deborde: document.documentElement.scrollWidth > W,
-          dates: [...V.querySelectorAll('.vi-dates button')].map((b) => b.textContent), vide: /Pas encore de Veille IA/.test(V.textContent)}; });
-      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => document.querySelectorAll('#view .vi-card').length >= 3 || !!document.querySelector('#view .vi-secours'), null, 6000);
-      await v.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
-      const b = await vue(v);
-      ok('0.154 Veille IA en texte : JARVIS la range en 3 cartes (titres de Nod), « À essayer en premier » celle que Nod désigne, « Chez toi » mis en avant sur chacune',
-        b.cartes === 3 && b.top === 'Modèle Exemple 8 : plus rapide, même prix' && b.titres.includes('Claude Code 2.1.999 : skills servis par les serveurs MCP (bêta)') && b.chez === 3 && !b.vide && b.cats.join() === 'mcp,modele,outil', JSON.stringify(b));
-      ok('0.154 : la date de sortie et le lien passent dans la source et « Lire la source » (lien sûr, nouvel onglet) ; coût et risque en étiquettes ; « Je veux l’essayer » sur chaque carte ; le non contrôlé en bas',
-        b.liens === 2 && b.tags === 2 && b.essayer === 3 && b.nc && !/https?:/.test(b.quoi + b.titres.join(' ')), JSON.stringify(b));
-      ok('0.154 : un sommaire numéroté (une entrée par point) ; « Dernière veille … rangée par JARVIS » ; le texte d’origine reste dépliable (fermé), en texte (une balise reste du texte) ; rien ne dépasse',
-        b.som === 3 && /^Dernière veille (aujourd’hui|hier) à \d{1,2} h \d\d · .*3 points · rangée par JARVIS/.test(b.quand) && /<b>pas une balise<\/b>/.test(b.texte) && !b.balise && !b.ouvert && b.dedans && !b.deborde, JSON.stringify(b));
-      const saut = await v.evaluate(async () => { const x = [...document.querySelectorAll('#view .vi-som button')].pop(); x.click(); await new Promise((z) => setTimeout(z, 900));
-        const c = [...document.querySelectorAll('#view .vi-card')].find((k) => /pas une balise/.test(k.textContent)), r = c.getBoundingClientRect(); return {haut: Math.round(r.top), vu: r.top >= 0 && r.top < innerHeight / 2, eclat: c.classList.contains('vi-eclat')}; });
-      ok('0.154 : toucher une entrée du sommaire amène sa carte en haut de l’écran et la fait briller', saut.vu && saut.eclat, JSON.stringify(saut));
+      /* 0.146.0 / 0.154.0 (3/12/2026) : quand Nod n'a rendu que du texte, JARVIS le range lui-même en points, sans IA.
+         0.178.0 : ces points sont triés comme les autres (ses outils seulement, le reste laissé de côté) et se tranchent aussi (la décision
+         part avec le point, retrouvée ensuite par son titre) ; le texte d'origine reste lisible, replié ; jamais de HTML */
+      const LIRE = () => { const W = document.documentElement.clientWidth, V = document.getElementById('view'), c = V.querySelector('.vj-carte'), tx = V.querySelector('.vi-secours .vi-texte');
+        return {tete: (V.querySelector('.vj-tete-t') || {}).textContent || '', n: (V.querySelector('.vj-pile-n') || {}).textContent || '', ct: c ? c.querySelector('.vi-titre').textContent : '', outil: c ? (c.querySelector('.vj-outil') || {}).textContent || '' : '', une: c ? !!c.querySelector('.vj-une') : false,
+          chez: c ? (c.querySelector('.vi-chez p') || {}).textContent || '' : '', html: c ? c.querySelectorAll('img,i,.vi-titre b').length : -1, btns: [...V.querySelectorAll('.vj-pile-bar .btn')].length, plies: [...V.querySelectorAll('.vj-plie summary,details.vi-secours summary')].map((x) => x.textContent),
+          hors: [...V.querySelectorAll('.vj-hors li')].map((x) => x.textContent), nc: [...V.querySelectorAll('.vi-nc li')].map((x) => x.textContent), texte: tx ? tx.textContent.slice(0, 40) : '', suivi: (V.querySelector('.vj-suivi') || {}).textContent || '', dates: V.querySelectorAll('.vi-dates button').length,
+          dehors: [...V.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).map((e) => e.className).slice(0, 5)}; };
+      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => !!document.querySelector('#view .vj-carte'), null, 6000);
+      const a = await v.evaluate(LIRE);
+      ok('0.154 Veille IA rendue en texte : JARVIS la range lui-même en points (« rangée par JARVIS »), le point « à essayer en premier » d’abord ; 0.178 : seuls ses outils sont gardés (2 sur 3), l’autre est laissé de côté ; du texte, jamais du HTML',
+        /2 nouveautés pour tes outils · rangée par JARVIS$/.test(a.tete) && a.n === '2' && /^OpenBot 0\.99 : un outil qui écrit <b>pas une balise<\/b>$/.test(a.ct) && a.outil === 'OpenBot' && a.une && a.html === 0 && a.hors.length === 1 && /^Modèle Exemple 8/.test(a.hors[0]) && !a.dehors.length, JSON.stringify(a));
+      ok('0.154 Veille IA rendue en texte : le non contrôlé est repris ; le texte d’origine de Nod reste lisible, replié en bas', a.nc.length === 2 && a.plies.includes('Le texte d’origine de Nod') && /^Veille IA du 3\/12\/2026/.test(a.texte), JSON.stringify([a.nc, a.plies, a.texte]));
+      await v.evaluate(() => document.querySelector('#view .vj-pile-bar .btn.main').click()); await v.waitForTimeout(500); await calme(v);
+      const b = await v.evaluate(LIRE), dec = await v.evaluate(() => Object.values(window.__VEILLE_IA.decisions).map((d) => d.choix + ':' + d.titre.slice(0, 12)));
+      ok('0.178 Veille IA rendue en texte : un point rangé par JARVIS se tranche aussi (« Je le veux » : la décision part avec le point, il sort de la pile et entre dans « Retenu »)',
+        a.btns === 2 && dec.join() === 'voulu:OpenBot 0.99' && b.n === '1' && /^Claude Code 2\.1\.999/.test(b.ct) && /^Retenu 1 à mettre en place/.test(b.suivi), JSON.stringify([dec, b.n, b.ct, b.suivi]));
       await v.context().close();
-      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
-      const a = await vue(q);
-      ok('0.154 : avec des cartes plus anciennes : le passage rangé passe en premier (« Dernière veille »), les passages d’avant restent dans les dates',
-        a.cartes === 3 && /^Dernière veille/.test(a.quand) && a.dates.length >= 2 && a.dates[0] === 'Dernière', JSON.stringify(a));
+      const q = await pageWith({veilleIA: 'secours'}, '#veille-ia'); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vj-carte'), null, 6000);
+      const c = await q.evaluate(LIRE);
+      ok('0.146 Veille IA : un compte rendu en texte plus récent que les cartes passe devant elles (rangé par JARVIS) ; les veilles d’avant restent dans les dates', /rangée par JARVIS$/.test(c.tete) && c.n === '2' && c.dates === 3 && !c.dehors.length, JSON.stringify(c));
       await q.context().close();
       const e = await pageWith({veilleIA: 'secoursSeul'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-v'), null, 6000);
       const ti = await e.evaluate(() => { const x = document.querySelector('#view .esp-tile[data-go="veille-ia"]'); return [x.querySelector('.esp-v').textContent, x.querySelector('.esp-s').textContent]; });
-      ok('0.154 Espaces : la tuile Veille IA compte la veille rangée depuis le texte (plus de « Bientôt » quand une veille est là)', ti[0] === '3 points' && /Modèle Exemple 8/.test(ti[1]), JSON.stringify(ti));
+      ok('0.154 Espaces : la tuile Veille IA compte la veille rangée depuis le texte (2 à trancher, le point à regarder d’abord)', ti[0] === '2 à trancher' && /^D’abord : OpenBot 0\.99/.test(ti[1]) && !/[—–-]\s*$/.test(ti[1]), JSON.stringify(ti));
       await e.context().close();
-      const n = await pageWith({veilleIA: 'secoursSeul', grokOff: true}, '#veille-ia'); await calme(n); await jusqua(n, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
+      const n = await pageWith({veilleIA: 'secoursSeul', grokOff: true}, '#veille-ia'); await calme(n); await jusqua(n, () => !!document.querySelector('#view .vj-carte'), null, 6000);
       await n.evaluate(() => { location.hash = '#nod'; }); await calme(n); await jusqua(n, () => !!document.querySelector('#view [data-nd="digest-ia"] .hr9-dit'), null, 6000);
       const dit = await n.evaluate(() => (document.querySelector('#view [data-nd="digest-ia"] .hr9-dit') || {}).textContent || '');
-      ok('0.154 Nod : quand la veille n’est arrivée qu’en texte, la routine Veille IA le dit (et combien de points JARVIS en a tirés) au lieu de reprendre « 5 points rendus »', /^Rendue en texte .*rangée en 3 points dans Veille IA/.test(dit), dit);
+      ok('0.154 Nod : quand la veille n’est arrivée qu’en texte, la routine Veille IA le dit (et combien de points JARVIS en a gardés) au lieu de reprendre « 5 points rendus »', /^Rendue en texte .*rangée en 2 points dans Veille IA/.test(dit), dit);
       await n.context().close();
-    });
-    await seg(159, async () => {
-      /* 0.159.0 (captures iPhone 3/12/2026 : « ca bugge lors du scroll on peut pas passer sur les autres articles… et on sent que ca rame beaucoup ») :
-         la carte vedette (.vi-card.vi-une) ne porte plus .top (ne colle plus en sticky z-index:40 par-dessus l'en-tête et les cartes 2..N),
-         .vi-dates n'est plus sticky/floutée et ne se duplique plus sur secoursSeul, .vi-som défile #scroller sous l'en-tête,
-         le titre est nettoyé (sans tiret final ni date brute) et la tuile Espaces est bornée à 3 lignes. */
-      const p = await page('#veille-ia'); await calme(p); await jusqua(p, () => document.querySelectorAll('#view .vi-card').length >= 5, null, 6000);
-      const st = await p.evaluate(() => {
-        const une = document.querySelector('#view .vi-card.vi-une'), dat = document.querySelector('#view .vi-dates');
-        const su = une ? getComputedStyle(une) : null, sd = dat ? getComputedStyle(dat) : null;
-        return {
-          pasTop: !!une && !une.classList.contains('top'),
-          pos: su ? su.position : '', z: su ? su.zIndex : '', bg: su ? su.backgroundImage !== 'none' : false,
-          datPos: sd ? sd.position : '', datBlur: sd ? (sd.backdropFilter || sd.webkitBackdropFilter || 'none') : '',
-          listeRv: !!document.querySelector('#view .vi-liste.ux-rv')
-        };
-      });
-      ok('0.159 Veille IA : la carte vedette (.vi-une) ne colle plus en sticky/z-index:40 et garde son fond Hologramme ; .vi-dates n’est ni sticky ni floutée ; .vi-liste hors .ux-rv 3D',
-        st.pasTop && st.pos === 'relative' && st.z === 'auto' && st.bg && st.datPos !== 'sticky' && st.datBlur === 'none' && !st.listeRv, JSON.stringify(st));
-      const scr = await p.evaluate(async () => {
-        const sc = document.getElementById('scroller'), hd = document.querySelector('header.top'), fav = document.querySelector('.fav-bar');
-        const cs = [...document.querySelectorAll('#view .vi-card')], W = document.documentElement.clientWidth;
-        const tester = async (idx) => {
-          const c = cs[idx], hr = hd.getBoundingClientRect();
-          sc.scrollTop = Math.max(0, sc.scrollTop + c.getBoundingClientRect().top - hr.bottom - 14);
-          await new Promise((z) => setTimeout(z, 250));
-          const r = c.getBoundingClientRect(), h2 = hd.getBoundingClientRect(), f2 = fav.getBoundingClientRect();
-          const hitHd = document.elementFromPoint(W / 2, h2.top + h2.height / 2);
-          const yCard = Math.max(h2.bottom + 12, Math.min(f2.top - 12, r.top + Math.min(44, r.height / 2)));
-          const hitC = document.elementFromPoint(W / 2, yCard);
-          return {idx, op: getComputedStyle(c).opacity, hdOk: !!(hitHd && hitHd.closest('header.top')), cardOk: !!(hitC && c.contains(hitC)), top: Math.round(r.top)};
-        };
-        return [await tester(1), await tester(cs.length - 1)];
-      });
-      ok('0.159 Veille IA : au défilement réel (sans neutraliser .ux-rv), l’en-tête reste devant et les cartes 2 et dernière sont visibles et cliquables (jamais masquées par la carte 1)',
-        scr.every((x) => x.op === '1' && x.hdOk && x.cardOk), JSON.stringify(scr));
-      await p.context().close();
-
-      const v = await pageWith({veilleIA: 'secoursSeul'}, '#veille-ia'); await calme(v); await jusqua(v, () => document.querySelectorAll('#view .vi-card').length >= 3, null, 6000);
-      const s0 = await v.evaluate(async () => {
-        const x = [...document.querySelectorAll('#view .vi-som button')].pop(); x.click();
-        await new Promise((z) => setTimeout(z, 1000));
-        const hd = document.querySelector('header.top').getBoundingClientRect(), fav = document.querySelector('.fav-bar').getBoundingClientRect();
-        const c = [...document.querySelectorAll('#view .vi-card')].find((k) => /pas une balise/.test(k.textContent)), r = c.getBoundingClientRect();
-        const yCard = Math.max(hd.bottom + 10, Math.min(fav.top - 10, r.top + 36));
-        const hit = document.elementFromPoint(document.documentElement.clientWidth / 2, yCard);
-        return {top: Math.round(r.top), hdB: Math.round(hd.bottom), favT: Math.round(fav.top), op: getComputedStyle(c).opacity, hitOk: !!(hit && c.contains(hit)), eclat: c.classList.contains('vi-eclat')};
-      });
-      ok('0.159 Veille IA : un appui sur le sommaire (.vi-som) défile #scroller sous l’en-tête, la carte cible est visible, non recouverte et brille (.vi-eclat)',
-        s0.top >= s0.hdB - 2 && s0.top < s0.favT - 60 && s0.op === '1' && s0.hitOk && s0.eclat, JSON.stringify(s0));
-      const d2 = await v.evaluate(async () => {
-        if (window.__uxRerender) { window.__uxRerender(); window.__uxRerender(); }
-        await new Promise((z) => setTimeout(z, 300));
-        const une = document.querySelector('#view .vi-card.vi-une');
-        const titre = une ? une.querySelector('.vi-titre').textContent : '';
-        const src = une ? (une.querySelector('.vi-src') || {}).textContent || '' : '';
-        const cout = une ? (une.querySelector('.vi-tag.cout') || {}).textContent || '' : '';
-        const dates = document.querySelectorAll('#view .vi-dates button').length;
-        une.querySelector('.vi-acts .btn').click();
-        await new Promise((z) => setTimeout(z, 450));
-        const chatVal = (document.getElementById('chat-in') || {}).value || '';
-        return {dates, titre, src, cout, chatOk: /Modèle Exemple 8/.test(chatVal)};
-      });
-      ok('0.159 Veille IA (secoursSeul) : zéro onglet dupliqué après double re-rendu, titre sans « — » ni date brute, date extraite en source, espace avant « ; » gardé, « Je veux l’essayer » ouvre la discussion',
-        d2.dates === 0 && !/[—–-]\s*$/.test(d2.titre) && !/\(2026-12-01\)/.test(d2.titre) && /1\/12/.test(d2.src) && /forfait ; 15 minutes/.test(d2.cout) && d2.chatOk, JSON.stringify(d2));
-      await v.context().close();
-
-      const e = await pageWith({veilleIA: 'secoursSeul'}, '#espaces'); await calme(e); await jusqua(e, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s'), null, 6000);
-      const te = await e.evaluate(() => {
-        const s = document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-s'), cs = getComputedStyle(s);
-        return {clamp: cs.webkitLineClamp || cs.lineClamp || '', ov: cs.overflow, txt: s.textContent};
-      });
-      ok('0.159 Espaces : la tuile Veille IA borne son sous-titre à 3 lignes (hr-clip) et ne finit pas par « — »',
-        te.clamp === '3' && te.ov === 'hidden' && !/[—–-]\s*$/.test(te.txt), JSON.stringify(te));
-      await e.context().close();
     });
     await seg(145, async () => {
       /* 0.145.0 (sa demande du 3/12/2026 : « on a connecté nod pour prendre certaines routines de hermes et où nod est plus efficace. Modifie

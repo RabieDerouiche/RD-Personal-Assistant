@@ -1,4 +1,4 @@
-/* Banc de la préparation d'une carte mise de côté deux fois (0.178.0) : node jarvis-os/server/tests/preparer.test.mjs — données inventées */
+/* Banc de la préparation d'une carte mise de côté deux fois (0.179.0) : node jarvis-os/server/tests/preparer.test.mjs — données inventées */
 import {createPreparer, PREP_SANS_REPONSE_MS} from '../preparer.mjs';
 const out = []; let fails = 0;
 const ok = (name, cond, info) => { out.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };

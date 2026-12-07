@@ -1,5 +1,19 @@
 # Demandes au serveur en attente
 
+**EN ATTENTE (envoyée le 7/12/2026 vers 18 h 30 à « Serveur JARVIS 4 », après la fusion, PR #463) : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
+(`docs/jarvis-os.md`, 0.178.0 ; `docs/nod.md`). Elle s'accorde avec la nᵒ 7 (envoyée vers 17 h 30, elle attend 18 h 30) : si la nᵒ 7
+n'est pas encore passée, les deux se font ensemble (une seule mise à jour, un seul redémarrage : main contient les deux versions,
+JARVIS servira la 0.178.0) et `nod/routines.sh` passe après `nod/install.sh` ; si elle est passée, l'étape 0 suffit avant.
+Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; `nod/routines.sh --liste` ; dans `veille-ia.json` :
+nombre de passages, date du dernier, nombre de points par passage (aucun titre) ; temps de réponse de la lecture de la veille.
+Étape 0 : `/opt/rd` à main et redémarrage de JARVIS, puis `/root/rd` à main. Modification (une question) : `nod/routines.sh`
+(repose la routine « Veille IA » avec la nouvelle consigne ; les autres routines inchangées). Contrôles : version servie 0.178.0,
+journal sans exception ; la liste d'outils lue (nombre d'outils, attendu 15) ; dans l'état de la veille, le nombre de points
+gardés et laissés de côté par passage après le tri à la lecture (nombres seulement) ; la routine « Veille IA » de Nod porte
+« D'abord : appelle `digest_deja_dit` » ; les autres routines identiques. Pas de lancement de la veille (le prochain passage
+automatique suffit). Retour arrière : `/opt/rd` au commit noté et redémarrage (les décisions gardées dans `veille-ia.json` sont
+ignorées par l'ancienne version) ; `nod/routines.sh` depuis le kit d'avant.
+
 **EN ATTENTE (envoyée le 7/12/2026 vers 17 h 30 à « Serveur JARVIS 4 », main au commit `a4788f6`) : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
 (`docs/jarvis-os.md`, 0.177.0 ; `docs/nod.md`, « Mise à jour 0.10.9 »). Lectures d'avant : commits de `/opt/rd` et `/root/rd`,
 version servie ; `nod/install.sh --etat`, `nod/routines.sh --liste` ; `initiatives.json` (nombre de propositions, genre, dossier oui

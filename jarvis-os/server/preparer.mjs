@@ -1,4 +1,4 @@
-/* JARVIS OS — préparer l'étape suivante d'une carte mise de côté deux fois (0.178.0, 7/12/2026).
+/* JARVIS OS — préparer l'étape suivante d'une carte mise de côté deux fois (0.179.0, 7/12/2026).
    Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle, autant de fois qu'il le fallait, sans que personne
    ne prépare rien. Ici, SANS IA : JARVIS compte les mises de côté de chaque carte ; à la deuxième, il écrit UN ordre à OpenBot dans le
    Canal de Pilotage (« prépare ce qui peut l'être sans lui »), un sujet par jour au plus, entre 8 h et 20 h (heure de Paris), et
@@ -19,7 +19,7 @@ export function createPreparer({S, save = () => {}, now = Date.now, paris, actif
     const e = S.cotePrep; if (!e.fois || typeof e.fois !== 'object') e.fois = {}; if (!Array.isArray(e.file)) e.file = []; return e; };
   const vive = (x) => x.etat === 'attente' || x.etat === 'demandee' || now() - (x.pretLe || x.demandeLe || x.at || 0) < PREP_REFAIRE_MS;
   const entree = (id) => E().file.filter((x) => x.id === id).pop() || null;
-  /* une carte déjà de côté quand la 0.178.0 arrive compte pour une fois (on ne sait pas combien de fois elle l'a été) ; joué une fois */
+  /* une carte déjà de côté quand la 0.179.0 arrive compte pour une fois (on ne sait pas combien de fois elle l'a été) ; joué une fois */
   function amorcer(cartes) { const e = E(); if (e.amorce) return; e.amorce = now();
     for (const c of Array.isArray(cartes) ? cartes : []) { const id = String((c && c.id) || '').slice(0, 300); if (id && !e.fois[id]) e.fois[id] = {n: 1, at: now()}; }
     save(); }
