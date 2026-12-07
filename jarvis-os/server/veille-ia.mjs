@@ -7,7 +7,7 @@
    0.141.0 (sa demande du 2/12/2026 : « lancer cette veille à volonté depuis l'écran, et garder le résultat de la dernière exécution, manuelle
    ou auto ») : POST /api/veille-ia/lancer réveille la routine de Nod (`lancer`, nod.mjs) ; la veille est « en cours » 45 min au plus (gardé sur
    disque) ; le passage rendu ensuite est marqué `manuel` ; sans rendu, « sans réponse » est dit et on peut relancer.
-   0.178.0 (sa remarque du 7/12/2026 : la veille proposait des optimisations d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une
+   0.178.0 (défauts constatés le 7/12/2026 : la veille proposait des optimisations d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une
    discussion avec Claude) :
    - JARVIS connaît SES outils (`outils`, lus de jarvis-os/nod/outils.conf) : un point se rattache à l'un d'eux (champ `outil`, sinon son nom
      reconnu dans le titre) ; un point sur un autre outil est LAISSÉ DE CÔTÉ (son titre et la raison gardés, pour qu'il voie ce que le tri

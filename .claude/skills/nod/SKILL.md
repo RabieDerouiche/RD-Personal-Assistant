@@ -26,6 +26,7 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 | Installation (version épinglée), retrait | `jarvis-os/nod/install.sh`, `jarvis-os/nod/desinstaller.sh`, `jarvis-os/nod/versions.conf` |
 | Liaisons (Claude, Telegram, JARVIS, lancement) | `jarvis-os/nod/relier.sh` (par lui dans Termius, sauf `lancement`) |
 | Routines : horaires et textes | `jarvis-os/nod/routines.conf`, `jarvis-os/nod/routines/` (règles communes : `jarvis-os/nod/routines/_commun.md`), posées par `jarvis-os/nod/routines.sh` |
+| Veille IA : la liste de ses outils (0.178.0) | `jarvis-os/nod/outils.conf` (lue par `jarvis-os/server/veille-ia.mjs`, rendue à Nod par `digest_deja_dit`) |
 | Pont OCP (fermé par nft) | `jarvis-os/nod/nod-ocp.service`, `jarvis-os/nod/nod-ocp.nft` |
 | Banc | `essais/nod/banc.sh` (en root, à part du lanceur) |
 
@@ -47,4 +48,5 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 ## Tenir cette skill
 
 Dans le même commit que tout changement de ses routines, de ses droits, de sa version ou de son rôle : cette skill et
-`docs/nod.md`. Banc : `node essais/bancs.mjs skills`.
+`docs/nod.md`. Un agent ou un outil ajouté, arrêté ou retiré de son système (quel qu'il soit) : `jarvis-os/nod/outils.conf` dans
+le même commit, sinon la Veille IA parle d'un outil qu'il n'a plus ou tait un outil qu'il a. Banc : `node essais/bancs.mjs skills`.

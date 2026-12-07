@@ -12,27 +12,33 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 7/12/2026, soir (Claude ; branche `claude/admiring-einstein-quz8lj`)
+## État au 7/12/2026, soir (Claude ; branche `claude/sweet-tesla-mepmt8`)
 
-**Chantier : une carte par sujet dans « Pour moi », ce qui est réglé avec OpenBot remonte, la suite d'une demande de mise à jour
-(0.177.0) ; Nod 0.10.9.** Détail : `docs/jarvis-os.md` (0.177.0), `docs/openbot.md` (« ce qu'il règle remonte à JARVIS »).
-- Écrit et vert ici : `initiatives.mjs` (une carte par sujet ; refermée quand il a répondu, quand la date est à l'agenda ou dans l'onglet Échéances, quand
-  OpenBot dit « reste : rien » ; suivi d'OpenBot et dossier lié sur la carte), `courrier_traite` (`reste`, `fil`), fiche
-  (`proactif.mjs`), consigne de l'Assistant (MausBot aligné), `versions.mjs` (étiquette datée écartée, suite d'une demande, alerte
-  à 18 h sans suite), outil MCP `jarvis_versions_suite`, app (carte regroupée, suite dans Équipe).
-- Nod 0.10.9 : la branche `claude/maj-nod-0.10.9` (PR #450, banc de Nod 24 sur 24 le matin) est fusionnée dans cette branche.
-- PR #461 ouverte (bancs verts ici ; CI en cours le 7/12 à 17 h 15). Ensuite : fusion, puis **la demande groupée nᵒ 7 à la
-  session du serveur** (`docs/demandes-serveur-en-attente.md`, en tête, prête) : JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes écrite
-  dans `versions.json`, `consignes.sh appliquer`, `nod/install.sh` (0.10.9), lecture des cartes mises de côté.
-- À faire à son compte rendu : le noter (`docs/jarvis-os.md`, `docs/nod.md`, passer la demande en FAIT) ; ouvrir une session
-  neuve pour la tâche quotidienne des mises à jour (elle seule voit `jarvis_versions_suite`) et y rattacher la tâche planifiée
-  (`trig_012cTJw8g459dpeiHCHt1nDf`).
-- Hermes : la demande du 6/12 visait l'étiquette datée `2026.9.24` ; après la 0.177.0 elle vise la vraie dernière version. Sa
-  relecture reste à faire par la tâche quotidienne (9 h 40), avec la procédure corrigée (`docs/jarvis-os-reprise.md`).
-- La session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`) était restée à attendre la CI le 7/12 au matin.
-- Non éprouvé en réel : `reste` employé par l'Assistant ; une carte refermée par une réponse partie ; l'alerte à 18 heures.
-- Toujours ouvert (d'avant) : ce que la 0.176.0 n'a pas encore montré en réel (fiche vue, Réveil « Prêt … → Ton geste … », ordre
-  fait seul, ligne 📊 du Bilan) ; notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal
-  « Demandes » à créer ; pièces jointes envoyées dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan.
-- Tâches planifiées mortes : sept rappels à usage unique de sessions closes (du 27/11 au 2/12) se relancent chaque jour et
-  échouent (« accès refusé ») ; à désactiver sur son accord.
+**Chantier : la Veille IA ne parle que de ses outils, se tranche et s'exécute (0.178.0).** Détail : `docs/jarvis-os.md` (0.178.0),
+`docs/journal-jarvis.md` (7/12), `docs/nod.md`, `docs/jarvis-os-reprise.md` (« Mises à jour des agents », point 6).
+- Écrit et vert ici : `veille-ia.mjs` (liste `jarvis-os/nod/outils.conf`, tri, nouvel outil sous condition, décisions, contexte
+  rendu à Nod), `server.mjs` (`jarvis_veille_ia`, la veille à la fin de `jarvis_versions`, route des décisions), consigne
+  `digest-ia.md`, app (une carte à la fois, « Retenu », panne dite, plus de second glissement), bancs `veille-ia` 56, `server` 415,
+  app segments 178, 141, 146.
+- Sur le serveur : rien de ce chantier. **Demande groupée nᵒ 8** (`docs/demandes-serveur-en-attente.md`, en tête) : elle passe
+  **après la nᵒ 7** (JARVIS 0.177.0, qui écrit une suite dans `versions.json` JARVIS arrêté) ; mise à jour de JARVIS,
+  `nod/routines.sh`, lectures.
+- Tâche planifiée « Mises à jour des agents » (`trig_012cTJw8g459dpeiHCHt1nDf`) : son texte dit aussi de traiter ce qu'il a retenu
+  de la Veille IA (un point par passage).
+- Non éprouvé en réel : un passage de Nod avec la nouvelle consigne ; un point voulu mis en place par la session quotidienne ;
+  l'écran sur son iPhone.
+
+**Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
+- la demande groupée nᵒ 7 à la session du serveur (JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes, `consignes.sh
+  appliquer`, `nod/install.sh` 0.10.9) : à envoyer si ce n'est pas fait, puis noter son compte rendu (`docs/jarvis-os.md`,
+  `docs/nod.md`) ;
+- ouvrir une session neuve pour la tâche quotidienne des mises à jour (elle seule verra `jarvis_versions_suite` et
+  `jarvis_veille_ia`) et y rattacher la tâche planifiée ; la session d'avant (`session_01JvDfwyhr2GQTLwDowCmo63`) lit déjà la
+  veille dans `jarvis_versions` ;
+- Hermes : relecture de la demande de mise à jour par la tâche quotidienne (9 h 40) ;
+- non éprouvé en réel : ce que les 0.176.0 et 0.177.0 n'ont pas encore montré (fiche vue, Réveil « Prêt … → Ton geste … », ordre
+  fait seul, ligne 📊 du Bilan, `reste`, carte refermée par une réponse partie, alerte à 18 heures) ;
+- notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes » à créer ; pièces jointes
+  dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan ;
+- tâches planifiées mortes : sept rappels à usage unique de sessions closes (27/11 au 2/12) échouent chaque jour ; à désactiver
+  sur son accord.

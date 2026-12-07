@@ -96,7 +96,7 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   sec4 = {at: t4 + 15 * 60000, texte: '1. Passage suivant en texte seul'};
   ok('0.159 : un secours plus tardif (au-delà de la fenêtre même-passage, sans demande manuelle) reste servi', S4.etat().secours && S4.etat().secours.texte === '1. Passage suivant en texte seul', J_(S4.etat().secours));
 }
-/* 0.178.0 (sa remarque du 7/12/2026 : la veille parlait d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une discussion) :
+/* 0.178.0 (défauts constatés le 7/12/2026 : la veille parlait d'outils qu'il n'a pas, et « Je veux l'essayer » n'ouvrait qu'une discussion) :
    - JARVIS connaît SES outils (jarvis-os/nod/outils.conf) : un point sur un autre outil est laissé de côté (son titre et la raison gardés),
      sauf un « nouvel outil » déclaré, avec ce qu'il rapporterait (deux au plus par passage) ;
    - un passage sans rien de neuf pour ses outils est gardé tel quel (« rien de neuf »), sans notification ;
