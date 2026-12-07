@@ -21,8 +21,13 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   proposition « à approuver »), app (ligne « Préparé par OpenBot » sur la carte ; cartes « Attend ton oui » en tête de « Pour moi »,
   segments 174 et 179 du banc).
 - Dans main : PR #465 (commit `78eafb4` ; bancs verts : `server`, `app`, `ecran` en CI, `bout` ici, 144 contrôles). Sur le
-  serveur : pas encore. **Demande groupée nᵒ 9 envoyée le 7/12 vers 20 h 10** (`docs/demandes-serveur-en-attente.md`, en tête :
-  étape 0 seule) ; à son compte rendu, le noter là et dans `docs/jarvis-os.md` (0.179.0).
+  serveur : en service depuis le 7/12 à 20 h 58 (demande nᵒ 9 faite avec la nᵒ 10, compte rendu noté).
+- Constaté le 7/12 : un chemin d'écran donné deux fois était faux. Avec Grok Bot arrêté, la tuile « Équipe » d'Espaces ouvre les
+  versions des agents (`#agents`), sans bouton « Demandes » ; « Demandes » (et « Missions de Claude ») est derrière la tuile
+  « OpenBot » (`#equipe` puis `#suivi`). Rejoué dans la page depuis l'onglet Espaces, `GOFF.on` forcé, serveur simulé.
+- Constaté le 7/12 : les deux réveils (`send_later`) programmés dans cette session après la carte « appareil de confiance »
+  n'ont pas été remis (dernier passage : `ACCESS_DENIED`, « Exécuter maintenant » compris). Tant que la cause n'est pas connue,
+  une session qui a écrit à la session du serveur ne compte pas sur un réveil pour relire un compte rendu.
 - Trois ordres pour OpenBot proposés le 7/12 attendent son accord dans JARVIS (deux préparations de démarches ; les lignes de
   « À toi » à reprendre à son nom) ; une mission du 30/11 aussi.
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
