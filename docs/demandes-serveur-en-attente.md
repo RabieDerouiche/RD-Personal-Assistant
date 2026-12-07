@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**EN ATTENTE (à envoyer à « Serveur JARVIS 4 » après la fusion) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
+**ENVOYÉE (7/12/2026, vers 23 h 30, à « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`, puis à noter ici et dans `docs/jarvis-os.md`) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
 (`docs/jarvis-os.md`, 0.181.0 ; `docs/nod.md`). Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ;
 `nod/routines.sh --liste`. Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de l'heure qui précède une routine), puis
 `/root/rd` à main. Modification (une question) : `nod/routines.sh` (repose la routine « Veille IA » avec la nouvelle consigne ;
