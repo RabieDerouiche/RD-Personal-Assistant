@@ -3959,6 +3959,49 @@ srv.listen(0, async () => {
           /prix vu sur Ledenicheur, à vérifier chez Micromania/.test(mic) && /code PSN/.test(en) && !/\bclé\b/.test(en) && errs.length === e0, JSON.stringify(F));
         await q.context().close(); }
     });
+    await seg(171, async () => {
+      /* 0.171.0 (sa demande du 6/12/2026 : réglages MCP pénibles, le va-et-vient) : « Relier un agent d'OpenBot » : choisir l'agent, préparer ;
+         un écran donne, dans l'ordre, les réglages, le connecteur (nom, adresse, en-tête, jeton montré une fois) et la consigne à copier ;
+         chaque jeton : son profil se change sur place, « Ce qu'il peut faire » en mots simples. Faux serveur (la maquette n'a pas de MCP). */
+      { const q = await page('#reglages'); await calme(q); const e0 = errs.length;
+        const R = await q.evaluate(async () => { if (typeof window.__MCP_CARTE !== 'function') return null;
+          const pause = () => new Promise((z) => setTimeout(z, 200));
+          const st = {adresse: 'https://exemple.invalid/mcp', profils: ['lecture', 'executant', 'veilleur', 'courrier', 'recherche'], fixes: [{id: 'j1', nom: 'OpenBot', profil: 'courrier', vu: Date.now() - 3600e3}, {id: 'j3', nom: 'Voyage perso', profil: 'recherche'}],
+            droits: {courrier: ['Ce qui compte maintenant', 'Écrire un brouillon'], recherche: ['Ses préférences pour une recherche'], lecture: ['Ce qui compte maintenant'], executant: [], veilleur: []}, demandes: [], relies: [], journal: [], actes: []};
+          const AG = [{id: 'assistant', nom: 'Assistant', profil: 'courrier', jeton: 'OpenBot', reglages: 'Réglages de l’Assistant', consigne: 'Tu es l’assistant.'},
+            {id: 'voyage', nom: 'Voyage', profil: 'recherche', jeton: 'OpenBot Voyage', reglages: 'Infos › Règles › Autorisations › Espace de travail uniquement', consigne: 'Tu es le bot Voyage.'},
+            {id: 'atelier', nom: 'Atelier', profil: '', jeton: '', reglages: 'Aucun connecteur (ni JARVIS, ni autre).', consigne: 'Tu es l’Atelier.'}];
+          const appels = [], JS = {mcp: {etat: async () => st, agents: async () => AG,
+            relier: async (agent, remplace) => { appels.push('relier:' + agent + ':' + (remplace || '')); const a = AG.find((x) => x.id === agent); return a.profil ? {ok: true, agent: a, nomJeton: remplace ? 'Voyage perso' : a.jeton, jeton: 'jvf_exemple123', ...st} : {ok: true, agent: a, ...st}; },
+            profil: async (id, pr) => { appels.push('profil:' + id + ':' + pr); st.fixes.find((f) => f.id === id).profil = pr; return {ok: true, ...st}; }}};
+          const c = await window.__MCP_CARTE(JS); document.querySelector('#view').append(c);
+          const rel = c.querySelector('.mcp-relier'); if (!rel) return {rel: false};
+          const r = {sum: rel.querySelector('summary').textContent, opts: [...rel.querySelectorAll('.mcp-rel-agent option')].map((o) => o.textContent)};
+          const sa = rel.querySelector('.mcp-rel-agent'); sa.value = 'voyage'; sa.dispatchEvent(new Event('change'));
+          const sj = rel.querySelector('.mcp-rel-jeton'); r.jopts = [...sj.options].map((o) => o.textContent); r.jdef = sj.value; sj.value = 'j3'; sj.dispatchEvent(new Event('change'));
+          rel.querySelector('.mcp-rel-go').click(); await pause();
+          r.etapes = [...rel.querySelectorAll('.mcp-rel-res .mcp-rel-etape')].map((x) => x.innerText.replace(/\s+/g, ' '));
+          r.valeur = (rel.querySelector('.mcp-rel-res .mcp-rel-valeur') || {}).textContent; r.consigne = (rel.querySelector('.mcp-rel-res textarea') || {}).value;
+          r.copies = rel.querySelectorAll('.mcp-rel-res button').length;
+          sa.value = 'atelier'; sa.dispatchEvent(new Event('change')); r.jcache = rel.querySelector('.mcp-rel-jeton-l').hidden; r.vide = !rel.querySelector('.mcp-rel-res .mcp-rel-etape');
+          rel.querySelector('.mcp-rel-go').click(); await pause();
+          r.etapes2 = [...rel.querySelectorAll('.mcp-rel-res .mcp-rel-etape')].map((x) => x.innerText.replace(/\s+/g, ' '));
+          const ps = c.querySelector('.mcp-jeton[data-jeton="j3"] .mcp-prof'); r.prof = !!ps; if (ps) { r.pval = ps.value; ps.value = 'lecture'; ps.dispatchEvent(new Event('change')); await pause(); }
+          r.droits = ((c.querySelector('.mcp-jeton[data-jeton="j1"] .mcp-droits') || {}).textContent || '');
+          const W = innerWidth; r.deb = [...c.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length;
+          r.appels = appels; c.remove(); return r; });
+        ok('0.171 Réglages › Assistants reliés : « Relier un agent d’OpenBot » liste les agents du kit ; pour Voyage, le jeton se crée « OpenBot Voyage » ou remplace un jeton du même profil',
+          !!R && /Relier un agent d’OpenBot/.test(R.sum) && R.opts.join() === 'Assistant,Voyage,Atelier' && R.jopts.join('|') === 'Nouveau jeton « OpenBot Voyage »|Remplacer « Voyage perso »' && R.jdef === '', JSON.stringify(R));
+        ok('0.171 « Préparer » : trois étapes dans l’ordre (créer l’agent et ses réglages ; le connecteur JARVIS : adresse, en-tête Authorization, « Bearer » et le jeton montré une fois ; la consigne à copier), chacune avec son bouton « Copier »',
+          !!R && R.appels.includes('relier:voyage:j3') && R.etapes.length === 3 && /crée l’agent « Voyage »/.test(R.etapes[0]) && /Espace de travail uniquement/.test(R.etapes[0]) && /JARVIS/.test(R.etapes[1]) && /exemple\.invalid\/mcp/.test(R.etapes[1])
+          && /Authorization/.test(R.etapes[1]) && R.valeur === 'Bearer jvf_exemple123' && /montré une seule fois/.test(R.etapes[1]) && R.consigne === 'Tu es le bot Voyage.' && R.copies >= 4, JSON.stringify(R && [R.etapes, R.valeur, R.copies]));
+        ok('0.171 un agent sans connecteur (Atelier) : pas de jeton à choisir, deux étapes, « Aucun connecteur » dit ; changer d’agent efface l’écran d’avant (le jeton n’y reste pas)',
+          !!R && R.jcache === true && R.vide === true && R.etapes2.length === 2 && /Aucun connecteur/.test(R.etapes2[0]) && !R.etapes2.join(' ').includes('jvf_'), JSON.stringify(R && R.etapes2));
+        ok('0.171 chaque jeton : son profil se change sur place (le même jeton) ; « Ce qu’il peut faire » liste ses outils en mots simples ; rien ne dépasse',
+          !!R && R.prof && R.pval === 'recherche' && R.appels.includes('profil:j3:lecture') && /Ce qu’il peut faire/.test(R.droits) && /Écrire un brouillon/.test(R.droits) && R.deb === 0, JSON.stringify(R && [R.pval, R.appels, R.droits, R.deb]));
+        ok('0.171 aucune erreur de page', errs.length === e0, errs.slice(e0).join(' | '));
+        await q.context().close(); }
+    });
     await seg(170, async () => {
       /* 0.170.0 : les prix PC de GG.deals (sa clé) : « Sites de clés » et « Boutiques PC », dits relevés par GG.deals, la page du jeu à ouvrir */
       { const q = await page('#jeux'); await calme(q); const e0 = errs.length;

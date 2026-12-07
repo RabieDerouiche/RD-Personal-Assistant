@@ -48,7 +48,8 @@ import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {createRecherche} from './recherche.mjs';
 import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */
-import {createLaPoste} from './laposte.mjs';   /* 0.153.0 : le suivi officiel des colis La Poste (Suivi v2) */
+import {createLaPoste} from './laposte.mjs';
+import {catalogue as catalogueAgents} from './relier.mjs';   /* 0.171.0 : « Relier un agent », en un passage */   /* 0.153.0 : le suivi officiel des colis La Poste (Suivi v2) */
 import {createPages} from './pages.mjs';   /* 0.152.0 : les pages surveillées (changedetection.io du serveur) */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
@@ -62,7 +63,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.170.0';
+const VERSION = '0.171.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2983,6 +2984,26 @@ const server = http.createServer(async (req, res) => {
         /* un exécutant (ou un veilleur) signe ses lignes de Pilotage de son nom : il lui en faut un, qui ne soit ni le propriétaire, ni Claude, ni un bot */
         if (profil !== 'lecture' && (nom.length < 2 || ['rabie', 'claude', 'jarvis', 'jeton fixe', ...BOT_IDS, ...BOT_LISTE.map(low)].includes(low(nom)))) return json(res, 400, {error: nom.length < 2 ? 'Donne un nom à ' + (profil === 'veilleur' ? 'ce veilleur' : profil === 'recherche' ? 'ce bot' : 'l’exécutant') + ' : il signe de ce nom ses lignes dans Pilotage.' : 'Ce nom est déjà pris (toi, Claude, JARVIS ou un bot) : choisis-en un autre.', ...mcpEtat(req)});
         const r = JMCP.jetonFixe(nom, profil, typeof b.signe === 'string' ? b.signe : '');
+        return json(res, r.error ? 400 : 200, {...r, ...mcpEtat(req)});
+      }
+      /* 0.171.0 (sa demande du 6/12/2026) : « Relier un agent » : le catalogue lu dans le kit d'OpenBot ; préparer = le jeton à son nom et à
+         son profil (le même nom remplace l'ancien), rendu avec tout ce qu'il faut coller, dans l'ordre ; changer le profil d'un jeton sur place */
+      if (p === '/api/mcp/agents' && req.method === 'GET') return json(res, 200, {agents: catalogueAgents(path.join(HERE, '..'))});
+      if (p === '/api/mcp/relier' && req.method === 'POST') {
+        const b = await readBody(req), a = catalogueAgents(path.join(HERE, '..')).find((x) => x.id === String(b.agent || ''));
+        if (!a) return json(res, 404, {error: 'Agent inconnu.', ...mcpEtat(req)});
+        if (!a.profil) return json(res, 200, {ok: true, agent: a, ...mcpEtat(req)});
+        const fx = (JMCP.etat().fixes || []), rem = fx.find((f) => f.id === String(b.remplace || '') && f.profil === a.profil), nom = rem ? rem.nom : a.jeton;
+        const r = JMCP.jetonFixe(nom, a.profil, '');
+        if (r.error) return json(res, 400, {error: r.error, ...mcpEtat(req)});
+        return json(res, 200, {ok: true, agent: a, nomJeton: nom, remplace: !!rem || fx.some((f) => low(f.nom) === low(nom)), jeton: r.jeton, ...mcpEtat(req)});
+      }
+      if (p === '/api/mcp/profil' && req.method === 'POST') {
+        const b = await readBody(req), f = (JMCP.etat().fixes || []).find((x) => x.id === String(b.id || '')), profil = String(b.profil || '');
+        if (!f) return json(res, 404, {error: 'Ce jeton n’existe plus.', ...mcpEtat(req)});
+        if (profil !== 'lecture' && !EXE_PLAFONNES.includes(profil)) return json(res, 400, {error: 'Profil inconnu.', ...mcpEtat(req)});
+        if (profil !== 'lecture' && ['rabie', 'claude', 'jarvis', 'jeton fixe', ...BOT_IDS, ...BOT_LISTE.map(low)].includes(low(f.nom))) return json(res, 400, {error: 'Ce nom est réservé (toi, Claude, JARVIS ou un bot) : crée plutôt un jeton à un autre nom.', ...mcpEtat(req)});
+        const r = JMCP.changerProfil(f.id, profil);
         return json(res, r.error ? 400 : 200, {...r, ...mcpEtat(req)});
       }
       /* 0.41.0 : les routines planifiées et le brief du matin */

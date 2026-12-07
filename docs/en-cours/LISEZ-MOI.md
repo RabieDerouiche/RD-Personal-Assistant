@@ -29,6 +29,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   archivée.
 - 7/12 (branche, pas encore fusionné) : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son
   oui) ; **0.170.0** prix PC de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui).
+- **En cours (0.171.0, pas fini)** : « Relier un agent » : serveur fait et vert (`relier.mjs`, routes `/api/mcp/agents`, `/api/mcp/relier`,
+  `/api/mcp/profil`, `changerProfil` et `droits` dans `mcp.mjs` ; bancs `relier` et `server`) ; l'écran de Réglages reste à écrire
+  (segment 171 du banc de l'app écrit, rouge). Trouvé le 7/12 : la consigne d'un agent d'OpenBot est le fichier `AGENTS.md` à la racine
+  de son espace de travail, relu à chaque tour : un script du kit peut l'écrire pour tous les agents (à confirmer sur le serveur :
+  chemins des espaces de travail).
 - Reste à faire, dans l'ordre : passage complet des bancs puis fusion ; demande groupée au serveur (OCR `install/ocr.sh`, `git pull`
   de `/root/rd`) ; « Relier un agent » en un passage (réglages MCP) ; pièces jointes du chat d'OpenBot et ses manques face à Grok Bot
   (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
