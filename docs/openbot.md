@@ -428,6 +428,8 @@ consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72
 - Une question web qu'il pose à l'Assistant : l'Assistant appelle `jarvis_confier` (bot Recherche, Voyage, Sorties ou Achats) ; la réponse arrive dans la conversation du bot, avec la notification d'OpenBot, et **ne revient jamais à l'Assistant** (ce qui lit le web ne répond pas à ce qui tient le courrier).
 - Chemin : file de JARVIS → relais de root `confier.sh` (minuterie d'une minute) → API locale d'OpenBot (`POST /v1/agents/:id/messages`, doc d'OpenBot `docs/automation.md`), sous openbot. Un message d'un script n'est pas celui d'un agent : la fin du tour notifie le téléphone (doc `architecture/channels-and-messaging.md`, « iPhone notifications » ; Likely, à vérifier au premier essai).
 - Prérequis : « Local scripts » pour les quatre bots (agent › Réglages › Permissions). Sans lui, la demande est notée « local-scripts » et JARVIS le notifie une fois.
+- En place le 7/12 à 11 h 25 : relais installé, API locale prête (Recherche, Voyage, Sorties, Achats listés ; l'Assistant non), essai vers Recherche « envoyee ».
+- Verrou posé par la session du serveur : `/etc/claude-code/managed-settings.json` interdit à Claude (outil Read et bac à sable) de lire `/var/lib/openbot/.config/OpenBot/automation/**` : un agent ne peut pas lire le jeton de l'API locale pour piloter un autre bot ; le relais (curl sous openbot, sans Claude) n'est pas gêné. Copie d'avant : `/root/managed-settings.avant-automation.json`.
 - Jamais pendant une routine de l'Assistant : un mail ne déclenche jamais un bot. Les agents d'OpenBot savent aussi se parler (`send_message`), mais la réponse reviendrait à l'Assistant : non retenu.
 
 ## 7/12/2026 : de lui-même (JARVIS 0.173.0)

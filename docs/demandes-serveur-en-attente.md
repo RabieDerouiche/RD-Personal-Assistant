@@ -194,3 +194,4 @@ Avant : aucune (29/11/2026, 0 h 15).
 - plus aucun fichier temporaire à supprimer (fait le 30/11 à minuit).
 
 - 7/12/2026, demande groupée nᵒ 3 (JARVIS 0.173.0, consignes `appliquer`, relevé du courrier) : **FAITE** à 10 h 20, aucun écart, aucune erreur.
+- 7/12/2026, demande groupée nᵒ 4 (JARVIS 0.174.0, relais `confier.sh`, essai vers Recherche, clé GG.deals) : **FAITE** à 11 h 25 ; verrou `automation` ajouté par la session du serveur (managed-settings).
