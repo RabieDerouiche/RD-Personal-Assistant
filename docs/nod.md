@@ -172,6 +172,12 @@ est remplacé.
   `relier.sh lancement-retirer`. Nod relit la liste des outils de JARVIS toutes les 10 min au plus (`catalogMs`) : un outil
   nouveau de JARVIS (jeux, `veille_ia_rendre`) lui arrive sans relier de nouveau.
 
+- **0.178.0 (7/12/2026) : la veille ne parle que de ses outils** : `jarvis-os/nod/outils.conf` (lu par JARVIS, rendu à Nod en tête
+  de `digest_deja_dit` avec ce qu'il a écarté et retenu : la liste se change sans reposer la routine, un redémarrage de JARVIS
+  suffit) ; JARVIS laisse de côté un point sur un autre outil et le dit à Nod dans la réponse de `veille_ia_rendre` ; un nouvel
+  outil : `genre: "nouveau"`, `gain`, `remplace`, deux au plus ; « rien de neuf » (`points: []`) est un résultat normal ; plus de
+  `jarvis_notifier` dans cette routine. Le contexte passe par `digest_deja_dit` (outil que Nod voit déjà) et non par un outil neuf.
+  Consigne : `jarvis-os/nod/routines/digest-ia.md` ; à reposer par `routines.sh` après la mise à jour. Détail : `docs/jarvis-os.md`, 0.178.0.
 - **Un outil neuf de JARVIS n'est vu qu'au passage d'après (3/12/2026, premier « Lancer maintenant »)** : la Veille IA a tourné mais a écrit « l'outil veille_ia_rendre n'existe pas dans ma connexion ». Lu dans le code de Nod (`src/server/discovered-connections.ts`, `servers`) : chaque tour d'une routine prend la liste des outils de JARVIS avec `allowStale` ; passé 10 min (`catalogMs`), Nod rend la liste **gardée du passage précédent** et ne la relit qu'en arrière-plan. Le premier passage après une mise à jour de JARVIS voit donc les outils d'avant la mise à jour ; le suivant voit les nouveaux. Ce passage-là a pris la liste de la 0.138.0 (avant la 0.140.0). Ses 7 points sont au Journal et dans le compte rendu de `routine_fin`, pas en cartes.
 
 **Recherche web privée (0.149.0, 3/12/2026)** : Nod cherche d'abord par l'outil `web_rechercher` de JARVIS (SearXNG du serveur, `docs/searxng.md`), puis ouvre les pages trouvées dans son navigateur.
