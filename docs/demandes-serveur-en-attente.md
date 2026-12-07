@@ -79,7 +79,7 @@ c'est son chantier du soir, la partie B d'OpenBot est finie (22 h 29) et aucune 
   imprévue : `install.sh retirer --oui --compte`.
 - Jamais par ce canal : `orca-relier`, sa connexion Claude, le jeton JARVIS (lui, dans Termius).
 
-**ENVOYÉE (Claude, 7/12/2026, à « Serveur JARVIS 4 », après la fusion de 0.169.0 à 0.171.0, PR #447) : demande groupée**
+**FAITE (7/12/2026, 9 h 09, « Serveur JARVIS 4 ») : demande groupée** : OCR prêt, consignes des 7 agents liées et minuterie posée ; aucun écart.
 - Prérequis : `/opt/rd` à 7e880a2 ou plus récent (« Mettre à jour » dans JARVIS, par lui) ; `git -C /root/rd pull --ff-only`.
 - OCR des papiers : `sudo -iu jarvis bash /opt/rd/jarvis-os/server/install/ocr.sh` (l'élément « OCR » de la demande du 3/12 ci-dessous).
 - Consignes d'OpenBot : `bash /root/rd/jarvis-os/openbot/consignes.sh chercher` (lecture), puis `installer`, `etat`, la minuterie et `etat.json` ; retour arrière : `consignes.sh retirer`.
