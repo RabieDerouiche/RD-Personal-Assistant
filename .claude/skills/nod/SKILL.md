@@ -34,7 +34,7 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 1. Une routine : son texte dans `jarvis-os/nod/routines/`, ce qu'elle a le droit d'écrire dit dans `_commun.md` (le contrôleur
    d'actions de Nod cite ces mots), banc, fusion, puis `routines.sh` sur le serveur (skill `serveur-jarvis`).
 2. Un outil neuf de JARVIS n'est vu qu'au passage suivant d'une routine (liste relue toutes les 10 minutes au plus).
-3. Mise à jour de Nod ou d'OCP : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; à la main seulement (version épinglée, banc, fusion, `install.sh`).
+3. Mise à jour de Nod ou d'OCP : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; à la main seulement (version épinglée, banc, fusion, `install.sh`). Épinglée : **0.10.9** depuis le 7/12/2026 (relue : `docs/nod.md`, « Mise à jour 0.10.9 »).
 
 ## Garde-fous (ne pas défaire sans son QCM)
 
