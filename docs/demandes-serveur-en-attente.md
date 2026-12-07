@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (7/12/2026, après la fusion de la 0.176.0) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
+mise à jour de JARVIS (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, hors de l'heure qui précède une
+routine) ; `/root/rd` à main. Lectures : version servie (0.176.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
+en erreur) ; `openbot/consignes.sh etat`. Modification (une question) : `openbot/consignes.sh appliquer` (la consigne de l'Assistant
+réécrite, l'ancienne gardée dans `avant/`). Contrôles : la consigne de l'Assistant contient « Lis d'abord sa fiche » et « Ton
+geste » ; `/api/proactif` répond (par le serveur lui-même) : nombre d'affaires, compteurs, date du dernier relevé ; au premier mail
+arrivé ensuite, `courrier.file` porte une `fiche`. Retour arrière : `JARVIS_PROACTIF=0` dans un drop-in de `jarvis.service` puis
+relance (fiche et registre coupés), ou `git -C /opt/rd checkout` du commit d'avant ; la consigne d'avant est dans `avant/`.
+
 **FAIT (5/12/2026, 21 h 14 ; envoyée le soir à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (résultat : `docs/openbot.md`, fin) (`docs/openbot.md`, fin). Lectures : `/root/rd` à
 main ; `free -m` ; `openbot/install.sh etat` ; `garde.sh etat` ; `webhook.sh etat`. Modification (une question) : `openbot/install.sh
 installer`. Contrôles : `etat` (0.85.0, actif, 2000M), bornes, `garde.sh passer` (3 routines, rien de changé), `webhook.sh etat`,

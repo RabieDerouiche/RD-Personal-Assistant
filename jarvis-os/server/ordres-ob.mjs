@@ -7,25 +7,29 @@
    - agenda : un événement dans son agenda principal, SANS invité (rien ne part chez personne).
    Chaque ordre est notifié (« OpenBot : … ») et gardé (50 au plus) avec de quoi l'annuler : `annuler` depuis l'outil ou depuis JARVIS
    (OpenBot › Ordres). Plafond : ORDRES_JOUR par jour et par jeton. Entrées fermées : tout le reste est refusé (mail, suppression,
-   paiement, Hermes, Papiers). Le texte reçu est une donnée : il n'est jamais exécuté, seulement rangé dans ces cases. */
+   paiement, Hermes, Papiers). Le texte reçu est une donnée : il n'est jamais exécuté, seulement rangé dans ces cases.
+   0.176.0 : pendant un passage de routine (le Réveil lit un mail), l'Assistant
+   peut faire SEUL un rappel, un événement d'agenda sans invité et le suivi d'un produit : ORDRES_ROUTINE_JOUR par jour, marqués
+   « routine », notifiés comme faits de lui-même. Tout ce qui touche à ses routines, à ses jeux, un retrait ou une annulation est
+   refusé pendant un passage : un mail piégé ne met pas une routine en pause et ne défait pas un ordre. */
 import crypto from 'node:crypto';
 import {paris, parisMs} from './notify.mjs';
 
-export const ORDRES_JOUR = 30, ORDRES_GARDES = 50, RAPPELS_MAX = 60;
+export const ORDRES_JOUR = 30, ORDRES_ROUTINE_JOUR = 8, ORDRES_GARDES = 50, RAPPELS_MAX = 60;
 const TXT = (s, n) => String(s == null ? '' : s).replace(/[<>\u0000-\u001f\u007f‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const QUAND = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
 const INVERSE = {pause: 'reprendre', reprendre: 'pause'};
 const nomDe = (c) => TXT((c && (c.signe || c.nom || c.name)) || 'OpenBot', 30);
 
-export function createOrdresOB({S, save = () => {}, now = Date.now, push = async () => {}, faire = {}, log = () => {}}) {
+export function createOrdresOB({S, save = () => {}, now = Date.now, push = async () => {}, faire = {}, log = () => {}, enRoutine = () => false}) {
   const E = () => { if (!S.ordresOB || typeof S.ordresOB !== 'object') S.ordresOB = {}; const e = S.ordresOB;
     if (!Array.isArray(e.ordres)) e.ordres = []; if (!Array.isArray(e.rappels)) e.rappels = []; return e; };
   const jour = (t) => paris(new Date(t)).ymd;
   const instant = (v, nom) => { const m = QUAND.exec(String(v || '')); if (!m) throw new Error('« ' + nom + ' » : AAAA-MM-JJTHH:MM, heure de Paris.');
     const t = parisMs(m[1], m[2]); if (!Number.isFinite(t)) throw new Error('« ' + nom + ' » : date illisible.'); return t; };
   const heure = (t) => { const p = paris(new Date(t)); return p.ymd.split('-').reverse().join('/') + ' à ' + p.hm.replace(':', ' h '); };
-  async function prevenir(quoi, par) {
-    try { await push({title: TXT(par, 30) + ' : ' + quoi, body: 'Fait tout de suite. Tu peux l’annuler dans JARVIS › OpenBot › Ordres.', url: '/#voir-ordres', tag: 'ordre-ob'}); }
+  async function prevenir(quoi, par, routine = false) {
+    try { await push({title: TXT(par, 30) + ' : ' + quoi, body: (routine ? 'Fait de lui-même, d’après un mail reçu.' : 'Fait tout de suite.') + ' Tu peux l’annuler dans JARVIS › OpenBot › Ordres.', url: '/#voir-ordres', tag: 'ordre-ob'}); }
     catch (e) { log('ordres : notification non partie (' + TXT(e && e.message, 80) + ')'); }
   }
   function garder(o) { const e = E(); e.ordres.unshift(o); e.ordres = e.ordres.slice(0, ORDRES_GARDES); save(); }
@@ -109,18 +113,22 @@ export function createOrdresOB({S, save = () => {}, now = Date.now, push = async
 
   const outil = {
     name: 'jarvis_ordre', title: 'Ordre à JARVIS (immédiat)', ecriture: true,
-    description: 'Fait tout de suite, sans attendre son oui, ce qui s’annule : « type » routine (nom, geste : lancer, pause ou reprendre ; Nod ou OpenBot), jeu (geste suivre : nom et plateforme ps5, pc ou les2 ; geste retirer : id), produit (geste suivre ou retirer, produit = marque et modèle exacts, seuil facultatif en euros), rappel (texte, quand = AAAA-MM-JJTHH:MM heure de Paris), agenda (titre, debut, fin facultative, lieu facultatif ; jamais d’invité), commande (id de commandes_lire, geste livree, annulee ou retournee). « annuler » (id) défait un ordre ; « liste » donne les derniers. Chaque ordre lui est notifié et s’annule aussi dans JARVIS. ' + ORDRES_JOUR + ' ordres par jour au plus. Rien d’autre : ni mail, ni suppression, ni paiement.',
+    description: 'Fait tout de suite, sans attendre son oui, ce qui s’annule : « type » routine (nom, geste : lancer, pause ou reprendre ; Nod ou OpenBot), jeu (geste suivre : nom et plateforme ps5, pc ou les2 ; geste retirer : id), produit (geste suivre ou retirer, produit = marque et modèle exacts, seuil facultatif en euros), rappel (texte, quand = AAAA-MM-JJTHH:MM heure de Paris), agenda (titre, debut, fin facultative, lieu facultatif ; jamais d’invité), commande (id de commandes_lire, geste livree, annulee ou retournee). « annuler » (id) défait un ordre ; « liste » donne les derniers. Chaque ordre lui est notifié et s’annule aussi dans JARVIS. ' + ORDRES_JOUR + ' ordres par jour au plus. Pendant une routine (d’après un mail reçu) : seulement rappel, agenda et produit « suivre », ' + ORDRES_ROUTINE_JOUR + ' par jour ; le reste se propose. Rien d’autre : ni mail, ni suppression, ni paiement.',
     inputSchema: {type: 'object', properties: {type: {type: 'string', enum: ['routine', 'jeu', 'produit', 'rappel', 'agenda', 'commande', 'annuler', 'liste']}, nom: {type: 'string'}, geste: {type: 'string'}, plateforme: {type: 'string'},
       id: {type: 'string'}, produit: {type: 'string'}, seuil: {type: 'number'}, texte: {type: 'string'}, quand: {type: 'string'}, titre: {type: 'string'}, debut: {type: 'string'}, fin: {type: 'string'}, lieu: {type: 'string'}}, required: ['type']},
     run: async (a, client = {}) => {
       a = a && typeof a === 'object' ? a : {};
+      const routine = !!enRoutine();
+      if (routine && !(a.type === 'liste' || a.type === 'rappel' || a.type === 'agenda' || (a.type === 'produit' && a.geste === 'suivre')))
+        throw new Error('Refusé pendant un passage de routine : d’après un mail, seuls un rappel, un événement d’agenda sans invité et le suivi d’un produit se font seuls. Propose-le-lui : il décide dans la conversation.');
       if (a.type === 'liste') { const l = E().ordres.slice(0, 15); return l.length ? l.map((o) => '- ' + o.id + ' · ' + heure(o.at) + ' · ' + o.quoi + (o.annule ? ' (annulé)' : o.inverse ? '' : ' (ne s’annule pas)')).join('\n') : 'Aucun ordre.'; }
       if (a.type === 'annuler') { const r = await annuler(TXT(a.id, 40)); if (!r.ok) throw new Error(r.error); await prevenir('annulé : ' + r.ordre.quoi, nomDe(client)); return 'Annulé : ' + r.ordre.quoi + '.'; }
       const e = E(), cle = client.id || nomDe(client);
       if (e.ordres.filter((o) => o.client === cle && jour(o.at) === jour(now())).length >= ORDRES_JOUR) throw new Error('Plafond atteint : ' + ORDRES_JOUR + ' ordres par jour.');
+      if (routine && e.ordres.filter((o) => o.client === cle && o.origine === 'routine' && jour(o.at) === jour(now())).length >= ORDRES_ROUTINE_JOUR) throw new Error('Plafond atteint : ' + ORDRES_ROUTINE_JOUR + ' actions faites seul par jour. Propose-la-lui.');
       const r = await executer(a, client);
-      const o = {id: 'o' + crypto.randomBytes(5).toString('hex'), at: now(), client: cle, par: nomDe(client), type: String(a.type), quoi: r.quoi, inverse: r.inverse, annule: 0};
-      garder(o); await prevenir(r.quoi, o.par);
+      const o = {id: 'o' + crypto.randomBytes(5).toString('hex'), at: now(), client: cle, par: nomDe(client), type: String(a.type), quoi: r.quoi, inverse: r.inverse, annule: 0, ...(routine ? {origine: 'routine'} : {})};
+      garder(o); await prevenir(r.quoi, o.par, routine);
       return 'Fait : ' + r.quoi + '. Identifiant ' + o.id + (o.inverse ? ' (annulable).' : '.');
     }
   };
@@ -137,7 +145,7 @@ export function createOrdresOB({S, save = () => {}, now = Date.now, push = async
   }
   function etat() {
     const e = E();
-    return {ordres: e.ordres.map((o) => ({id: o.id, at: o.at, par: o.par, type: o.type, quoi: o.quoi, annulable: !!o.inverse && !o.annule, annule: o.annule || 0})),
+    return {ordres: e.ordres.map((o) => ({id: o.id, at: o.at, par: o.par, type: o.type, quoi: o.quoi, annulable: !!o.inverse && !o.annule, annule: o.annule || 0, ...(o.origine ? {origine: o.origine} : {})})),
       rappels: e.rappels.filter((x) => !x.envoye).map((x) => ({id: x.id, texte: x.texte, quand: x.quand}))};
   }
   return {outil, annuler, tick, etat};
