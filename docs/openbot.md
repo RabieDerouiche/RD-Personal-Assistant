@@ -423,6 +423,14 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : de lui-même (JARVIS 0.173.0)
+
+- JARVIS lui passe **chaque mail** de la boîte principale (plus seulement les « Immédiat ») : réveil tout de suite pour un « Immédiat », groupé sinon (environ toutes les 15 min s'il en arrive).
+- Le Réveil (section « Routine Réveil » de la consigne) traite chaque mail : brouillon dans le fil, ou action préparée (Dossiers, Échéances, suivi) ; puis `courrier_traite`. Sa réponse finale est la notification de l'iPhone : une ligne par point, ou `[SILENT]` (rien n'est envoyé).
+- 13 h 15 : une ou deux propositions s'il y a matière ; 18 h 15 : le fil de la journée (fait, en attente de lui, demain).
+- Les routines sont dans la consigne (recopiée seule chaque heure). Dans OpenBot, chaque routine garde un texte d'une ligne (`routines.md`) : à recoller **une dernière fois**, ensuite plus rien.
+- Fichiers reçus dans le chat : `/var/lib/openbot/OpenBot/Shared/Transfers` (vu par le serveur le 7/12, fichiers non ouverts) ; `curl` vers JARVIS passe sous le compte openbot, pas encore vérifié depuis le bac à sable d'un tour.
+
 ## 7/12/2026 : ses Papiers (JARVIS 0.172.0)
 
 Trois outils de plus pour l'Assistant (profil `courrier`), aucun n'écrit dans Drive :

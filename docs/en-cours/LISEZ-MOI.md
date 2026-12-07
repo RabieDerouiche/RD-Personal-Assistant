@@ -34,9 +34,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   Consignes d'OpenBot : 7 agents trouvés (dossiers `OpenBot/Agents/agent-…`), minuterie `jarvis-openbot-consignes.timer` à :07 ;
   au premier passage la consigne de l'Assistant était en retard et a été réécrite (l'ancienne dans `avant/`). Clé GG.deals : à poser par lui.
 - Depuis le 7/12 (PR #448) : la session du serveur fait la mise à jour de JARVIS elle-même (étape 0 de chaque demande groupée).
-- En cours (branche) : **0.172.0** ses Papiers pour OpenBot : `papiers_lire`, `papiers_trier`, `papiers_deposer` (lien de dépôt à
-  usage unique, `/api/depot/lien/<jeton>`) ; bancs `courrier-agent` et `depot` verts ; reste : version, docs, skill, passage complet.
-  `chercher` a vu un dossier `Downloads` sous les espaces d'OpenBot : sans doute là que vont les fichiers du chat (à vérifier).
+- Fusionné (PR #449) et **sur le serveur le 7/12 à 9 h 50** : **0.172.0** ses Papiers pour OpenBot ; consigne de l'Assistant réécrite
+  (`appliquer`), 7 « a-jour ». Fichiers du chat : `OpenBot/Shared/Transfers`. Le lien de dépôt répond 404 à un jeton inconnu.
+- En cours (branche) : **0.173.0** OpenBot de lui-même (chaque mail, routines dans la consigne, textes d'une ligne). Après la fusion :
+  demande nᵒ 3 au serveur (mise à jour, `appliquer`), puis il recolle les 3 textes d'une ligne dans OpenBot.
+- Ensuite : « L'Assistant confie » (le web aux bots spécialisés par JARVIS, réponse par notification), colis, missions au Claude du serveur.
 - Fait le 7/12 : fusion ; demande groupée au serveur. Ce qui suit est l'ancien plan, gardé pour mémoire : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
