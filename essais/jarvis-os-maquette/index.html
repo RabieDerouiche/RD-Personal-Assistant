@@ -14243,8 +14243,9 @@ void main(){
     /* à l'ouverture : seulement sur « Aujourd'hui » et « Pour moi » (la pastille) ; les autres écrans ne lisent pas les missions pour rien
        (Réglages : contrôle 0.70 du banc de bout en bout), la lecture se fait à la première visite d'un de ces deux écrans */
     const VA179 = VIEWS.accueil;
-    if (typeof VA179 === 'function') VIEWS.accueil = (el) => { VA179(el); if (accOn()) accLoad(); };
-    if (accOn()) setTimeout(() => { if (TAB === 'accueil' || TAB === 'demandes') accLoad(true); }, 2300);
+    /* « Aujourd'hui » est aussi rendu une fois à l'ouverture avant que l'adresse ne mène ailleurs (#reglages…) : la lecture attend
+       d'y être encore une seconde et demie plus tard */
+    if (typeof VA179 === 'function') VIEWS.accueil = (el) => { VA179(el); if (accOn()) setTimeout(() => { if (TAB === 'accueil') accLoad(); }, 1500); };
   }
 
   /* ================= 0.122.0 — FLUIDITÉ : PLUS D'OMBRE ANIMÉE EN BOUCLE (sa demande du 30/11/2026 : « des ralentissements en allant vers et

@@ -1,6 +1,7 @@
 # Demandes au serveur en attente
 
-**EN ATTENTE (envoyée le 7/12/2026 vers 18 h 30 à « Serveur JARVIS 4 », après la fusion, PR #463) : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
+**FAIT (7/12/2026, 18 h 35, avec la nᵒ 7 ; envoyée vers 18 h 30 à « Serveur JARVIS 4 », après la fusion, PR #463) : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
+Résultat : 0.178.0 servie depuis 18 h 35, sans exception ; routine « Veille IA » reposée (code 0, pas lancée), elle porte « D'abord » et `digest_deja_dit` ; 15 lignes dans `outils.conf` ; `veille-ia.json` pas réécrit ; le nombre de points gardés après le tri n'a pas pu être lu (la route demande un appareil relié).
 (`docs/jarvis-os.md`, 0.178.0 ; `docs/nod.md`). Elle s'accorde avec la nᵒ 7 (envoyée vers 17 h 30, elle attend 18 h 30) : si la nᵒ 7
 n'est pas encore passée, les deux se font ensemble (une seule mise à jour, un seul redémarrage : main contient les deux versions,
 JARVIS servira la 0.178.0) et `nod/routines.sh` passe après `nod/install.sh` ; si elle est passée, l'étape 0 suffit avant.
@@ -14,7 +15,8 @@ gardés et laissés de côté par passage après le tri à la lecture (nombres s
 automatique suffit). Retour arrière : `/opt/rd` au commit noté et redémarrage (les décisions gardées dans `veille-ia.json` sont
 ignorées par l'ancienne version) ; `nod/routines.sh` depuis le kit d'avant.
 
-**EN ATTENTE (envoyée le 7/12/2026 vers 17 h 30 à « Serveur JARVIS 4 », main au commit `a4788f6`) : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
+**FAIT (7/12/2026, 18 h 35 à 19 h 11 ; envoyée vers 17 h 30 à « Serveur JARVIS 4 », main au commit `a4788f6`) : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
+Résultat : `/opt/rd` et `/root/rd` de `ddcd138` à `725c4db` ; JARVIS relancé à 18 h 35, sert la 0.178.0 (elle contient la 0.177.0), sans exception ; « suite écrite » pour Hermes (copie `/root/versions.avant-0177.json`) ; consigne de l'Assistant écrite, les 7 « a-jour » ; Nod `3f8fcd7` (0.10.9), fin à 18 h 40, mêmes 4 routines, jeton accepté à 18 h 40 ; 20 minutes après : 1 proposition au lieu de 3, avec son dossier ; 35 minutes après : Hermes, dernière version 0.23.6 (plus l'étiquette datée), suite « en_cours », sans alerte ; Nod à jour. La demande de Nod reste écrite dans `versions.json` mais n'est plus rendue (`demandeVive` l'écarte une fois la version installée : `jarvis_versions` ne liste plus qu'Hermes, vérifié à 19 h 30). Écarts sans suite : le kit de Nod affiche les étapes d'une première installation après une mise à jour ; pas de contrôle de la liaison sans jeton dans le kit.
 (`docs/jarvis-os.md`, 0.177.0 ; `docs/nod.md`, « Mise à jour 0.10.9 »). Lectures d'avant : commits de `/opt/rd` et `/root/rd`,
 version servie ; `nod/install.sh --etat`, `nod/routines.sh --liste` ; `initiatives.json` (nombre de propositions, genre, dossier oui
 ou non, aucun titre) ; `versions.json` (demandes, dernière version vue pour Hermes) ; les cartes mises de côté de `state.json`.
