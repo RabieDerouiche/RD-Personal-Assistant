@@ -20,9 +20,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Écrit et vert ici : `preparer.mjs` (banc `preparer` 14), `server.mjs` (`/api/cote` rend `preps` ; `/api/missions` garde toute
   proposition « à approuver »), app (ligne « Préparé par OpenBot » sur la carte ; cartes « Attend ton oui » en tête de « Pour moi »,
   segments 174 et 179 du banc).
-- Recalé sur main le 7/12 au soir (la 0.178.0 de main est la Veille IA ; ce chantier a pris le numéro 0.179.0).
-- À faire après la fusion : demande groupée au serveur, étape 0 seule (contrôles : version servie 0.179.0, journal sans exception,
-  `/api/cote` rend `preps`, aucune ligne « préparation : » en erreur).
+- Dans main : PR #465 (commit `78eafb4` ; bancs verts : `server`, `app`, `ecran` en CI, `bout` ici, 144 contrôles). Sur le
+  serveur : pas encore. **Demande groupée nᵒ 9 envoyée le 7/12 vers 20 h 10** (`docs/demandes-serveur-en-attente.md`, en tête :
+  étape 0 seule) ; à son compte rendu, le noter là et dans `docs/jarvis-os.md` (0.179.0).
 - Trois ordres pour OpenBot proposés le 7/12 attendent son accord dans JARVIS (deux préparations de démarches ; les lignes de
   « À toi » à reprendre à son nom) ; une mission du 30/11 aussi.
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
