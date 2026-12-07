@@ -62,6 +62,19 @@ export function lier(rows, {mots = [], etiquette = '', adresse = ''} = {}, l0 = 
 }
 const dateCase = (c) => { const s = String(c ?? '').trim(); let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(s); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); m = /^(\d{4})-(\d{2})-(\d{2})\b/.exec(s); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; };
 
+/* 0.177.0 : la date d'un mail est-elle déjà suivie dans l'onglet « Échéances » de Pilotage ? Oui si une ligne du même jour se rapporte au
+   mail (`lier` : adresse, domaine, deux mots de l'objet ; une ligne close compte aussi : la date est réglée) ou partage avec l'objet un
+   mot qui compte, hors les mots de tous les dossiers. Sert à ne pas proposer dans « Pour moi » une date que son assistant suit déjà. */
+const BANALS = new Set('facture factures paiement paiements payer regler reglement echeance echeances dossier dossiers contrat contrats compte comptes document documents reponse relance rendez date dates envoi envoyer attente confirmation'.split(' '));
+export function echeanceSuivie(rows, {titre = '', date = '', adresse = ''} = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || !Array.isArray(rows) || rows.length < 2) return false;
+  const jour = rows.slice(1).filter((r) => Array.isArray(r) && r.some((c) => dateCase(c) === date)); if (!jour.length) return false;
+  const mots = motsDe(titre);
+  if (lier([rows[0], ...jour], {mots, etiquette: etiquetteDe(adresse), adresse: plat(adresse).trim()}).length) return true;
+  const utiles = mots.filter((m) => !BANALS.has(m));
+  return jour.some((r) => { const t = ' ' + plat(r.map((c) => String(c ?? '')).join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' '; return utiles.some((m) => t.includes(' ' + m + ' ')); });
+}
+
 const DOC = /merci de (bien vouloir )?(nous |me )?(faire parvenir|transmettre|retourner|fournir|envoyer|adresser|completer|signer)|pieces? (justificatives?|manquantes?|a fournir|complementaires?)|documents? (manquants?|a fournir|a nous retourner|a signer)|\ba signer\b|signature electronique|veuillez (completer|signer|fournir|nous retourner|nous transmettre|joindre)|formulaire a (remplir|completer|retourner)|please (sign|provide|complete|return|send us)/;
 const LIMITE = /avant le|au plus tard|d'ici le|date limite|dernier delai|echeance|expire le|deadline|due (on|by)|no later than/;
 const DEMANDE = /\?|merci de|pourriez-vous|pouvez-vous|pourrais-tu|peux-tu|dans l'attente|j'attends|en attente de (votre|ton|ta|vos)|tenez-moi|tiens-moi|could you|can you|would you|please|let me know|looking forward/;
@@ -69,7 +82,7 @@ const AUTO = /no-?reply|noreply|ne-?pas-?repondre|donotreply|do-not-reply|notifi
 const FAIT = /^(fait|clos|termine|annule|paye|regle|ok$)/;
 
 export function createProactif({S, save = () => {}, now = Date.now, file = () => [], gmail, pilotage, agenda, moi = () => '', actif = () => true, reveiller = () => false,
-  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE}) {
+  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE, cartes = () => []}) {
   const E = () => { if (!S.proactif || typeof S.proactif !== 'object' || Array.isArray(S.proactif)) S.proactif = {}; const e = S.proactif;
     if (!Array.isArray(e.attentes)) e.attentes = []; if (!Array.isArray(e.brouillons)) e.brouillons = []; if (!e.relVus || typeof e.relVus !== 'object') e.relVus = {}; return e; };
   const quand = (m) => +m.internalDate || Date.parse(m.date || '') || 0, etiq = (m) => (Array.isArray(m.labelIds) ? m.labelIds : []);
@@ -111,6 +124,10 @@ export function createProactif({S, save = () => {}, now = Date.now, file = () =>
     const cles = {mots: motsDe(objet), etiquette: etiquetteDe(adr), adresse: adr};
     await essai('Dossiers', async () => { for (const r of lier(await onglet('Dossiers'), cles)) L.push('Dossier qui semble lié (L' + r.l + ') : ' + r.texte); });
     await essai('Échéances', async () => { for (const r of lier(await onglet('Échéances'), cles)) L.push('Échéance qui semble liée (L' + r.l + ') : ' + r.texte); });
+    /* 0.177.0 : ce que JARVIS lui propose déjà sur ce fil dans « Pour moi » : l'Assistant ne redemande pas, et dit à JARVIS quand c'est réglé */
+    { let cs = []; try { cs = cartes(x.fil) || []; } catch { cs = []; }
+      if (cs.length) { const dit = {reponse: 'la réponse arrivée', date: 'une date à mettre à son agenda', document: 'une pièce demandée, à mettre en tâche'};
+        L.push('JARVIS lui propose déjà dans « Pour moi » : ' + [...new Set(cs.map((c) => (dit[c.genre] || c.genre) + (c.date ? ' (' + c.date.slice(8) + '/' + c.date.slice(5, 7) + ')' : '')))].join(', ') + '. Ne le lui redemande pas ; si tu règles le sujet, courrier_traite avec reste « rien », et sa carte se referme.'); } }
     x.fiche = TXT(L.join('\n').replace(/\n/g, ' ¶ '), FICHE_MAX).replace(/ ?¶ ?/g, '\n'); x.ficheLe = now(); save();
     return x.fiche;
   }

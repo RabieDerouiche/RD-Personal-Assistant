@@ -423,6 +423,14 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : ce qu'il règle remonte à JARVIS (JARVIS 0.177.0)
+
+- Défaut constaté : un sujet réglé avec lui (réponse partie, date posée) restait en carte dans « Pour moi » de JARVIS, et un mail y faisait deux cartes.
+- `courrier_traite` porte `reste` : « rien » (plus rien n'attend le propriétaire : JARVIS retire ses cartes du fil) ou « lui » (un geste lui reste : la phrase de l'Assistant s'écrit sur la carte). Dans la conversation, pour un sujet hors de la file : `fil` à la place de `id`, avec `reste`.
+- JARVIS referme aussi une carte sans rien attendre de l'Assistant : réponse partie dans le fil, date déjà dans l'agenda (principal ou « Échéances »).
+- La fiche d'un mail dit ce que JARVIS propose déjà sur ce fil : l'Assistant ne le redemande pas.
+- Consigne : étape 1 du Réveil, et « Ce qui est réglé avec toi se dit à JARVIS » (écrite seule par `consignes.sh appliquer`). Non éprouvé en réel au 7/12.
+
 ## 7/12/2026 : il prépare et décide (JARVIS 0.176.0)
 
 Constat après la 0.173.0 : le Réveil lisait chaque mail seul. Comparé aux agents dits proactifs (revues d'octobre et novembre 2026),

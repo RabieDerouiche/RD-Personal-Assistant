@@ -1,6 +1,6 @@
 /* Banc de ce qui rend l'Assistant d'OpenBot proactif (0.176.0) : la fiche jointe à chaque mail, le registre de ce qui attend,
    le suivi des brouillons, les mails restés sans traitement, le bilan : node jarvis-os/server/tests/proactif.test.mjs — données inventées */
-import {createProactif, lier, etiquetteDe, RELANCE_JOURS, ATTENTES_OUVERTES, NON_TRAITE_MS} from '../proactif.mjs';
+import {createProactif, lier, etiquetteDe, echeanceSuivie, RELANCE_JOURS, ATTENTES_OUVERTES, NON_TRAITE_MS} from '../proactif.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
 const JOUR = 864e5, MOI = 'proprietaire@example.org';
@@ -8,11 +8,12 @@ try {
   let t = Date.parse('2026-12-07T10:00:00Z');
   const S = {courrier: {file: []}}; let sauve = 0; const reveils = [], pushs = [], requetes = [];
   let FILS = {}, RECH = () => ({threads: []}), AGENDA = {}, PIL = {}, reveilOk = true, ordres = [], enRoutine = false;
+  let CARTES = {};   /* 0.177.0 : ce que JARVIS propose déjà dans « Pour moi », par fil */
   const msg = (id, de, objet, at, extra = {}) => ({id, threadId: extra.fil || 'f' + id, sender: de, subject: objet, internalDate: String(at), date: new Date(at).toISOString(), labelIds: ['INBOX'], toRecipients: [MOI], ...extra});
   const P = createProactif({S, save: () => { sauve++; }, now: () => t, file: () => S.courrier.file, moi: () => MOI, actif: () => true, periode: 30 * 60e3,
     gmail: {chercher: async (q, n) => { requetes.push(q); return RECH(q, n); }, fil: async (id) => { if (!FILS[id]) throw new Error('fil inconnu'); return {id, messages: FILS[id]}; }},
     pilotage: {lire: async (o) => PIL[o] || []}, agenda: {jour: async (ymd) => AGENDA[ymd] || []},
-    reveiller: (r) => { if (reveilOk) reveils.push(r); return reveilOk; }, push: async (m) => { pushs.push(m); }, ordres: () => ordres, enRoutine: () => enRoutine});
+    reveiller: (r) => { if (reveilOk) reveils.push(r); return reveilOk; }, push: async (m) => { pushs.push(m); }, ordres: () => ordres, enRoutine: () => enRoutine, cartes: (fil) => CARTES[fil] || []});
 
   /* ---------- aides ---------- */
   ok('étiquette : le nom d’un domaine propre à l’expéditeur, jamais une messagerie commune', etiquetteDe('gestion@mail.agence-exemple.fr') === 'agence-exemple' && etiquetteDe('quelquun@gmail.com') === '' && etiquetteDe('x@ab.fr') === '', [etiquetteDe('gestion@mail.agence-exemple.fr'), etiquetteDe('quelquun@gmail.com')].join());
@@ -23,6 +24,14 @@ try {
   const l1 = lier(DOS, {etiquette: 'agence-exemple', mots: ['projet']}), l2 = lier(DOS, {mots: ['remboursement', 'lunettes', 'bonjour']}), l3 = lier(DOS, {mots: ['assurance']});
   ok('lien avec Pilotage : par le domaine de l’expéditeur, ou par deux mots de l’objet au moins ; un seul mot ne suffit pas ; le numéro de ligne est celui du classeur',
     l1.length === 1 && l1[0].l === 2 && /Dossier: Bail du garage/.test(l1[0].texte) && l2.length === 1 && l2[0].l === 4 && l3.length === 0, JSON.stringify([l1, l2, l3]));
+
+  /* 0.177.0 : la date d'un mail est-elle déjà suivie dans l'onglet Échéances ? (la carte « une date » de « Pour moi » ne se propose plus) */
+  { const ECH = [['Date', 'Sujet', 'Statut', 'Note'], ['15/12/2026', 'Payer la cantine (mairie)', 'À faire', ''], ['2026-12-15', 'Contrôle technique', 'Fait', 'garage-exemple.fr'], ['20/12/2026', 'Payer la facture du plombier', 'À faire', '']];
+    const e1 = echeanceSuivie(ECH, {titre: 'Tickets de cantine — décembre', date: '2026-12-15'}), e2 = echeanceSuivie(ECH, {titre: 'Tickets de cantine — décembre', date: '2026-12-16'}),
+      e3 = echeanceSuivie(ECH, {titre: 'Votre rendez-vous', date: '2026-12-15', adresse: 'accueil@garage-exemple.fr'}), e4 = echeanceSuivie(ECH, {titre: 'Facture de décembre', date: '2026-12-20'}),
+      e5 = echeanceSuivie(ECH, {titre: 'Tickets de cantine', date: '15 décembre'}), e6 = echeanceSuivie([], {titre: 'Tickets de cantine', date: '2026-12-15'});
+    ok('0.177 échéances : une ligne du même jour qui partage un mot qui compte avec l’objet, ou qui porte le domaine de l’expéditeur (même close), dit la date déjà suivie ; un autre jour, un mot de tous les dossiers (« facture »), une date illisible ou un onglet vide ne disent rien',
+      e1 === true && e2 === false && e3 === true && e4 === false && e5 === false && e6 === false, JSON.stringify([e1, e2, e3, e4, e5, e6])); }
 
   /* ---------- 1. la fiche d'un mail ---------- */
   PIL = {Dossiers: DOS, 'Échéances': [['Date', 'Quoi', 'Statut'], ['20/12/2026', 'Signature du bail agence-exemple', 'À faire']]};
@@ -43,6 +52,9 @@ try {
   const xB = {id: 'b1', fil: 'fB', de: 'inconnu@gmail.com', objet: 'Bonjour', at: t - 600e3, recu: t - 500e3, etat: 'a_traiter', importance: 'normal'}; S.courrier.file.push(xB);
   const fB = await P.fiche(xB);
   ok('fiche : un expéditeur à qui il n’a jamais écrit est dit, sans dossier inventé', /n’a jamais écrit à inconnu@gmail\.com/.test(fB) && !/Dossier qui semble/.test(fB) && !/agenda/.test(fB), fB);
+  { FILS.fK = [msg('k1', 'inconnu@gmail.com', 'Bonjour', t - 600e3, {fil: 'fK', plaintextBody: 'Un simple bonjour.'})]; CARTES.fK = [{genre: 'reponse', date: ''}, {genre: 'date', date: '2026-12-15'}];
+    const xK = {id: 'k1', fil: 'fK', de: 'inconnu@gmail.com', objet: 'Bonjour', at: t - 600e3, recu: t - 500e3, etat: 'a_traiter', importance: 'normal'}, fK = await P.fiche(xK);
+    ok('fiche (0.177.0) : ce que JARVIS lui propose déjà sur ce fil dans « Pour moi » y est dit, avec la consigne de ne pas le redemander ; rien sans carte', /JARVIS lui propose déjà dans « Pour moi » : la réponse arrivée, une date à mettre à son agenda \(15\/12\)/.test(fK) && /reste « rien »/.test(fK) && !/Pour moi/.test(fB), fK); }
   const xC = {id: 'c1', fil: 'absent', de: 'x@exemple.fr', objet: 'Perdu', at: t, recu: t, etat: 'traite'};
   let jete = ''; const fC = await P.fiche(xC).catch((e) => { jete = e.message; return null; });
   ok('fiche : un fil illisible ne casse rien (fiche réduite, aucune erreur levée) ; un morceau du nom de domaine (« exemple » dans « agence-exemple ») ne lie aucun dossier', jete === '' && typeof fC === 'string' && !/semble li/.test(fC), jete + ' ' + fC);
