@@ -16,6 +16,9 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 Depuis la 0.166.0 de JARVIS, l'Assistant passe ses ordres à JARVIS par `jarvis_ordre` (profil `courrier`) : routines, jeux et
 produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, annulables dans la page OpenBot (`docs/jarvis-os.md`, 0.166.0).
 
+Depuis la 0.175.0, il prépare et décide : `courrier_a_traiter` joint à chaque mail sa fiche (dossier, agenda, pièce, réponse
+attendue) et ce qui attend (relances, échéances, brouillons pas partis) ; en routine il fait seul rappel, agenda sans invité et
+suivi d'un produit (8 par jour) ; `assistant_bilan` compte ce qu'il fait de lui-même ; `docs/openbot.md`, « 7/12/2026 : il prépare et décide ».
 Depuis la 0.174.0, l'Assistant confie le web aux bots par `jarvis_confier` (relais `jarvis-os/openbot/confier.sh`, banc
 `node essais/bancs.mjs confier` ; « Local scripts » requis pour chaque bot) ; `docs/openbot.md`, « 7/12/2026 : l'Assistant confie ».
 Depuis la 0.173.0, il est de lui-même : JARVIS lui passe chaque mail de la boîte principale, ses routines vivent dans sa consigne
@@ -40,6 +43,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 | Textes des routines, horaires d'origine | `jarvis-os/openbot/routines.md`, `jarvis-os/openbot/routines.conf` |
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
 | Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
+| Fiche d'un mail, registre de ce qui attend, suivi des brouillons, mails sans traitement, bilan (0.175.0, sans IA) ; ordres faits seul en routine | `jarvis-os/server/proactif.mjs`, `jarvis-os/server/ordres-ob.mjs` ; bancs `node essais/bancs.mjs proactif ordres-ob` |
 | Profil de jeton `courrier` (bornes d'envoi) | `jarvis-os/server/mcp.mjs`, `jarvis-os/server/courrier.mjs` |
 | Consignes des bots spécialisés (voyage, sorties, achats, recherche web, Conseiller financier sans connecteur, Atelier en lecture seule) ; profil de jeton `recherche` (0.161.0) | `jarvis-os/openbot/bots/`, banc `essais/openbot/kit.test.sh` ; `docs/jarvis-os.md`, 0.161.0 |
 | Skills métier des bots (vrai prix, vols, formalités, sorties en famille, sources croisées), collées par lui dans le chat du bot | `jarvis-os/openbot/skills/`, même banc |
@@ -67,6 +71,8 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
   à 7 h 36, avant la Veille ; pas à 3 h (sauvegarde de JARVIS).
 - Seul connecteur : JARVIS, jeton fixe au profil `courrier`. L'envoi est borné **par JARVIS** (adresses connues, plafonds,
   notification à chaque envoi), pas par OpenBot : ses agents lisent tout ce que le compte `openbot` garde, jeton compris.
+- En routine (d'après un mail), `jarvis_ordre` ne fait que rappel, agenda sans invité et produit « suivre », 8 par jour, borné **par
+  JARVIS** ; routine, jeu, retrait, annulation refusés pendant un passage. Ne pas élargir sans son QCM.
 - Aucun envoi dans une routine. Les chiffres d'un crédit restent dans ses conversations, jamais dans JARVIS, Pilotage ou la mémoire.
 - Pas de second OpenBot pour le web (essayé puis retiré le 3/12 : un compte, une app). Ne pas le reproposer sans fait nouveau.
 - Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent

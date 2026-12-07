@@ -423,6 +423,22 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : il prépare et décide (JARVIS 0.175.0)
+
+Constat après la 0.173.0 : le Réveil lisait chaque mail seul. Comparé aux agents dits proactifs (revues d'octobre et novembre 2026),
+il manquait quatre choses, toutes hors d'OpenBot, donc faisables dans JARVIS :
+- **La fiche** jointe à chaque mail par `courrier_a_traiter` : réponse attendue, expéditeur connu, dates du mail et son agenda ces
+  jours-là, pièce demandée, dossier et échéance qui semblent liés. Sans appel à Claude.
+- **Ce qui attend** : relances (5 jours sans réponse), échéances des 7 jours, brouillons prêts et pas partis ; données une fois à
+  l'Assistant, fermées par `courrier_traite`. Pas de réveil de plus, sauf une échéance sous 2 jours.
+- **Ce qu'il fait seul** pendant une routine : rappel, agenda sans invité, suivi d'un produit (`jarvis_ordre`, 8 par jour, notifié,
+  annulable dans JARVIS › OpenBot › Ordres). Le reste est refusé par JARVIS pendant un passage.
+- **La preuve** : un mail pas traité relance le Réveil une fois, puis le prévient ; `assistant_bilan` compte sur 7 jours les mails
+  traités, les brouillons envoyés tels quels, retouchés ou jetés, les actions faites seul et annulées (lu par le Bilan de la semaine).
+- Message du Réveil : « Prêt : … → Ton geste : … », une recommandation, pas une liste d'options.
+- Détail serveur : `docs/jarvis-os.md`, 0.175.0. Non éprouvé en réel tant que la 0.175.0 n'est pas sur le serveur et qu'un vrai mail
+  n'est pas passé ; à lire alors : `GET /api/proactif`, puis `assistant_bilan` au Bilan suivant.
+
 ## 7/12/2026 : l'Assistant confie (JARVIS 0.174.0)
 
 - Une question web qu'il pose à l'Assistant : l'Assistant appelle `jarvis_confier` (bot Recherche, Voyage, Sorties ou Achats) ; la réponse arrive dans la conversation du bot, avec la notification d'OpenBot, et **ne revient jamais à l'Assistant** (ce qui lit le web ne répond pas à ce qui tient le courrier).

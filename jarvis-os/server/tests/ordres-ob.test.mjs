@@ -1,7 +1,7 @@
 /* Banc des ordres de l'Assistant d'OpenBot (0.166.0, sa demande du 6/12/2026) : ce qui est réversible se fait tout de suite, sans son
    oui : routines (lancer, pause, reprendre), jeux et produits suivis, rappels, événements d'agenda ; chaque ordre est notifié et
    s'annule dans JARVIS ; entrées fermées, plafond par jour, rien d'autre. */
-import {createOrdresOB, ORDRES_JOUR} from '../ordres-ob.mjs';
+import {createOrdresOB, ORDRES_JOUR, ORDRES_ROUTINE_JOUR} from '../ordres-ob.mjs';
 
 let n = 0, ko = 0;
 const ok = (t, c, d) => { n++; if (c) console.log('OK    ' + t); else { ko++; console.log('ÉCHEC ' + t + (d !== undefined ? ' :: ' + d : '')); } };
@@ -63,6 +63,26 @@ try {
   const liste = await run({type: 'liste'});
   ok('liste : les derniers ordres, avec leur identifiant pour les annuler', liste.ok && liste.t.includes(id1) && /annulé/.test(liste.t), liste.t.slice(0, 300));
   ok('l’état garde 50 ordres au plus et ne contient ni jeton ni secret', O.etat().ordres.length <= 50 && !/jvf_|Bearer/.test(J_(S)), O.etat().ordres.length);
+
+  /* 0.175.0 : pendant un passage de routine (d'après un mail), seul le réversible sans effet sur ses routines se fait seul */
+  { const S2 = {}, p2 = [], f2 = []; let routine = true;
+    const fa = {routine: async (a) => { f2.push(['routine', a]); return {ok: true}; }, jeu: async (a) => { f2.push(['jeu', a]); return {ok: true, id: 'j9'}; }, produit: async (a) => { f2.push(['produit', a]); return {ok: true}; },
+      agenda: async (a) => { f2.push(['agenda', a]); return {ok: true, id: 'ev9'}; }, agendaRetirer: async () => ({ok: true})};
+    const O2 = createOrdresOB({S: S2, save: () => {}, now: () => T, push: async (m) => { p2.push(m); }, faire: fa, enRoutine: () => routine});
+    const r2 = (a) => O2.outil.run(a, cli).then((t) => ({ok: true, t}), (e) => ({ok: false, t: String(e && e.message)}));
+    const quand = '2026-12-20T09:00';
+    const a1 = await r2({type: 'rappel', texte: 'Signer le bail', quand}), a2 = await r2({type: 'agenda', titre: 'Signature du bail', debut: quand}), a3 = await r2({type: 'produit', geste: 'suivre', produit: 'Marque Modèle 3'});
+    ok('en routine : un rappel, un événement d’agenda sans invité et le suivi d’un produit se font seuls, marqués « routine »', a1.ok && a2.ok && a3.ok && S2.ordresOB.ordres.length === 3 && S2.ordresOB.ordres.every((o) => o.origine === 'routine') && O2.etat().ordres.every((o) => o.origine === 'routine'), J_([a1, a2, a3]));
+    ok('en routine : la notification dit que c’est fait de lui-même, d’après un mail, et annulable', p2.length === 3 && p2.every((m) => /de lui-même, d’après un mail/.test(m.body) && /annuler/.test(m.body)), J_(p2[0]));
+    const n0 = f2.length, b1 = await r2({type: 'routine', nom: 'veille-du-matin', geste: 'pause'}), b2 = await r2({type: 'jeu', geste: 'suivre', nom: 'Jeu inventé', plateforme: 'ps5'}), b3 = await r2({type: 'produit', geste: 'retirer', produit: 'Marque Modèle 3'}), b4 = await r2({type: 'annuler', id: S2.ordresOB.ordres[0].id});
+    ok('en routine : ni routine (lancer, pause, reprendre), ni jeu, ni retrait d’un produit, ni annulation : refusés, rien n’est fait', [b1, b2, b3, b4].every((x) => !x.ok && /passage de routine/.test(x.t)) && f2.length === n0 && !S2.ordresOB.ordres[0].annule, J_([b1, b2, b3, b4]));
+    const li = await r2({type: 'liste'});
+    ok('en routine : la liste reste lisible', li.ok && /Signer le bail/.test(li.t));
+    let dernier; for (let i = 3; i <= ORDRES_ROUTINE_JOUR; i++) dernier = await r2({type: 'rappel', texte: 'Rappel ' + i, quand});
+    ok('en routine : ' + ORDRES_ROUTINE_JOUR + ' actions faites seul par jour au plus', !dernier.ok && /Plafond/.test(dernier.t) && S2.ordresOB.ordres.filter((o) => o.origine === 'routine').length === ORDRES_ROUTINE_JOUR, J_(dernier));
+    routine = false;
+    const c1 = await r2({type: 'routine', nom: 'veille-du-matin', geste: 'pause'}), c2 = await r2({type: 'rappel', texte: 'Demandé par lui', quand});
+    ok('hors routine (sa demande dans la conversation) : tout reste permis, sans la marque ni le plafond des routines', c1.ok && c2.ok && !S2.ordresOB.ordres[0].origine && !/d’après un mail/.test(p2[p2.length - 1].body), J_([c1, c2])); }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
