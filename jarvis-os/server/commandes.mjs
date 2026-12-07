@@ -332,6 +332,14 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       else if (j < 0) alerte = {genre: 'retrait', jours: 0, texte: 'Le délai de retrait est passé depuis le ' + fr(retraitJusqua) + ' : le colis repart sans doute chez l’expéditeur.'}; }
     else if (statut === 'a_retirer' && !main) { const d = pas.filter((x) => x.statut === 'a_retirer').pop(), j = d ? ecart(ymdParis(Date.parse(d.le)), auj) : 0;
       if (j >= 4) alerte = {genre: 'retrait', jours: j, texte: 'Ton colis t’attend en point de retrait depuis ' + j + ' jours : un point de retrait ne le garde que quelques jours avant de le renvoyer.'}; }
+    /* 0.180.0 : le rappel d'un colis à retirer revient (une seule notification s'oubliait) : tous les 3 jours depuis son arrivée, chaque jour
+       les 3 derniers jours avant la date limite, une fois le délai passé. « cle » change à chaque rappel dû : suite() ne prévient qu'une fois par clé. */
+    let rappel = null;
+    if (statut === 'a_retirer' && !main) { const d = pas.filter((x) => x.statut === 'a_retirer').pop(), depuis = d ? ecart(ymdParis(Date.parse(d.le)), auj) : 0, reste = retraitJusqua ? ecart(auj, retraitJusqua) : null;
+      if (reste !== null && reste < 0) rappel = {cle: 'passe', titre: 'Colis à retirer : délai passé', texte: alerte.texte};
+      else if (reste !== null && reste <= 3 && depuis > 0) rappel = {cle: 'j' + auj, titre: 'Colis à retirer : ' + (reste === 0 ? 'dernier jour' : 'plus que ' + reste + ' jour' + (reste > 1 ? 's' : '')), texte: alerte.texte};
+      else if (depuis >= 3 && (reste === null || reste > 3)) rappel = {cle: 'd' + Math.floor(depuis / 3), titre: 'Un colis t’attend en point de retrait',
+        texte: 'Ton colis t’attend en point de retrait depuis ' + depuis + ' jours : ' + (retraitJusqua ? 'à retirer avant le ' + fr(retraitJusqua) + ' inclus (ensuite il repart chez l’expéditeur).' : 'un point de retrait ne le garde que quelques jours avant de le renvoyer.')}; }
     return {id, marchand: c.marchand || (transporteur ? 'Colis ' + transporteur : 'Colis'), numero: c.numero || '',
       /* 0.126.0 : le titre est le produit principal ; la fiche a tout le contenu, le détail du prix, le colis, la facture */
       /* 0.135.0 : jamais « Commande chez … » : l'article principal, ce que l'objet nomme, sinon le nom donné par l'IA ; vide si rien (l'écran montre le vendeur) */
@@ -341,9 +349,9 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       colis: {transporteur, numero: dernier('suivi'), url: dernier('suiviUrl')}, retraitJusqua, facture: rf ? {nom: rf.facture, mail: filUrl(rf.fil)} : null,
       statut, etapes: etapes.slice(-20), commandeLe: ymdParis(Date.parse(conf.le)), livreLe: livreLe || null, prevue: dernier('prevue') || null, prevueFin: dernier('prevueFin') || null, transporteur, suiviUrl: dernier('suiviUrl'),
       retour, alerte,
-      mail: {objet: conf.objet || '', url: conf.fil ? 'https://mail.google.com/mail/u/0/#all/' + conf.fil : ''}, main: !!main, finie, _conf: recs.some((r) => r.genre === 'commande'), _clos: c.clos, _cle: c.cle, _photos: urls.filter(Boolean)};
+      mail: {objet: conf.objet || '', url: conf.fil ? 'https://mail.google.com/mail/u/0/#all/' + conf.fil : ''}, main: !!main, finie, _conf: recs.some((r) => r.genre === 'commande'), _clos: c.clos, _cle: c.cle, _photos: urls.filter(Boolean), _rappel: rappel};
   }
-  const propre = ({_conf, _clos, _cle, _photos, ...c}) => c;
+  const propre = ({_conf, _clos, _cle, _photos, _rappel, ...c}) => c;
   /* 0.130.0 (sa demande du 2/12/2026) : date de livraison en premier, statut en second (le plus proche en tête) ; livrées aussitôt dans les passées */
   const PRIO_COURS = {a_retirer: 0, non_remise: 0, en_livraison: 1, expediee: 2, preparee: 3, commandee: 4};
   const PRIO_FIN = {livree: 0, retournee: 1, remboursee: 2, annulee: 3};
@@ -370,13 +378,14 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     const nom = (c) => (c.titre || 'Ta commande') + (c.marchand ? ' (' + c.marchand + ')' : '');
     if (C.migre) { C.examinees = [...new Set(C.examinees.concat(cmds.map((c) => c.id)))].slice(-400); delete C.migre; }   /* relecture complète : rien n'est reproposé pour ce qui existait */
     if (!depart && bouge.length > 3) await push({title: bouge.length + ' commandes ont bougé', body: bouge.slice(0, 5).map((c) => TXT(nom(c), 50) + ' : ' + ANNONCE[c.statut]).join('\n'), url: '/#achats', tag: 'commandes-' + now()}).catch(() => {});
-    else if (!depart) for (const c of bouge) await push({title: TXT(nom(c), 60) + ' : ' + ANNONCE[c.statut], body: c.statut === 'livree' ? 'Livrée' + (c.retour ? ' : retour possible jusqu’au ' + c.retour.jusqua.split('-').reverse().join('/') + '.' : '.') : c.statut === 'a_retirer' ? 'Ton colis t’attend en point de retrait.' : c.statut === 'non_remise' ? 'Le colis n’a pas pu t’être remis : regarde l’avis du transporteur.' : c.prevue ? 'Livraison prévue le ' + c.prevue.split('-').reverse().join('/') + '.' : 'Mis à jour d’après ton mail.', url: '/#voir-commande-' + c.id, tag: 'commande-' + c.id}).catch(() => {});
-    /* un délai qui expire : prévenu une fois par délai, jamais la nuit (l'alerte attend le matin sur la commande) */
+    else if (!depart) for (const c of bouge) await push({title: TXT(nom(c), 60) + ' : ' + ANNONCE[c.statut], body: c.statut === 'livree' ? 'Livrée' + (c.retour ? ' : retour possible jusqu’au ' + c.retour.jusqua.split('-').reverse().join('/') + '.' : '.') : c.statut === 'a_retirer' ? 'Ton colis t’attend en point de retrait' + (c.retraitJusqua ? ' : à retirer avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus.' : '.') : c.statut === 'non_remise' ? 'Le colis n’a pas pu t’être remis : regarde l’avis du transporteur.' : c.prevue ? 'Livraison prévue le ' + c.prevue.split('-').reverse().join('/') + '.' : 'Mis à jour d’après ton mail.', url: '/#voir-commande-' + c.id, tag: 'commande-' + c.id}).catch(() => {});
+    /* un colis à retirer : prévenu une fois par rappel dû (0.180.0 : _rappel, voir construire), jamais la nuit (le rappel attend le matin) ;
+       un délai de retour ne sonne pas (0.130.0) */
     const h = +new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', hour12: false}).format(new Date(now())).slice(0, 2);
-    for (const c of cmds) { if (!c.alerte || c.finie || c.alerte.genre === 'retour') continue; const k = c.id + '|' + c.alerte.genre; if (C.alertes.includes(k)) continue;
+    for (const c of cmds) { if (!c._rappel || c.finie) continue; const k = c.id + '|retrait|' + c._rappel.cle; if (C.alertes.includes(k)) continue;
       if (depart) { C.alertes.push(k); continue; } if (h < 8 || h >= 21) continue;
       C.alertes = C.alertes.concat([k]).slice(-400);
-      await push({title: c.alerte.genre === 'retour' ? 'Retour : ' + (c.alerte.jours === 0 ? 'dernier jour' : 'plus que ' + c.alerte.jours + ' jour' + (c.alerte.jours > 1 ? 's' : '')) : 'Un colis t’attend en point de retrait', body: TXT(nom(c), 60) + ' : ' + c.alerte.texte, url: '/#voir-commande-' + c.id, tag: 'commande-delai-' + c.id}).catch(() => {}); }
+      await push({title: c._rappel.titre, body: TXT(nom(c), 60) + ' : ' + c._rappel.texte, url: '/#voir-commande-' + c.id, tag: 'commande-delai-' + c.id}).catch(() => {}); }
     /* une commande annulée ou remboursée retire sa proposition encore en attente */
     C.props = C.props.filter((p) => { const c = cmds.find((x) => x.id === p.commande); return c && !['annulee', 'remboursee'].includes(c.statut); });
     const neuves = cmds.filter((c) => c._conf && !c._clos && !C.examinees.includes(c.id) && (!depart || now() - Date.parse(c.commandeLe) < 14 * 864e5));
@@ -503,5 +512,21 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (p === '/api/commandes/lire') { lire().catch(() => {}); return {status: 202, body: {ok: true}}; }
     return null;
   }
-  return {etat, lire, tic, traiter, attendre: () => occupe || Promise.resolve()};
+  /* 0.180.0 : ce que l'automatisation « Arrivée » de son iPhone demande près d'un point de retrait (GET /api/raccourci/colis) : les colis qui
+     attendent, en une phrase. Le géorepérage est fait par l'iPhone : JARVIS ne reçoit aucune position. « filtre » (facultatif : des noms de
+     transporteur séparés par une virgule) ne garde que les colis de ces réseaux ; un colis sans transporteur connu est toujours dit. Une
+     même liste n'est pas redite avant une heure (on entre et on sort d'une zone plusieurs fois de suite). Le Raccourci ne sonne que si la
+     réponse contient « Colis à retirer ». */
+  const dits = new Map();
+  function aRetirer(filtre) {
+    const reseaux = String(filtre || '').slice(0, 200).split(',').map((x) => plat(x).trim()).filter(Boolean).slice(0, 5);
+    const l = construire().filter((c) => c.statut === 'a_retirer' && !c.finie && (!reseaux.length || !c.transporteur || reseaux.some((r) => plat(c.transporteur).includes(r))));
+    if (!l.length) return 'Rien à retirer.';
+    const cle = reseaux.join(','), sig = l.map((c) => c.id).sort().join(','), d = dits.get(cle);
+    if (d && d.sig === sig && now() - d.at < 3600e3) return 'Déjà dit il y a moins d’une heure.';
+    if (dits.size > 50) dits.clear(); dits.set(cle, {sig, at: now()});
+    const dit = (c) => TXT(c.titre || c.marchand || 'un colis', 50) + (c.titre && c.marchand ? ' (' + TXT(c.marchand, 30) + ')' : '') + (c.retraitJusqua ? ', avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus' : '');
+    return 'Colis à retirer : ' + l.slice(0, 4).map(dit).join(' ; ') + (l.length > 4 ? ' ; et ' + (l.length - 4) + ' de plus' : '') + '.';
+  }
+  return {etat, lire, tic, traiter, aRetirer, attendre: () => occupe || Promise.resolve()};
 }

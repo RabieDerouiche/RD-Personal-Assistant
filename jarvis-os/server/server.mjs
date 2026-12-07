@@ -68,7 +68,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.179.0';
+const VERSION = '0.180.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2914,6 +2914,13 @@ const server = http.createServer(async (req, res) => {
       const tc = (S.invTaches || []).filter((x) => x.vocal && now() - x.at < 15 * 60000).pop();
       if (!tc || !fs.existsSync(fichierDe(tc))) { res.writeHead(404, {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'}); res.end('Aucun message vocal depuis 15 minutes.'); return; }
       tc.ecoute = tc.ecoute || now(); save(); envoyerSon(res, tc); return;
+    }
+    /* 0.180.0 : son automatisation « Arrivée » de l'iPhone (Raccourcis, un lieu par point de retrait habituel) demande si un colis y attend :
+       « Obtenir le contenu de l'URL » avec la clé de son Raccourci, puis une notification si la réponse contient « Colis à retirer ».
+       Le géorepérage est fait par l'iPhone : aucune position n'arrive ici. « ?transporteur= » (facultatif) : le réseau de ce point de retrait. */
+    if (p === '/api/raccourci/colis' && req.method === 'GET') {
+      if (!racOk(req) && !authed(req)) { res.writeHead(401, {'content-type': 'text/plain; charset=utf-8'}); res.end('Clé du Raccourci refusée : recrée-la dans JARVIS, Réglages, Siri et bouton Action.'); return; }
+      res.writeHead(200, {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'}); res.end(COMMANDES.aRetirer(url.searchParams.get('transporteur') || '')); return;
     }
     /* 0.67.0 (sa demande du 23/11/2026 : « Siri doit marcher téléphone verrouillé, deal breaker » ; « on transmet l'audio tel qu'il est, peu importe la
        langue ») : elle envoie un message audio de Messages (« Dis Siri, envoie un message audio à … », possible téléphone verrouillé) ; son
