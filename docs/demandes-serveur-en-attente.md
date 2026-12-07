@@ -1,6 +1,7 @@
 # Demandes au serveur en attente
 
-**EN ATTENTE (envoyée le 7/12/2026 vers 21 h à « Serveur JARVIS 4 », après la fusion, PR #466) : demande groupée nᵒ 10, JARVIS 0.180.0 (envoyée sous le nom « nᵒ 9 » : une autre session a envoyé au même moment sa nᵒ 9, la 0.179.0, ci-dessous ; les deux ne font que l'étape 0)**
+**FAIT (7/12/2026, 20 h 58 ; envoyée vers 21 h à « Serveur JARVIS 4 », après la fusion, PR #466) : demande groupée nᵒ 10, JARVIS 0.180.0 (envoyée sous le nom « nᵒ 9 » : une autre session a envoyé au même moment sa nᵒ 9, la 0.179.0, ci-dessous ; les deux ne font que l'étape 0)**
+Résultat (lu dans la session du serveur) : faite avec la nᵒ 9 en un seul redémarrage ; `/opt/rd` et `/root/rd` à `6baa97a` ; 0.180.0 servie depuis 20 h 58, aucune exception au démarrage ; `GET /api/raccourci/colis` sans clé : 401. Le relevé du journal à dix minutes est dans le compte rendu de la nᵒ 9.
 (`docs/jarvis-os.md`, 0.179.0 et 0.180.0). Étape 0 seule : `/opt/rd` à main et redémarrage de JARVIS (pas de redémarrage si la
 0.180.0 est déjà servie), puis `/root/rd` à main. Contrôles : version servie 0.180.0, journal sans exception ;
 `GET /api/raccourci/colis` sans clé rend 401 ; aucune ligne « préparation : » en erreur (0.179.0). Retour arrière : `reset --hard`
