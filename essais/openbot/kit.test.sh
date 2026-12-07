@@ -201,5 +201,6 @@ gs etat; verif "garde etat : chaque routine et flux, planifiée ou non, sans con
 gs retirer; verif "garde retirer : le garde et sa référence partent ; la base d'OpenBot n'est jamais écrite par le garde" bash -c "[ ! -e '$GD/lib' ] && [ ! -e '$GD/etat' ] && [ -s '$GD/openbot.db' ]"
 grep -q 'mode=ro' "$KIT/garde.py"; verif "garde.py n'ouvre la base qu'en lecture seule (mode=ro), sans réseau (PrivateNetwork)" bash -c "grep -q 'mode=ro' '$KIT/garde.py' && grep -q 'PrivateNetwork=yes' '$KIT/garde.sh' && ! grep -qiE 'DELETE|INSERT|UPDATE' '$KIT/garde.py'"
 
+verif "0.172 consigne de l'Assistant : ses Papiers : papiers_lire pour une question sur un papier, papiers_deposer (curl sur le fichier reçu) pour ranger un fichier du chat, papiers_trier pour « À trier » ; rien rangé sans son oui" bash -c "grep -q 'papiers_lire' '$C' && grep -q 'papiers_deposer' '$C' && grep -q 'curl' '$C' && grep -q 'papiers_trier' '$C' && grep -q 'son oui' '$C'"
 echo; echo "$ok passés, $ko en échec"
 [ "$ko" = 0 ]

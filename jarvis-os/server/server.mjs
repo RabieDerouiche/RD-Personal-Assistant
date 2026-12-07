@@ -46,6 +46,7 @@ import {createVerrou} from './verrou.mjs';   /* 0.75.0 : le verrou de l'app par 
 import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';   /* 0.88.0 : Pilotage hébergé par JARVIS (son choix du 26/11/2026) */
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
+import {texteDePdf} from './pdf.mjs';   /* 0.172.0 : papiers_lire (OpenBot) */
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {createRecherche} from './recherche.mjs';
 import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */
@@ -64,7 +65,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.171.0';
+const VERSION = '0.172.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2066,6 +2067,7 @@ MCP_OUTILS.push(...[
 /* 0.156.0 (3/12/2026, sa demande : « l'expérience la plus proche possible de Grok Bot ») : le profil « courrier », pour OpenBot (docs/openbot.md) :
    retrouver la personne, copier son ton, joindre un fichier de Papiers, préparer le mail, l'envoyer sous les bornes du serveur (courrier-agent.mjs) */
 const COURRIER_AGENT = createCourrierAgent({S, save, now, gg: (s2, t2, i2) => GG.tool(s2, t2, i2), papiers: PAPIERS, prives: () => PAPIERS_PRIVES,
+  lireTexte: (a) => PAPIERS_OB.lire(a), trier: () => PAPIERS_OB.trier(), lienDepot: (qui) => PAPIERS_OB.lien(qui),   /* 0.172.0 : ses Papiers (défini près du dépôt) */
   push: (m) => (S.push && S.push.subs.length ? PUSH.send(m) : Promise.resolve([])), log: (t) => console.log(t)});
 MCP_OUTILS.push(...COURRIER_AGENT.outils.map((o) => exeOutil({...o, profils: ['courrier'], annotations: o.ecriture ? EXE_ECRIT : MCP_LECTURE,
   run: (a, client) => o.run(a, client, (outil, resume, geste) => exeEcrire(client, outil, resume, geste, outil === 'courrier_brouillon' ? {cle: 'brouillons', max: 30, dit: 'brouillons'} : undefined))})));
@@ -2286,6 +2288,22 @@ const DEPOT = createDepot({dir: path.join(DATA, 'depot'), fichier: path.join(DAT
     return runClaude({kind: 'depot', titre: 'Papiers : proposition de rangement', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 90000, effort: 'low', settings: guardSettings('chat'),
       tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task']}}); },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([]))});
+/* 0.172.0 : ses Papiers pour OpenBot (outils papiers_lire, papiers_trier, papiers_deposer du profil courrier, courrier-agent.mjs). Seulement :
+   lire le texte d'un papier (PDF, ou OCR dans un fichier temporaire 600 effacé aussitôt), relire « À trier » (des propositions), et un
+   lien de dépôt à usage unique. JAMAIS valider : un rangement dans Drive ne part que de la route de l'appareil relié, après son oui. */
+let MCP_BASE_VUE = '';
+const PAPIERS_OB = {
+  lire: async ({octets, ext}) => {
+    const t = ext === 'pdf' ? (() => { try { return texteDePdf(octets, 20000) || ''; } catch { return ''; } })() : '';
+    if (t.replace(/\s/g, '').length >= 40 || !OCR.pret()) return t;
+    const box = path.join(DATA, 'papiers-lire'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
+    const f = path.join(box, crypto.randomBytes(12).toString('hex') + '.' + ext);
+    try { fs.writeFileSync(f, octets, {mode: 0o600, flag: 'wx'}); const r = await OCR.lire({chemin: f, ext}); return r && r.ok && typeof r.texte === 'string' ? r.texte : t; }
+    finally { try { fs.unlinkSync(f); } catch { /* déjà parti */ } }
+  },
+  trier: () => DEPOT.relire({n: 10}),
+  lien: (qui) => { const b = (process.env.JARVIS_PUBLIC_URL || MCP_BASE_VUE || '').replace(/\/+$/, ''); if (!b) return null; const l = DEPOT.lien(qui); return {url: b + '/api/depot/lien/' + l.jeton, jusqua: l.jusqua}; }
+};
 const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, model: MODELS.equilibre, ideesModel: process.env.JARVIS_IDEES_MODELE || MODELS.profond, visionModel: MODELS.rapide,   /* 0.29.0 : Opus pour les idées (bien meilleur à chercher), JARVIS_IDEES_MODELE pour changer */
   steamBase: process.env.JARVIS_STEAM_URL || undefined, settings: guardSettings('chat'), now, log: (t) => { S.compErr = {at: now(), t: String(t).slice(0, 300)}; }});
 /* 0.136.0 : l'espace « Jeux » (jeux.mjs ; conception en tête du module). Ses jeux vidéo suivis (PS5, PC ou les deux), à part : jeux.json (600) et
@@ -2788,6 +2806,12 @@ const server = http.createServer(async (req, res) => {
     /* 0.91.0 : le menu Partager de l'iPhone (Safari n'offre pas le partage vers une app web : un Raccourci « Partager » le remplace). Il
        poste le PDF ou l'image ici avec la clé de son Raccourci (corps « Fichier », ou « Formulaire »). Le fichier est seulement GARDÉ en
        attente : rien ne part dans Drive sans son oui dans JARVIS (Papiers › Déposer, appareil relié). La réponse est une phrase. */
+    /* 0.172.0 : le lien de dépôt d'OpenBot (papiers_deposer) : son jeton à usage unique est la seule clé ; le fichier est seulement gardé */
+    if (p.startsWith('/api/depot/lien/') && req.method === 'POST') {
+      const r = await DEPOT.duLien(req, url, readRaw, p.slice('/api/depot/lien/'.length));
+      if (r.status === 200) { S.usage.depots = (S.usage.depots || 0) + 1; save(); }
+      res.writeHead(r.status, {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'}); res.end(r.texte); return;
+    }
     if (p === '/api/raccourci/depot' && req.method === 'POST') {
       const say = (st, t) => { res.writeHead(st, {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'}); res.end(t); };
       if (!racOk(req) && !authed(req)) { req.resume(); return say(401, 'Clé du Raccourci refusée : recrée-la dans JARVIS, Réglages, Siri et bouton Action.'); }
@@ -2872,6 +2896,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {nom: inv.nom, m4a: await AUDIO.m4a(), taches: (S.invTaches || []).filter((x) => x.inv === inv.id).slice(-30).reverse().map((x) => ({texte: x.texte, pour: x.pour || '', at: x.at, statut: statutDe(x, rows, inv), ...(x.vocal || x.vocalEfface ? {vocal: true} : {})}))});
     }
     if (p === '/api/google/callback') { const r = await GG.callback(url.searchParams); if (r.ok) { S.googleVu = true; save(); } res.writeHead(r.ok ? 200 : 400, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer'}); res.end(googlePage(r)); return; }
+    if (p === '/mcp' && req.method === 'POST') MCP_BASE_VUE = mcpBase(req);   /* 0.172.0 : l'adresse du lien de dépôt, sans JARVIS_PUBLIC_URL */
     if (await JMCP.traiter(req, res, p, url)) return;   /* 0.39.0 : /mcp, /oauth/…, /.well-known/… (leur propre accès) */
     if (p.startsWith('/api/')) {
       /* 0.75.0 : le verrou de l'app par passkey (verrou.mjs). Ces routes demandent un appareil relié, pas une ouverture : c'est par elles

@@ -423,6 +423,16 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : ses Papiers (JARVIS 0.172.0)
+
+Trois outils de plus pour l'Assistant (profil `courrier`), aucun n'écrit dans Drive :
+- `papiers_lire` : le texte d'un papier de Papiers (PDF, ou OCR d'une photo), pour une question (date d'expiration, montant) ;
+- `papiers_trier` : JARVIS relit « À trier » et propose dossier et nom ; rangé seulement après son oui dans JARVIS ;
+- `papiers_deposer` : pour un fichier reçu dans le chat, un lien de dépôt à usage unique (15 min) et la commande `curl` à lancer
+  sur le fichier ; il attend son oui dans JARVIS › Papiers › Déposer.
+Non vérifié en réel : où OpenBot garde un fichier reçu dans le chat (`consignes.sh chercher` a vu un dossier `Downloads` sous les
+espaces) et si l'agent peut lancer `curl` vers l'adresse publique de JARVIS. Premier essai : lui envoyer une photo d'un papier.
+
 ## 7/12/2026 : les consignes s'écrivent seules (JARVIS 0.171.0, kit `consignes.sh`)
 
 Sa décision du 7/12 : ne plus recoller chaque consigne. Trouvé dans la doc d'OpenBot (`docs/architecture/agents.md`, non relu dans le

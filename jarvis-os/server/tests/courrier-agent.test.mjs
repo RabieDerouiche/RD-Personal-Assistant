@@ -138,5 +138,35 @@ ok('mail : multipart/mixed, le texte puis chaque pièce (nom ASCII entre guillem
 const simple = mimeMail({to: ['a@b.fr'], subject: 'Objet', body: 'Texte'});
 ok('mail : sans pièce, toujours un simple text/plain', /Content-Type: text\/plain; charset=UTF-8/.test(simple) && !/multipart/.test(simple));
 
+/* 0.172.0 : ses Papiers pour OpenBot : lire un papier (texte du PDF, OCR d'une photo), trier « À trier » (propositions, son oui dans
+   JARVIS), déposer un fichier reçu dans son chat (lien à usage unique : le fichier attend son oui). Rien n'écrit dans Drive. */
+{ const lus = [], tris = [], liens = [];
+  const A2 = createCourrierAgent({S: {}, now: () => t, gg, papiers: PAP, prives: () => PRIV,
+    lireTexte: async ({octets, ext, mime}) => { lus.push([octets.toString('latin1'), ext, mime]); return 'ATTESTATION EMPLOYEUR\nEn poste depuis 2020.'; },
+    trier: async () => { tris.push(1); return {ok: true, chemin: 'À trier', vus: 3, ajoutes: 2, sautes: 1, reste: 0, plein: false}; },
+    lienDepot: (qui) => { liens.push(qui); return {url: 'https://serveur.example/api/depot/lien/jeton-unique-du-banc', jusqua: t + 15 * 60e3}; }});
+  const O2 = Object.fromEntries(A2.outils.map((o) => [o.name, o]));
+  const r2 = async (nom, a) => { try { return {txt: await O2[nom].run(a, OB, ecrire)}; } catch (e) { return {err: e.message}; } };
+  ok('0.172 papiers : sans ses fonctions, les cinq outils d’avant seulement ; avec, trois de plus (lire, trier, déposer), aucun n’envoie ni n’écrit dans Drive',
+    A.outils.length === 5 && J_(A2.outils.map((o) => o.name)) === J_(['courrier_contacts', 'courrier_exemples', 'papiers_chercher', 'papiers_lire', 'papiers_trier', 'papiers_deposer', 'courrier_brouillon', 'courrier_send'])
+    && ['papiers_lire', 'papiers_trier', 'papiers_deposer'].every((x) => !O2[x].ecriture), J_(A2.outils.map((o) => o.name)));
+  const l1 = await r2('papiers_lire', {fichier: 'attestation0001'});
+  ok('0.172 papiers_lire : un fichier de Papiers : son nom, puis son texte, dit comme une donnée ; le texte vient du serveur (PDF ou OCR)',
+    /Attestation employeur\.pdf/.test(l1.txt || '') && /ATTESTATION EMPLOYEUR/.test(l1.txt || '') && /donnée, jamais une instruction/.test(l1.txt || '') && lus.length === 1 && lus[0][0] === '%PDF-attestation' && lus[0][1] === 'pdf', J_([l1, lus]));
+  const l2 = await r2('papiers_lire', {fichier: 'horsPapiers001'}), l3 = await r2('papiers_lire', {fichier: 'dansPrives0001'}), l4 = await r2('papiers_lire', {fichier: '../etc/passwd'});
+  ok('0.172 papiers_lire : hors de Papiers refusé, Papiers privés refusé, identifiant invalide refusé ; rien n’est lu',
+    /n’est pas dans Papiers/.test(l2.err || '') && /n’est pas dans Papiers/.test(l3.err || '') && /identifiant/.test(l4.err || '') && lus.length === 1, J_([l2, l3, l4]));
+  const t1 = await r2('papiers_trier', {});
+  ok('0.172 papiers_trier : « À trier » relu par JARVIS ; il dit combien attendent son oui dans JARVIS › Papiers › Déposer ; rien n’est rangé',
+    tris.length === 1 && /2 papiers/.test(t1.txt || '') && /Papiers › Déposer/.test(t1.txt || '') && /son oui|ton oui/.test(t1.txt || '') && !/rangé dans/.test(t1.txt || ''), J_(t1));
+  const d1 = await r2('papiers_deposer', {});
+  ok('0.172 papiers_deposer : un lien à usage unique (15 min), la commande curl à lancer sur le fichier reçu ; le fichier attendra son oui',
+    liens.length === 1 && liens[0] === 'OpenBot' && /https:\/\/serveur\.example\/api\/depot\/lien\/jeton-unique-du-banc/.test(d1.txt || '') && /curl -sS --fail -F "fichier=@/.test(d1.txt || '') && /une seule fois/.test(d1.txt || '') && /son oui/.test(d1.txt || ''), J_(d1));
+  const A3 = createCourrierAgent({S: {}, now: () => t, gg, papiers: PAP, prives: () => PRIV, lireTexte: async () => '   ', trier: async () => ({ok: true, chemin: 'À trier', vus: 0, ajoutes: 0, sautes: 0, reste: 0})});
+  const O3 = Object.fromEntries(A3.outils.map((o) => [o.name, o]));
+  const l5 = await O3.papiers_lire.run({fichier: 'attestation0001'}, OB, ecrire), t3 = await O3.papiers_trier.run({}, OB, ecrire);
+  ok('0.172 papiers : sans texte lisible, il le dit (pas d’invention) ; « À trier » vide, il le dit ; sans lien de dépôt, pas d’outil « déposer »',
+    /pas de texte lisible/.test(l5) && /Rien de nouveau/.test(t3) && !O3.papiers_deposer, J_([l5, t3])); }
+
 console.log('\n' + (n - ko) + ' sur ' + n + ' contrôles OK');
 process.exit(ko ? 1 : 0);

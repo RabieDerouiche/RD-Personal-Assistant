@@ -339,11 +339,11 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     const deja = S.attente.find((x) => x.empreinte === empreinte); if (deja) return {...vue(deja), deja: true};
     if (S.attente.length >= maxAttente) throw new Refus(409, 'Trop de fichiers en attente (' + maxAttente + ') : range ou retire ceux de Papiers › Déposer.');
     if (S.attente.reduce((n, x) => n + (x.taille || 0), 0) + octets.length > maxTotal) throw new Refus(409, 'Trop de place prise par les fichiers en attente : range ou retire ceux de Papiers › Déposer.');
-    const x = {id: crypto.randomBytes(12).toString('hex'), at: now(), recu: nomSur(nom, type.ext), type, taille: octets.length, empreinte, source: ['app', 'partage', 'raccourci'].includes(source) || (source === 'a-trier' && origine) ? source : 'app'};
+    const x = {id: crypto.randomBytes(12).toString('hex'), at: now(), recu: nomSur(nom, type.ext), type, taille: octets.length, empreinte, source: ['app', 'partage', 'raccourci', 'openbot'].includes(source) || (source === 'a-trier' && origine) ? source : 'app'};
     if (origine && x.source === 'a-trier') x.origine = {id: String(origine.id), dossier: String(origine.dossier), md5: crypto.createHash('md5').update(octets).digest('hex')};
     ecrireNeuf(chemin(x), octets);
     try { const suite = await calculer(x, octets); S.attente.push(x); garder(); suite(); } catch (e) { effacer(x); S.attente = S.attente.filter((y) => y !== x); throw e; }
-    if (push && x.source === 'raccourci') push({title: 'Papier reçu', body: '« ' + x.recu + ' » attend ton oui pour être rangé.', url: '/#voir-papiers-depot', tag: 'depot'}).catch(() => {});
+    if (push && (x.source === 'raccourci' || x.source === 'openbot')) push({title: 'Papier reçu', body: '« ' + x.recu + ' »' + (x.source === 'openbot' ? ' (envoyé à OpenBot)' : '') + ' attend ton oui pour être rangé.', url: '/#voir-papiers-depot', tag: 'depot'}).catch(() => {});
     return vue(x);
   }
   const vue = (x) => ({id: x.id, at: x.at, jusqua: x.at + gardeMs, nom: x.recu, genre: x.type.genre, ext: x.type.ext, taille: x.taille, source: x.source, proposition: x.proposition || null, ...(x.reflexion && now() - x.reflexion < 240000 ? {reflexion: true} : {})});
@@ -464,6 +464,24 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
       return {status: 200, texte: (x.deja ? 'Déjà reçu : « ' : 'Reçu : « ') + x.nom + ' ». Ouvre JARVIS, Papiers, Déposer pour le ranger.'}; }
     catch (e) { if (e instanceof Refus) return {status: e.status, texte: e.message}; log('[jarvis] dépôt : ' + String((e && e.message) || e).slice(0, 200)); return {status: 500, texte: 'Le serveur n’a pas pu garder ce fichier.'}; }
   }
+  /* 0.172.0 : un fichier reçu dans le chat d'OpenBot (outil papiers_deposer) : un lien à usage unique, 15 minutes, cinq ouverts au plus,
+     gardés en mémoire seulement (un redémarrage les annule). Le jeton est la seule clé de la route ; usé dès le premier envoi, même refusé.
+     Le fichier est seulement GARDÉ en attente, comme celui du Raccourci : rien ne part dans Drive sans son oui dans JARVIS. */
+  const liens = new Map(), LIEN_MS = 15 * 60e3, LIENS_MAX = 5;
+  function lien(par = 'OpenBot') {
+    const t = now(); for (const [k, v] of liens) if (v.jusqua <= t) liens.delete(k);
+    while (liens.size >= LIENS_MAX) liens.delete(liens.keys().next().value);
+    const jeton = crypto.randomBytes(24).toString('base64url'), l = {jusqua: t + LIEN_MS, par: String(par).slice(0, 40)};
+    liens.set(jeton, l); return {jeton, jusqua: l.jusqua};
+  }
+  async function duLien(req, url, readRaw, jeton) {
+    const l = /^[A-Za-z0-9_-]{32,64}$/.test(String(jeton || '')) ? liens.get(jeton) : null;
+    if (l) liens.delete(jeton);
+    if (!l || l.jusqua <= now()) { req.resume(); return {status: 404, texte: 'Lien de dépôt inconnu, déjà servi ou périmé : demande un nouveau lien (papiers_deposer).'}; }
+    try { const f = await corpsDe(req, url, readRaw), x = await recevoir({...f, source: 'openbot'});
+      return {status: 200, texte: (x.deja ? 'Déjà reçu : « ' : 'Reçu : « ') + x.nom + ' ». Il attend son oui dans JARVIS › Papiers › Déposer.'}; }
+    catch (e) { if (e instanceof Refus) return {status: e.status, texte: e.message}; log('[jarvis] dépôt : ' + String((e && e.message) || e).slice(0, 200)); return {status: 500, texte: 'Le serveur n’a pas pu garder ce fichier.'}; }
+  }
   /* pour la santé du serveur (et le ménage, à son tic) : rien tant que Google n'est pas relié */
   function sante() {
     try { menage(); } catch { /* disque */ }
@@ -473,5 +491,5 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     if (drive.portee() === 'inconnue' && !n) return null;
     return {nom: 'Rangement des papiers', ok: true, pousser: false, detail: att || 'prêt'};
   }
-  return {recevoir, liste, corriger, valider, retirer, relire, menage, sante, traiter, duRaccourci, etat: () => etat()};
+  return {recevoir, liste, corriger, valider, retirer, relire, menage, sante, traiter, duRaccourci, lien, duLien, etat: () => etat()};
 }

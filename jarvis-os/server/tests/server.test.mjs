@@ -1034,7 +1034,7 @@ try {
         /* 0.156.0 : un jeton au profil « courrier » (OpenBot) ne voit que ses outils : retrouver, ton, Papiers, brouillon, envoi, et lire Gmail */
         { const jc = await P('/api/mcp/jeton', {nom: 'OpenBot', profil: 'courrier'}), lc = await rpc(jc.body.jeton, 'tools/list', {}), nomsC = ((lc.body.result || {}).tools || []).map((x) => x.name).sort();
           const ic = await rpc(jc.body.jeton, 'initialize', {protocolVersion: '2025-06-18'}), xc = await rpc(jc.body.jeton, 'tools/call', {name: 'pilotage_lire', arguments: {onglet: 'Canal'}});
-          const nomsCAttendus = [...new Set([...nomsH, 'courrier_brouillon', 'courrier_contacts', 'courrier_send', 'courrier_exemples', 'papiers_chercher', 'jarvis_ordre' /* 0.166.0 */])].sort();
+          const nomsCAttendus = [...new Set([...nomsH, 'courrier_brouillon', 'courrier_contacts', 'courrier_send', 'courrier_exemples', 'papiers_chercher', 'jarvis_ordre' /* 0.166.0 */, 'papiers_lire', 'papiers_trier', 'papiers_deposer' /* 0.172.0 */])].sort();
           ok('0.156 courrier (0.158 : il hérite de l’exécutant) : le jeton « OpenBot » voit ses outils et ceux de l’exécutant, chacun une fois ; sa consigne dit d’attendre son accord avant l’envoi',
             jc.status === 200 && jc.body.fixes.some((x) => x.nom === 'OpenBot' && x.profil === 'courrier') && JSON.stringify(nomsC) === JSON.stringify(nomsCAttendus) && new Set(nomsC).size === nomsC.length && nomsC.includes('routine_fin') && nomsC.includes('canal_repondre') && !nomsH.includes('courrier_send') && !nomsC.includes('courrier_envoyer')
             && /accord explicite sur CE mail/.test(ic.body.result.instructions) && !/jarvis_maintenant/.test(ic.body.result.instructions), JSON.stringify([jc.status, nomsC]));

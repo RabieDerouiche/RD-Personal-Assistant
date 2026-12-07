@@ -605,6 +605,7 @@
     let seq = 0; const neuf = (nom, ext, taille, source, p, age) => ({id: 'dp' + (++seq), at: now - age, jusqua: now - age + 30 * JOUR, nom, genre: ext === 'pdf' ? 'PDF' : 'photo', ext, taille, source, proposition: p});
     const E = {attente: [neuf('Quittance novembre.pdf', 'pdf', 184320, 'app', prop(ou('Logement'), 'Quittance de loyer 2026-11.pdf', 'Reconnu : quittance de loyer (dans le nom du fichier).', 'regles'), 3600000),
       neuf('IMG_4521.heic', 'heic', 2411724, 'raccourci', prop(ou('À trier'), 'Photo 2026-11-25.heic', 'Une image n’est pas lue : proposition par défaut.', 'defaut'), 26 * 3600000)], ranges: []};
+    if (SCEN.depotOpenbot) E.attente.push(neuf('Scan reçu dans le chat.pdf', 'pdf', 98304, 'openbot', prop(ou('Logement'), 'Avis d’échéance 2026-12.pdf', 'Reconnu : avis d’échéance (dans le texte).', 'regles'), 600000));   /* 0.172.0 : déposé par OpenBot (lien à usage unique) */
     window.__DEPOT = {
       etat: async () => ({lie: true, portee: portee(), dossiers: copie(dossiers), attente: copie(E.attente), ranges: copie(E.ranges.slice().reverse()), max: 25 * 1024 * 1024, jours: 30, types: 'PDF, JPEG, PNG, HEIC'}),
       envoyer: async (f, nom) => {
