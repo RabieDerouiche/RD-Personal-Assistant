@@ -512,5 +512,21 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (p === '/api/commandes/lire') { lire().catch(() => {}); return {status: 202, body: {ok: true}}; }
     return null;
   }
-  return {etat, lire, tic, traiter, attendre: () => occupe || Promise.resolve()};
+  /* 0.180.0 : ce que l'automatisation « Arrivée » de son iPhone demande près d'un point de retrait (GET /api/raccourci/colis) : les colis qui
+     attendent, en une phrase. Le géorepérage est fait par l'iPhone : JARVIS ne reçoit aucune position. « filtre » (facultatif : des noms de
+     transporteur séparés par une virgule) ne garde que les colis de ces réseaux ; un colis sans transporteur connu est toujours dit. Une
+     même liste n'est pas redite avant une heure (on entre et on sort d'une zone plusieurs fois de suite). Le Raccourci ne sonne que si la
+     réponse contient « Colis à retirer ». */
+  const dits = new Map();
+  function aRetirer(filtre) {
+    const reseaux = String(filtre || '').slice(0, 200).split(',').map((x) => plat(x).trim()).filter(Boolean).slice(0, 5);
+    const l = construire().filter((c) => c.statut === 'a_retirer' && !c.finie && (!reseaux.length || !c.transporteur || reseaux.some((r) => plat(c.transporteur).includes(r))));
+    if (!l.length) return 'Rien à retirer.';
+    const cle = reseaux.join(','), sig = l.map((c) => c.id).sort().join(','), d = dits.get(cle);
+    if (d && d.sig === sig && now() - d.at < 3600e3) return 'Déjà dit il y a moins d’une heure.';
+    if (dits.size > 50) dits.clear(); dits.set(cle, {sig, at: now()});
+    const dit = (c) => TXT(c.titre || c.marchand || 'un colis', 50) + (c.titre && c.marchand ? ' (' + TXT(c.marchand, 30) + ')' : '') + (c.retraitJusqua ? ', avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus' : '');
+    return 'Colis à retirer : ' + l.slice(0, 4).map(dit).join(' ; ') + (l.length > 4 ? ' ; et ' + (l.length - 4) + ' de plus' : '') + '.';
+  }
+  return {etat, lire, tic, traiter, aRetirer, attendre: () => occupe || Promise.resolve()};
 }

@@ -336,6 +336,10 @@ try {
       const rk = (await G('/api/raccourci/cle', {})).body.cle, RK = {authorization: 'Bearer ' + rk}, rv = await fetch(BASE + '/api/raccourci/vocal', {headers: RK}), rvb = Buffer.from(await rv.arrayBuffer());
       const rvInv = await fetch(BASE + '/api/raccourci/vocal', {headers: IV});
       ok('Raccourci : l’ancienne sonnette joue le dernier message vocal tel quel (le m4a) ; la clé de Nour ne l’ouvre pas', rv.status === 200 && /audio\/mp4/.test(rv.headers.get('content-type')) && rvb.equals(m4) && rvInv.status === 401, rv.status + ' ' + rvInv.status);
+      /* 0.180.0 : son automatisation « Arrivée » près d'un point de retrait demande si un colis y attend (la position ne quitte pas l'iPhone) */
+      const rcol = await fetch(BASE + '/api/raccourci/colis?transporteur=Colissimo', {headers: RK}), rcolT = await rcol.text(), rcol0 = await fetch(BASE + '/api/raccourci/colis'), rcolInv = await fetch(BASE + '/api/raccourci/colis', {headers: IV});
+      ok('0.180 Raccourci « Arrivée » : avec la clé du Raccourci, une phrase en texte (« Rien à retirer. » sans colis en attente), jamais gardée en cache ; sans clé ou avec la clé de Nour : 401',
+        rcol.status === 200 && rcolT === 'Rien à retirer.' && /text\/plain/.test(rcol.headers.get('content-type')) && rcol.headers.get('cache-control') === 'no-store' && rcol0.status === 401 && rcolInv.status === 401, [rcol.status, rcolT, rcol0.status, rcolInv.status].join(' '));
       /* 0.67.0 : son message audio de Messages (« Dis Siri, envoie un message audio à … », téléphone verrouillé), posté par l'automatisation de son iPhone */
       const relais = (body, h = RK, q = '?de=Nour') => fetch(BASE + '/api/raccourci/message' + q, {method: 'POST', headers: {...h, 'content-type': 'application/octet-stream'}, body}).then(async (x) => ({status: x.status, type: x.headers.get('content-type'), b: Buffer.from(await x.arrayBuffer())}));
       const nA = FG.appends.length, nR = (await G('/api/invites/recues')).body.recues.length, w5 = wav16('Message par Messages');

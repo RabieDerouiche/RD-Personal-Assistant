@@ -214,6 +214,11 @@ if (M) try {
     ok('0.180 colis à retirer : le rappel reste interne (rien de plus dans ce que l’app reçoit)', bd.C.etat().commandes.every((c) => !('_rappel' in c)), JSON.stringify(Object.keys(bd.C.etat().commandes[0] || {})));
     T = Date.parse('2026-12-06T10:00:00Z'); const idd = bd.C.etat().commandes[0].id; await bd.C.traiter('POST', '/api/commandes/statut', async () => ({id: idd, statut: 'livree'})); const fini = await le(bd, '2026-12-07T10:00:00Z');
     ok('0.180 colis à retirer : « C’est retiré » arrête les rappels', fini.length === 0, JSON.stringify(fini));
+    /* 0.180.0 : ce que le Raccourci « Arrivée » de l'iPhone demande près d'un point de retrait (GET /api/raccourci/colis) */
+    T = Date.parse('2026-11-30T12:00:00Z'); const bq = await jouer(RELAIS(), [[0]]), q1 = bq.C.aRetirer('Colissimo'), q2 = bq.C.aRetirer('colissimo'), q3 = bq.C.aRetirer('Mondial Relay, Relais Colis'), q4 = bq.C.aRetirer('');
+    T += 61 * 60000; const q5 = bq.C.aRetirer('colissimo'); const idq = bq.C.etat().commandes[0].id; await bq.C.traiter('POST', '/api/commandes/statut', async () => ({id: idq, statut: 'livree'})); T += 61 * 60000; const q6 = bq.C.aRetirer('colissimo');
+    ok('0.180 Raccourci « Arrivée » : le colis qui attend est dit en une phrase, avec sa date limite ; pas redit dans l’heure, redit après ; un autre réseau de relais : rien ; sans filtre : dit ; une fois retiré : rien',
+      /^Colis à retirer : /.test(q1) && /Ventes Exemple/.test(q1) && /avant le 01\/12 inclus/.test(q1) && /^Déjà dit/.test(q2) && !/Colis à retirer/.test(q2) && q3 === 'Rien à retirer.' && /^Colis à retirer : /.test(q4) && /^Colis à retirer : /.test(q5) && q6 === 'Rien à retirer.', JSON.stringify([q1, q2, q3, q4, q5, q6]));
     T = T0; }
   /* ---------- quota, fichier, lecture ---------- */
   { const m = CYCLE(), b = banc(m, {quota: 1}); await b.C.lire();
