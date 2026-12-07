@@ -803,7 +803,8 @@
       },
       corriger: (id, dossier, nom) => req('/api/depot/corriger', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
       valider: (id, dossier, nom) => req('/api/depot/valider', {id, dossier, nom}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
-      retirer: (id) => req('/api/depot/retirer', {id}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))},
+      retirer: (id) => req('/api/depot/retirer', {id}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'})),
+      relire: () => req('/api/depot/relire', {}).then((r) => ({...r.j, ok: r.status === 200})).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))},
     /* 0.125.0, refait en 0.128.0 (tout passe dans la mémoire de son serveur, Hindsight) : le récapitulatif de ce qu'elle contient et le Profil
        (`liste`), faire retenir une phrase, effacer un souvenir, relire le Profil, et le réglage « retenir seul ce qu'il dit à JARVIS ».
        Retirés avec leurs routes : l'ancienne liste (`memoire`, /api/memoire…), le second cerveau (`cerveau`), `souvenirs.reverser`. */

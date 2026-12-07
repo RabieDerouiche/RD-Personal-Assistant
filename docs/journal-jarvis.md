@@ -425,6 +425,18 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Vérifié au banc** : segments 136 (tuile, vue, cartes, jaquettes, fiche, mesures) et 137 (ranger un jeu de ses achats, « Je l'ai acheté », « Juste « acheté » », « Retirer du suivi », « Ajouter un jeu »), 20 contrôles, écrits d'abord et vus rouges sur la page d'avant, puis verts ; deux défauts trouvés par ces mesures et corrigés (boutons de 38 px, étiquette « Meilleur » coupée par l'ellipse, vue rouge puis verte) ; mesuré sur iPhone : rien ne dépasse, marges égales, boutons de 42 px, champs de 44 px ; la vue « jeux » est dans les segments 86 (dépassements), 90 (noms de bots) et 91 (texte vert) : verts ; 15 segments qui touchent Espaces verts (234 contrôles).
 - **Reste** : son avis sur l'iPhone avec ses vrais jeux et les vraies jaquettes ; sur le serveur, les hôtes de sortie de Steam et du PlayStation Store (liste dans `docs/jarvis-os.md`, 0.136.0) si un pare-feu les filtre.
 
+### 7/12/2026 : 0.170.0, Jeux : les prix de GG.deals
+
+- **Fait** (bloc des Jeux, `offre`) : une offre `gg` (relevée par l'API de GG.deals) dit « meilleur prix relevé par GG.deals (sa page compare les sites) » au lieu de « à vérifier chez … ». Données d'exemple : Neon Harbor, « Sites de clés » à 12,20 €.
+- **Vérifié au banc** : segment 170 (vu rouge sur la page d'avant) ; segments 167 et 168 verts.
+- **Reste** : rien sur cette page.
+
+### 7/12/2026 : 0.169.0, Papiers › Déposer : « Relire « À trier » »
+
+- **Fait** (bloc 0.91.0 du dépôt) : `depotRelire()` et le bouton `.dep-relire` (sous le champ fichier, si Google est relié avec la portée `drive`), avec son explication `.dep-relire-aide` ; une carte `source: 'a-trier'` dit « dans « À trier » de ton Drive », son bouton « Oui, déplacer ici », son message « Déplacé dans ton Drive », et « Retirer » dit qu'il reste dans « À trier ». Client : `depot.relire()`. Données d'exemple : `__DEPOT.relire` (une photo de carte grise, une fois).
+- **Vérifié au banc** : segment 169 (5 contrôles, vu rouge sur la page d'avant) ; segments 0.91 verts.
+- **Reste** : rien sur cette page.
+
 ### 6/12/2026 : 0.168.0, Jeux : « Cartes PSN · 50 à 150 € »
 
 - **Fait** (bloc des Jeux, avant `window.__JX136`) : `VIEWS.jeux` enveloppé : sous « Suivis », juste après le filtre, le panneau `#jx-cartes` : une ligne `[data-carte]` par valeur (la meilleure offre, la plus avantageuse d'abord : valeur, prix, vendeur, comparateur, part en %, classe `sous` sous 80 %, « Ouvrir » en nouvel onglet), puis le rappel « compte français » et l'heure du relevé. Données d'exemple : `__JEUX.cartes`.

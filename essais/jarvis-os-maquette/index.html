@@ -12575,9 +12575,20 @@ void main(){
       delete DP.occupe[x.id];
       if (r.ok && r.range) {
         delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id);
-        toast('Rangé dans ton Drive', '« ' + r.range.nom + ' » dans ' + cheminDit(r.range.chemin) + '.', true);
+        toast(x.source === 'a-trier' ? 'Déplacé dans ton Drive' : 'Rangé dans ton Drive', '« ' + r.range.nom + ' » dans ' + cheminDit(r.range.chemin) + '.', true);
         PT.at = 0;   /* l'arbre de Papiers sera relu : le fichier y apparaît */
       } else toast(r.code === 'portee' ? 'Reconnecte Google une fois' : 'Pas rangé', r.error || 'Erreur.', true);
+      depotDessine(); depotLoad(true);
+    }
+    /* 0.169.0 : relire « À trier » : ses papiers déjà dans Drive (d'avant l'OCR) sont lus et proposés ; son oui les déplace */
+    async function depotRelire() {
+      const api = depotAPI(); if (!api || !api.relire || DP.relit) return;
+      DP.relit = true; depotDessine();
+      let r; try { r = await api.relire(); } catch (e) { r = {ok: false, error: 'Relecture impossible.'}; }
+      DP.relit = false;
+      if (!r.ok) toast(r.code === 'portee' ? 'Reconnecte Google une fois' : 'Pas relu', r.error || 'Erreur.', true);
+      else if (!r.ajoutes) toast('Rien de neuf dans « À trier »', r.vus ? 'Ce qui y est déjà a été proposé, ou n’est ni un PDF ni une photo.' : 'Le dossier est vide.', true);
+      else toast(r.ajoutes + (r.ajoutes > 1 ? ' papiers de « À trier » attendent' : ' papier de « À trier » attend') + ' ton oui', (r.reste ? 'Encore ' + r.reste + ' à relire : relance quand ceux-ci sont rangés. ' : '') + 'Les photos sont lues sur le serveur : la proposition arrive en quelques secondes.', true);
       depotDessine(); depotLoad(true);
     }
     async function depotRetirer(x) {
@@ -12586,7 +12597,7 @@ void main(){
       DP.conf = ''; DP.occupe[x.id] = 'Retrait…'; depotDessine();
       let r; try { r = await api.retirer(x.id); } catch (e) { r = {ok: false, error: 'Retrait impossible.'}; }
       delete DP.occupe[x.id];
-      if (r.ok) { delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id); toast('Retiré', 'Le fichier est effacé du serveur ; rien n’est parti dans ton Drive.', true); }
+      if (r.ok) { delete DP.edits[x.id]; if (DP.data) DP.data.attente = DP.data.attente.filter((y) => y.id !== x.id); toast('Retiré', x.source === 'a-trier' ? 'Il reste dans « À trier » de ton Drive ; il ne sera plus reproposé.' : 'Le fichier est effacé du serveur ; rien n’est parti dans ton Drive.', true); }
       else toast('Pas retiré', r.error || 'Erreur.', true);
       depotDessine(); depotLoad(true);
     }
@@ -12601,12 +12612,12 @@ void main(){
       const corrige = e.dossier != null || e.nom != null;
       return h('article', {class: 'card dep-item' + (p.prive ? ' is-prive' : ''), 'data-depot': x.id},
         h('div', {class: 'dep-recu'}, h('span', {class: 'pf-x', 'data-x': ext, text: ext}), h('div', {class: 'dep-recu-t'}, h('b', {text: x.nom}),
-          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
+          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : x.source === 'a-trier' ? ' dans « À trier » de ton Drive' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
         h('p', {class: 'dep-raison' + (p.prive ? ' is-prive' : ''), text: x.reflexion ? 'JARVIS cherche une meilleure proposition…' : p.raison || 'Proposition de JARVIS.'}),
         h('div', {class: 'field'}, h('label', {for: sid, class: 'pick-label', text: corrige ? 'Dossier (choisi par toi)' : 'Dossier proposé'}), sel),
         h('div', {class: 'field'}, h('label', {for: nid, class: 'pick-label', text: 'Nom du fichier'}), h('div', {class: 'dep-nom-l'}, nom, h('span', {class: 'dep-ext', text: '.' + (x.ext || '')}))),
         h('div', {class: 'row-actions'},
-          h('button', {type: 'button', class: 'btn main dep-oui', disabled: !!occ, onclick: () => depotValider(x)}, occ || 'Oui, ranger ici'),
+          h('button', {type: 'button', class: 'btn main dep-oui', disabled: !!occ, onclick: () => depotValider(x)}, occ || (x.source === 'a-trier' ? 'Oui, déplacer ici' : 'Oui, ranger ici')),
           h('button', {type: 'button', class: 'btn ghost dep-non', disabled: !!occ, onclick: () => depotRetirer(x)}, DP.conf === x.id ? 'Retirer pour de bon ?' : 'Retirer')));
     }
     function depotAide() {
@@ -12631,6 +12642,8 @@ void main(){
       const file = h('input', {class: 'inp dep-file', type: 'file', id, multiple: true, accept: 'application/pdf,image/jpeg,image/png,image/heic,image/heif,.pdf,.jpg,.jpeg,.png,.heic', onchange: () => { const l = [...(file.files || [])]; file.value = ''; depotEnvoyer(l); }});
       out.push(h('div', {class: 'field'}, h('label', {for: id, class: 'pick-label', text: 'Le fichier (PDF ou photo, ' + Math.round((d.max || 26214400) / 1048576) + ' Mo au plus)'}), file),
         DP.envoi ? h('p', {class: 'muted dep-envoi', role: 'status', text: 'Envoi en cours…'}) : null,
+        d.lie && d.portee !== 'non' && depotAPI().relire ? h('div', {class: 'dep-relire-l'}, h('button', {type: 'button', class: 'btn ghost sm dep-relire', disabled: !!DP.relit, onclick: depotRelire}, DP.relit ? 'Relecture…' : 'Relire « À trier »'),
+          h('small', {class: 'muted dep-relire-aide', text: 'Tes papiers déjà dans ton Drive, dans « À trier » : JARVIS les lit (photos comprises) et propose ; ton oui les y déplace, rien n’est copié.'})) : null,
         h('h3', {class: 'dep-h'}, 'En attente de ton oui', d.attente.length ? h('small', {text: String(d.attente.length)}) : null),
         d.attente.length ? h('p', {class: 'muted', text: 'Gardé ' + (d.jours || 30) + ' jours sur ton serveur, puis effacé.'}) : h('p', {class: 'muted dep-vide', text: 'Rien n’attend.'}),
         d.attente.map((x) => depotCarte(x, d)));
@@ -12677,7 +12690,7 @@ void main(){
       DP.at = 0; depotLoad(true); partageEnvoie();
       return true;
     };
-    document.head.append(h('style', {id: 'ux-0910', text: '.dep-jarvis{display:grid;gap:10px;padding:16px}.dep-jarvis .dep-t{font:700 17px var(--display)}.dep-jarvis p{margin:0}'
+    document.head.append(h('style', {id: 'ux-0910', text: '.dep-jarvis{display:grid;gap:10px;padding:16px}.dep-jarvis .dep-t{font:700 17px var(--display)}.dep-jarvis p{margin:0}.dep-relire-l{display:grid;gap:4px;justify-items:start}'
       + '.dep-h{display:flex;align-items:baseline;gap:8px;margin:8px 0 0;font:700 15px var(--display);color:var(--fg)}.dep-h small{font:600 12px var(--display);color:var(--muted)}'
       + '.dep-relier{display:grid;gap:6px;justify-items:start;padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--warn),.55);background:rgba(var(--warn),.08)}.dep-relier p{font-size:14px;color:var(--fg)}'
       + '.dep-item{display:grid;gap:10px;padding:14px!important}.dep-recu{display:flex;gap:10px;align-items:center;min-width:0}.dep-recu-t{display:grid;gap:2px;min-width:0}.dep-recu-t b{font-size:15px;overflow-wrap:anywhere}.dep-recu-t small{font-size:12.5px;color:var(--muted)}'
@@ -14419,7 +14432,7 @@ void main(){
       const pfs = j.plateforme === 'les2' ? ['ps5', 'pc'] : [j.plateforme], m = j.meilleur, achete = j.statut === 'achete';
       const offre = (o) => h('li', {class: estMeilleur(j, o) ? 'best' : '', 'data-src': o.source},
         h('span', {}, o.boutique, o.sorte && sorteDe(o) ? h('em', {class: 'jx-sorte ' + o.sorte, text: sorteDe(o)}) : null), h('b', {text: prix(o.prix)}),
-        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : o.vu === 'comparateur' ? 'prix vu sur ' + (o.via || 'un comparateur') + ', à vérifier chez ' + o.boutique : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
+        h('small', {text: [o.remise ? '−' + o.remise + ' %' + (typeof o.prixBase === 'number' ? ' (au lieu de ' + prix(o.prixBase) + ')' : '') : '', o.vu === 'recherche' ? 'prix vu dans une recherche, à vérifier sur le site' : o.gg ? 'meilleur prix relevé par GG.deals (sa page compare les sites)' : o.vu === 'comparateur' ? 'prix vu sur ' + (o.via || 'un comparateur') + ', à vérifier chez ' + o.boutique : '', o.edition && o.edition !== 'standard' ? 'édition : ' + o.edition : '', o.note || '', o.le ? 'relu ' + quand(o.le) : ''].filter(Boolean).join(' · ') || ' '}),
         lienSur2(o.lien) ? h('a', {class: 'btn sm' + (estMeilleur(j, o) ? ' main' : ''), href: o.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir chez ' + o.boutique}) : null);
       let confirme = false;
       openSheet({kicker: 'Jeu · ' + PF[j.plateforme], title: j.nom, actions: [],

@@ -626,7 +626,11 @@
         E.attente = E.attente.filter((y) => y !== x); const r = {id: x.id, at: Date.now(), nom: n, chemin: d.chemin, dossier: d.id, lien, fichier: fid}; E.ranges.push(r);
         return {ok: true, range: copie(r)};
       },
-      retirer: async (id) => { const n = E.attente.length; E.attente = E.attente.filter((y) => y.id !== id); return {ok: E.attente.length < n}; }
+      retirer: async (id) => { const n = E.attente.length; E.attente = E.attente.filter((y) => y.id !== id); return {ok: E.attente.length < n}; },
+      /* 0.169.0 : relire « À trier » : une photo de carte grise déjà dans Drive, une seule fois */
+      relire: async () => { if (E.relu) return {ok: true, ajoutes: 0, vus: 1, reste: 0};
+        E.relu = true; E.attente.unshift(neuf('IMG_3001.jpg', 'jpg', 1843200, 'a-trier', prop(ou('Voiture'), 'Carte grise.jpg', 'Photo lue sur le serveur. Reconnu : carte grise (dans le texte).', 'regles'), 0));
+        return {ok: true, ajoutes: 1, vus: 2, reste: 0}; }
     };
   }
   /* 0.92.0 : les routines d'Hermes en direct (données inventées, même forme que GET /api/hermes/routines) ; elles ne sont pas celles de
@@ -801,7 +805,8 @@
     const j2 = {id: 'jx2', nom: 'Neon Harbor', plateforme: 'pc', statut: 'suivi', ajoute: nowT - 9 * 864e5, depuis: 'achats', achat: null, jaquette: {f: '', w: 1024, h: 1024, url: jaq('NEON HARBOR', '#db2777', '#0e7490', 1024, 1024)},
       offres: [off({source: 'steam', plateforme: 'pc', boutique: 'Steam', prix: 19.99, prixBase: 24.99, remise: 20, sorte: 'officiel', lien: 'https://store.steampowered.com/app/100001/', vu: ''}),
         off({plateforme: 'pc', boutique: 'Eneba', prix: 11.9, sorte: 'cle', lien: 'https://www.exemple-cles.com/neon-harbor'}), off({plateforme: 'pc', boutique: 'Instant Gaming', prix: 12.49, sorte: 'cle', lien: 'https://www.exemple-instant.com/neon-harbor'}),
-        off({plateforme: 'pc', boutique: 'GOG', prix: 17.99, sorte: 'officielle', lien: 'https://www.exemple-gog.com/neon_harbor'})],
+        off({plateforme: 'pc', boutique: 'GOG', prix: 17.99, sorte: 'officielle', lien: 'https://www.exemple-gog.com/neon_harbor'}),
+        off({plateforme: 'pc', boutique: 'Sites de clés', prix: 12.2, sorte: 'cle', lien: 'https://gg.deals/game/neon-harbor/', vu: 'comparateur', via: 'GG.deals', gg: true})],   /* 0.170.0 */
       meilleur: {prix: 11.9, boutique: 'Eneba', plateforme: 'pc', source: 'ailleurs'}, historique: [{j: ci(-1), prix: 12.49, boutique: 'Instant Gaming'}, {j: ci(0), prix: 11.9, boutique: 'Eneba'}], histo: {steam: [{j: ci(-1), prix: 24.99}, {j: ci(0), prix: 19.99}], pc: [{j: ci(-1), prix: 12.49, b: 'Instant Gaming'}, {j: ci(0), prix: 11.9, b: 'Eneba'}]}, maj: {officiel: le, ailleurs: le}, erreurs: {}};
     const j3 = {id: 'jx3', nom: 'Kingdom of Ember: The Long Winter Collector', plateforme: 'les2', statut: 'suivi', ajoute: nowT - 3 * 864e5, depuis: '', achat: null, jaquette: null,
       offres: [off({source: 'psn', plateforme: 'ps5', boutique: 'PlayStation Store', prix: null, sorte: 'officiel', lien: '', vu: ''}), off({plateforme: 'ps5', boutique: 'Carrefour', prix: 39.9, sorte: 'boite', lien: 'https://www.exemple-carrefour.fr/kingdom-of-ember'}),

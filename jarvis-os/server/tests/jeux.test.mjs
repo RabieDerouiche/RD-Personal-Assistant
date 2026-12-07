@@ -353,6 +353,46 @@ await bloc(async () => {
   ok('0.139.0 mode nod : la veille de 18 h relit les officiels sans lancer Claude', h.claude.length === nV && JN.etat().veille.statut === 'ok', J_([h.claude.length - nV, JN.etat().veille]));
   fs.rmSync(DIRN, {recursive: true, force: true}); h.t = t0; });
 
+/* 0.170.0 (sa demande du 6/12/2026 : GG.deals, avec sa clé gratuite) : les prix PC de GG.deals par l'identifiant Steam, en une demande ;
+   la clé jamais dans un message ; une réponse douteuse (pas en euros, lien hors de gg.deals) n'est pas un prix */
+await bloc(async () => {
+  const appels = [], R = (o, st = 200) => new Response(JSON.stringify(o), {status: st, headers: {'content-type': 'application/json'}});
+  const fake = async (u) => { appels.push(u); const x = new URL(u);
+    if (x.host === 'api.gg.deals' && x.pathname === '/v1/prices/by-steam-app-id/') {
+      if (x.searchParams.get('key') !== 'cle-du-banc-0123456789') return R({success: false, data: {name: 'Unauthorized'}}, 401);
+      return R({success: true, data: {1245620: {title: 'ELDEN RING', url: 'https://gg.deals/game/elden-ring/', prices: {currentRetail: '29.99', currentKeyshops: '24.10', historicalRetail: '23.99', historicalKeyshops: '19.50', currency: 'EUR'}},
+        77: {title: 'Dollar', url: 'https://gg.deals/game/dollar/', prices: {currentRetail: '9.99', currentKeyshops: '8.00', currency: 'USD'}}, 88: {title: 'Piège', url: 'https://evil.example/x', prices: {currentRetail: '1.00', currentKeyshops: '1.00', currency: 'EUR'}},
+        99: {title: 'Sans clé', url: 'https://gg.deals/game/sans-cle/', prices: {currentRetail: '14.99', currentKeyshops: null, currency: 'EUR'}}, 66: null}}); }
+    return R({}, 404); };
+  const lookup = async () => [{address: '93.184.216.34', family: 4}];
+  const S = sourcesJeux({fetchImpl: fake, lookup, ggCle: 'cle-du-banc-0123456789'}), S0 = sourcesJeux({fetchImpl: fake, lookup});
+  const p = await S.gg.prix([1245620, 77, 88, 99, 66]);
+  ok('0.170 GG.deals : une seule demande pour tous les jeux PC, région France, clé dans l’adresse ; prix des sites de clés et des boutiques en euros, avec la page du jeu sur gg.deals',
+    appels.length === 1 && /\/v1\/prices\/by-steam-app-id\/\?/.test(appels[0]) && new URL(appels[0]).searchParams.get('ids') === '1245620,77,88,99,66' && new URL(appels[0]).searchParams.get('region') === 'fr'
+    && p[1245620] && p[1245620].cle === 24.1 && p[1245620].boutique === 29.99 && p[1245620].lien === 'https://gg.deals/game/elden-ring/', J_(p));
+  ok('0.170 GG.deals : pas en euros, lien hors de gg.deals, jeu inconnu : aucun prix ; un prix absent reste absent (jamais 0)', !p[77] && !p[88] && !p[66] && p[99] && p[99].cle === null && p[99].boutique === 14.99, J_(p));
+  let err = ''; try { await sourcesJeux({fetchImpl: fake, lookup, ggCle: 'mauvaise-cle-0123456789'}).gg.prix([1245620]); } catch (e) { err = String(e.message || e); }
+  ok('0.170 GG.deals : clé refusée : une erreur qui ne contient pas la clé ; sans clé, rien n’est demandé', /401/.test(err) && !/mauvaise-cle/.test(err) && S0.gg.pret() === false && (await S0.gg.prix([1245620]), appels.length === 2), err);
+
+  const DIRG = fs.mkdtempSync(path.join(os.tmpdir(), 'jeux-gg-')), t0 = h.t, pushG = [], gg = {on: true, appels: [], prix: {502: {cle: 31.5, boutique: 39.99, lien: 'https://gg.deals/game/astral-drift/'}}};
+  h.t = Date.parse('2026-12-12T10:00:00Z');
+  const srcG = {...sources, gg: {pret: () => gg.on, prix: async (ids) => { gg.appels.push(ids.join()); return Object.fromEntries(ids.map((id) => [id, gg.prix[id] || null])); }}};
+  const JG = createJeux({file: path.join(DIRG, 'jeux.json'), images: path.join(DIRG, 'img'), now: () => h.t, sources: srcG, claude, push: async (m) => { pushG.push(m); return []; }, prix, log: () => {}, ailleurs: 'nod'});
+  await JG.traiter('POST', '/api/jeux/ajouter', {nom: 'Astral Drift', plateforme: 'pc'}); await JG.attendre();
+  const g1 = JG.etat().jeux[0], ggo = (g) => (g.offres || []).filter((o) => o.via === 'GG.deals');
+  ok('0.170 à l’ajout d’un jeu PC : GG.deals donne le meilleur site de clés (31,50) et la meilleure boutique (39,99, sous Steam à 59,99), vus sur un comparateur, avec la page gg.deals',
+    gg.appels.join('|') === '502' && ggo(g1).length === 2 && ggo(g1).every((o) => o.source === 'ailleurs' && o.plateforme === 'pc' && o.vu === 'comparateur' && o.lien === 'https://gg.deals/game/astral-drift/')
+    && ggo(g1).find((o) => o.sorte === 'cle').prix === 31.5 && ggo(g1).find((o) => o.sorte === 'boutique').prix === 39.99 && g1.meilleur.prix === 31.5, J_(g1.offres));
+  await JG.recevoirAilleurs({jeux: [{id: g1.id, offres: [{plateforme: 'pc', boutique: 'Eneba', prix: 33, lien: 'https://www.eneba.com/fr/astral'}]}]});
+  ok('0.170 les offres de Nod ne remplacent pas celles de GG.deals (et inversement)', ggo(JG.etat().jeux[0]).length === 2 && JG.etat().jeux[0].offres.some((o) => o.boutique === 'Eneba'), J_(JG.etat().jeux[0].offres));
+  gg.prix[502] = {cle: 29.9, boutique: 62, lien: 'https://gg.deals/game/astral-drift/'}; h.t = Date.parse('2026-12-13T17:30:00Z'); await JG.veille(); await JG.attendre();
+  const g2 = JG.etat().jeux[0];
+  ok('0.170 la veille relit GG.deals pour tous les jeux PC en une demande ; une boutique plus chère que Steam n’est pas gardée ; la clé moins chère qu’hier est notifiée',
+    gg.appels.slice(-1)[0] === '502' && ggo(g2).length === 1 && ggo(g2)[0].prix === 29.9 && pushG.length === 1 && /clé/.test(pushG[0].body) && /29,90 €/.test(pushG[0].body), J_([ggo(g2), pushG]));
+  gg.on = false; const nA = gg.appels.length; h.t = Date.parse('2026-12-14T17:30:00Z'); await JG.veille(); await JG.attendre();
+  ok('0.170 sans clé GG.deals : rien n’est demandé, le reste de la veille continue', gg.appels.length === nA && JG.etat().veille.statut === 'ok', J_(JG.etat().veille));
+  fs.rmSync(DIRG, {recursive: true, force: true}); h.t = t0; });
+
 /* garde-fous : le fichier, les images, aucun outil MCP */
 await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) → rien', J.image('../jeux.json') === null && J.image('abc.svg') === null && J.image('0'.repeat(24) + '.png') === null);
   fs.writeFileSync(FILE, '{pas du json'); const J2 = createJeux({file: FILE, images: IMG, now: () => h.t, sources, claude, push: async () => [], prix});

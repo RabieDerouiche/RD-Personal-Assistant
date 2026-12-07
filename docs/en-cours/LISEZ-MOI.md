@@ -27,8 +27,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   (Paris) par la tâche planifiée `trig_012cTJw8g459dpeiHCHt1nDf` ; méthode : `docs/jarvis-os-reprise.md`. Son premier envoi à la
   session du serveur demandera la carte « appareil de confiance ». La première session (`session_01JvDfx1rfAEBWnD1q2zx75c`) est
   archivée.
-- Reste à faire : API de GG.deals pour le PC (sa clé, à saisir sur le serveur) ; installation de l'OCR (demande au serveur) ; pièces jointes du chat d'OpenBot ;
-  réglages MCP et manques d'OpenBot face à Grok Bot (à lui demander).
+- 7/12 (branche, pas encore fusionné) : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son
+  oui) ; **0.170.0** prix PC de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui).
+- Reste à faire, dans l'ordre : passage complet des bancs puis fusion ; demande groupée au serveur (OCR `install/ocr.sh`, `git pull`
+  de `/root/rd`) ; « Relier un agent » en un passage (réglages MCP) ; pièces jointes du chat d'OpenBot et ses manques face à Grok Bot
+  (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
 - Constaté : l'OCR des papiers (0.148.0) n'a jamais été installé sur le serveur (demande groupée restée « en préparation »,
   `docs/demandes-serveur-en-attente.md`) ; et il ne relit pas les papiers déjà rangés.
 - Pièces jointes envoyées dans le chat d'OpenBot : un modèle ne peut pas recopier une photo dans un appel d'outil ; il faut que JARVIS

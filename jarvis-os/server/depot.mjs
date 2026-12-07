@@ -247,10 +247,11 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
   }
   function etat() {
     if (E) return E;
-    E = {v: 1, attente: [], ranges: []};
+    E = {v: 1, attente: [], ranges: [], relus: []};
     try { const j = JSON.parse(lireSur(fichier, 4e6).toString('utf8'));
       if (j && Array.isArray(j.attente)) E.attente = j.attente.filter((x) => x && /^[0-9a-f]{24}$/.test(String(x.id)) && x.type && NOM_GARDE.test(x.id + '.' + x.type.ext));
       if (j && Array.isArray(j.ranges)) E.ranges = j.ranges.filter((x) => x && x.nom).slice(-20);
+      if (j && Array.isArray(j.relus)) E.relus = j.relus.filter((x) => /^[A-Za-z0-9_-]{2,200}$/.test(String(x))).slice(-500);
     } catch (e) { if (e.code !== 'ENOENT') log('[jarvis] dépôt : état illisible (' + String(e.message || e).slice(0, 80) + '), repris à vide'); }
     return E;
   }
@@ -329,7 +330,7 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
   }
 
   /* un fichier arrive (app, Raccourci) : vérifié, gardé, proposé. Rien ne part dans Drive ici. */
-  async function recevoir({octets, nom, source = 'app'}) {
+  async function recevoir({octets, nom, source = 'app', origine = null}) {
     if (!Buffer.isBuffer(octets) || !octets.length) throw new Refus(400, 'Je n’ai rien reçu : réessaie.');
     if (octets.length > max) throw new Refus(413, 'Fichier trop gros : ' + Math.round(max / 1048576) + ' Mo au plus.');
     const type = typeFichier(octets); if (!type) throw new Refus(415, 'Ce fichier n’est ni un PDF ni une image (JPEG, PNG, HEIC) : je ne le garde pas.');
@@ -338,7 +339,8 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     const deja = S.attente.find((x) => x.empreinte === empreinte); if (deja) return {...vue(deja), deja: true};
     if (S.attente.length >= maxAttente) throw new Refus(409, 'Trop de fichiers en attente (' + maxAttente + ') : range ou retire ceux de Papiers › Déposer.');
     if (S.attente.reduce((n, x) => n + (x.taille || 0), 0) + octets.length > maxTotal) throw new Refus(409, 'Trop de place prise par les fichiers en attente : range ou retire ceux de Papiers › Déposer.');
-    const x = {id: crypto.randomBytes(12).toString('hex'), at: now(), recu: nomSur(nom, type.ext), type, taille: octets.length, empreinte, source: ['app', 'partage', 'raccourci'].includes(source) ? source : 'app'};
+    const x = {id: crypto.randomBytes(12).toString('hex'), at: now(), recu: nomSur(nom, type.ext), type, taille: octets.length, empreinte, source: ['app', 'partage', 'raccourci'].includes(source) || (source === 'a-trier' && origine) ? source : 'app'};
+    if (origine && x.source === 'a-trier') x.origine = {id: String(origine.id), dossier: String(origine.dossier), md5: crypto.createHash('md5').update(octets).digest('hex')};
     ecrireNeuf(chemin(x), octets);
     try { const suite = await calculer(x, octets); S.attente.push(x); garder(); suite(); } catch (e) { effacer(x); S.attente = S.attente.filter((y) => y !== x); throw e; }
     if (push && x.source === 'raccourci') push({title: 'Papier reçu', body: '« ' + x.recu + ' » attend ton oui pour être rangé.', url: '/#voir-papiers-depot', tag: 'depot'}).catch(() => {});
@@ -377,21 +379,55 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
       const d = permis(await dossiers(true), dossier); if (!d) throw new Refus(403, HORS, 'hors_arbre');
       const octets = lireSur(chemin(x), max), type = typeFichier(octets);
       if (!type || type.ext !== x.type.ext || crypto.createHash('sha256').update(octets).digest('hex') !== x.empreinte) throw new Refus(409, 'Le fichier gardé a changé depuis son dépôt : retire-le et dépose-le de nouveau.');
-      let n = nomSur(nom || (x.proposition && x.proposition.nom) || x.recu, x.type.ext);
-      for (let k = 2; k <= 9 && await drive.existe(d.id, n); k++) n = nomSur(n.replace(EXT_RE, '').replace(/ \(\d\)$/, '') + ' (' + k + ')', x.type.ext);
+      let n = nomSur(nom || (x.proposition && x.proposition.nom) || x.recu, x.type.ext), lui = '';
+      /* 0.169.0 : un papier relu dans « À trier » : il doit y être encore, tel qu'il a été lu (empreinte de Google), sinon rien ne bouge */
+      if (x.origine) {
+        let m = null; try { m = await drive.meta(x.origine.id); } catch (e) { if (e && e.code === 'not_granted') throw new Refus(409, RELIER, 'portee'); m = null; }
+        if (!m || m.trashed || !(m.parents || []).includes(x.origine.dossier)) throw new Refus(409, 'Ce papier n’est plus dans « À trier » (déplacé ou supprimé dans ton Drive) : retire-le ici.');
+        if (m.md5Checksum && m.md5Checksum !== x.origine.md5) throw new Refus(409, 'Ce papier a changé dans ton Drive depuis sa lecture : retire-le ici, puis relis « À trier ».');
+        lui = String(m.name || '');
+      }
+      for (let k = 2; k <= 9 && !(x.origine && d.id === x.origine.dossier && n === lui) && await drive.existe(d.id, n); k++) n = nomSur(n.replace(EXT_RE, '').replace(/ \(\d\)$/, '') + ' (' + k + ')', x.type.ext);
       let f;
-      try { f = await drive.envoyer({dossier: d.id, nom: n, mime: x.type.mime, octets}); }
+      try { f = x.origine ? await drive.deplacer({id: x.origine.id, de: x.origine.dossier, vers: d.id, nom: n}) : await drive.envoyer({dossier: d.id, nom: n, mime: x.type.mime, octets}); }
       catch (e) { if (e && e.code === 'not_granted') throw new Refus(409, RELIER, 'portee'); throw new Refus(e && e.code === 'needs_reauth' ? 409 : 502, 'Drive a refusé : ' + String((e && e.message) || e).slice(0, 200) + ' Rien n’est rangé ; le fichier attend ici.'); }
       if (f.parents.length && !f.parents.includes(d.id)) log('[jarvis] dépôt : Drive a rangé le fichier ailleurs que demandé');
       effacer(x); S.attente = S.attente.filter((y) => y !== x);
-      const r = {id: x.id, at: now(), nom: f.name || n, chemin: d.chemin, dossier: d.id, lien: f.lien, fichier: f.id}; S.ranges.push(r); S.ranges = S.ranges.slice(-20); garder();
+      const r = {id: x.id, at: now(), nom: f.name || n, chemin: d.chemin, dossier: d.id, lien: f.lien, fichier: f.id, ...(x.origine ? {deplace: true} : {})}; S.ranges.push(r); S.ranges = S.ranges.slice(-20); garder();
       return {ok: true, range: r};
     } finally { enCours.delete(x.id); }
   }
   function retirer({id}) {
     const S = etat(), x = S.attente.find((y) => y.id === String(id || '')); if (!x) throw new Refus(404, 'Ce fichier n’est plus en attente.');
     if (enCours.has(x.id)) throw new Refus(409, 'Ce fichier est en train d’être rangé.');
+    if (x.origine) S.relus = (S.relus || []).filter((i) => i !== x.origine.id).concat(x.origine.id).slice(-500);   /* il reste dans « À trier », sans revenir */
     effacer(x); S.attente = S.attente.filter((y) => y !== x); garder(); return {ok: true};
+  }
+  /* 0.169.0 : relire « À trier » : les PDF et photos posés là avant l'OCR (ou par lui, à la main) sont lus et proposés comme un dépôt,
+     10 à la fois ; son oui les DÉPLACE dans Drive (rien n'est renvoyé ni copié). Un fichier retiré ici n'est plus reproposé. */
+  const MIME_RELU = /^(application\/pdf|image\/(jpeg|png|heic|heif))$/i;
+  let relecture = null;
+  async function relire({n = 10} = {}) {
+    if (relecture) throw new Refus(409, 'La relecture de « À trier » est déjà en cours.');
+    if (!drive.lie()) throw new Refus(409, 'Google n’est pas relié à JARVIS (Réglages, Connecter Google).', 'portee');
+    if (drive.portee() === 'non') throw new Refus(409, RELIER, 'portee');
+    relecture = (async () => {
+      const d = await dossiers(true), tri = d.find((x) => x.chemin.length === 1 && themeDe(x.nom) === 'trier');
+      if (!tri) throw new Refus(404, 'Pas de dossier « À trier » dans tes Papiers : rien à relire.');
+      let fichiers;
+      try { fichiers = await drive.lister(tri.id, 200); } catch (e) { if (e && e.code === 'not_granted') throw new Refus(409, RELIER, 'portee'); throw e; }
+      dossierSur(); menage();
+      const S = etat(), vus = new Set([...(S.relus || []), ...S.attente.filter((x) => x.origine).map((x) => x.origine.id)]);
+      const neufs = fichiers.filter((f) => !vus.has(f.id) && MIME_RELU.test(f.mime) && (!f.taille || f.taille <= max));
+      let ajoutes = 0, sautes = 0, plein = false;
+      for (const f of neufs.slice(0, n)) {
+        let octets = null; try { octets = await drive.lire(f.id, max); } catch { sautes++; continue; }
+        try { const r = await recevoir({octets, nom: f.nom, source: 'a-trier', origine: {id: f.id, dossier: tri.id}}); if (r.deja) { S.relus = (S.relus || []).concat(f.id).slice(-500); garder(); sautes++; } else ajoutes++; }
+        catch (e) { if (e instanceof Refus && e.status === 409) { plein = true; break; } if (e instanceof Refus && e.status === 415) { S.relus = (S.relus || []).concat(f.id).slice(-500); garder(); } sautes++; }
+      }
+      return {ok: true, chemin: tri.chemin, vus: fichiers.length, ajoutes, sautes, reste: plein ? neufs.length - ajoutes - sautes : Math.max(0, neufs.length - n), plein};
+    })();
+    try { return await relecture; } finally { relecture = null; }
   }
 
   /* les octets et le nom d'une requête : le corps brut (nom dans « ?nom= »), ou un formulaire multipart (Raccourci) */
@@ -407,6 +443,7 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     try {
       if (p === '/api/depot' && req.method === 'GET') return {status: 200, body: await liste()};
       if (p === '/api/depot' && req.method === 'POST') { const f = await corpsDe(req, url, readRaw); return {status: 200, body: {ok: true, fichier: await recevoir({...f, source: url.searchParams.get('source') === 'partage' ? 'partage' : 'app'})}}; }
+      if (p === '/api/depot/relire' && req.method === 'POST') return {status: 200, body: await relire()};
       if (req.method === 'POST' && ['/api/depot/valider', '/api/depot/corriger', '/api/depot/retirer'].includes(p)) {
         const b = await readBody(req), a = {id: String(b.id || ''), dossier: typeof b.dossier === 'string' ? b.dossier : '', nom: typeof b.nom === 'string' ? b.nom.slice(0, 300) : ''};
         if (p === '/api/depot/valider') return {status: 200, body: await valider(a)};
@@ -436,5 +473,5 @@ export function createDepot({dir, fichier, racine, prives = '', drive, claude = 
     if (drive.portee() === 'inconnue' && !n) return null;
     return {nom: 'Rangement des papiers', ok: true, pousser: false, detail: att || 'prêt'};
   }
-  return {recevoir, liste, corriger, valider, retirer, menage, sante, traiter, duRaccourci, etat: () => etat()};
+  return {recevoir, liste, corriger, valider, retirer, relire, menage, sante, traiter, duRaccourci, etat: () => etat()};
 }

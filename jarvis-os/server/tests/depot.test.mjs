@@ -225,6 +225,31 @@ try {
   T0 += 2 * 864e5; X.sante(); const j31 = fs.readdirSync(DEP);
   ok('pas validé : gardé 30 jours (encore là au 29e), effacé ensuite au tic de la santé, fichier et ligne ; un fichier que l’état ne connaît plus est effacé, un fichier qui n’est pas du dépôt n’est pas touché', restants >= 4 && j29 === restants && j31.join() === 'note.txt' && X.etat().attente.length === 0 && (await X.liste()).attente.length === 0 && FG.depots.length === 2, JSON.stringify([restants, j29, j31]));
 
+  /* ---------- 0.169.0 : relire « À trier » (les papiers déjà dans Drive, d'avant l'OCR) : lus, proposés, DÉPLACÉS après son oui ---------- */
+  const JPEG7 = Buffer.concat([JPEG, Buffer.from('carte grise photographiée')]), QUIT7 = pdf(['QUITTANCE DE LOYER', 'Période du 01/09/2026 au 30/09/2026', 'exemplaire de Drive']);
+  const fd = (id, name, mimeType, parent, octets) => ({id, name, mimeType, parents: [parent], modifiedTime: '2026-11-20T10:00:00Z', size: String(octets.length), octets});
+  FG.drive.push(fd('at-photo1', 'IMG_7001.jpg', 'image/jpeg', 'f-tri', JPEG7), fd('at-pdf1', 'scan 3.pdf', 'application/pdf', 'f-tri', QUIT7),
+    fd('at-txt1', 'notes.txt', 'text/plain', 'f-tri', Buffer.from('une note')), fd('at-loin1', 'IMG_7002.jpg', 'image/jpeg', 'f-voit', Buffer.concat([JPEG, Buffer.from('ailleurs')])));
+  const lus7 = [], R = mk({dir: path.join(DIR, 'depot7'), fichier: path.join(DIR, 'depot7.json'), ocr: async (f) => { lus7.push(f); await sleep(20); return {ok: true, texte: 'CERTIFICAT D IMMATRICULATION\nCarte grise\nVéhicule inventé'}; }});
+  const e7 = ecrituresDrive().length, dep7 = FG.depots.length, r7 = await R.relire(); await sleep(150);
+  const l7 = await R.liste(), ph7 = l7.attente.find((x) => x.nom === 'IMG_7001.jpg'), pd7 = l7.attente.find((x) => x.nom === 'scan 3.pdf');
+  ok('0.169 relire « À trier » : seuls les PDF et les photos de ce dossier sont lus (pas un texte, pas un fichier d’un autre dossier), proposés comme un dépôt (OCR pour la photo), marqués « À trier » ; rien n’est écrit dans Drive',
+    r7.ok && r7.ajoutes === 2 && l7.attente.length === 2 && l7.attente.every((x) => x.source === 'a-trier') && ph7 && pd7 && lus7.length === 1 && ph7.proposition.dossier === 'f-voit' && pd7.proposition.chemin.join('/') === 'Logement/Quittances'
+    && ecrituresDrive().length === e7 && FG.depots.length === dep7, JSON.stringify([r7, l7.attente.map((x) => [x.nom, x.source, x.proposition && x.proposition.dossier])]));
+  const r7b = await R.relire();
+  ok('0.169 relire une seconde fois : rien de neuf (un fichier déjà proposé ne revient pas)', r7b.ok && r7b.ajoutes === 0 && (await R.liste()).attente.length === 2, JSON.stringify(r7b));
+  const k7 = FG.calls.length, v7 = await R.valider({id: ph7.id, dossier: ph7.proposition.dossier, nom: ph7.proposition.nom}), ecr7 = FG.calls.slice(k7).filter((c) => c.method !== 'GET'), dp7 = (FG.deplaces || []).slice(-1)[0] || {};
+  ok('0.169 son oui : le fichier de Drive est DÉPLACÉ et renommé (une seule écriture), jamais renvoyé ni copié ; il quitte « À trier » ; la copie du serveur est effacée',
+    v7.ok && FG.depots.length === dep7 && ecr7.length === 1 && ecr7[0].method === 'PATCH' && dp7.id === 'at-photo1' && dp7.add === 'f-voit' && dp7.remove === 'f-tri' && dp7.name === 'Carte grise.jpg'
+    && FG.drive.find((f) => f.id === 'at-photo1').parents.join() === 'f-voit' && v7.range.lien === 'https://drive.example/at-photo1' && !fs.readdirSync(path.join(DIR, 'depot7')).some((n) => n.startsWith(ph7.id)), JSON.stringify([v7, ecr7.map((c) => c.method + ' ' + c.path), dp7]));
+  FG.drive.find((f) => f.id === 'at-pdf1').octets = Buffer.concat([QUIT7, Buffer.from('retouché dans Drive')]);
+  const k7b = FG.calls.length, chg7 = await refus(() => R.valider({id: pd7.id, dossier: pd7.proposition.dossier, nom: pd7.proposition.nom}));
+  ok('0.169 le fichier a changé dans Drive depuis sa lecture : refusé (409), rien n’est déplacé', chg7 && chg7.status === 409 && /a changé dans ton Drive/.test(chg7.message) && !FG.calls.slice(k7b).some((c) => c.method !== 'GET'), chg7 && chg7.message);
+  R.retirer({id: pd7.id}); const r7c = await R.relire();
+  ok('0.169 retiré : il reste dans « À trier », sans revenir à la relecture suivante', r7c.ajoutes === 0 && (await R.liste()).attente.length === 0 && FG.drive.find((f) => f.id === 'at-pdf1').parents.join() === 'f-tri', JSON.stringify(r7c));
+  const sansG = await refus(() => mk({drive: G3.papiers, dir: path.join(DIR, 'depot8'), fichier: path.join(DIR, 'depot8.json')}).relire());
+  ok('0.169 Google pas relié : la relecture le dit (409), sans rien tenter', sansG && sansG.status === 409, sansG && sansG.message);
+
   /* ---------- les portées demandées, et ce qui n'écrit PAS dans Drive ---------- */
   const lk = G.link('https://serveur.example/api/google/callback'), sc = new URL(lk.url).searchParams.get('scope').split(' ');
   ok('« Connecter Google » demande aussi « drive » (et toujours drive.file), sans les compter parmi les droits obligatoires', sc.includes(SCOPE_DRIVE) && sc.includes(SCOPE_DRIVE_FILE) && SCOPES_OPTION.includes(SCOPE_DRIVE) && SCOPES.every((s) => s !== SCOPE_DRIVE && s !== SCOPE_DRIVE_FILE) && SCOPES.every((s) => sc.includes(s)));

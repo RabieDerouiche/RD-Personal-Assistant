@@ -185,9 +185,9 @@ function dims(b) {
 }
 /* le meilleur résultat pour un nom : le nom exact (3), puis qui commence par lui (2), puis qui le contient (1) */
 const note = (nom, cand) => { const a = cleJeu(nom), b = cleJeu(cand); if (!a || !b) return 0; return a === b ? 3 : b.startsWith(a + ' ') ? 2 : b.includes(a) ? 1 : 0; };
-export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steampowered.com', psnBase = 'https://store.playstation.com', lookup = dns.lookup} = {}) {
-  steamBase = String(steamBase).replace(/\/+$/, ''); psnBase = String(psnBase).replace(/\/+$/, '');
-  const origines = [steamBase, psnBase].map((u) => { try { return new URL(u).origin; } catch { return ''; } });
+export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steampowered.com', psnBase = 'https://store.playstation.com', lookup = dns.lookup, ggCle = '', ggBase = 'https://api.gg.deals'} = {}) {
+  steamBase = String(steamBase).replace(/\/+$/, ''); psnBase = String(psnBase).replace(/\/+$/, ''); ggBase = String(ggBase).replace(/\/+$/, ''); ggCle = String(ggCle || '').trim();
+  const origines = [steamBase, psnBase, ggBase].map((u) => { try { return new URL(u).origin; } catch { return ''; } });
   const sure = async (u) => { let o = ''; try { o = new URL(u).origin; } catch { return false; } return origines.includes(o) ? /^https?:/.test(u) : adresseSure(u, '', lookup); };
   /* même garde que les photos du comparatif : jamais le serveur ni le réseau local, même au bout d'une redirection (suivie à la main, 3 au plus) */
   const get = async (u, ms = 12000) => {
@@ -289,7 +289,27 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
       return {buf: b, w: d.w, h: d.h, ext: d.ext};
     } catch { return null; }
   }
-  return {steam, psn, image};
+  /* 0.170.0 (sa demande du 6/12/2026) : GG.deals, par l'identifiant Steam (100 au plus par demande, région France), avec SA clé gratuite
+     (tapée par lui sur le serveur : jarvis-os/ggdeals/cle.sh) ; la clé n'apparaît dans aucun message. Rend, par jeu : le meilleur prix
+     des sites de clés (`cle`), celui des boutiques (`boutique`), en euros seulement, et la page du jeu sur gg.deals. */
+  const decimal = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) && n > 0 && n < 1e4 ? Math.round(n * 100) / 100 : null; };
+  const gg = {
+    pret: () => !!ggCle,
+    async prix(ids) {
+      ids = [...new Set((ids || []).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 100); if (!ggCle || !ids.length) return {};
+      const r = await get(ggBase + '/v1/prices/by-steam-app-id/?' + new URLSearchParams({ids: ids.join(','), key: ggCle, region: 'fr'}));
+      if (!r.ok) { try { await r.body?.cancel(); } catch { /* rien */ } throw new Error('GG.deals répond ' + r.status + (r.status === 401 || r.status === 403 ? ' (clé refusée)' : r.status === 429 ? ' (trop de demandes)' : '')); }
+      const b = await lireCorps(r, 3e6); let d = null; try { d = b ? JSON.parse(b.toString('utf8')) : null; } catch { d = null; }
+      if (!d || d.success !== true || !d.data || typeof d.data !== 'object') throw new Error('GG.deals : réponse illisible');
+      const out = {};
+      for (const id of ids) {
+        const e = d.data[id]; if (!e || !e.prices || e.prices.currency !== 'EUR') continue;
+        let lien = ''; try { const u = new URL(String(e.url || '')); if (u.protocol === 'https:' && u.hostname === 'gg.deals') lien = u.href; } catch { lien = ''; }
+        if (lien) out[id] = {cle: decimal(e.prices.currentKeyshops), boutique: decimal(e.prices.currentRetail), lien};
+      }
+      return out;
+    }};
+  return {steam, psn, image, gg};
 }
 
 /* ---------- le module ---------- */
@@ -375,9 +395,26 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
     }
     if (cartes) { if (lu[CARTES_ID]) appliquerCartes(lu[CARTES_ID], t); else J.cartes.erreur = r && r.ok ? 'réponse illisible' : TXT((r && r.error) || 'Claude indisponible', 120); }
   }
+  /* 0.170.0 : GG.deals pour les jeux PC (une demande pour tous) : le meilleur site de clés, et la meilleure boutique si elle est sous Steam ;
+     une erreur garde les offres d'avant (elles vieillissent seules : 20 heures) */
+  function appliquerGG(j, p, t) {
+    const st = (j.offres || []).find((o) => o.source === 'steam'), sp = st && typeof st.prix === 'number' ? st.prix : null, l = [];
+    if (p && p.lien) {
+      const base = {source: 'ailleurs', plateforme: 'pc', vu: 'comparateur', via: 'GG.deals', gg: true, lien: p.lien, edition: '', note: '', le: t};
+      if (typeof p.cle === 'number') l.push({...base, boutique: 'Sites de clés', sorte: 'cle', prix: p.cle});
+      if (typeof p.boutique === 'number' && (sp == null || p.boutique < sp - 0.005)) l.push({...base, boutique: 'Boutiques PC', sorte: 'boutique', prix: p.boutique});
+    }
+    j.offres = (j.offres || []).filter((o) => !o.gg).concat(l);
+  }
+  async function relireGG(jeux) {
+    if (!sources.gg || typeof sources.gg.pret !== 'function' || !sources.gg.pret()) return;
+    const l = jeux.filter((j) => j.steam && Number.isInteger(j.steam.appid) && plateformesDe(j.plateforme).includes('pc')); if (!l.length) return;
+    let p; try { p = await sources.gg.prix(l.map((j) => j.steam.appid)); } catch (e) { log('jeux : ' + erreurDe(e)); return; }
+    const t = now(); for (const j of l) appliquerGG(j, p && p[j.steam.appid], t);
+  }
   function appliquerAilleurs(j, offres, t) {
     j.erreurs = j.erreurs || {};
-    j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs').concat(offres.map((o) => ({...o, le: t})));
+    j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs' || o.gg).concat(offres.map((o) => ({...o, le: t})));   /* 0.170.0 : celles de GG.deals restent */
     j.maj = {...j.maj, ailleurs: t, ailleursEssai: t}; j.erreurs.ailleurs = offres.length ? '' : 'rien trouvé';
     /* 0.138.0 : « rien trouvé » aussi par plateforme (avant : une PS5 vide à côté d'un PC trouvé passait pour un succès) */
     for (const pf of plateformesDe(j.plateforme)) j.erreurs['ailleurs_' + pf] = offres.some((o) => o.plateforme === pf) ? '' : 'rien trouvé';
@@ -473,11 +510,11 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   function relireJeu(id, {ailleurs = true} = {}) {
     return enFile(async () => {
       const j = trouve(id); if (!j) return;
-      await relireOfficiels(j);
+      await relireOfficiels(j); await relireGG([j]);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();   /* 0.137.0 : la jaquette et les prix officiels se voient tout de suite, sans attendre Claude (plusieurs minutes) */
       /* 0.138.0 : une plateforme sans offre ailleurs se recherche de nouveau après une heure (6 heures sinon) */
-      const manque = plateformesDe(j.plateforme).some((pf) => !(j.offres || []).some((o) => o.source === 'ailleurs' && o.plateforme === pf && typeof o.prix === 'number'));
+      const manque = plateformesDe(j.plateforme).some((pf) => !(j.offres || []).some((o) => o.source === 'ailleurs' && !o.gg && o.plateforme === pf && typeof o.prix === 'number'));
       if (ailleurs && !parNod && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();
@@ -498,6 +535,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       let sp = {}; const ids = suivis.filter((j) => j.steam && plateformesDe(j.plateforme).includes('pc')).map((j) => j.steam.appid);
       if (ids.length) { try { sp = await sources.steam.prix(ids); } catch (e) { sp = {}; log('jeux : Steam ne répond pas (' + erreurDe(e) + ')'); } }
       for (const j of suivis) { try { await relireOfficiels(j, sp); } catch (e) { log('jeux : ' + j.nom + ' : ' + erreurDe(e)); } }
+      await relireGG(suivis);
       sauver();
       if (!parNod) for (let k = 0; k < suivis.length; k += 6) await relireAilleurs(suivis.slice(k, k + 6), {cartes: k === 0});
       const alertes = parNod ? [] : bilanCartes(jour);
@@ -531,7 +569,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
 
   /* ---------- ce que la page voit ---------- */
   const tri = (a, b) => (a.sorte === 'officiel' ? -1 : 0) - (b.sorte === 'officiel' ? -1 : 0) || (a.prix ?? 1e9) - (b.prix ?? 1e9);
-  const offreVue = (o) => ({source: o.source, plateforme: o.plateforme, boutique: o.boutique, prix: o.prix, prixBase: o.prixBase ?? null, remise: o.remise || 0, lien: o.lien || '', sorte: o.sorte, vu: o.vu || '', via: o.via || '', edition: o.edition || '', note: o.note || '', le: o.le || 0});
+  const offreVue = (o) => ({source: o.source, plateforme: o.plateforme, boutique: o.boutique, prix: o.prix, prixBase: o.prixBase ?? null, remise: o.remise || 0, lien: o.lien || '', sorte: o.sorte, vu: o.vu || '', via: o.via || '', ...(o.gg ? {gg: true} : {}), edition: o.edition || '', note: o.note || '', le: o.le || 0});
   function vueJeu(j) {
     const pfs = plateformesDe(j.plateforme), offres = pfs.flatMap((pf) => (j.offres || []).filter((o) => o.plateforme === pf).sort(tri)).map(offreVue);
     const cases = pfs.map((pf) => {

@@ -62,7 +62,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.168.0';
+const VERSION = '0.170.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2318,7 +2318,7 @@ const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, no
   }});
 { const t = setTimeout(() => { NOD_ESPACE.garderAVide(); setInterval(() => NOD_ESPACE.garderAVide(), 10 * 60e3).unref(); }, 2 * 60e3); if (t.unref) t.unref(); }
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
-  sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined}),
+  sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined, ggCle: process.env.JARVIS_GGDEALS_CLE || ''}),   /* 0.170.0 : sa clé GG.deals (jarvis-os/ggdeals/cle.sh) */
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
     return runClaude({kind: 'jeux', titre: 'Jeux : les prix ailleurs', ...o, model: MODELS.equilibre, cwd: box, settings: guardSettings('chat')}); },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),

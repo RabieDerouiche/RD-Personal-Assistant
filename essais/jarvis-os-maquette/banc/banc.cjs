@@ -3959,6 +3959,42 @@ srv.listen(0, async () => {
           /prix vu sur Ledenicheur, à vérifier chez Micromania/.test(mic) && /code PSN/.test(en) && !/\bclé\b/.test(en) && errs.length === e0, JSON.stringify(F));
         await q.context().close(); }
     });
+    await seg(170, async () => {
+      /* 0.170.0 : les prix PC de GG.deals (sa clé) : « Sites de clés » et « Boutiques PC », dits relevés par GG.deals, la page du jeu à ouvrir */
+      { const q = await page('#jeux'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('#view .jx-card[data-jeu="jx2"] h3'));
+        await q.evaluate(() => document.querySelector('#view .jx-card[data-jeu="jx2"] h3').click()); await q.waitForTimeout(700);
+        const F = await q.evaluate(() => { const s = document.getElementById('sheet'); if (!s || s.hidden) return null;
+          return [...s.querySelectorAll('.jx-offres li')].map((li) => ({t: li.innerText.replace(/\s+/g, ' '), a: (li.querySelector('a') || {}).href || ''})); });
+        const gg = (F || []).find((x) => /Sites de clés/.test(x.t));
+        ok('0.170 fiche d’un jeu PC : « Sites de clés », « meilleur prix relevé par GG.deals », sans « à vérifier chez Sites de clés » ; le lien ouvre la page du jeu sur gg.deals',
+          !!gg && /meilleur prix relevé par GG\.deals/.test(gg.t) && !/à vérifier chez Sites/.test(gg.t) && /^https:\/\/gg\.deals\//.test(gg.a) && errs.length === e0, JSON.stringify(F));
+        await q.context().close(); }
+    });
+    await seg(169, async () => {
+      /* 0.169.0 (sa demande du 6/12/2026 : l'OCR, et relire les papiers déjà dans « À trier ») : Papiers › Déposer, « Relire « À trier » » :
+         les PDF et photos de ce dossier sont lus et proposés ; son oui les DÉPLACE dans Drive ; « Retirer » les laisse là, sans retour. */
+      { const q = await page('#papiers'); await calme(q); const e0 = errs.length;
+        await q.evaluate(() => document.querySelector('#view .dm-seg [data-f="depot"]').click()); await q.waitForTimeout(900);
+        const b0 = await q.evaluate(() => { const b = document.querySelector('.dep-jarvis .dep-relire'); return b ? {t: b.textContent, aide: (document.querySelector('.dep-relire-aide') || {}).textContent || ''} : null; });
+        ok('0.169 Papiers › Déposer : un bouton « Relire « À trier » », expliqué (ses papiers déjà dans Drive, déplacés après son oui)', !!b0 && /Relire « À trier »/.test(b0.t) && /déjà dans ton Drive/.test(b0.aide) && /déplac/.test(b0.aide), JSON.stringify(b0));
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => document.querySelector('.dep-jarvis .dep-relire').click()); await q.waitForTimeout(1200);
+        const r1 = await q.evaluate(() => { const c = [...document.querySelectorAll('.dep-item')].find((x) => /IMG_3001/.test(x.textContent));
+          return {toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '), carte: c ? {meta: c.querySelector('.dep-recu-t small').textContent, oui: c.querySelector('.dep-oui').textContent, dossier: c.querySelector('.dep-dossier').selectedOptions[0].textContent} : null}; });
+        ok('0.169 relire : le papier de « À trier » arrive dans la liste, dit « dans « À trier » de ton Drive », avec « Oui, déplacer ici » et le dossier proposé ; un message dit combien',
+          !!r1.carte && /dans « À trier » de ton Drive/.test(r1.carte.meta) && r1.carte.oui === 'Oui, déplacer ici' && r1.carte.dossier === 'Voiture' && /1 papier de « À trier »/.test(r1.toasts), JSON.stringify(r1));
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => document.querySelector('.dep-jarvis .dep-relire').click()); await q.waitForTimeout(1200);
+        const r2 = await q.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '));
+        ok('0.169 relire de nouveau : « Rien de neuf dans « À trier » »', /Rien de neuf dans « À trier »/.test(r2), r2);
+        await q.evaluate(() => document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()));
+        await q.evaluate(() => [...document.querySelectorAll('.dep-item')].find((x) => /IMG_3001/.test(x.textContent)).querySelector('.dep-oui').click()); await q.waitForTimeout(1500);
+        const r3 = await q.evaluate(() => ({reste: [...document.querySelectorAll('.dep-item')].some((x) => /IMG_3001/.test(x.textContent)), toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || ')}));
+        ok('0.169 son oui : « Déplacé dans ton Drive », il sort de la liste', !r3.reste && /Déplacé dans ton Drive/.test(r3.toasts) && /Voiture/.test(r3.toasts), JSON.stringify(r3));
+        ok('0.169 aucune erreur de page', errs.length === e0, errs.slice(e0).join(' | '));
+        await q.context().close(); }
+    });
     await seg(165, async () => {
       /* 0.165.0 (sa demande du 6/12/2026, captures) : 1) la page « Équipe » revient, à part, avec tous ses agents (OpenBot, Nod, Hermes) : rôle,
          version installée et dernière sortie, nouveautés, « Ouvrir son espace » et « Demander la mise à jour » (Claude Code la fait) ; les
