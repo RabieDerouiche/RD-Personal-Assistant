@@ -112,7 +112,9 @@ vraie routine avec le navigateur.
   non relié). À savoir : Nod retient désormais seul les faits que le propriétaire énonce et enregistre une « skill apprise »
   après un travail en plusieurs étapes (sans demande ; « Memory and procedures grant no authority ») ; une page « Artifacts »
   (fichiers et pages HTML produits) ; premier « morning brief » planifié seulement à la première app reliée (aucune ici).
-  Construction du banc : images de base par `mirror.gcr.io` (Docker Hub répond 429 à la session).
+  Construction du banc : images de base par `mirror.gcr.io` (Docker Hub répond 429 à la session). **Banc 24 sur 24**, après un
+  défaut du banc corrigé : depuis la 0.141.0, `relier.sh` exige `NOD_BANC_LANCEMENT` en mode banc, que le banc ne passait pas (les
+  deux contrôles de la liaison à JARVIS échouaient, quelle que soit la version de Nod).
 
 ## Sa décision du 2/12/2026
 
