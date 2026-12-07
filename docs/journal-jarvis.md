@@ -427,7 +427,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 
 ### 7/12/2026 : 0.171.0, Réglages › Assistants reliés : « Relier un agent » ; Équipe : consignes d'OpenBot
 
-- **Fait** (`mcpCard`) : section `.mcp-relier` (agent `.mcp-rel-agent`, jeton `.mcp-rel-jeton`, « Préparer » `.mcp-rel-go`, étapes `.mcp-rel-etape` avec boutons « Copier », valeur `.mcp-rel-valeur` montrée une fois, consigne dans un `textarea` (sous « La voir » quand la minuterie l'écrit seule)) ; par jeton : `select.mcp-prof` (profil changé sur place) et `details.mcp-droits` ; style `mcp-171`. Équipe (bloc 0.171.0 après les cartes de versions) : ligne `.ag-cons` de la carte d'OpenBot. Client : `mcp.agents`, `mcp.relier`, `mcp.profil`, `openbot.consignes`. Données d'exemple : `window.__CONSIGNES_OB`.
+- **Fait** (`mcpCard`) : section `.mcp-relier` (agent `.mcp-rel-agent`, jeton `.mcp-rel-jeton`, « Préparer » `.mcp-rel-go`, étapes `.mcp-rel-etape` avec boutons « Copier », valeur `.mcp-rel-valeur` montrée une fois, consigne dans un `textarea` (sous « La voir » quand la minuterie l'écrit seule)) ; par jeton, sur une ligne à part juste sous la sienne (`li.mcp-jeton-plus[data-jeton]`, pour que la ligne `.mcp-jeton` garde son texte, que les contrôles 0.71 et 0.72 du banc de bout en bout relisent) : `select.mcp-prof` (profil changé sur place) et `details.mcp-droits` ; style `mcp-171`. Équipe (bloc 0.171.0 après les cartes de versions) : ligne `.ag-cons` de la carte d'OpenBot. Client : `mcp.agents`, `mcp.relier`, `mcp.profil`, `openbot.consignes`. Données d'exemple : `window.__CONSIGNES_OB`.
 - **Vérifié au banc** : segment 171 (6 contrôles ; vu rouge sur la page d'avant ; dépassements : 0) ; segments 0.158, 0.161 et 165 verts.
 - **Reste** : rien sur cette page.
 

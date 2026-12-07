@@ -10640,18 +10640,20 @@ void main(){
           neuf && JS.mcp.suspendre ? h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { const etait = !!f.suspendu; if (maj(await JS.mcp.suspendre(f.id, !etait))) dire(etait ? f.nom + ' a de nouveau accès à JARVIS.' : f.nom + ' est suspendu : JARVIS refuse ses appels jusqu’à « Reprendre ».'); else dire('Le serveur ne répond pas : rien n’est changé.', true); }}, f.suspendu ? 'Reprendre' : 'Suspendre') : null,
           h('button', {type: 'button', class: 'btn ghost sm danger', onclick: () => confirmSheet({bot: 'claude', title: 'Retirer le jeton de ' + f.nom + ' ?', ok: 'Oui, retirer', cost: 'free', say: 'Son jeton ne marchera plus. Pour le relier de nouveau, il faudra créer un jeton et le lui redonner. Pour une pause, « Suspendre » suffit.', run: async () => { if (maj(await JS.mcp.retirer(f.id))) dire('Jeton de ' + f.nom + ' retiré.'); else dire('Le serveur ne répond pas : rien n’est retiré.', true); }})}, 'Retirer')))));
       rel.replaceChildren(...(items.length ? items : [h('li', {class: 'muted', text: 'Aucun assistant relié pour l’instant.'})]));
-      /* 0.171.0 : chaque jeton : son profil se change sur place (le même jeton : rien à recoller), et ce qu'il peut faire, en mots simples */
+      /* 0.171.0 : chaque jeton : son profil se change sur place (le même jeton : rien à recoller), et ce qu'il peut faire, en mots simples ;
+         sur une ligne à part (« .mcp-jeton-plus », juste sous la sienne) : la ligne du jeton garde son texte (nom, profil, état, boutons) */
       rel.querySelectorAll('.mcp-jeton').forEach((li) => {
         const f = (st.fixes || []).find((x) => x.id === li.dataset.jeton); if (!f) return;
-        const dr = st.droits && st.droits[f.profil];
-        if (Array.isArray(dr)) li.append(h('details', {class: 'mcp-droits'}, h('summary', {text: 'Ce qu’il peut faire (' + dr.length + ')'}), h('ul', {class: 'mcp-droits-l'}, dr.map((t) => h('li', {text: t})))));
+        const dr = st.droits && st.droits[f.profil], plus = h('li', {class: 'mcp-jeton-plus', 'data-jeton': f.id});
+        if (Array.isArray(dr)) plus.append(h('details', {class: 'mcp-droits'}, h('summary', {text: 'Ce qu’il peut faire (' + dr.length + ')'}), h('ul', {class: 'mcp-droits-l'}, dr.map((t) => h('li', {text: t})))));
         if (JS.mcp.profil && neuf) {
           const sel = h('select', {class: 'inp mcp-prof', 'aria-label': 'Profil de ' + f.nom}, (st.profils || []).map((p) => h('option', {value: p, text: (MCP_PROFILS[p] || p).split(' : ')[0]})));
           sel.value = f.profil;
           sel.addEventListener('change', async () => { const r = await JS.mcp.profil(f.id, sel.value);
             if (r && !r.error) { maj(r); dire(f.nom + ' : ' + (MCP_PROFILS[sel.value] || sel.value).split(' : ')[0] + ', avec le même jeton (rien à recoller).'); } else { sel.value = f.profil; dire((r && r.error) || 'Le serveur ne répond pas : rien n’a changé.', true); } });
-          const act = li.querySelector('.rout-act'); if (act) act.prepend(sel);
+          plus.prepend(h('label', {class: 'mcp-prof-l'}, h('small', {class: 'muted', text: 'Profil '}), sel));
         }
+        if (plus.childNodes.length) li.after(plus);
       });
       const vus = (st.journal || []).filter((x) => x.genre === 'outil').slice(0, 3);
       jr.textContent = vus.length ? 'Derniers accès : ' + vus.map((x) => x.nom + ', ' + x.outil.replace(/^jarvis_/, '').replace(/_/g, ' ') + ' (' + fmt(new Date(x.at), {hour: '2-digit', minute: '2-digit'}) + ')').join(' · ') : '';
@@ -10757,7 +10759,7 @@ void main(){
   }
   document.head.append(h('style', {id: 'mcp-171', text: '.mcp-relier{display:grid;gap:8px;min-width:0}.mcp-relier>summary{cursor:pointer;font-weight:600}.mcp-rel-l{display:grid;gap:12px;padding-left:20px;margin:6px 0 0}'
     + '.mcp-rel-etape{display:grid;gap:6px;min-width:0}.mcp-rel-reg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:13px;color:var(--muted)}.mcp-rel-consigne{width:100%;box-sizing:border-box;min-height:110px;font-size:12.5px;line-height:1.4}'
-    + '.mcp-rel-res .set-uri code{overflow-wrap:anywhere;min-width:0}.mcp-droits{flex-basis:100%;font-size:13px}.mcp-droits>summary{cursor:pointer;color:var(--muted)}.mcp-droits-l{margin:4px 0 0;padding-left:18px}.mcp-prof{max-width:100%;min-width:0;width:auto;font-size:13px}'}));
+    + '.mcp-rel-res .set-uri code{overflow-wrap:anywhere;min-width:0}.mcp-jeton-plus{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-4px 0 8px}.mcp-prof-l{display:flex;align-items:center;gap:6px;min-width:0}.mcp-droits{flex-basis:100%;font-size:13px}.mcp-droits>summary{cursor:pointer;color:var(--muted)}.mcp-droits-l{margin:4px 0 0;padding-left:18px}.mcp-prof{max-width:100%;min-width:0;width:auto;font-size:13px}'}));
   window.__MCP_CARTE = mcpCard;   /* 0.158.0 : le banc de l'app lit les libellés des profils avec un faux serveur (la maquette n'a pas de serveur MCP) */
   /* 0.38.0 (choix du 21/11/2026, « Skills ») : les modes d'emploi relus que les missions de Claude chargent */
   async function skillsCard(JS) {

@@ -3986,8 +3986,8 @@ srv.listen(0, async () => {
           sa.value = 'atelier'; sa.dispatchEvent(new Event('change')); r.jcache = rel.querySelector('.mcp-rel-jeton-l').hidden; r.vide = !rel.querySelector('.mcp-rel-res .mcp-rel-etape');
           rel.querySelector('.mcp-rel-go').click(); await pause();
           r.etapes2 = [...rel.querySelectorAll('.mcp-rel-res .mcp-rel-etape')].map((x) => x.innerText.replace(/\s+/g, ' '));
-          const ps = c.querySelector('.mcp-jeton[data-jeton="j3"] .mcp-prof'); r.prof = !!ps; if (ps) { r.pval = ps.value; ps.value = 'lecture'; ps.dispatchEvent(new Event('change')); await pause(); }
-          const dj = c.querySelector('.mcp-jeton[data-jeton="j1"] .mcp-droits'); if (dj) dj.open = true; r.droits = ((dj || {}).textContent || '');
+          const ps = c.querySelector('.mcp-jeton-plus[data-jeton="j3"] .mcp-prof'); r.prof = !!ps; if (ps) { r.pval = ps.value; ps.value = 'lecture'; ps.dispatchEvent(new Event('change')); await pause(); }
+          const dj = c.querySelector('.mcp-jeton-plus[data-jeton="j1"] .mcp-droits'); if (dj) dj.open = true; r.droits = ((dj || {}).textContent || '');
           const W = innerWidth; r.deb = [...c.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > W + 1).length;
           r.appels = appels; c.remove(); return r; });
         ok('0.171 Réglages › Assistants reliés : « Relier un agent d’OpenBot » liste les agents du kit ; pour Voyage, le jeton se crée « OpenBot Voyage » ou remplace un jeton du même profil',
