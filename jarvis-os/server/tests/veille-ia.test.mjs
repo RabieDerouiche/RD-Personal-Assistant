@@ -170,6 +170,13 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   S.recevoir({points: [point(1, {titre: 'OpenClaw 1'})]}, 'Nod Web');
   ok('0.177 : sans liste d’outils, rien n’est filtré (comme avant)', S.etat().dernier.points.length === 1 && S.etat().dernier.points[0].genre === 'maj' && S.etat().dernier.points[0].outil === '', J_(S.etat().dernier));
 }
+/* 0.177.0 : les veilles gardées AVANT le tri (sans `horsSujet`) sont triées à la lecture : l'écran est propre dès la mise à jour */
+{ const F = path.join(DIR, 'v-avant.json'), outils = lireOutils('nod | Nod | nod | Les routines du web |\nclaude-code | Claude Code | claude code | Le moteur |\n');
+  fs.writeFileSync(F, J_({passages: [{at: 1, par: 'Nod Web', points: [{titre: 'OpenClaw 2026.12.4 : le transport', lien: 'https://exemple.ai/oc', chezToi: 'x'}, {titre: 'Nod 0.10.9 : mémoire automatique', lien: 'https://exemple.ai/nod', chezToi: 'y'}, {titre: 'Claude Code 2.1.337', lien: '', chezToi: 'z'}], aEssayer: 1, nonControle: [], manuel: false}], demande: null}));
+  const A = createVeilleIA({file: F, now: () => t, push: async () => [], outils}), d = A.etat().dernier;
+  ok('0.177 : une veille gardée avant le tri est triée à la lecture (ses outils seulement, le reste laissé de côté, « à regarder d’abord » suit son point) ; le fichier n’est pas réécrit',
+    d.points.map((p) => p.outil).join() === 'nod,claude-code' && d.horsSujet.length === 1 && /^OpenClaw/.test(d.horsSujet[0].titre) && d.aEssayer === 0 && d.points.every((p) => /^[0-9a-f]{12}$/.test(p.id)) && JSON.parse(fs.readFileSync(F, 'utf8')).passages[0].points.length === 3, J_(d));
+  ok('0.177 : l’état donne aussi les alias de ses outils (l’app trie de la même façon une veille rendue en texte)', A.etat().outils[0].alias.join() === 'nod', J_(A.etat().outils)); }
 /* 0.177.0 : la vraie liste (jarvis-os/nod/outils.conf) et la consigne de la routine (jarvis-os/nod/routines/digest-ia.md) */
 { const NOD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'nod');
   const vrais = lireOutils(fs.readFileSync(path.join(NOD, 'outils.conf'), 'utf8')), ids = vrais.map((o) => o.id);

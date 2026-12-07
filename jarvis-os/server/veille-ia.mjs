@@ -105,7 +105,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
 
   /* 0.177.0 : ce qu'il tranche. Un point se retrouve par son identifiant dans les passages gardés ; la décision garde son titre, son outil et
      ce qu'il faut à Claude Code pour le faire (le passage peut sortir de l'historique avant que ce soit fait). */
-  const tousLesPoints = () => { const m = new Map(); for (const pa of V.passages) for (const p of pa.points || []) { const id = p.id || idDe(p.titre, p.lien); if (!m.has(id)) m.set(id, Object.assign({}, p, {id})); } return m; };
+  const tousLesPoints = () => { const m = new Map(); for (const pa of V.passages.map(servi)) for (const p of pa.points || []) { const id = p.id || idDe(p.titre, p.lien); if (!m.has(id)) m.set(id, Object.assign({}, p, {id})); } return m; };
   function decider(id, choix) {
     if (!CHOIX.includes(choix)) return {status: 400, body: {ok: false, error: 'Choix inconnu.'}};
     const deja = V.decisions[id], p = tousLesPoints().get(String(id || ''));
@@ -147,12 +147,22 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   };
   const repondu = () => { const x = texteSecours(); return !!(x && V.demande && x.at >= V.demande.at); };
   const enCours = () => (V.demande && now() - V.demande.at < EN_COURS_MAX && !repondu() ? {depuis: V.demande.at} : null);
-  /* 0.177.0 : chaque point servi a son identifiant (les passages d'avant n'en avaient pas), son outil et son genre */
-  const servi = (pa) => Object.assign({}, pa, {points: (pa.points || []).map((p) => Object.assign({outil: '', outilNom: '', genre: 'maj', gain: '', remplace: ''}, p, {id: p.id || idDe(p.titre, p.lien)})), horsSujet: pa.horsSujet || []});
+  /* 0.177.0 : chaque point servi a son identifiant, son outil et son genre ; une veille gardée AVANT le tri (sans `horsSujet`) est triée à la
+     lecture, sans réécrire le fichier : l'écran ne montre plus d'outil qu'il n'a pas dès la mise à jour */
+  const servi = (pa) => {
+    let points = (pa.points || []).map((p) => Object.assign({outil: '', outilNom: '', genre: 'maj', gain: '', remplace: ''}, p, {id: p.id || idDe(p.titre, p.lien)})), hors = pa.horsSujet || [], ae = pa.aEssayer;
+    if (pa.horsSujet === undefined && OUTILS.length) {
+      const cible = Number.isInteger(ae) && points[ae] ? points[ae].id : null;
+      points = points.map((p) => { const o = outilDe(p.titre); return o ? Object.assign(p, {outil: o.id, outilNom: o.nom}) : p; });
+      hors = points.filter((p) => !p.outil).map((p) => ({titre: p.titre, raison: 'un outil qu’il n’a pas'})); points = points.filter((p) => p.outil);
+      const i = points.findIndex((p) => p.id === cible); ae = i >= 0 ? i : null;
+    }
+    return Object.assign({}, pa, {points, horsSujet: hors, aEssayer: ae});
+  };
   const etat = () => { const passages = V.passages.map(servi);
     return {dernier: passages[0] || null, passages, lancable: typeof lancer === 'function',
       enCours: enCours(), sansReponse: V.demande && !enCours() && !repondu() ? {depuis: V.demande.at} : null, secours: texteSecours(),
-      outils: OUTILS.map((o) => ({id: o.id, nom: o.nom, role: o.role, jusqua: o.jusqua})), decisions: V.decisions}; };
+      outils: OUTILS.map((o) => ({id: o.id, nom: o.nom, role: o.role, jusqua: o.jusqua, alias: o.alias})), decisions: V.decisions}; };
   async function lancerMaintenant() {
     if (typeof lancer !== 'function') return {status: 503, body: {ok: false, error: 'Le lancement à la demande n’est pas encore relié à Nod (réglage du serveur).'}};
     if (enCours()) return {status: 409, body: {ok: false, error: 'Une veille est déjà en cours : son résultat arrivera ici.'}};

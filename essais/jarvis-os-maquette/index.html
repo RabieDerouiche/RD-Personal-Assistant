@@ -14641,7 +14641,7 @@ void main(){
   {
     TITLES['veille-ia'] = 'Veille IA'; NAVLBL['veille-ia'] = 'Veille IA';
     ICONS.etincelle = '<path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>';
-    const VI = {data: null, at: 0, loading: null, i: 0, f: 'tout'};
+    const VI = {data: null, at: 0, loading: null, i: 0, f: 'tout', pi: 0, o: 'atr', ouv: null};
     const viSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.veilleIA ? window.JarvisServeur.veilleIA : null);
     const viOn = () => (SRV_OS ? !!viSrv() : !!window.__VEILLE_IA);
     /* la maquette : « Lancer maintenant » rend un passage « lancé par toi » au bout de quelques secondes (window.__VI_DELAI, 4 s) */
@@ -14652,6 +14652,11 @@ void main(){
         setTimeout(() => { const p = JSON.parse(JSON.stringify((d.dernier && d.dernier.points) || [])).slice(0, 3); const x = {at: Date.now(), par: 'Nod Web', points: p, aEssayer: p.length ? 0 : null, nonControle: [], manuel: true};
           d.passages.unshift(x); d.dernier = x; d.enCours = null; if (typeof viLoad === 'function') viLoad(true); }, window.__VI_DELAI || 4000);
         return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); }};
+    /* 0.177.0 : la maquette garde ses décisions comme le serveur (POST /api/veille-ia/decision) */
+    MQV.decider = (id, choix) => { const d = window.__VEILLE_IA; d.decisions = d.decisions || {}; const p = (d.passages || []).flatMap((x) => x.points || []).find((x) => x.id === id), deja = d.decisions[id];
+      if (!p && !deja) return Promise.resolve({ok: false, error: 'Ce point n’est plus dans la Veille IA.'});
+      if (choix === 'aucun') delete d.decisions[id]; else d.decisions[id] = Object.assign({}, p || deja, {choix, at: choix === 'fait' && deja ? deja.at : Date.now()});
+      return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); };
     const api = () => viSrv() || MQV;
     const atMax = (x) => Math.max((x && x.dernier && x.dernier.at) || 0, (x && x.secours && x.secours.at) || 0);
     function viLoad(force) {
@@ -14674,30 +14679,120 @@ void main(){
       Promise.resolve(api().lancer()).then((r) => { if (r && r.ok) { toast('Veille IA lancée', 'Nod cherche ; le résultat s’affichera ici.'); if (Array.isArray(r.passages)) VI.data = r; } else toast('Veille IA', (r && r.error) || 'Nod n’a pas lancé la veille.'); })
         .catch(() => toast('Veille IA', 'Le serveur de JARVIS ne répond pas.')).finally(() => { VI.lance = false; viLoad(true); renderView(true); });
     }
-    /* « Je veux l'essayer » : la discussion avec Claude s'ouvre, la question prête ; il touche Envoyer s'il le veut */
-    function essayer(p, pa) {
-      openChat('claude', 'hydra', 'equipe', 'equipe');
-      const ta = $('chat-in'); if (!ta) return;
-      const at = (pa && pa.at) || (VI.data && VI.data.passages[VI.i] && VI.data.passages[VI.i].at) || Date.now();
-      ta.value = 'Veille IA du ' + new Date(at).toLocaleDateString('fr-FR') + ' : « ' + p.titre + ' ». ' + (p.chezToi ? 'L’idée chez moi : ' + p.chezToi + ' ' : '') + (p.scenario ? 'Le scénario : ' + p.scenario + ' ' : '')
-        + 'Vérifie d’abord que c’est bien sorti (lien : ' + (lienSur(p.lien) || 'aucun') + '), puis dis-moi comment le mettre en place chez moi, ce que ça coûte en forfait et le risque, et propose la mission si ça vaut le coup.';
-      try { ta.dispatchEvent(new Event('input', {bubbles: true})); ta.focus(); } catch (e) { /* rien */ }
+    /* ===== 0.177.0 (sa remarque du 7/12/2026 : « l'exécution des suggestions te met en relation avec Claude et c'est inutile ; l'écran te
+       montre des optimisations d'outils qu'on n'a pas ; au plus il devrait suggérer de nouveaux outils si ça peut nous rapporter quelque
+       chose ; écran à retravailler ») :
+       - plus de discussion préparée : chaque point se TRANCHE (« Je le veux », « Pas pour moi »). Ce qu'il veut part dans la liste de Claude
+         Code (outil MCP jarvis_veille_ia) et reste suivi ici (« Retenu », puis « C'est fait ») ; ce qu'il écarte ne lui est plus reproposé
+         (JARVIS le redit à Nod au passage suivant) ;
+       - la veille ne parle que de SES outils (le serveur trie) ; un nouvel outil est à part, en ambre, avec ce qu'il rapporterait ;
+       - ce que JARVIS a laissé de côté se relit en bas, replié (titres seulement) ; un passage sans rien de neuf le dit. ===== */
+    let STYLE = 'a'; try { const v = new URLSearchParams(location.search).get('veille'); STYLE = /^[abc]$/.test(v || '') ? v : (/^[abc]$/.test(window.__VI_STYLE || '') ? window.__VI_STYLE : 'a'); } catch (e) { /* rien */ }
+    const DEC = () => (VI.data && VI.data.decisions) || {};
+    const decDe = (p) => (p && p.id && DEC()[p.id]) || null;
+    const choixDe = (p) => { const d = decDe(p); return d ? d.choix : ''; };
+    const OUT = () => (VI.data && VI.data.outils) || [];
+    const nomOutil = (p) => p.outilNom || (OUT().find((o) => o.id === p.outil) || {}).nom || '';
+    const jourD = (t) => { const d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1); };
+    function decider(p, choix, apres) {
+      if (!p || !p.id || VI.dec) return; VI.dec = true;
+      Promise.resolve(api().decider(p.id, choix)).then((r) => {
+        if (r && r.decisions) { VI.data = Object.assign({}, VI.data, {decisions: r.decisions}); VI.ouv = null;
+          if (choix === 'voulu') toast('Retenu', 'Claude Code le trouve dans sa liste ; tu le suis ici, dans « Retenu ».');
+          else if (choix === 'ecarte') toast('Écarté', 'Nod ne te le reproposera pas.');
+          else if (choix === 'fait') toast('C’est noté', 'Marqué comme fait.');
+        } else toast('Veille IA', (r && r.error) || 'Le serveur de JARVIS ne répond pas.');
+      }).catch(() => toast('Veille IA', 'Le serveur de JARVIS ne répond pas.')).finally(() => { VI.dec = false; if (apres) apres(); renderView(true); });
     }
     const etiquette = (cls, ic, t) => (t ? h('span', {class: 'vi-tag ' + cls}, h('span', {class: 'vi-tag-ic', 'aria-hidden': 'true', text: ic}), t) : null);
-    function carte(p, top, pa) {
-      const c = CAT[p.categorie] || CAT.autre, u = lienSur(p.lien);
-      const ec = VI.eclat && p.n && VI.eclat.n === p.n && Date.now() < VI.eclat.t;   /* 0.154.0 : l'éclat survit à un nouveau rendu de la vue */
-      /* 0.159.0 : classe « vi-une » (jamais « top », qui entrait en collision avec l'en-tête collant .top) */
-      return h('article', {class: 'vi-card' + (top ? ' vi-une' : '') + (ec ? ' vi-eclat' : ''), style: '--vc:' + c[1], 'data-cat': p.categorie, 'data-n': p.n ? String(p.n) : null},
-        top ? h('div', {class: 'vi-top', text: '🎯 À essayer en premier'}) : null,
-        h('div', {class: 'vi-meta'}, h('span', {class: 'vi-cat', text: c[0]}), h('span', {class: 'vi-src', text: [p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ')})),
-        h('h3', {class: 'vi-titre', text: p.titre}),
+    /* le détail d'un point : ce qui sort, ce que ça change chez lui (le bloc le plus visible), quoi mettre en place, coût et risque, la source */
+    function detail(p) {
+      const u = lienSur(p.lien), nv = p.genre === 'nouveau';
+      return h('div', {class: 'vj-det'},
         p.quoi ? h('p', {class: 'vi-quoi', text: p.quoi}) : null,
+        nv && p.gain ? h('div', {class: 'vj-gain'}, h('b', {text: 'Ce que ça te rapporterait'}), h('p', {text: p.gain})) : null,
+        nv && p.remplace ? h('div', {class: 'vi-scen'}, h('b', {text: 'À la place de quoi'}), h('p', {text: p.remplace})) : null,
         p.chezToi ? h('div', {class: 'vi-chez'}, h('b', {text: 'Chez toi'}), h('p', {text: p.chezToi})) : null,
         p.scenario ? h('div', {class: 'vi-scen'}, h('b', {text: 'À mettre en place'}), h('p', {text: p.scenario})) : null,
         (p.cout || p.risque) ? h('div', {class: 'vi-tags'}, etiquette('cout', '⏱', p.cout), etiquette('risque', '⚠', p.risque)) : null,
-        h('div', {class: 'vi-acts'}, btn('Je veux l’essayer', () => essayer(p, pa), 'sm' + (top ? ' main' : ''), 'chat'),
-          u ? h('a', {class: 'btn sm ghost', href: u, target: '_blank', rel: 'noopener noreferrer'}, 'Lire la source') : null));
+        u ? h('a', {class: 'vj-src', href: u, target: '_blank', rel: 'noopener noreferrer'}, 'Lire la source' + (p.source ? ' · ' + p.source : '')) : null);
+    }
+    /* les gestes d'un point, selon ce qu'il a déjà tranché */
+    function gestes(p, apres) {
+      if (!p.id || p.sansDecision) return null;
+      const d = decDe(p), c = d ? d.choix : '';
+      if (c === 'voulu') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat voulu', text: 'Retenu le ' + jourD(d.at) + ' · dans la liste de Claude Code'}),
+        h('div', {class: 'vj-btns'}, btn('Annuler', () => decider(p, 'aucun', apres), 'ghost'), btn('C’est fait', () => decider(p, 'fait', apres), 'main', 'check')));
+      if (c === 'fait') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat fait', text: 'Fait'}), h('div', {class: 'vj-btns un'}, btn('Le remettre à faire', () => decider(p, 'voulu', apres), 'ghost')));
+      if (c === 'ecarte') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat ecarte', text: 'Écarté le ' + jourD(d.at) + ' · Nod ne le repropose plus'}), h('div', {class: 'vj-btns un'}, btn('Le reprendre', () => decider(p, 'aucun', apres), 'ghost')));
+      return h('div', {class: 'vj-gest'}, h('div', {class: 'vj-btns'}, btn('Pas pour moi', () => decider(p, 'ecarte', apres), ''), btn('Je le veux', () => decider(p, 'voulu', apres), 'main', 'check')));
+    }
+    const sousTitre = (p) => [p.genre === 'nouveau' ? 'Nouvel outil' : nomOutil(p), p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ');
+    /* la fiche d'un point (toucher sa ligne l'ouvre) : les gestes d'abord, le détail dessous */
+    function fiche(p) { openSheet({kicker: sousTitre(p), title: p.titre, actions: [], extra: () => h('div', {class: 'vj-fiche', 'data-id': p.id || null}, gestes(p, () => closeSheet()), detail(p))}); }
+    const puce = (c) => (c === 'voulu' ? h('span', {class: 'vj-chip voulu', text: 'Retenu'}) : c === 'fait' ? h('span', {class: 'vj-chip fait', text: 'Fait'}) : c === 'ecarte' ? h('span', {class: 'vj-chip ecarte', text: 'Écarté'}) : null);
+    const ligne = (p, top) => { const c = choixDe(p);
+      return h('button', {type: 'button', class: 'vj-row' + (top ? ' une' : ''), 'data-id': p.id || null, 'data-etat': c || null, onclick: () => fiche(p)},
+        h('span', {class: 'vj-row-c'}, top ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null, h('b', {class: 'vj-row-t', text: p.titre}),
+          (p.genre === 'nouveau' ? p.gain : p.chezToi) ? h('span', {class: 'vj-row-x', text: p.genre === 'nouveau' ? p.gain : p.chezToi}) : null, puce(c)),
+        h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})); };
+    /* tous les points connus (tous les passages, sans doublon), et les décisions dont le point a quitté l'historique */
+    function tousPoints(ps) {
+      const vus = new Set(), tous = [];
+      for (const pa of ps) for (const p of pa.points || []) { if (!p.id || vus.has(p.id)) continue; vus.add(p.id); tous.push(Object.assign({vuLe: pa.at, top: pa === ps[0] && Number.isInteger(pa.aEssayer) && pa.points[pa.aEssayer] === p}, p)); }
+      for (const [id, d] of Object.entries(DEC())) if (!vus.has(id)) tous.push(Object.assign({vuLe: d.at}, d, {id}));
+      return tous;
+    }
+    /* « Retenu » : ce qu'il a voulu, tous passages confondus, suivi jusqu'à « C'est fait » */
+    function suivi(el, ps) {
+      const tous = tousPoints(ps), att = tous.filter((p) => choixDe(p) === 'voulu'), faits = tous.filter((p) => choixDe(p) === 'fait');
+      if (!att.length && !faits.length) return;
+      el.append(h('button', {type: 'button', class: 'vj-suivi', onclick: () => openSheet({kicker: 'Veille IA', title: 'Ce que tu as retenu', actions: [],
+          extra: () => h('div', {class: 'vj-fiche'}, att.length ? h('div', {class: 'vj-rows'}, att.map((p) => ligne(p, false))) : null, faits.length ? h('p', {class: 'vj-grp-s', text: 'Déjà fait'}) : null, faits.length ? h('div', {class: 'vj-rows'}, faits.map((p) => ligne(p, false))) : null)})},
+        h('span', {class: 'ic', html: icon('check', 16)}), h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Retenu'}), ' ' + [att.length ? att.length + ' en attente chez Claude Code' : '', faits.length ? faits.length + (faits.length > 1 ? ' faits' : ' fait') : ''].filter(Boolean).join(' · ')),
+        h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
+    }
+    /* ---- proposition A : par outil. Une rubrique par outil qu'il a, une ligne par nouveauté ; toucher ouvre la fiche. ---- */
+    function rendA(el, pa, pts, ia) {
+      const vifs = pts.filter((p) => choixDe(p) !== 'ecarte'), ordre = OUT().map((o) => o.id), rang = (k) => (ordre.indexOf(k) < 0 ? 99 : ordre.indexOf(k));
+      const maj = vifs.filter((p) => p.genre !== 'nouveau'), nv = vifs.filter((p) => p.genre === 'nouveau'), top = ia != null ? pts[ia] : null;
+      const cles = [...new Set(maj.map((p) => p.outil || ''))].sort((a, b) => (top && (top.outil || '') === a ? -1 : top && (top.outil || '') === b ? 1 : rang(a) - rang(b)));
+      for (const k of cles) { const g = maj.filter((p) => (p.outil || '') === k);
+        el.append(h('section', {class: 'vj-grp', 'data-outil': k || 'autre'}, h('header', {class: 'vj-grp-h'}, h('h3', {text: nomOutil(g[0]) || 'Autres'}), h('span', {class: 'vj-n', text: String(g.length)})),
+          h('div', {class: 'vj-rows'}, g.map((p) => ligne(p, p === top))))); }
+      if (nv.length) el.append(h('section', {class: 'vj-grp neuf', 'data-outil': 'nouveau'}, h('header', {class: 'vj-grp-h'}, h('h3', {text: nv.length > 1 ? 'Nouveaux outils à considérer' : 'Nouvel outil à considérer'}), h('span', {class: 'vj-n', text: String(nv.length)})),
+        h('p', {class: 'vj-grp-s', text: 'Tu ne l’as pas. Il n’est là que parce qu’il rapporterait quelque chose de net.'}), h('div', {class: 'vj-rows'}, nv.map((p) => ligne(p, false)))));
+      if (!vifs.length) el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Tout est tranché'}), h('p', {text: 'Plus rien à regarder dans cette veille.'})));
+    }
+    /* ---- proposition B : une carte à la fois. Chaque point se tranche l'un après l'autre, comme la pile de « Pour moi ». ---- */
+    function rendB(el, pa, pts, ia) {
+      const ord = ia != null && pts[ia] ? [pts[ia], ...pts.filter((_, k) => k !== ia)] : pts.slice(), reste = ord.filter((p) => !choixDe(p));
+      if (!reste.length) { const n = (c) => pts.filter((p) => choixDe(p) === c).length;
+        el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Tout est tranché'}), h('p', {text: [n('voulu') + n('fait') ? (n('voulu') + n('fait')) + ' retenu' + (n('voulu') + n('fait') > 1 ? 's' : '') : '', n('ecarte') ? n('ecarte') + ' écarté' + (n('ecarte') > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') || 'Rien à trancher.'})));
+        return; }
+      if (!(VI.pi < reste.length)) VI.pi = 0; const p = reste[VI.pi], nv = p.genre === 'nouveau';
+      el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À trancher'}), h('span', {class: 'vj-pile-n', text: String(reste.length)}), h('span', {class: 'vj-pile-pos', text: (VI.pi + 1) + ' sur ' + reste.length})));
+      el.append(h('div', {class: 'vj-pile'}, reste.length > 2 ? h('i', {class: 'g3'}) : null, reste.length > 1 ? h('i', {class: 'g2'}) : null,
+        h('article', {class: 'vj-carte' + (nv ? ' neuf' : ''), 'data-id': p.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? 'Nouvel outil' : nomOutil(p) || 'Veille IA'}), p === pts[ia] ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null),
+          h('h3', {class: 'vi-titre', text: p.titre}), detail(p))));
+      el.append(h('div', {class: 'vj-pile-bar'}, btn('Pas pour moi', () => decider(p, 'ecarte'), ''), btn('Je le veux', () => decider(p, 'voulu'), 'main', 'check')));
+      if (reste.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { VI.pi = (VI.pi + 1) % reste.length; renderView(true); }}, 'Plus tard : la suivante ›'));
+    }
+    /* ---- proposition C : trois onglets, tous passages confondus. À trancher, Retenu, Écarté ; une ligne se déplie sur place. ---- */
+    function rendC(el, ps) {
+      const tous = tousPoints(ps).sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0)), T = {atr: tous.filter((p) => !choixDe(p)), ret: tous.filter((p) => ['voulu', 'fait'].includes(choixDe(p))), eca: tous.filter((p) => choixDe(p) === 'ecarte')};
+      if (!T[VI.o]) VI.o = 'atr';
+      el.append(h('div', {class: 'seg vi-dates vj-onglets', role: 'group', 'aria-label': 'Veille IA'}, [['atr', 'À trancher'], ['ret', 'Retenu'], ['eca', 'Écarté']].map(([k, l]) =>
+        h('button', {type: 'button', 'aria-pressed': String(VI.o === k), 'data-o': k, onclick: () => { VI.o = k; VI.ouv = null; renderView(true); }}, l, h('span', {class: 'vj-on', text: String(T[k].length)})))));
+      const L = T[VI.o];
+      if (!L.length) { el.append(h('div', {class: 'vj-rien'}, h('b', {text: VI.o === 'atr' ? 'Rien à trancher' : VI.o === 'ret' ? 'Rien de retenu' : 'Rien d’écarté'}), h('p', {text: VI.o === 'atr' ? 'Tout ce que Nod a trouvé pour tes outils est tranché.' : VI.o === 'ret' ? 'Ce que tu veux essayer arrive ici, jusqu’à « C’est fait ».' : 'Ce que tu écartes n’est plus reproposé.'}))); return; }
+      el.append(h('div', {class: 'vj-acc-l'}, L.map((p) => { const ouvert = VI.ouv === p.id, nv = p.genre === 'nouveau';
+        return h('article', {class: 'vj-acc' + (ouvert ? ' on' : '') + (nv ? ' neuf' : ''), 'data-id': p.id},
+          h('button', {type: 'button', class: 'vj-acc-h', 'aria-expanded': String(ouvert), onclick: () => { VI.ouv = ouvert ? null : p.id; renderView(true); }},
+            h('span', {class: 'vj-row-c'}, h('span', {class: 'vj-acc-m'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? 'Nouvel outil' : nomOutil(p) || 'Veille IA'}), p.top && !choixDe(p) ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : h('span', {class: 'vj-vu', text: 'vu ' + quandP(p.vuLe)}), puce(choixDe(p) === 'fait' ? 'fait' : '')),
+              h('b', {class: 'vj-row-t', text: p.titre}), !ouvert && (nv ? p.gain : p.chezToi) ? h('span', {class: 'vj-row-x', text: nv ? p.gain : p.chezToi}) : null),
+            h('span', {class: 'vj-chev' + (ouvert ? ' bas' : ''), 'aria-hidden': 'true', text: '›'})),
+          ouvert ? h('div', {class: 'vj-acc-b'}, detail(p), gestes(p)) : null); })));
     }
     /* 0.147.0 (sa capture du 3/12/2026, « Suivre un jeu ») : un trait bleu dans le titre de la feuille, le curseur du champ resté à l'endroit
        où il était avant que le clavier ne fasse remonter la feuille (iOS ne le redessine pas). Quand le clavier change la zone visible, la
@@ -14779,60 +14874,63 @@ void main(){
       if (nt) ia = pts.findIndex((x) => x.n === +nt[1]); if ((ia == null || ia < 0) && t) ia = pts.findIndex((x) => { const a = plat(x.titre).slice(0, 18); return a.length >= 6 && (t.includes(a) || a.includes(t.slice(0, 18))); });
       return {at: sc.at, par: 'Nod Web', points: pts, aEssayer: ia >= 0 ? ia : null, nonControle: nc.slice(0, 8).map((x) => String(x).slice(0, 300)), manuel: false, range: true};
     }
+    /* 0.177.0 : la veille rangée depuis le texte est triée comme les autres (ses outils seulement, le reste laissé de côté) ; ses points ne se
+       tranchent pas (le serveur ne les connaît pas) */
+    const platA = (x) => ' ' + plat(x).replace(/[^a-z0-9.+#]+/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    const outilDuTitre = (t) => { const x = platA(t); let o = null, n = 0; for (const k of OUT()) for (const a of (k.alias || [])) if (a.length > n && x.includes(' ' + a + ' ')) { o = k; n = a.length; } return o; };
     const rangee = () => { const sc = VI.data && VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null; if (!sc) return null;
-      if (VI.rg && VI.rg.sc === sc) return VI.rg.r; const r = rangerTexte(sc); VI.rg = {sc, r}; return r; };
-    function versPoint(n) {
-      if (VI.f !== 'tout') { VI.f = 'tout'; renderView(true); }
-      setTimeout(() => { const c = document.querySelector('#view .vi-card[data-n="' + n + '"]'); if (!c) return;
-        const lst = c.closest('.vi-liste'); if (lst) lst.classList.remove('ux-rv', 'ux-rv-on');
-        c.classList.remove('ux-rv', 'ux-rv-on');
-        scrollToEl(c);
-        VI.eclat = {n, t: Date.now() + 2200}; c.classList.remove('vi-eclat'); void c.offsetWidth; c.classList.add('vi-eclat');
-        setTimeout(() => { VI.eclat = null; document.querySelectorAll('#view .vi-eclat').forEach((x) => x.classList.remove('vi-eclat')); }, 2200); }, 60);
-    }
+      if (VI.rg && VI.rg.sc === sc) return VI.rg.r; let r = rangerTexte(sc);
+      if (r && OUT().length) { const top = Number.isInteger(r.aEssayer) ? r.points[r.aEssayer] : null, hors = [];
+        r.points.forEach((p) => { const o = outilDuTitre(p.titre); if (o) Object.assign(p, {outil: o.id, outilNom: o.nom, genre: 'maj'}); else hors.push({titre: p.titre, raison: 'un outil qu’il n’a pas'}); });
+        r.points = r.points.filter((p) => p.outil); r.horsSujet = hors; r.aEssayer = top && r.points.indexOf(top) >= 0 ? r.points.indexOf(top) : null; }
+      VI.rg = {sc, r}; return r; };
     VIEWS['veille-ia'] = (el) => {
       viLoad();
       if (!viOn()) { el.append(emptyState('La Veille IA arrive avec la mise à jour de ton serveur.')); return; }
       if (!VI.data) { el.append(emptyState('Lecture de la Veille IA…')); return; }
       const ps = (VI.data.passages || []).slice();
-      el.append(h('p', {class: 'vi-intro'}, 'Tous les 3 jours, Nod lit les notes de version, les revues d’experts, Hacker News, Reddit et YouTube, et te dit ', h('b', {text: 'ce que tu peux en faire chez toi'}), '.'));
-      /* 0.141.0 : la lancer à volonté ; pendant qu'elle tourne, « Nod cherche… » (la page se relit seule) ; le résultat remplace le dernier passage */
-      const ec = VI.data.enCours, sr = VI.data.sansReponse;
-      if (VI.data.lancable) el.append(h('div', {class: 'vi-lance' + (ec ? ' on' : '')},
-        h('p', {}, ec ? [h('span', {class: 'vi-pouls', 'aria-hidden': 'true'}), h('b', {text: 'Nod cherche…'}), ' lancée à ' + hmV(ec.depuis) + ' ; le résultat s’affiche ici (10 à 30 min).']
-          : sr ? ['La veille lancée à ' + hmV(sr.depuis) + ' n’a rien rendu. Tu peux la relancer.'] : ['Envie de la refaire tout de suite ? Un passage de Nod sur ton forfait.']),
-        h('button', {type: 'button', class: 'btn sm' + (ec ? '' : ' main'), disabled: ec ? '' : null, onclick: lancer}, h('span', {class: 'ic', html: icon('etincelle', 16)}), ec ? 'En cours…' : 'Lancer maintenant')));
-      if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
-      /* 0.146.0 (3/12/2026 : le premier « Lancer maintenant » a rendu 7 points en texte seulement, Nod ne voyait pas encore l'outil des
-         cartes) : le compte rendu complet du dernier passage, s'il est plus récent que les cartes, s'affiche en tête, en texte (jamais en HTML) */
+      /* 0.146.0 / 0.154.0 : le compte rendu en texte du dernier passage, s'il est plus récent que les cartes, est rangé par JARVIS (trié comme
+         les autres : ses outils seulement) ; s'il ne se range pas, il s'affiche tel quel, en texte (jamais en HTML) */
       const sc0 = VI.data.secours && typeof VI.data.secours.texte === 'string' ? VI.data.secours : null, rg = sc0 ? rangee() : null, sc = rg ? null : sc0;
-      if (rg) ps.unshift(rg);   /* 0.154.0 : le texte rangé en cartes passe en premier (sur une copie, sans muter VI.data.passages) */
-      if (sc) el.append(h('section', {class: 'vi-secours'}, h('p', {class: 'vi-quand', text: 'Dernière veille ' + quandP(sc.at) + ' à ' + hmV(sc.at) + ' · en texte : les cartes n’ont pas pu être faites cette fois'}), h('div', {class: 'vi-texte', text: sc.texte})));
-      if (!ps.length) { if (!sc) el.append(emptyState('Pas encore de Veille IA : la première arrive au prochain passage de Nod (tous les 3 jours, vers 9 h).')); return; }
+      if (rg) ps.unshift(rg);
       if (VI.i >= ps.length) VI.i = 0;
+      const pa = STYLE === 'c' ? ps[0] : ps[VI.i], pts = (pa && pa.points) || [], ia = pa && Number.isInteger(pa.aEssayer) && pts[pa.aEssayer] ? pa.aEssayer : null;
+      if (pa && pa.range) pts.forEach((p) => { p.sansDecision = true; });
+      /* l'en-tête, sur une ligne : quand, combien, et « Relancer » (0.141.0 : à volonté ; pendant qu'elle tourne, la page se relit seule) */
+      const ec = VI.data.enCours, sr = VI.data.sansReponse, nv = pts.filter((p) => p.genre === 'nouveau').length, mj = pts.length - nv;
+      const quand = !pa ? 'Pas encore de veille' : (pa === ps[0] ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at);
+      const combien = !pa ? 'Tous les 3 jours, vers 9 h' : [pts.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils' : ' nouvel outil') : ''].filter(Boolean).join(' · ') : 'rien de neuf pour tes outils',
+        pa.range ? 'rangée par JARVIS' : pa.manuel ? 'lancée par toi' : ''].filter(Boolean).join(' · ');
+      el.append(h('div', {class: 'vj-tete' + (ec ? ' on' : '')},
+        h('p', {class: 'vj-tete-t'}, ec ? [h('b', {}, h('span', {class: 'vi-pouls', 'aria-hidden': 'true'}), 'Nod cherche…'), h('span', {text: 'lancée à ' + hmV(ec.depuis) + ' ; le résultat arrive ici (10 à 30 min)'})]
+          : [h('b', {class: 'vi-quand', text: quand}), h('span', {text: sr ? 'La veille lancée à ' + hmV(sr.depuis) + ' n’a rien rendu : tu peux la relancer.' : combien})]),
+        VI.data.lancable ? h('button', {type: 'button', class: 'btn sm vj-relance', disabled: ec ? '' : null, title: 'Un passage de Nod sur ton forfait', onclick: lancer}, h('span', {class: 'ic', html: icon('etincelle', 16)}), ec ? 'En cours…' : 'Relancer') : null));
+      if (ec && !VI.poll) VI.poll = setTimeout(() => { VI.poll = 0; if (TAB === 'veille-ia') viLoad(true); }, window.__VI_POLL || 15000);
+      if (sc) el.append(h('section', {class: 'vi-secours'}, h('p', {class: 'vi-quand', text: 'Veille ' + quandP(sc.at) + ' à ' + hmV(sc.at) + ' · en texte : elle n’a pas pu être rangée cette fois'}), h('div', {class: 'vi-texte', text: sc.texte})));
+      if (!ps.length) { if (!sc) el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Pas encore de Veille IA'}), h('p', {text: 'Tous les 3 jours, Nod regarde ce qui change dans tes outils et ce que tu peux en faire. La première arrive à son prochain passage, vers 9 h.'}))); return; }
+      if (STYLE === 'c') { rendC(el, ps); pied(el, pa, pa.range ? sc0 : null); return; }
+      suivi(el, ps);
       if (ps.length > 1) {
         const jrs = ps.slice(0, 6).map((x, k) => k === 0 && !sc ? 'Dernière' : quandP(x.at));
         const dbl = jrs.filter((l, k) => k > 0 && jrs.indexOf(l) !== k);
         el.append(h('div', {class: 'seg vi-dates', role: 'group', 'aria-label': 'Passage'}, ps.slice(0, 6).map((x, k) => {
           const base = jrs[k], lbl = base !== 'Dernière' && dbl.includes(base) ? base + ' ' + hmV(x.at) : base;
-          return h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.f = 'tout'; renderView(true); }}, lbl);
+          return h('button', {type: 'button', 'aria-pressed': String(VI.i === k), onclick: () => { VI.i = k; VI.pi = 0; renderView(true); }}, lbl);
         })));
       }
-      const pa = ps[VI.i], pts = pa.points || [], ia = Number.isInteger(pa.aEssayer) ? pa.aEssayer : null;
-      el.append(h('p', {class: 'vi-quand', text: (VI.i === 0 && !sc ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at) + ' · ' + (pa.range ? 'par ' + (pa.par || 'Nod') + ' · ' : (pa.manuel ? 'lancée par toi' : 'automatique') + ' · ') + pts.length + (pts.length > 1 ? ' points' : ' point')
-        + (pa.range ? ' · rangée par JARVIS (Nod l’a rendue en texte)' : pa.par ? ' · par ' + pa.par : '')}));
-      /* 0.154.0 : un sommaire numéroté : toucher un point amène sa carte (et la fait briller) */
-      if (pts.length >= 3) el.append(h('nav', {class: 'vi-som', 'aria-label': 'Sommaire de la veille'}, pts.map((p, k) => { if (!p.n) p.n = k + 1; const c = CAT[p.categorie] || CAT.autre;
-        return h('button', {type: 'button', style: '--vc:' + c[1], onclick: () => versPoint(p.n)}, h('span', {class: 'vi-som-n', text: String(p.n)}), h('span', {class: 'vi-som-t', text: p.titre.split(/\s+[:–—-]\s+/)[0]}), k === ia ? h('span', {class: 'vi-som-top', 'aria-label': 'à essayer en premier', text: '🎯'}) : null); })));
-      if (ia != null && pts[ia]) el.append(carte(pts[ia], true, pa));
-      const reste = pts.filter((_, k) => k !== ia), presentes = FILTRES.filter(([k]) => k === 'tout' || reste.some((p) => dansFiltre(p, k)));
-      if (!presentes.some(([k]) => k === VI.f)) VI.f = 'tout';
-      if (presentes.length > 2) el.append(h('div', {class: 'vi-filtres', role: 'group', 'aria-label': 'Catégorie'}, presentes.map(([k, l]) => h('button', {type: 'button', 'aria-pressed': String(VI.f === k), 'data-f': k, onclick: () => { VI.f = k; renderView(true); }}, l))));
-      const vus = reste.filter((p) => dansFiltre(p, VI.f));
-      if (vus.length) el.append(h('div', {class: 'vi-liste'}, vus.map((p) => carte(p, false, pa))));
-      if ((pa.nonControle || []).length) el.append(h('div', {class: 'vi-nc'}, h('b', {text: '⚠️ Non contrôlé'}), h('ul', {}, pa.nonControle.map((x) => h('li', {text: x})))));
-      if (pa.range && sc0) el.append(h('details', {class: 'vi-secours'}, h('summary', {text: 'Le texte d’origine de Nod'}), h('div', {class: 'vi-texte', text: sc0.texte})));
+      if (!pts.length) el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Rien de neuf pour tes outils'}), h('p', {text: 'Nod a regardé : aucune nouveauté qui te serve depuis le passage d’avant.'})));
+      else if (STYLE === 'b') rendB(el, pa, pts, ia); else rendA(el, pa, pts, ia);
+      pied(el, pa, pa.range ? sc0 : null);
     };
+    /* le bas de la vue : ce qu'il a écarté (pour le reprendre), ce que JARVIS a laissé de côté (titres seulement), ce qui n'a pas été contrôlé */
+    function pied(el, pa, texte) {
+      const ec = STYLE === 'c' ? [] : (pa.points || []).filter((p) => choixDe(p) === 'ecarte'), hs = pa.horsSujet || [];
+      if (ec.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'ecartes'}, h('summary', {text: 'Écarté dans cette veille (' + ec.length + ')'}), h('div', {class: 'vj-rows'}, ec.map((p) => ligne(p, false)))));
+      if (hs.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'hors'}, h('summary', {text: 'Laissé de côté par JARVIS (' + hs.length + ') : des outils que tu n’as pas'}),
+        h('ul', {class: 'vj-hors'}, hs.map((x) => h('li', {}, h('span', {text: x.titre}), x.raison && !/qu’il n’a pas/.test(x.raison) ? h('small', {text: ' · ' + x.raison}) : null)))));
+      if ((pa.nonControle || []).length) el.append(h('div', {class: 'vi-nc'}, h('b', {text: '⚠️ Non contrôlé'}), h('ul', {}, pa.nonControle.map((x) => h('li', {text: x})))));
+      if (texte) el.append(h('details', {class: 'vi-secours'}, h('summary', {text: 'Le texte d’origine de Nod'}), h('div', {class: 'vi-texte', text: texte.texte})));
+    }
     document.head.append(h('style', {id: 'veille-ia-140', text: ''
       + '.vi-intro{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.45}.vi-intro b{color:var(--fg);font-weight:600}'
       + '.vi-lance{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(100deg,rgba(167,139,250,.10),rgba(34,211,238,.06));box-shadow:inset 0 0 0 1px rgba(167,139,250,.22)}'
@@ -14875,6 +14973,50 @@ void main(){
       + '.vi-filtres button[aria-pressed="true"]{color:#04121a;background:#22d3ee;border-color:#22d3ee;font-weight:600}'
       + '.vi-nc{margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(251,191,36,.07);box-shadow:inset 0 0 0 1px rgba(251,191,36,.22);color:var(--muted);font-size:13px}.vi-nc b{color:#fcd34d}.vi-nc ul{margin:6px 0 0;padding-left:18px}.vi-nc li{overflow-wrap:anywhere}'
       + '.esp-tile[data-go="veille-ia"] .esp-s{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
+      /* 0.177.0 : les lignes par outil, la fiche, la pile, les onglets ; aucune ombre animée, aucun flou (fluidité sur iPhone) */
+      + '.vj-tete{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 12px 12px 16px;border-radius:16px;border:1px solid rgba(167,139,250,.24);background:linear-gradient(100deg,rgba(167,139,250,.10),rgba(34,211,238,.06))}'
+      + '.vj-tete-t{flex:1 1 auto;min-width:0;margin:0;display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:13px;line-height:1.4}.vj-tete-t b{margin:0;color:var(--fg);font-size:14.5px;font-weight:700}.vj-tete-t span{overflow-wrap:anywhere}'
+      + '.vj-relance{flex:0 0 auto;min-height:44px;margin:0}.vj-relance[disabled]{opacity:.6}'
+      + '.vj-suivi{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;margin:0 0 14px;padding:10px 12px 10px 14px;border-radius:14px;border:1px solid rgba(34,211,238,.30);background:rgba(34,211,238,.07);color:var(--fg);font:inherit;font-size:13.5px;line-height:1.35;text-align:left}'
+      + '.vj-suivi .ic{flex:0 0 auto;color:#67e8f9}.vj-suivi-t{flex:1 1 auto;min-width:0;color:var(--muted)}.vj-suivi-t b{color:var(--fg)}'
+      + '.vj-grp{margin:0 0 18px}.vj-grp-h{display:flex;align-items:center;gap:8px;margin:0 2px 8px;min-width:0}'
+      + '.vj-grp-h h3{margin:0;min-width:0;font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#67e8f9;overflow-wrap:anywhere}.vj-grp.neuf .vj-grp-h h3{color:#fbbf24}'
+      + '.vj-n{flex:0 0 auto;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(103,232,249,.14);color:#67e8f9;font:700 12px var(--display)}.vj-grp.neuf .vj-n{background:rgba(251,191,36,.16);color:#fbbf24}'
+      + '.vj-grp-s{margin:-2px 2px 8px;color:var(--muted);font-size:12.5px;line-height:1.4}'
+      + '.vj-rows{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.035)}.vj-grp.neuf .vj-rows{border-color:rgba(251,191,36,.38);background:rgba(251,191,36,.05)}'
+      + '.vj-row{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:13px 10px 13px 16px;border:0;border-top:1px solid rgba(255,255,255,.07);border-radius:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}'
+      + '.vj-row:first-child{border-top:0}.vj-row:active{background:rgba(255,255,255,.05)}.vj-row[data-etat="fait"] .vj-row-t,.vj-row[data-etat="ecarte"] .vj-row-t{color:var(--muted)}'
+      + '.vj-row-c{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}'
+      + '.vj-row-t{font-size:15px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}'
+      + '.vj-row-x{color:var(--muted);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}'
+      + '.vj-une{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#04121a;background:linear-gradient(90deg,#22d3ee,#a78bfa)}'
+      + '.vj-chip{padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}.vj-chip.voulu{color:#67e8f9;background:rgba(34,211,238,.12);box-shadow:inset 0 0 0 1px rgba(34,211,238,.42)}'
+      + '.vj-chip.fait{color:#86efac;background:rgba(74,222,128,.10);box-shadow:inset 0 0 0 1px rgba(74,222,128,.36)}.vj-chip.ecarte{color:var(--muted);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}'
+      + '.vj-chev{flex:0 0 auto;width:18px;text-align:center;color:var(--dim);font-size:22px;line-height:1;transition:transform .18s ease}.vj-chev.bas{transform:rotate(90deg)}'
+      + '.vj-det{min-width:0}.vj-det .vi-quoi{font-size:14px}.vj-gain{margin:0 0 10px;padding:11px 13px;border-radius:14px;background:rgba(251,191,36,.09);box-shadow:inset 3px 0 0 #fbbf24}'
+      + '.vj-gain b{display:block;margin:0 0 3px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#fbbf24}.vj-gain p{margin:0;color:var(--fg);font-size:14.5px;line-height:1.45;font-weight:500;overflow-wrap:anywhere}'
+      + '.vj-src{display:inline-flex;align-items:center;min-height:44px;color:#67e8f9;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}'
+      + '.vj-gest{margin:0 0 14px}.vj-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vj-btns.un{grid-template-columns:1fr}.vj-btns .btn{min-height:48px;justify-content:center;margin:0}'
+      + '.vj-etat{margin:0 0 10px;font-size:13px;font-weight:600}.vj-etat.voulu{color:#67e8f9}.vj-etat.fait{color:#86efac}.vj-etat.ecarte{color:var(--muted)}'
+      + '.vj-fiche{margin:4px 0 6px;min-width:0}.vj-fiche .vj-rows{margin:0 0 12px}'
+      + '.vj-rien{margin:6px 0 18px;padding:22px 18px;border-radius:18px;text-align:center;border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.025)}.vj-rien b{display:block;margin:0 0 4px;font-size:16px;color:var(--fg)}.vj-rien p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}'
+      + '.vj-plie{margin:0 0 10px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02)}.vj-plie summary{display:flex;align-items:center;min-height:46px;padding:0 14px;color:var(--muted);font-size:13.5px;cursor:pointer;list-style:none}'
+      + '.vj-plie summary::-webkit-details-marker{display:none}.vj-plie summary::before{content:"›";display:inline-block;width:14px;margin-right:6px;font-size:18px;transition:transform .18s ease}.vj-plie[open] summary::before{transform:rotate(90deg)}'
+      + '.vj-plie .vj-rows{margin:0 10px 10px;border-radius:14px}.vj-hors{margin:0;padding:0 16px 12px 34px;color:var(--muted);font-size:13px;line-height:1.5}.vj-hors li{overflow-wrap:anywhere}.vj-hors small{color:var(--dim)}'
+      + '.vj-pile-h{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.vj-pile-k{font:700 12px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#67e8f9}'
+      + '.vj-pile-n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#22d3ee;color:#04121a;font:700 13px var(--display)}.vj-pile-pos{margin-left:auto;color:var(--muted);font:600 13px var(--sans)}'
+      + '.vj-pile{position:relative;padding-top:18px}.vj-pile>i{position:absolute;left:0;right:0;top:0;height:60px;border-radius:22px;border:1px solid rgba(34,211,238,.30);background:rgba(34,211,238,.05);pointer-events:none}.vj-pile>i.g2{margin:9px 12px 0}.vj-pile>i.g3{margin:0 26px;opacity:.6}'
+      + '.vj-carte{position:relative;box-sizing:border-box;width:100%;padding:18px 18px 10px;border-radius:22px;border:1px solid rgba(34,211,238,.42);background:linear-gradient(180deg,rgb(18,24,46),rgb(12,15,32));overflow:hidden}.vj-carte.neuf{border-color:rgba(251,191,36,.5)}'
+      + '.vj-carte-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}'
+      + '.vj-outil{max-width:100%;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;color:#67e8f9;background:rgba(34,211,238,.12);box-shadow:inset 0 0 0 1px rgba(34,211,238,.40);overflow-wrap:anywhere}.vj-outil.neuf{color:#fbbf24;background:rgba(251,191,36,.12);box-shadow:inset 0 0 0 1px rgba(251,191,36,.45)}'
+      + '.vj-pile-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}.vj-pile-bar .btn{min-height:50px;justify-content:center;margin:0}'
+      + '.vj-plus-tard{display:block;width:100%;min-height:44px;margin:4px 0 14px;border:0;background:none;color:var(--muted);font:600 13.5px var(--sans);cursor:pointer}'
+      + '.seg.vj-onglets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px}.seg.vj-onglets button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 6px;white-space:nowrap}'
+      + '.vj-on{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700}.seg.vj-onglets button[aria-pressed="true"] .vj-on{background:rgba(4,18,26,.22)}'
+      + '.vj-acc-l{display:flex;flex-direction:column;gap:10px;margin:0 0 16px}.vj-acc{box-sizing:border-box;width:100%;border-radius:18px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.035);overflow:hidden}.vj-acc.on{border-color:rgba(34,211,238,.42)}.vj-acc.neuf{border-color:rgba(251,191,36,.38);background:rgba(251,191,36,.05)}'
+      + '.vj-acc-h{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:13px 10px 13px 16px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}'
+      + '.vj-acc-m{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}.vj-vu{color:var(--dim);font-size:12px}.vj-acc-b{padding:0 16px 14px}.vj-acc-b .vj-gest{margin:6px 0 0}'
+      + '@media (prefers-reduced-motion:reduce){.vj-chev,.vj-plie summary::before{transition:none}}'
       + ''}));
     /* la tuile d'Espaces, en fin de grille : le nombre de points, le point à essayer */
     { const VE140 = VIEWS.espaces;
