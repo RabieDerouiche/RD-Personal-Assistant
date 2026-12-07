@@ -30,8 +30,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 **Petit chantier du 7/12 au soir (Claude ; branche `claude/exciting-faraday-jq1hyq`) : colis à retirer, rappels répétés et alerte
 près d'un point de retrait (0.180.0).** Détail : `docs/jarvis-os.md` (0.180.0). Écrit et vert : `commandes.mjs` (`_rappel`,
-`aRetirer`), route `GET /api/raccourci/colis` (clé du Raccourci), bancs `commandes` 83 et `server` 417. Dans main : PR #466 (`149eb9e`). Sur le serveur : demande
-groupée nᵒ 10 envoyée le 7/12 vers 21 h (étape 0 seule ; `docs/demandes-serveur-en-attente.md`, en tête ; compte rendu à lire et à noter). De son côté : un
+`aRetirer`), route `GET /api/raccourci/colis` (clé du Raccourci), bancs `commandes` 83 et `server` 417. Dans main : PR #466 (`149eb9e`). Sur le serveur : 0.180.0 servie
+depuis le 7/12 à 20 h 58 (demande nᵒ 10, faite ; route `GET /api/raccourci/colis` : 401 sans clé). De son côté : un
 Raccourci et une automatisation « Arrivée » par point de retrait habituel (recette donnée dans la session du 7/12). Non éprouvé en
 réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à déposer, heure de départ, rappel dicté à un lieu.
 
