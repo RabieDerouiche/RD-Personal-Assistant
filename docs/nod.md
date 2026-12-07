@@ -106,6 +106,9 @@ vraie routine avec le navigateur.
   `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
 
 - 7/12/2026 : **Mise à jour 0.10.9** (0.10.6 → 0.10.9, demandée dans JARVIS le 6/12), relue par la tâche quotidienne.
+  **Sur le serveur le 7/12 à 18 h 40** (`nod/install.sh`, code 0 en 305 s, commit `3f8fcd7`) : services en marche, les mêmes
+  4 routines aux mêmes horaires (Prix suivis toujours en pause), jeton de JARVIS accepté à 18 h 40 ; la routine « Veille IA »
+  reposée ensuite avec sa nouvelle consigne. Le kit affiche après une mise à jour les étapes d'une première installation : à ignorer.
   Rien qui touche aux garde-fous : aucun changement de `deployment/self-host` ni des Dockerfile ; les réglages posés par le kit
   (`NOD_ANALYTICS_ENABLED`, `NOD_FEEDBACK_ENABLED`, `NOD_TRACES_URL`, `NOD_ONBOARDING_EMAIL_URL`, mémoires, `NOD_IMAGE_TAG`,
   `LLM_MODEL`) existent toujours ; hôtes nouveaux dans le code : seulement ceux de WhatsApp, Telegram et Bifrost (fournisseur

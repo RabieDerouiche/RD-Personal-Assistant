@@ -1134,6 +1134,14 @@
       }
     };
   }
+  /* 0.179.0 : une carte mise de côté deux fois, préparée par l'assistant (banc : __SCEN.cotePrep) : sa phrase sur la carte « Passeport » */
+  if (SCEN.cotePrep) window.__COTE_PREPS = [{id: 'a:Passeport', etat: 'prete', at: Date.now() - 3 * 3600e3, texte: 'Prêt : la page de rendez-vous du consulat, la liste des pièces à apporter et le montant du timbre sont dans ma conversation, avec les créneaux ouverts cette semaine → Ton geste : réserver le créneau qui te convient.'}];
+  /* 0.179.0 : ce que Claude a proposé et qui attend son oui (banc : __SCEN.accords) : un ordre pour un bot, long, avec un mot insécable ; une
+     mission pour Claude ; une mission déjà finie (jamais en carte). Textes inventés. */
+  if (SCEN.accords) window.__ACCORDS = {missions: [
+    {id: 'acc1', status: 'a_approuver', at: Date.now() - 20 * 60000, agent: 'iris', agentNom: 'Iris', par: 'Claude', text: 'Prépare la relance du dossier de la toiture : retrouve le dernier échange avec le syndic, la référence Dossier-2026-TOITURE-0000000000000000000000000000000000000042, et écris un brouillon de relance courtois. N’envoie rien : dis-moi « Prêt : … → Ton geste : … » quand le brouillon est dans mes brouillons.'},
+    {id: 'acc2', status: 'a_approuver', at: Date.now() - 50 * 60000, agent: 'claude', agentNom: '', par: 'Claude', text: 'Comparer trois assurances habitation pour un T3 et résumer en cinq points.'},
+    {id: 'acc3', status: 'terminee', at: Date.now() - 864e5, done: Date.now() - 86e6, agent: 'claude', agentNom: '', par: 'Claude', text: 'Mission déjà finie.', result: 'Fait.'}]};
   if (SCEN.initiatives) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     /* 0.177.0 : `initiatives: 'suivi'` : une carte par sujet (une réponse qui donne une date), ce que l'assistant a fait sur le fil, deux cartes du même dossier qui se suivent */
     if (SCEN.initiatives === 'suivi') window.__INITIATIVES = {maj: now, lecture: {enCours: false, erreur: ''}, propositions: [

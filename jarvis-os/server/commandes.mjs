@@ -332,7 +332,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       else if (j < 0) alerte = {genre: 'retrait', jours: 0, texte: 'Le délai de retrait est passé depuis le ' + fr(retraitJusqua) + ' : le colis repart sans doute chez l’expéditeur.'}; }
     else if (statut === 'a_retirer' && !main) { const d = pas.filter((x) => x.statut === 'a_retirer').pop(), j = d ? ecart(ymdParis(Date.parse(d.le)), auj) : 0;
       if (j >= 4) alerte = {genre: 'retrait', jours: j, texte: 'Ton colis t’attend en point de retrait depuis ' + j + ' jours : un point de retrait ne le garde que quelques jours avant de le renvoyer.'}; }
-    /* 0.179.0 : le rappel d'un colis à retirer revient (une seule notification s'oubliait) : tous les 3 jours depuis son arrivée, chaque jour
+    /* 0.180.0 : le rappel d'un colis à retirer revient (une seule notification s'oubliait) : tous les 3 jours depuis son arrivée, chaque jour
        les 3 derniers jours avant la date limite, une fois le délai passé. « cle » change à chaque rappel dû : suite() ne prévient qu'une fois par clé. */
     let rappel = null;
     if (statut === 'a_retirer' && !main) { const d = pas.filter((x) => x.statut === 'a_retirer').pop(), depuis = d ? ecart(ymdParis(Date.parse(d.le)), auj) : 0, reste = retraitJusqua ? ecart(auj, retraitJusqua) : null;
@@ -379,7 +379,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (C.migre) { C.examinees = [...new Set(C.examinees.concat(cmds.map((c) => c.id)))].slice(-400); delete C.migre; }   /* relecture complète : rien n'est reproposé pour ce qui existait */
     if (!depart && bouge.length > 3) await push({title: bouge.length + ' commandes ont bougé', body: bouge.slice(0, 5).map((c) => TXT(nom(c), 50) + ' : ' + ANNONCE[c.statut]).join('\n'), url: '/#achats', tag: 'commandes-' + now()}).catch(() => {});
     else if (!depart) for (const c of bouge) await push({title: TXT(nom(c), 60) + ' : ' + ANNONCE[c.statut], body: c.statut === 'livree' ? 'Livrée' + (c.retour ? ' : retour possible jusqu’au ' + c.retour.jusqua.split('-').reverse().join('/') + '.' : '.') : c.statut === 'a_retirer' ? 'Ton colis t’attend en point de retrait' + (c.retraitJusqua ? ' : à retirer avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus.' : '.') : c.statut === 'non_remise' ? 'Le colis n’a pas pu t’être remis : regarde l’avis du transporteur.' : c.prevue ? 'Livraison prévue le ' + c.prevue.split('-').reverse().join('/') + '.' : 'Mis à jour d’après ton mail.', url: '/#voir-commande-' + c.id, tag: 'commande-' + c.id}).catch(() => {});
-    /* un colis à retirer : prévenu une fois par rappel dû (0.179.0 : _rappel, voir construire), jamais la nuit (le rappel attend le matin) ;
+    /* un colis à retirer : prévenu une fois par rappel dû (0.180.0 : _rappel, voir construire), jamais la nuit (le rappel attend le matin) ;
        un délai de retour ne sonne pas (0.130.0) */
     const h = +new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', hour12: false}).format(new Date(now())).slice(0, 2);
     for (const c of cmds) { if (!c._rappel || c.finie) continue; const k = c.id + '|retrait|' + c._rappel.cle; if (C.alertes.includes(k)) continue;

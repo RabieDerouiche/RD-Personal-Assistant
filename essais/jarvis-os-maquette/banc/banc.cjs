@@ -3126,6 +3126,76 @@ srv.listen(0, async () => {
       ok('0.177 Pour moi : son oui sur la carte regroupée la retire en une fois (plus de seconde carte « réponse » pour le même mail)', b.reste === 2 && /agenda/i.test(b.toast), JSON.stringify(b));
       await q.context().close();
     });
+    await seg(174, async () => {
+      /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième
+         mise de côté, la préparation est demandée à son assistant ; ce qu'il a préparé se lit sur la carte ; mesuré à la largeur de son iPhone */
+      const q = await pageWith({cotePrep: true}, '#demandes'); await calme(q);
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      const carte = (re) => { const W = document.documentElement.clientWidth, a = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(re).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')), pr = a && a.querySelector('.item-prep');
+        return {W, la: !!a, prep: pr ? pr.textContent : '', etat: pr ? pr.dataset.prep : '', dehors: a ? [a, ...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1, coupe: pr ? +(pr.scrollWidth > pr.clientWidth + 1) : -1}; };
+      const c1 = await q.evaluate(carte, '^Passeport'), c0 = await q.evaluate(carte, '^Relance syndic');
+      ok('0.179 Pour moi : la carte que son assistant a préparée le dit, avec sa phrase (« Prêt : … → Ton geste : … ») ; une carte sans préparation ne porte rien ; rien ne dépasse ni n’est coupé',
+        c1.la && c1.etat === 'prete' && /^Préparé par OpenBot/.test(c1.prep) && /Ton geste : réserver/.test(c1.prep) && c1.dehors === 0 && c1.coupe === 0 && c0.la && !c0.prep && c1.W <= 430, JSON.stringify([c1, c0]));
+      const ouvrir = async (re) => { await q.evaluate((src) => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); const c = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(src).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')); [...c.querySelectorAll('button')].find((x) => /^(Plus…|Ouvrir ›)$/.test(x.textContent.trim())).click(); }, re); await q.waitForTimeout(700); };
+      await ouvrir('^Passeport'); const f1 = await q.evaluate(() => { const s = document.getElementById('sheet'); return s && !s.hidden ? s.innerText : ''; });
+      ok('0.179 Pour moi : la feuille de la carte dit aussi ce qui a été préparé', /Préparé par OpenBot/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
+      await q.evaluate(() => { const x = document.querySelector('#sheet .sheet-close, #sheet [aria-label="Fermer"]'); if (x) x.click(); }); await q.keyboard.press('Escape').catch(() => {}); await q.waitForTimeout(400);
+      /* première mise de côté : rien n'est demandé ; remise dans Pour moi, puis deuxième mise de côté : la préparation est demandée */
+      const plusTard = async (re) => { await ouvrir(re); await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].find((x) => /^Plus tard/.test(x.textContent)).click()); await q.waitForTimeout(400);
+        await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-pick .btn')].find((x) => /Sans date/.test(x.textContent)).click()); await q.waitForTimeout(700);
+        return q.evaluate(() => ({toast: (document.getElementById('toasts') || {}).textContent || '', cote: [...document.querySelectorAll('.cote-it')].map((x) => ({t: x.textContent, prep: (x.querySelector('.cote-prep') || {}).textContent || ''}))})); };
+      const t1 = await plusTard('^Dates du voyage');
+      await q.evaluate(() => [...document.querySelectorAll('.cote-it')].find((x) => /^Dates du voyage/.test(x.textContent)).querySelector('.btn').click()); await q.waitForTimeout(600);
+      const t2 = await plusTard('^Dates du voyage'), it2 = t2.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''};
+      ok('0.179 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la préparation de l’étape suivante est demandée à son assistant, dit dans le message et sur la carte de côté',
+        !/OpenBot/.test(t1.toast) && !(t1.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''}).prep && /deuxième fois/.test(t2.toast) && /OpenBot/.test(t2.toast) && /Préparation demandée à OpenBot/.test(it2.prep), JSON.stringify([t1.toast, t2.toast, it2]));
+      const m = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.cote-it')].map((c) => [[c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, [...c.querySelectorAll('small, b')].filter((e) => e.scrollWidth > e.clientWidth + 1).length]); });
+      ok('0.179 Pour moi : dans « En attente, plus tard, en rappel », rien ne dépasse ni n’est coupé avec la ligne de préparation', m.length >= 1 && m.every((x) => x[0] === 0 && x[1] === 0), JSON.stringify(m));
+      await q.context().close();
+    });
+    await seg(179, async () => {
+      /* 0.179.0 (7/12/2026 ; défaut constaté : trois ordres proposés par Claude attendaient son accord au bas d'Équipe › Demandes, sous
+         « Missions de Claude », texte coupé sur une ligne : introuvables) : ce qui attend son oui est en tête de « Pour moi », texte entier */
+      const q = await pageWith({grokOff: true, accords: true}, '#demandes'); await calme(q);
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      await q.waitForFunction(() => document.querySelectorAll('#view .acc-card').length === 2, null, {timeout: 8000}).catch(() => {});
+      const lis = () => q.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .acc-card')], pn = cs[0] && cs[0].closest('.panel');
+        return {W, titre: pn ? (pn.querySelector('h2') || {}).textContent : '', premier: pn ? +(pn === document.querySelector('#view .panel')) : -1,
+          cartes: cs.map((c) => ({id: c.dataset.acc, tete: (c.querySelector('.item-bot') || {}).textContent || '', etat: (c.querySelector('.ndf-etat') || {}).textContent || '', txt: (c.querySelector('p') || {}).textContent || '', btn: [...c.querySelectorAll('button')].map((x) => x.textContent.trim()), h: Math.min(...[...c.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().height))),
+            dehors: [c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, coupe: [...c.querySelectorAll('p, small, span')].filter((e) => e.scrollWidth > e.clientWidth + 1).length})),
+          toast: (document.getElementById('toasts') || {}).textContent || ''}; });
+      const a = await lis(), o = a.cartes.find((x) => x.id === 'acc1') || {btn: []}, m = a.cartes.find((x) => x.id === 'acc2') || {btn: []};
+      ok('0.179 Pour moi : ce que Claude a proposé et qui attend son oui est en tête, en cartes « Attend ton oui » (un ordre, une mission ; une mission finie n’y est pas)',
+        a.cartes.length === 2 && /^Attend ton oui/.test(a.titre) && a.premier === 1 && a.cartes.every((x) => x.etat === 'Attend ton oui'), JSON.stringify({titre: a.titre, premier: a.premier, n: a.cartes.length}));
+      ok('0.179 Pour moi : l’ordre dit à qui il part (OpenBot, Grok Bot arrêté), qui le propose, et se lit EN ENTIER (jusqu’à sa dernière phrase) ; « Oui » dit où il part, « Non » à côté',
+        /^Ordre pour OpenBot/.test(o.tete) && /proposé par Claude/.test(o.tete) && /Ton geste : … » quand le brouillon est dans mes brouillons\.$/.test(o.txt) && o.btn[0] === 'Oui, envoie-le à OpenBot' && o.btn[1] === 'Non' && /^Mission pour Claude/.test(m.tete) && m.btn[0] === 'Oui, lance-la', JSON.stringify([o, m]).slice(0, 700));
+      ok('0.179 Pour moi : avec un texte long et un mot insécable, rien ne dépasse ni n’est coupé ; boutons d’au moins 44 px (largeur de son iPhone)', a.W <= 430 && a.cartes.every((x) => x.dehors === 0 && x.coupe === 0 && x.h >= 44), JSON.stringify(a.cartes.map((x) => [x.dehors, x.coupe, x.h])));
+      await q.evaluate(() => [...document.querySelectorAll('#view .acc-card[data-acc="acc2"] button')].find((x) => x.textContent.trim() === 'Non').click()); await q.waitForTimeout(700); const b1 = await lis();
+      ok('0.179 Pour moi : « Non » retire la carte et dit que rien n’est parti', b1.cartes.length === 1 && b1.cartes[0].id === 'acc1' && /Refusé/.test(b1.toast) && /Rien n’est parti/.test(b1.toast), JSON.stringify([b1.cartes.map((x) => x.id), b1.toast]));
+      await q.evaluate(() => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); [...document.querySelectorAll('#view .acc-card[data-acc="acc1"] button')].find((x) => /^Oui/.test(x.textContent.trim())).click(); }); await q.waitForTimeout(700); const b2 = await lis();
+      ok('0.179 Pour moi : « Oui » retire la carte et dit que l’ordre est parti à OpenBot', b2.cartes.length === 0 && /Ordre parti à OpenBot/.test(b2.toast), JSON.stringify([b2.cartes.length, b2.toast]));
+      await q.context().close();
+      /* avec un serveur (simulé : ses réponses sont écrites ici) : les mêmes cartes viennent de /api/missions, « Oui » poste l'accord ; la
+         notification (#voir-mission-<id>) ouvre « Pour moi » sur la carte ; dans Équipe › Demandes, une fiche dépliée montre tout son texte */
+      { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT);
+        await ctx.addInitScript(() => { try { localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: 'jeton-essai'})); } catch (e) { /* rien */ } });
+        const T = Date.now(), long = 'Ordre inventé pour le banc, assez long pour ne pas tenir sur une ligne : retrouve le dossier, prépare le brouillon, ne l’envoie pas, et termine par la phrase de fin.';
+        let MS = [{id: 'm1', text: long, status: 'a_approuver', at: T - 6e4, agent: 'iris', agentNom: 'Iris', par: 'Claude', source: 'mcp'}, {id: 'm0', text: 'Mission finie', status: 'terminee', at: T - 9e5, done: T - 8e5, agent: 'claude', agentNom: '', result: 'Fait.'}]; const posts = [];
+        await ctx.route(base + 'api/**', async (r) => { const u = new URL(r.request().url()), j = (s, x) => r.fulfill({status: s, contentType: 'application/json', body: JSON.stringify(x)});
+          if (u.pathname === '/api/missions') return j(200, {missions: MS});
+          if (u.pathname === '/api/missions/m1' && r.request().method() === 'POST') { const bd = JSON.parse(r.request().postData() || '{}'); posts.push(bd.status); MS = MS.map((x) => (x.id === 'm1' ? {...x, status: 'terminee', done: Date.now(), result: 'Ligne écrite dans le Canal.'} : x)); return j(200, {mission: MS[0]}); }
+          return j(404, {error: 'Adresse inconnue du serveur.'}); });
+        const p2 = await ctx.newPage(); p2.on('pageerror', (e) => errs.push('accords : ' + e.message)); await p2.goto(base + '?serveur#suivi'); await p2.waitForTimeout(3500);
+        const eq = await p2.evaluate(() => { const d = document.querySelector('#missions .mis-it[data-mission="m1"]'), t = d && d.querySelector('.mis-t'); return {la: !!d, ouvert: !!(d && d.open), coupe: t ? +(t.scrollWidth > t.clientWidth + 1) : -1, lignes: t ? Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)) : 0, dehors: d ? [d, ...d.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > document.documentElement.clientWidth + 1 || k.left < -1); }).length : -1}; });
+        ok('0.179 Équipe › Demandes : une proposition à approuver montre tout son texte (plus coupé sur une ligne), sans rien qui dépasse', eq.la && eq.ouvert && eq.coupe === 0 && eq.lignes >= 2 && eq.dehors === 0, JSON.stringify(eq));
+        await p2.goto('about:blank'); await p2.goto(base + '?serveur#voir-mission-m1'); await p2.waitForTimeout(3800);
+        const v = await p2.evaluate(() => { const c = document.querySelector('#view .acc-card[data-acc="m1"]'); return {hash: location.hash, la: !!c, vise: !!(c && c.classList.contains('vise')), tete: c ? (c.querySelector('.item-bot') || {}).textContent : ''}; });
+        ok('0.179 notification d’une proposition (#voir-mission-<id>) : elle ouvre « Pour moi » sur sa carte (avant : le bas d’Équipe)', v.hash === '#demandes' && v.la && v.vise && /^Ordre pour Iris/.test(v.tete), JSON.stringify(v));
+        await p2.evaluate(() => [...document.querySelectorAll('#view .acc-card[data-acc="m1"] button')].find((x) => /^Oui/.test(x.textContent.trim())).click()); await p2.waitForTimeout(1200);
+        const ap = await p2.evaluate(() => ({n: document.querySelectorAll('#view .acc-card').length, toast: (document.getElementById('toasts') || {}).textContent || ''}));
+        ok('0.179 avec le serveur : « Oui » poste l’accord (une fois), la carte part', posts.join() === 'approuvee' && ap.n === 0 && /Ordre parti à Iris/.test(ap.toast), JSON.stringify([posts, ap]));
+        await ctx.close(); }
+    });
     await seg(101, async () => {
       /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
          boucle ne doit animer que `transform` et `opacity` (le processeur graphique s'en charge) ; une ombre, un tracé, une couleur animés en

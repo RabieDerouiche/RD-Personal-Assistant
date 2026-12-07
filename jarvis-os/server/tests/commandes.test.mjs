@@ -199,21 +199,21 @@ if (M) try {
     T = Date.parse('2026-11-29T08:30:00Z'); const r1 = br.C.etat().commandes[0].alerte; await br.C.lire(); await br.C.lire(); const pr = br.pushs.slice(nr);
     ok('colis en point de retrait : rien le jour même ni la nuit (2 h à Paris) ; au bout de cinq jours le matin, alerte (« t’attend … depuis 5 jours ») et une seule notification',
       !r0 && nuit === 0 && r1 && r1.genre === 'retrait' && r1.jours === 5 && /t’attend en point de retrait depuis 5 jours/.test(r1.texte) && pr.length === 1 && /retrait/i.test(pr[0].title + pr[0].body), JSON.stringify([r0, nuit, r1, pr]));
-    /* 0.179.0 : le rappel d'un colis à retirer revient : tous les 3 jours depuis son arrivée, chaque jour les 3 derniers jours, une fois le délai passé */
+    /* 0.180.0 : le rappel d'un colis à retirer revient : tous les 3 jours depuis son arrivée, chaque jour les 3 derniers jours, une fois le délai passé */
     const le = async (b, quand) => { T = Date.parse(quand); const n = b.pushs.length; await b.C.lire(); await b.C.lire(); return b.pushs.slice(n); };
     T = Date.parse('2026-11-24T12:00:00Z'); const ms = [msg('s1', 'fs1', 'Confirmation de commande #EX310', '| Puzzle en bois × 1 |', '2026-11-22T10:00:00Z'), msg('s2', 'fs2', 'Votre colis est disponible en point de retrait', 'Commande EX310', '2026-11-24T09:00:00Z')];
     const bs = await jouer(ms, [[0], [1]]), j1 = await le(bs, '2026-11-25T10:00:00Z'), j3 = await le(bs, '2026-11-27T10:00:00Z'), j4 = await le(bs, '2026-11-28T10:00:00Z'), j6 = await le(bs, '2026-11-30T10:00:00Z');
-    ok('0.179 colis à retirer sans date limite : rien le lendemain, un rappel au 3ᵉ jour (un seul pour deux lectures), rien le 4ᵉ, un autre au 6ᵉ (« depuis 6 jours »)',
+    ok('0.180 colis à retirer sans date limite : rien le lendemain, un rappel au 3ᵉ jour (un seul pour deux lectures), rien le 4ᵉ, un autre au 6ᵉ (« depuis 6 jours »)',
       j1.length === 0 && j3.length === 1 && /depuis 3 jours/.test(j3[0].body) && j4.length === 0 && j6.length === 1 && /depuis 6 jours/.test(j6[0].body) && j6[0].tag === j3[0].tag, JSON.stringify([j1, j3, j4, j6]));
     T = Date.parse('2026-11-24T12:00:00Z'); const md = [msg('d1', 'fd1', 'Confirmation de commande #EX311', '| Puzzle en bois × 1 |', '2026-11-22T10:00:00Z'), msg('d2', 'fd2', 'Votre colis est disponible en point de retrait', 'Commande EX311. Votre colis est disponible jusqu’au 8 décembre 2026.', '2026-11-24T09:00:00Z')];
     const bd = await jouer(md, [[0], [1]]), arrivee = bd.pushs.slice(-1)[0] || {}, d10 = await le(bd, '2026-12-04T10:00:00Z'), r3 = await le(bd, '2026-12-05T10:00:00Z'), r3b = await le(bd, '2026-12-05T15:00:00Z'), r2 = await le(bd, '2026-12-06T10:00:00Z'),
       r0j = await le(bd, '2026-12-08T10:00:00Z'), passe = await le(bd, '2026-12-09T10:00:00Z'), apres = await le(bd, '2026-12-10T10:00:00Z');
-    ok('0.179 colis à retirer avec date limite : l’annonce de l’arrivée dit la date ; loin de la date, un rappel tous les 3 jours avec la date (« avant le 08/12 ») ; les 3 derniers jours, un par jour (jamais deux le même jour) ; « Dernier jour » ; une fois le délai passé, puis plus rien',
+    ok('0.180 colis à retirer avec date limite : l’annonce de l’arrivée dit la date ; loin de la date, un rappel tous les 3 jours avec la date (« avant le 08/12 ») ; les 3 derniers jours, un par jour (jamais deux le même jour) ; « Dernier jour » ; une fois le délai passé, puis plus rien',
       /08\/12/.test(arrivee.body || '') && d10.length === 1 && /depuis 10 jours/.test(d10[0].body) && /08\/12/.test(d10[0].body) && r3.length === 1 && /plus que 3 jours/.test(r3[0].title) && r3b.length === 0 && r2.length === 1 && /plus que 2 jours/.test(r2[0].title)
       && r0j.length === 1 && /dernier jour/i.test(r0j[0].title) && passe.length === 1 && /délai de retrait est passé/.test(passe[0].body) && apres.length === 0, JSON.stringify([arrivee, d10, r3, r3b, r2, r0j, passe, apres]));
-    ok('0.179 colis à retirer : le rappel reste interne (rien de plus dans ce que l’app reçoit)', bd.C.etat().commandes.every((c) => !('_rappel' in c)), JSON.stringify(Object.keys(bd.C.etat().commandes[0] || {})));
+    ok('0.180 colis à retirer : le rappel reste interne (rien de plus dans ce que l’app reçoit)', bd.C.etat().commandes.every((c) => !('_rappel' in c)), JSON.stringify(Object.keys(bd.C.etat().commandes[0] || {})));
     T = Date.parse('2026-12-06T10:00:00Z'); const idd = bd.C.etat().commandes[0].id; await bd.C.traiter('POST', '/api/commandes/statut', async () => ({id: idd, statut: 'livree'})); const fini = await le(bd, '2026-12-07T10:00:00Z');
-    ok('0.179 colis à retirer : « C’est retiré » arrête les rappels', fini.length === 0, JSON.stringify(fini));
+    ok('0.180 colis à retirer : « C’est retiré » arrête les rappels', fini.length === 0, JSON.stringify(fini));
     T = T0; }
   /* ---------- quota, fichier, lecture ---------- */
   { const m = CYCLE(), b = banc(m, {quota: 1}); await b.C.lire();
