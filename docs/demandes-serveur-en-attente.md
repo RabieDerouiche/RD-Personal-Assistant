@@ -1,14 +1,5 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (7/12/2026, 16 h 35, demande groupée nᵒ 6, à « Serveur JARVIS 4 » ; résultat à lire) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
-mise à jour de JARVIS (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, hors de l'heure qui précède une
-routine) ; `/root/rd` à main. Lectures : version servie (0.176.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
-en erreur) ; `openbot/consignes.sh etat`. Modification (une question) : `openbot/consignes.sh appliquer` (la consigne de l'Assistant
-réécrite, l'ancienne gardée dans `avant/`). Contrôles : la consigne de l'Assistant contient « Lis d'abord sa fiche » et « Ton
-geste » ; `/api/proactif` répond (par le serveur lui-même) : nombre d'affaires, compteurs, date du dernier relevé ; au premier mail
-arrivé ensuite, `courrier.file` porte une `fiche`. Retour arrière : `JARVIS_PROACTIF=0` dans un drop-in de `jarvis.service` puis
-relance (fiche et registre coupés), ou `git -C /opt/rd checkout` du commit d'avant ; la consigne d'avant est dans `avant/`.
-
 **FAIT (5/12/2026, 21 h 14 ; envoyée le soir à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (résultat : `docs/openbot.md`, fin) (`docs/openbot.md`, fin). Lectures : `/root/rd` à
 main ; `free -m` ; `openbot/install.sh etat` ; `garde.sh etat` ; `webhook.sh etat`. Modification (une question) : `openbot/install.sh
 installer`. Contrôles : `etat` (0.85.0, actif, 2000M), bornes, `garde.sh passer` (3 routines, rien de changé), `webhook.sh etat`,
@@ -205,3 +196,4 @@ Avant : aucune (29/11/2026, 0 h 15).
 - 7/12/2026, demande groupée nᵒ 3 (JARVIS 0.173.0, consignes `appliquer`, relevé du courrier) : **FAITE** à 10 h 20, aucun écart, aucune erreur.
 - 7/12/2026, demande groupée nᵒ 4 (JARVIS 0.174.0, relais `confier.sh`, essai vers Recherche, clé GG.deals) : **FAITE** à 11 h 25 ; verrou `automation` ajouté par la session du serveur (managed-settings).
 - 7/12/2026, demande groupée nᵒ 5 (JARVIS 0.175.0, consignes `appliquer`) : **FAITE** à 15 h 16, aucun écart.
+- 7/12/2026, demande groupée nᵒ 6 (JARVIS 0.176.0, consignes `appliquer`, lecture du registre `proactif`) : **FAITE** à 16 h 26 ; registre relu à 16 h 34 (premier relevé à 16 h 27, 2 relances à traiter, aucune erreur) ; `/api/proactif` non appelée (accès d'un appareil relié : lu dans l'état).

@@ -15,22 +15,17 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 ## État au 7/12/2026, après-midi (Claude ; branche `claude/dreamy-pascal-jagoj2`)
 
 **Chantier : l'Assistant d'OpenBot prépare et décide (0.176.0).**
-- Sur le serveur (7/12, 15 h 16) : JARVIS **0.175.0** (0.169.0 à 0.175.0 : Papiers pour OpenBot, consignes écrites seules, « de
-  lui-même », l'Assistant confie, ses colis et les missions). Prouvé en réel : la notification de la réponse d'un bot (Recherche).
-  Non éprouvé en réel : un vrai mail traité par le Réveil ; un colis marqué par l'Assistant ; une mission proposée par lui.
-- Dans main (le numéro 0.175.0 était pris par les colis, ce chantier est la **0.176.0**),
-  bancs touchés verts (`proactif`, `ordres-ob`, `server`, `openbot`, `mausbot`, `courrier`, `courrier-agent`, `trafic`, `skills`) :
-  fiche jointe à chaque mail, registre de ce qui attend, ordres faits seul en routine (bornés ; l'ordre `commande` y reste refusé),
-  mails sans traitement relancés, `assistant_bilan`, routine Réveil réécrite (`docs/jarvis-os.md`, 0.176.0).
+- **Sur le serveur le 7/12 à 16 h 26 : JARVIS 0.176.0** (fusion : PR #458 ; demande groupée nᵒ 6). Consigne de l'Assistant
+  réécrite (`appliquer`, 7 « a-jour », « Lis d'abord sa fiche » et « Ton geste » présents). Registre `proactif` : premier relevé à
+  16 h 27, 2 relances à traiter, 0 échéance, 0 brouillon suivi ; journal sans ligne « proactif : » ni exception.
+- Ce que fait la 0.176.0 (`docs/jarvis-os.md`) : fiche jointe à chaque mail, registre de ce qui attend, ordres faits seul en routine
+  (bornés ; l'ordre `commande` y reste refusé), mails sans traitement relancés, `assistant_bilan`, routine Réveil réécrite.
+- Non éprouvé en réel : aucun mail arrivé depuis la relance (donc aucune fiche vue) ; le message du Réveil sous la forme « Prêt … →
+  Ton geste … » ; les 2 relances rendues à l'Assistant ; un ordre fait seul ; la ligne 📊 du Bilan ; un colis marqué ; une mission
+  proposée. À lire au prochain passage : le compte rendu du Réveil (18 h 15 ou au premier mail), puis l'état `proactif`.
 - CI : la tâche « Serveur et kits » était rouge sur main depuis plusieurs fusions (banc `openbot`, 6 contrôles du garde : `garde.sh`
   imposait root comme propriétaire même au banc, la CI ne tourne pas en root ; banc `mausbot` : consigne plus alignée sur celle
   d'OpenBot). Corrigés dans cette branche, vus rouges puis verts sans root (`runuser -u nobody`).
-- Fusionné (PR #458, 4ec0f7d ; CI : un passage complet vert, le second avec le banc `ecran` instable, vert ici). **Demande groupée
-  nᵒ 6 envoyée à « Serveur JARVIS 4 » le 7/12 à 16 h 35** (mise à jour de JARVIS, `consignes.sh appliquer`, lecture de
-  `/api/proactif` et du journal ; texte dans `docs/demandes-serveur-en-attente.md`). À faire : lire son résultat (`list_events`) et le
-  noter ici et dans `docs/jarvis-os.md`.
-- Preuve attendue en réel : au premier mail, `courrier_a_traiter` rend la fiche ; le message du Réveil a la forme « Prêt … → Ton
-  geste … » ; au Bilan suivant, la ligne 📊.
 - Pas fait dans cette version : aucun écran dans l'app pour ce qui attend et le bilan (API seulement).
 - Toujours ouvert (d'avant) : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes »
   à créer ; pièces jointes envoyées dans le chat d'OpenBot (à étudier). Tâche quotidienne des mises à jour des agents :
