@@ -65,7 +65,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.172.0';
+const VERSION = '0.173.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1896,12 +1896,12 @@ MCP_OUTILS.push(...[
       await exeEcrire(client, 'echeance_agenda', 'Agenda Échéances, ' + frJour(date) + ' : ' + titre, () => GG.tool('Google Calendar', 'create_event', {calendarId: cal.id, summary: titre, startTime: date, endTime: lendemain, allDay: true, ...(note ? {description: note} : {})}));
       return 'Ajouté dans l’agenda « Échéances » le ' + frJour(date) + ' : « ' + titre + ' ».';
     }},
-  {name: 'courrier_a_traiter', title: 'Le courrier repéré par JARVIS', description: 'Les mails arrivés des expéditeurs « Immédiat » de l’onglet Expéditeurs (Iris : courrier prioritaire ; Kairos : alertes de prix), repérés par JARVIS toutes les 5 minutes et pas encore traités : identifiant, fil, date, expéditeur, objet, bot dont c’était le travail. Lis chaque fil (gmail_lire), traite-le selon ta skill, puis marque-le (courrier_traite).',
+  {name: 'courrier_a_traiter', title: 'Le courrier repéré par JARVIS', description: 'Les mails arrivés et pas encore traités, repérés par JARVIS toutes les 5 minutes : chaque mail nouveau de sa boîte principale (depuis la 0.173.0 ; ni promotions ni réseaux), et ceux des expéditeurs « Immédiat » de l’onglet Expéditeurs (marqués IMMÉDIAT). Pour chacun : identifiant, fil, date, expéditeur, objet. Lis chaque fil (gmail_lire), traite-le (réponse préparée en brouillon, ou action proposée), puis marque-le (courrier_traite).',
     inputSchema: {type: 'object', properties: {}}, annotations: MCP_LECTURE,
     run: async () => {
       const l = COURRIER.aTraiter(), err = (S.courrier || {}).erreur;
       if (!l.length) return 'Aucun courrier à traiter.' + (err ? ' (Dernière erreur de JARVIS en cherchant : ' + err + '.)' : '');
-      return l.length + ' courrier' + (l.length > 1 ? 's' : '') + ' à traiter :' + l.map((x) => '\n- ' + x.id + ' | fil ' + x.fil + ' | ' + exeQuand(x.at) + ' | ' + x.de + ' | ' + (x.objet || '(sans objet)') + ' | ' + x.bot + (x.qui ? ' (' + x.qui + ')' : '')).join('');
+      return l.length + ' courrier' + (l.length > 1 ? 's' : '') + ' à traiter :' + l.map((x) => '\n- ' + x.id + ' | fil ' + x.fil + ' | ' + exeQuand(x.at) + ' | ' + x.de + ' | ' + (x.objet || '(sans objet)') + ' | ' + (x.importance === 'normal' ? 'ordinaire' : 'IMMÉDIAT, ' + x.bot + (x.qui ? ' (' + x.qui + ')' : ''))).join('');
     }},
   {name: 'courrier_traite', title: 'Marquer un courrier traité', description: 'Marque traité un courrier donné par courrier_a_traiter, avec ce que tu as fait en une phrase. Rien ne change dans Gmail.',
     inputSchema: {type: 'object', properties: {id: {type: 'string'}, resume: {type: 'string', description: 'Ce que tu as fait, en une phrase'}}, required: ['id', 'resume']}, annotations: {...EXE_ECRIT, idempotentHint: true},
@@ -2082,7 +2082,8 @@ const reveilHermes = (raison) => { const h = reveilHermesSeul(raison), o = OBR.r
 const COURRIER = createCourrier({S, save, now, log: (t) => console.log(t), reveiller: reveilHermes, moi: () => GG.status('').account || '',
   actif: () => GG.status('').linked && ((S.mcp && S.mcp.jetons) || []).some((j) => j && j.type === 'fixe' && (j.profil === 'executant' || j.profil === 'courrier') && !j.suspendu),   /* 0.158.0 : OpenBot aussi */
   chercher: (q) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: 25}),
-  lireExpediteurs: () => sheetRead(exePlage('Expéditeurs', 'A1:H200'))});
+  lireExpediteurs: () => sheetRead(exePlage('Expéditeurs', 'A1:H200')),
+  tout: () => process.env.JARVIS_COURRIER_TOUT !== '0', lotMs: +process.env.JARVIS_COURRIER_LOT_MS || undefined});   /* 0.173.0 : chaque mail de la boîte principale, réveil en lot */
 if (process.env.JARVIS_COURRIER !== '0') COURRIER.demarrer(+process.env.JARVIS_COURRIER_MS || 300e3);
 
 const questionDe = (input) => { const m = [...(Array.isArray(input) ? input : [{role: 'user', content: input}])].reverse().find((x) => x && x.role !== 'assistant'); if (!m) return ''; const c = m.content; return typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (x && x.text) || '').join(' ') : ''; };
@@ -2291,7 +2292,6 @@ const DEPOT = createDepot({dir: path.join(DATA, 'depot'), fichier: path.join(DAT
 /* 0.172.0 : ses Papiers pour OpenBot (outils papiers_lire, papiers_trier, papiers_deposer du profil courrier, courrier-agent.mjs). Seulement :
    lire le texte d'un papier (PDF, ou OCR dans un fichier temporaire 600 effacé aussitôt), relire « À trier » (des propositions), et un
    lien de dépôt à usage unique. JAMAIS valider : un rangement dans Drive ne part que de la route de l'appareil relié, après son oui. */
-let MCP_BASE_VUE = '';
 const PAPIERS_OB = {
   lire: async ({octets, ext}) => {
     const t = ext === 'pdf' ? (() => { try { return texteDePdf(octets, 20000) || ''; } catch { return ''; } })() : '';
@@ -2302,7 +2302,8 @@ const PAPIERS_OB = {
     finally { try { fs.unlinkSync(f); } catch { /* déjà parti */ } }
   },
   trier: () => DEPOT.relire({n: 10}),
-  lien: (qui) => { const b = (process.env.JARVIS_PUBLIC_URL || MCP_BASE_VUE || '').replace(/\/+$/, ''); if (!b) return null; const l = DEPOT.lien(qui); return {url: b + '/api/depot/lien/' + l.jeton, jusqua: l.jusqua}; }
+  lien: (qui) => { const b = (process.env.JARVIS_PUBLIC_URL || '')   /* 0.173.0 : jamais l'adresse d'une requête reçue */
+    .replace(/\/+$/, ''); if (!b) return null; const l = DEPOT.lien(qui); return {url: b + '/api/depot/lien/' + l.jeton, jusqua: l.jusqua}; }
 };
 const COMP = createComparatifs({S, save, DATA, runClaude, onIdee: ideeFinie, model: MODELS.equilibre, ideesModel: process.env.JARVIS_IDEES_MODELE || MODELS.profond, visionModel: MODELS.rapide,   /* 0.29.0 : Opus pour les idées (bien meilleur à chercher), JARVIS_IDEES_MODELE pour changer */
   steamBase: process.env.JARVIS_STEAM_URL || undefined, settings: guardSettings('chat'), now, log: (t) => { S.compErr = {at: now(), t: String(t).slice(0, 300)}; }});
@@ -2896,7 +2897,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {nom: inv.nom, m4a: await AUDIO.m4a(), taches: (S.invTaches || []).filter((x) => x.inv === inv.id).slice(-30).reverse().map((x) => ({texte: x.texte, pour: x.pour || '', at: x.at, statut: statutDe(x, rows, inv), ...(x.vocal || x.vocalEfface ? {vocal: true} : {})}))});
     }
     if (p === '/api/google/callback') { const r = await GG.callback(url.searchParams); if (r.ok) { S.googleVu = true; save(); } res.writeHead(r.ok ? 200 : 400, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer'}); res.end(googlePage(r)); return; }
-    if (p === '/mcp' && req.method === 'POST') MCP_BASE_VUE = mcpBase(req);   /* 0.172.0 : l'adresse du lien de dépôt, sans JARVIS_PUBLIC_URL */
     if (await JMCP.traiter(req, res, p, url)) return;   /* 0.39.0 : /mcp, /oauth/…, /.well-known/… (leur propre accès) */
     if (p.startsWith('/api/')) {
       /* 0.75.0 : le verrou de l'app par passkey (verrou.mjs). Ces routes demandent un appareil relié, pas une ouverture : c'est par elles

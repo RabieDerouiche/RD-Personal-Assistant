@@ -25,7 +25,8 @@ export function surveilles(rows) {
   return rows.slice(1).filter((r) => BOTS_SURVEILLES.includes(low(r[iB])) && /^immediat/.test(low(r[iU]))).map((r) => ({qui: clip(r[iQ], 60), bot: low(r[iB]) === 'kairos' ? 'Kairos' : 'Iris', adresses: adressesDe(r[iA])})).filter((x) => x.adresses.length);
 }
 
-export function createCourrier({S, save, now = Date.now, chercher, lireExpediteurs, reveiller = () => {}, actif = () => true, log = () => {}, moi = () => ''}) {
+export const COURRIER_TOUT_Q = 'in:inbox category:primary newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3;
+export function createCourrier({S, save, now = Date.now, chercher, lireExpediteurs, reveiller = () => {}, actif = () => true, log = () => {}, moi = () => '', tout = () => false, lotMs = COURRIER_LOT_MS}) {
   const C = () => (S.courrier = S.courrier || {file: [], vus: [], depuis: 0, lu: 0, lignes: [], erreur: ''});
   let enCours = false;
   async function tic() {
@@ -35,10 +36,10 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       const c = C(), t = now();
       if (!c.depuis) { c.depuis = t; save(); }   /* premier passage : rien d'ancien, seulement ce qui arrive ensuite */
       if (!c.lignes.length || t - (c.lu || 0) > 30 * 60e3) { c.lignes = surveilles(await lireExpediteurs()); c.lu = t; }
-      const toutes = c.lignes.flatMap((l) => l.adresses.map((a) => ({a, l}))).slice(0, 30);
-      if (!toutes.length) { c.erreur = ''; save(); return {nouveaux: 0}; }
+      const toutes = c.lignes.flatMap((l) => l.adresses.map((a) => ({a, l}))).slice(0, 30), large = !!tout();
+      if (!toutes.length && !large) { c.erreur = ''; save(); return {nouveaux: 0}; }
       const q = 'newer_than:2d {' + toutes.map((x) => 'from:' + x.a).join(' ') + '}';
-      const threads = ((await chercher(q)) || {}).threads || [], vus = new Set(c.vus), nouveaux = [];
+      const threads = toutes.length ? ((await chercher(q)) || {}).threads || [] : [], vus = new Set(c.vus), nouveaux = [];
       /* 0.94.0 : le fil est lu message par message. Avant, seul son DERNIER message comptait : un brouillon posé dans le fil (une réponse
          préparée par Hermes ou par JARVIS, modifiée ensuite) ou le message d'un tiers en copie cachait le mail de l'expéditeur surveillé,
          qui n'était alors jamais mis dans la file. Désormais : le plus récent message d'un expéditeur surveillé, pas encore vu ; un
@@ -52,10 +53,30 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
         if (!k || vus.has(k.id) || k.at < c.depuis) continue;
         for (const o of cands) if (o.at >= c.depuis) vus.add(o.id);   /* un seul passage par fil : Hermes lit le fil entier */
         if (ms.some((m) => deLui(m) && quand(m) > k.at)) continue;    /* il a déjà répondu après ce message */
-        nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: k.x.l.qui, bot: k.x.l.bot, etat: 'a_traiter', recu: t});
+        nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: k.x.l.qui, bot: k.x.l.bot, etat: 'a_traiter', recu: t, importance: 'immediat'});
       }
-      c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = ''; save();
-      if (nouveaux.length) reveiller('courrier');
+      /* 0.173.0 (sa demande du 7/12/2026 : « chaque mail reçu, il doit le traiter, préparer une réponse ou une action pour moi ») : avec
+         « tout », chaque mail nouveau de la boîte principale (ni promotions, ni réseaux, ni notifications : la catégorie de Gmail) entre
+         aussi dans la file, pour l'Assistant d'OpenBot. Rien d'ancien la première fois ; même règle de fil (brouillon ignoré, déjà répondu). */
+      if (large) {
+        if (!c.toutDepuis) c.toutDepuis = t;
+        const surv = (de) => toutes.some((y) => de === y.a || de.endsWith('@' + y.a) || de.endsWith('.' + y.a));
+        for (const th of ((await chercher(COURRIER_TOUT_Q)) || {}).threads || []) {
+          const ms = (th.messages || []).filter((m) => m && !etiq(m).includes('DRAFT'));
+          const cands = ms.filter((m) => !deLui(m) && String(m.id || '')).map((m) => ({m, at: quand(m), id: String(m.id)})).sort((a, z) => a.at - z.at), k = cands[cands.length - 1];
+          if (!k || vus.has(k.id) || k.at < c.toutDepuis || k.at < c.depuis || surv(low(k.m.sender || ''))) continue;
+          for (const o of cands) if (o.at >= c.toutDepuis) vus.add(o.id);
+          if (ms.some((m) => deLui(m) && quand(m) > k.at)) continue;
+          nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: '', bot: 'OpenBot', etat: 'a_traiter', recu: t, importance: 'normal'});
+        }
+      }
+      c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = '';
+      /* un « Immédiat » réveille tout de suite (et ce réveil prend aussi ce qui attend) ; les autres, en lot : un réveil au plus quand le plus
+         ancien attend depuis lotMs, pour ne pas lancer un tour d'OpenBot (le forfait) par mail */
+      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && x.recu > (c.lotReveil || 0));
+      if (immediat) { reveiller('courrier'); c.lotReveil = t; }
+      else if (lot.length && t - Math.min(...lot.map((x) => x.recu)) >= lotMs) { reveiller('courrier-lot'); c.lotReveil = t; }
+      save();
       return {nouveaux: nouveaux.length};
     } catch (e) { const c = C(); c.erreur = clip((e && e.message) || e, 160); save(); log('courrier : ' + c.erreur); return {nouveaux: 0, erreur: c.erreur}; }
     finally { enCours = false; }

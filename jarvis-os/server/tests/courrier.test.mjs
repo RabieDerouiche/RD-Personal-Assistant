@@ -47,6 +47,30 @@ try {
   const C2 = createCourrier({S: {}, save: () => {}, now: () => t, chercher: async () => { throw new Error('Gmail indisponible'); }, lireExpediteurs: async () => EXP}), r2 = await C2.tic();
   const C3 = createCourrier({S: {}, save: () => {}, now: () => t, chercher: async () => { throw new Error('jamais'); }, lireExpediteurs: async () => EXP, actif: () => false}), r3 = await C3.tic();
   ok('une erreur de Gmail est gardée (dite à Hermes), sans planter ; inactif (Google non relié, aucun exécutant) : rien n\'est cherché', r2.nouveaux === 0 && /Gmail indisponible/.test(C2.etat().erreur) && r3.nouveaux === 0 && !('erreur' in r3), JSON.stringify([r2, C2.etat().erreur, r3]));
+  /* 0.173.0 : CHAQUE mail reçu (boîte principale) est mis dans la file pour l'Assistant d'OpenBot, pas seulement les expéditeurs « Immédiat ».
+     Un « Immédiat » réveille tout de suite ; les autres sont groupés (un réveil au plus par lot, après LOT minutes), pour ménager le forfait. */
+  { let t6 = Date.parse('2026-12-07T09:00:00Z'); const S6 = {}, rv6 = [], rq6 = []; let f6 = [];
+    const C6 = createCourrier({S: S6, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push(q); return {threads: /category:primary/.test(q) ? f6.filter((x) => x.prim) : f6.filter((x) => !x.prim)}; }, lireExpediteurs: async () => EXP,
+      reveiller: (z) => rv6.push(z), moi: () => 'moi@example.org', tout: () => true, lotMs: 15 * 60e3});
+    f6 = [{id: 'fV', prim: true, messages: [msg('v1', 'ami@exemple.net', 'Vieux mail', t6 - 3600e3)]}];
+    await C6.tic();
+    ok('0.173 tout : premier passage, rien d’ancien ; la boîte principale est cherchée (ni promotions ni réseaux), sans ses propres mails', C6.aTraiter().length === 0 && rq6.some((q) => /^in:inbox category:primary newer_than:2d -from:me$/.test(q)) && rv6.length === 0, JSON.stringify(rq6));
+    t6 += 300e3;
+    f6 = [{id: 'fN', prim: true, messages: [msg('n1', 'Ami <ami@exemple.net>'.replace(/^.*</, '').replace('>', ''), 'Dîner samedi ?', t6 - 60e3)]},
+      {id: 'fR', prim: true, messages: [msg('r1', 'ami@exemple.net', 'Déjà répondu', t6 - 90e3), msg('r2', 'moi@example.org', 'Re: Déjà répondu', t6 - 30e3, ['SENT'])]},
+      {id: 'fQ', prim: true, messages: [msg('q1', 'contact@agence-exemple.fr', 'Avis', t6 - 40e3)]},
+      {id: 'fQ', messages: [msg('q1', 'contact@agence-exemple.fr', 'Avis', t6 - 40e3)]}];
+    await C6.tic(); const l6 = C6.aTraiter();
+    ok('0.173 tout : un mail nouveau de la boîte principale entre dans la file (« à traiter », pour OpenBot) ; un « Immédiat » aussi, une seule fois, marqué immédiat, et réveille tout de suite ; un fil déjà répondu, non',
+      l6.length === 2 && l6.some((x) => x.id === 'n1' && x.importance === 'normal' && x.bot === 'OpenBot') && l6.some((x) => x.id === 'q1' && x.importance === 'immediat' && x.bot === 'Iris') && !l6.some((x) => x.id === 'r1') && JSON.stringify(rv6) === '["courrier"]', JSON.stringify([l6, rv6]));
+    C6.traite('q1', 'vu');
+    t6 += 300e3; f6 = f6.concat([{id: 'fM', prim: true, messages: [msg('m1', 'banque-exemple@exemple.net', 'Votre rendez-vous', t6 - 20e3)]}]); await C6.tic();
+    ok('0.173 tout : un mail ordinaire ne réveille pas tout de suite : il attend le lot (le réveil immédiat d’avant avait déjà pris ce qui attendait)', JSON.stringify(rv6) === '["courrier"]' && C6.aTraiter().some((x) => x.id === 'm1'), JSON.stringify(rv6));
+    t6 += 16 * 60e3; await C6.tic(); const apres = rv6.length; t6 += 300e3; await C6.tic();
+    ok('0.173 tout : passé le délai du lot, UN réveil pour tout ce qui attend ; pas un second tant que rien de neuf n’arrive', apres === 2 && rv6[1] === 'courrier-lot' && rv6.length === 2, JSON.stringify(rv6));
+    const C7 = createCourrier({S: {}, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push('C7 ' + q); return {threads: []}; }, lireExpediteurs: async () => EXP});
+    await C7.tic();
+    ok('0.173 sans « tout » : seuls les expéditeurs « Immédiat » sont cherchés, comme avant', !rq6.some((q) => /^C7 .*category:primary/.test(q)) && rq6.some((q) => /^C7 newer_than:2d \{from:/.test(q)), JSON.stringify(rq6.filter((q) => /^C7/.test(q)))); }
   /* le réveil : un fichier touché, une fois par minute au plus, sans consigne */
   const F = path.join(DIR, 'sonnette'); let tr = 1000; const notes = [];
   const R = createReveil({fichier: F, fs, now: () => tr, log: (m) => notes.push(m)});
