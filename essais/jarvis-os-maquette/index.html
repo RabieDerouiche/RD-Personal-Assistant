@@ -12670,7 +12670,7 @@ void main(){
       const corrige = e.dossier != null || e.nom != null;
       return h('article', {class: 'card dep-item' + (p.prive ? ' is-prive' : ''), 'data-depot': x.id},
         h('div', {class: 'dep-recu'}, h('span', {class: 'pf-x', 'data-x': ext, text: ext}), h('div', {class: 'dep-recu-t'}, h('b', {text: x.nom}),
-          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : x.source === 'a-trier' ? ' dans « À trier » de ton Drive' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
+          h('small', {text: octetsDits(x.taille) + ' · reçu le ' + jourDit(x.at) + (x.source === 'raccourci' ? ' par le Raccourci' : x.source === 'partage' ? ' par le menu Partager' : x.source === 'a-trier' ? ' dans « À trier » de ton Drive' : x.source === 'openbot' ? ', envoyé à OpenBot' : '') + ' · gardé jusqu’au ' + jourDit(x.jusqua)}))),
         h('p', {class: 'dep-raison' + (p.prive ? ' is-prive' : ''), text: x.reflexion ? 'JARVIS cherche une meilleure proposition…' : p.raison || 'Proposition de JARVIS.'}),
         h('div', {class: 'field'}, h('label', {for: sid, class: 'pick-label', text: corrige ? 'Dossier (choisi par toi)' : 'Dossier proposé'}), sel),
         h('div', {class: 'field'}, h('label', {for: nid, class: 'pick-label', text: 'Nom du fichier'}), h('div', {class: 'dep-nom-l'}, nom, h('span', {class: 'dep-ext', text: '.' + (x.ext || '')}))),
