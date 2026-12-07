@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (7/12/2026, après la fusion de la 0.176.0) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
+**ENVOYÉE (7/12/2026, 16 h 35, demande groupée nᵒ 6, à « Serveur JARVIS 4 » ; résultat à lire) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
 mise à jour de JARVIS (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, hors de l'heure qui précède une
 routine) ; `/root/rd` à main. Lectures : version servie (0.176.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
 en erreur) ; `openbot/consignes.sh etat`. Modification (une question) : `openbot/consignes.sh appliquer` (la consigne de l'Assistant
