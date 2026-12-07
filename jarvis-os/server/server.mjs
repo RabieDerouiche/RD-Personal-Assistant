@@ -66,7 +66,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.174.0';
+const VERSION = '0.175.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2218,9 +2218,27 @@ const ORDRES_OB = createOrdresOB({S, save, now, log: (t) => console.log(t),
       const e = await GG.tool('Google Calendar', 'create_event', {calendarId: 'primary', summary: titre, startTime: debut, endTime: fin || uneHeure(), ...(lieu ? {location: lieu} : {})});   /* jamais d'invité : sendUpdates=none, aucun participant */
       return {ok: true, id: (e && (e.id || (e.event && e.event.id))) || ''};
     },
+    commande: async ({id, statut}) => {   /* 0.175.0 : ses colis ; l'état d'avant, pour l'annuler */
+      const c = (COMMANDES.etat().commandes || []).find((x) => x.id === id); if (!c) return {ok: false, error: 'Commande introuvable.'};
+      const r = await COMMANDES.traiter('POST', '/api/commandes/statut', {id, statut});
+      return r && r.status === 200 ? {ok: true, titre: c.titre || c.marchand, avant: c.main ? c.statut : 'auto'} : {ok: false, error: (r && r.body && r.body.error) || 'Refusé.'};
+    },
     agendaRetirer: async (id) => { if (!GG.status('').linked) return {ok: false, error: 'Google n’est pas relié à JARVIS.'}; await GG.tool('Google Calendar', 'delete_event', {calendarId: 'primary', eventId: id}); return {ok: true}; }
   }});
-MCP_OUTILS.push(exeOutil({...ORDRES_OB.outil, profils: ['courrier'], annotations: EXE_ECRIT}, {google: false}));   /* Google seulement pour l'agenda et Prix (vérifié dans faire) */
+MCP_OUTILS.push(exeOutil({...ORDRES_OB.outil, profils: ['courrier'], annotations: EXE_ECRIT}, {google: false}));
+/* 0.175.0 (son choix du 7/12/2026) : l'Assistant d'OpenBot voit ses commandes (lecture ; marquer passe par jarvis_ordre, type commande) */
+const STATUT_CMD = {commandee: 'commandée', preparee: 'en préparation', expediee: 'expédiée', en_livraison: 'en livraison', a_retirer: 'à retirer en point relais', non_remise: 'non remise', livree: 'livrée', retournee: 'retournée', remboursee: 'remboursée', annulee: 'annulée'};
+MCP_OUTILS.push({name: 'commandes_lire', title: 'Ses commandes et colis', profils: ['courrier'], annotations: MCP_LECTURE,
+  description: 'Ses commandes en cours (lues dans ses mails par JARVIS, sans IA) et celles finies depuis 14 jours : id, article, vendeur, état, date prévue ou de livraison, transporteur. Pour en marquer une livrée (ou retirée en point relais), annulée ou retournée : jarvis_ordre, type commande, avec cet id.',
+  inputSchema: {type: 'object', properties: {}},
+  run: async () => {
+    const l = COMMANDES.etat().commandes || [], t = now(), d = (x) => (x ? x.split('-').reverse().join('/') : '');
+    const cours = l.filter((c) => !c.finie).slice(0, 15), finies = l.filter((c) => c.finie && c.livreLe && t - Date.parse(c.livreLe) < 14 * 864e5).slice(0, 5);
+    const ligne = (c) => '- ' + c.id + ' · ' + clip(c.titre || c.marchand, 70) + (c.titre && c.marchand ? ' (' + clip(c.marchand, 30) + ')' : '') + ' · ' + (STATUT_CMD[c.statut] || c.statut)
+      + (c.finie ? (c.livreLe ? ', le ' + d(c.livreLe) : '') : c.prevue ? ', prévue le ' + d(c.prevue) + (c.prevueFin ? ' au ' + d(c.prevueFin) : '') : '') + (c.transporteur ? ' · ' + clip(c.transporteur, 20) : '') + (c.main ? ' · marquée à la main' : '');
+    if (!cours.length && !finies.length) return 'Aucune commande en cours ni finie depuis 14 jours.';
+    return (cours.length ? 'En cours :\n' + cours.map(ligne).join('\n') : 'Aucune commande en cours.') + (finies.length ? '\n\nFinies depuis 14 jours :\n' + finies.map(ligne).join('\n') : '');
+  }});   /* Google seulement pour l'agenda et Prix (vérifié dans faire) */
 const CONSIGNES_OB = createConsignesOB({S, save, now, fichier: process.env.JARVIS_CONSIGNES_OB || undefined,
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([]))});
 /* 0.174.0 (son choix du 7/12/2026, « L'Assistant confie ») : la demande va dans une file ; le relais de root (openbot/confier.sh) la porte

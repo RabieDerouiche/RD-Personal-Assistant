@@ -423,6 +423,11 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : ses colis et les missions (JARVIS 0.175.0)
+
+- `commandes_lire` : ses commandes (celles de JARVIS › Achats › Commandes). Marquer livrée, annulée, retournée : `jarvis_ordre`, type `commande`, seulement quand il le dit ; notifié, annulable dans JARVIS › OpenBot › Ordres.
+- Missions : `jarvis_proposer_mission` (déjà dans ses outils par l'héritage de l'exécutant) ; la mission attend son oui dans JARVIS.
+
 ## 7/12/2026 : l'Assistant confie (JARVIS 0.174.0)
 
 - Une question web qu'il pose à l'Assistant : l'Assistant appelle `jarvis_confier` (bot Recherche, Voyage, Sorties ou Achats) ; la réponse arrive dans la conversation du bot, avec la notification d'OpenBot, et **ne revient jamais à l'Assistant** (ce qui lit le web ne répond pas à ce qui tient le courrier).
