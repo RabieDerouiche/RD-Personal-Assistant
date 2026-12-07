@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "mcp__Google_Drive__update_file"
+      "mcp__Google_Drive__update_file",
+      "mcp__JARVIS__memoire_rappeler",
+      "mcp__JARVIS__memoire_retenir"
     ]
   }
 }
