@@ -1648,6 +1648,8 @@
   .cote-panel > summary::-webkit-details-marker { display: none; }
   .cote-panel > summary h2 { margin: 0; } .cote-panel > summary .aside { margin-left: auto; }
   .cote-tx { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; display: grid; gap: 2px; flex: 1; min-width: 0; } .cote-open { color: var(--accent); font-size: 12.5px; }
+  .item-prep { margin: 0; font-size: 13px; line-height: 1.45; color: var(--fg); border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; overflow-wrap: anywhere; } .item-prep b { font-weight: 600; } .item-prep[data-prep="sans_reponse"] { border-left-color: var(--muted); }
+  .cote-tx small.cote-prep { color: var(--fg); }
   .cote-l { display: grid; gap: 8px; } .cote-it { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
   .cote-tx { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; } .cote-tx b { font-size: 14.5px; overflow-wrap: anywhere; } .cote-tx small { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
   /* JARVIS OS (18/11/2026) : historique d'une demande */
@@ -2883,7 +2885,7 @@ void main(){
     if (o.char !== false) top.append(h('button', {type: 'button', class: 'item-chr', 'aria-label': 'Voir ' + b.name, onclick: () => openBot(d.bot)}, C(d.bot, o.size || 46).el));
     const exd = d.live ? expOf(d) : null;   /* JARVIS OS (18/11/2026) */
     top.append(h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: b.name}), d.isNew ? h('span', {class: 'pill is-new', text: 'Nouveau'}) : null, exd ? h('span', {class: 'pill st-exp', text: exd.whole ? 'Expirée le ' + exd.date : 'Expirée en partie (' + exd.date + ')'}) : null, h('span', {class: 'kind', text: KIND[d.kind] || 'À faire'}), h('span', {class: 'item-when', text: d.since === 0 ? "aujourd'hui" : 'depuis ' + (d.since === -1 ? 'hier' : (-d.since) + ' jours')})));
-    card.append(top, h('h3', {class: 'item-title', text: d.title}), h('p', {class: 'item-ask', text: d.ask}));
+    card.append(top, h('h3', {class: 'item-title', text: d.title}), h('p', {class: 'item-ask', text: d.ask}), d.live ? prepLigne(d) : null);   /* 0.178.0 */
     if (o.why !== false && d.why) card.append(h('p', {class: 'item-why'}, h('b', {text: 'Pourquoi : '}), d.why));
     card.append(actionRow('demande', d, o.n || 3));
     return card;
@@ -6765,10 +6767,17 @@ void main(){
   /* JARVIS OS (18/11/2026, demande du propriétaire ; choix QCM « rappel hebdomadaire par le serveur ») : « Mettre de côté » cache une carte sans la clore,
      jusqu'à une date ou sans date ; le serveur la garde et rappelle chaque dimanche à 18 h celles qui restent de côté. Une demande liée à une échéance
      à paliers de rappel (fermeture de crèche, vacances : colonne Rappels) reste « en rappel » jusqu'à 1 mois avant, puis revient seule. */
-  const COTE_LS = 'jarvis.cote', RAPPEL_SORTIS = 'jarvis.rappels.sortis', COTE = {items: [], lu: false};
+  const COTE_LS = 'jarvis.cote', RAPPEL_SORTIS = 'jarvis.rappels.sortis', COTE = {items: [], lu: false, preps: Array.isArray(window.__COTE_PREPS) ? window.__COTE_PREPS : []};
+  /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième mise de
+     côté d'une carte, le serveur demande à OpenBot de préparer l'étape suivante (un sujet par jour) ; où en est cette préparation, et la phrase
+     d'OpenBot (« Prêt : … → Ton geste : … »), se lisent sur la carte, dans sa feuille et dans « En attente, plus tard, en rappel ». */
+  const PREP_FOIS = 'jarvis.cote.fois', PREP_DIT = {attente: 'Préparation demandée à OpenBot', demandee: 'OpenBot prépare l’étape suivante', prete: 'Préparé par OpenBot', sans_reponse: 'Préparation demandée à OpenBot, restée sans réponse'};
+  function prepOf(d) { try { return d && d.id ? (COTE.preps || []).find((x) => x && x.id === d.id && PREP_DIT[x.etat]) || null : null; } catch (e) { return null; } }
+  function prepDit(pr) { return PREP_DIT[pr.etat] + (pr.at ? ' · ' + fmt(new Date(pr.at), {weekday: 'short', day: 'numeric', month: 'long'}) : ''); }
+  function prepLigne(d) { const pr = prepOf(d); return pr ? h('p', {class: 'item-prep', 'data-prep': pr.etat}, h('b', {text: PREP_DIT[pr.etat]}), pr.etat === 'prete' && pr.texte ? ' · ' + pr.texte : '') : null; }
   const coteInit = () => { if (!COTE.lu) { COTE.lu = true; COTE.items = lsGet(COTE_LS, []) || []; } };   /* lu au premier besoin : lsGet est défini plus bas */
   const coteJS = () => { const JS = window.JarvisServeur; return SRV_OS && JS && JS.cote && JS.linked && JS.linked() ? JS : null; };
-  function coteLoad() { const JS = coteJS(); if (!JS) return; JS.cote.liste().then((l) => { if (!Array.isArray(l)) return; coteInit(); const same = JSON.stringify(l.map((x) => [x.id, x.jusqu])) === JSON.stringify(COTE.items.map((x) => [x.id, x.jusqu])); COTE.items = l; lsSet(COTE_LS, l); if (same) return; coteApply(false); refresh(); }); }
+  function coteLoad() { const JS = coteJS(); if (!JS) return; (JS.cote.etat ? JS.cote.etat() : JS.cote.liste().then((l) => (Array.isArray(l) ? {cartes: l} : null))).then((e) => { const l = e && e.cartes; if (!Array.isArray(l)) return; coteInit(); const pr = Array.isArray(e.preps) ? e.preps : COTE.preps, same = JSON.stringify(l.map((x) => [x.id, x.jusqu])) === JSON.stringify(COTE.items.map((x) => [x.id, x.jusqu])) && JSON.stringify(pr) === JSON.stringify(COTE.preps); COTE.items = l; COTE.preps = pr; lsSet(COTE_LS, l); if (same) return; coteApply(false); refresh(); }); }
   setTimeout(coteLoad, 1500); setInterval(coteLoad, 300000);
   const REP_LS = 'jarvis.demandes.repondues';
   function repMark(d) { lsSet(REP_LS, lsGet(REP_LS, []).filter((x) => x.id !== d.id).concat([{id: d.id, ask: d.ask, at: Date.now()}]).slice(-100)); }
@@ -6797,9 +6806,13 @@ void main(){
     coteInit();
     const jusqu = v && v.n != null ? new Date(isoOf(day(v.n)) + 'T08:00:00').getTime() : 0, JS = coteJS();
     COTE.items = COTE.items.filter((x) => x.id !== d.id).concat([{id: d.id, titre: d.title, bot: lvName(d.bot), jusqu, at: Date.now()}]); lsSet(COTE_LS, COTE.items);
-    if (JS) JS.cote.ajouter({id: d.id, titre: d.title, bot: lvName(d.bot), jusqu: jusqu ? new Date(jusqu).toISOString() : 0}).then((r) => { if (!r || !r.ok) toast('Pas gardée sur le serveur', (r && r.error) || 'Serveur injoignable.', true); });
+    const PREP_MSG = 'C’est la deuxième fois que tu mets « ' + d.title + ' » de côté : je demande à OpenBot de préparer l’étape suivante (un sujet par jour). Je te préviens quand c’est prêt.';
+    if (JS) JS.cote.ajouter({id: d.id, titre: d.title, bot: lvName(d.bot), jusqu: jusqu ? new Date(jusqu).toISOString() : 0}).then((r) => { if (!r || !r.ok) toast('Pas gardée sur le serveur', (r && r.error) || 'Serveur injoignable.', true); else if (r.prepare) { toast('Je la fais préparer', PREP_MSG, true); coteLoad(); } });
+    /* maquette : le compte des mises de côté est tenu sur cet appareil */
+    let prepM = false; if (!JS) { const f = lsGet(PREP_FOIS, {}) || {}; f[d.id] = (f[d.id] || 0) + 1; lsSet(PREP_FOIS, f); if (f[d.id] >= 2 && !prepOf(d)) { COTE.preps = (COTE.preps || []).concat([{id: d.id, etat: 'attente', at: Date.now(), texte: ''}]); prepM = true; } }
     coteApply(false); refresh();
-    toast('Plus tard', '« ' + d.title + ' » ' + (jusqu ? 'revient dans Pour moi ' + v.txt : 'attend sans date (rappel le dimanche à 18 h)') + '. Gratuit : aucun bot réveillé.' + (JS ? '' : ' (Maquette : gardée sur cet appareil.)'), true);
+    if (prepM) toast('Je la fais préparer', PREP_MSG + ' (Maquette : rien n’est envoyé.)', true);
+    else toast('Plus tard', '« ' + d.title + ' » ' + (jusqu ? 'revient dans Pour moi ' + v.txt : 'attend sans date (rappel le dimanche à 18 h)') + '. Gratuit : aucun bot réveillé.' + (JS ? '' : ' (Maquette : gardée sur cet appareil.)'), true);
   }
   function coteRemettre(x) {
     coteInit();
@@ -6827,7 +6840,7 @@ void main(){
     return h('details', {class: 'panel cote-panel', open: ''}, h('summary', {}, h('h2', {text: 'En attente, plus tard, en rappel'}), h('span', {class: 'aside', text: v.length + ' carte' + (v.length > 1 ? 's' : '')})),
       /* JARVIS OS (18/11/2026, « on ne peut pas les ouvrir pour avoir un rappel de ce que c'est ») : un appui ouvre la carte */
       h('div', {class: 'cote-l'}, v.map((x) => h('div', {class: 'cote-it', style: botVars(x.d.bot)}, h('button', {type: 'button', class: 'cote-tx', onclick: () => openItem('demande', x.d)}, h('b', {text: x.d.title}),
-        h('small', {text: coteWhy(x)}), h('span', {class: 'cote-open', text: 'Revoir ›'})),
+        h('small', {text: coteWhy(x)}), prepOf(x.d) ? h('small', {class: 'cote-prep', 'data-prep': prepOf(x.d).etat, text: prepDit(prepOf(x.d))}) : null, h('span', {class: 'cote-open', text: 'Revoir ›'})),
         h('button', {type: 'button', class: 'btn sm', onclick: () => coteRemettre(x)}, 'Remettre')))));
   }
   const AD0 = ACTIONS.demande;
@@ -9172,6 +9185,7 @@ void main(){
         ex ? h('span', {class: 'pill st-exp', text: ex.whole ? 'Expirée' : 'En partie expirée'}) : d.due != null && d.due <= 3 ? h('span', {class: 'pill is-amber', text: d.due < 0 ? 'En retard' : d.due === 0 ? "Aujourd'hui" : 'Dans ' + d.due + ' j'}) : null),
       h('h3', {class: 'pm-title', text: d.title}), h('p', {class: 'pm-ask', text: cap1(ask)}),
       d.why ? h('p', {class: 'pm-why'}, h('b', {text: 'Pourquoi · '}), String(d.why).replace(/^Pourquoi\s*:\s*/i, '')) : null,
+      prepLigne(d),   /* 0.179.0 */
       pmViz(d, false),
       h('div', {class: 'pm-row'}, main && !card_hasTiles(d) ? h('button', {type: 'button', class: 'btn main', onclick: (ev) => { ev.stopPropagation(); if (main.pick || main.confirm) openItem('demande', d, main); else finish(main.go(), {type: 'demande', item: d}); }}, main.label, costTag(main)) : null,
         h('button', {type: 'button', class: 'btn ghost', onclick: (ev) => { ev.stopPropagation(); openItem('demande', d); }}, 'Ouvrir ›')));
@@ -14164,6 +14178,76 @@ void main(){
     if (iniOn()) setTimeout(() => iniLoad(true), 2100);
   }
 
+  /* ================= 0.179.0 — CE QUE CLAUDE PROPOSE ET QUI ATTEND SON OUI, EN TÊTE DE « POUR MOI » (7/12/2026 ; défaut constaté : trois
+     ordres proposés par Claude (serveur MCP) n'attendaient son accord qu'au bas d'Équipe › Demandes, sous « Missions de Claude », le texte
+     coupé sur une ligne : introuvables). Une proposition « à approuver » (ordre pour un bot, mission pour Claude) est une carte « Attend
+     ton oui » en tête de « Pour moi » : à qui elle part, qui la propose, son texte ENTIER, « Oui » et « Non » ; comptée dans la pastille ;
+     sa notification (#voir-mission-<id>) ouvre la carte. Le panneau d'Équipe reste (il y déplie tout le texte). Banc : segment 179. ================= */
+  {
+    const ACC = {liste: [], at: 0, loading: null, busy: '', vise: ''};
+    const accAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.missions && window.JarvisServeur.linked() ? window.JarvisServeur : null);
+    const accOn = () => (SRV_OS ? !!accAPI() : !!window.__ACCORDS);
+    const accCle = () => ACC.liste.map((m) => m.id).join();
+    const accPrend = (ms) => { if (!Array.isArray(ms)) return false; ACC.liste = ms.filter((m) => m && m.status === 'a_approuver' && m.id && m.text); return true; };
+    function accLoad(force) {
+      const api = accAPI();
+      if (!accOn() || ACC.loading || (!force && ACC.at && Date.now() - ACC.at < 30000)) return ACC.loading;
+      const avant = accCle();
+      ACC.loading = (api ? api.missions() : Promise.resolve(((window.__ACCORDS || {}).missions || []).slice())).then(accPrend).catch(() => {})
+        .finally(() => { ACC.at = Date.now(); ACC.loading = null; if (accCle() !== avant) { if (TAB === 'demandes') renderView(true); try { header(); } catch (e) { /* rien */ } } });
+      return ACC.loading;
+    }
+    /* Grok Bot arrêté : l'ordre écrit pour un de ses bots est pris par OpenBot (le serveur le réveille) */
+    const accDest = (m) => (m.agentNom ? (GOFF.on ? 'OpenBot' : m.agentNom) : 'Claude');
+    document.head.append(h('style', {id: 'acc-179', text: '.acc-card p{white-space:pre-wrap}.acc-card .row-actions .btn{min-height:44px}'
+      + '.mis-it[open]>summary{flex-wrap:wrap}.mis-it[open]>summary .mis-t{flex:1 1 100%;order:3;white-space:normal;overflow:visible;overflow-wrap:anywhere}'}));
+    async function accRepond(m, oui) {
+      if (ACC.busy) return; ACC.busy = m.id; const api = accAPI(); let r = null;
+      try { if (api) r = await api.missionStatut(m.id, oui ? 'approuvee' : 'refusee'); else { window.__ACCORDS.missions = (window.__ACCORDS.missions || []).filter((x) => x.id !== m.id); r = {ok: true}; } } catch (e) { r = null; }
+      ACC.busy = '';
+      if (!r) { toast(oui ? 'Pas parti' : 'Pas enregistré', 'Ton serveur n’a pas répondu : rien n’a changé. Réessaie.'); return; }
+      ACC.liste = ACC.liste.filter((x) => x.id !== m.id);
+      if (!oui) toast('Refusé', 'Rien n’est parti.');
+      else if (m.agentNom) toast('Ordre parti à ' + accDest(m), 'La ligne est écrite dans le Canal. Sa réponse arrivera dans Équipe, Demandes.');
+      else toast('Mission lancée', 'Claude la fait sur ton serveur : tu seras prévenu.');
+      renderView(true); try { header(); } catch (e) { /* rien */ }
+      ACC.at = 0; accLoad(true);
+    }
+    const accCard = (m) => { const d = accDest(m);
+      return h('article', {class: 'card item ini-card ini-oui acc-card' + (ACC.vise === String(m.id) ? ' vise' : ''), 'data-acc': m.id},
+        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: (m.agentNom ? 'Ordre pour ' + d : 'Mission pour Claude') + (m.par ? ' · proposé par ' + m.par : '')}), h('span', {class: 'ndf-etat', text: 'Attend ton oui'})),
+        h('p', {text: String(m.text)}),
+        h('small', {text: m.agentNom ? 'Oui : ce texte part tel quel dans le Canal pour ' + d + ', qui est prévenu. Rien d’autre n’est envoyé.' : 'Oui : Claude la fait sur ton serveur (web, tes données en lecture, brouillons au plus) et te prévient.'}),
+        h('div', {class: 'row-actions'}, btn(m.agentNom ? 'Oui, envoie-le à ' + d : 'Oui, lance-la', () => accRepond(m, true), 'main'), btn('Non', () => accRepond(m, false), ''))); };
+    const VD179 = VIEWS.demandes;
+    VIEWS.demandes = (el) => { VD179(el); if (!accOn()) return; accLoad();
+      const l = ACC.liste; if (!l.length || (typeof FOCUS === 'object' && FOCUS && FOCUS.on)) return;
+      el.prepend(panel('Attend ton oui', h('span', {class: 'aside', text: l.length + ' · proposé par Claude'}), l.map(accCard)));
+      el.querySelectorAll(':scope > .empty').forEach((x) => x.remove()); };
+    const PMN179 = pourMoiN;
+    pourMoiN = function () { return PMN179() + ACC.liste.length; };
+    /* la notification d'une proposition ouvre « Pour moi » sur sa carte ; une mission finie ou en cours garde son chemin d'avant (Équipe) */
+    const VU179 = voirUrl;
+    voirUrl = function (hash) {
+      const m = String(hash || '').match(/^#voir-mission-([\w-]{1,60})$/); if (!m || !accOn()) return VU179(hash);
+      Promise.resolve(accLoad(true)).then(() => {
+        if (!ACC.liste.some((x) => String(x.id) === m[1])) { VU179(hash); return; }
+        try { history.replaceState(null, '', '#demandes'); } catch (e) { /* rien */ }
+        ACC.vise = m[1]; setTimeout(() => { if (ACC.vise === m[1]) ACC.vise = ''; }, 8000);
+        if (TAB !== 'demandes') go('demandes'); else renderView(false);
+        setTimeout(() => { const c = document.querySelector('.acc-card[data-acc="' + m[1] + '"]'); if (c) { c.classList.add('vise'); c.scrollIntoView({block: 'center', behavior: 'smooth'}); } }, 350);
+      });
+      return true;
+    };
+    window.__ACC179 = {load: accLoad, liste: () => ACC.liste};
+    /* à l'ouverture : seulement sur « Aujourd'hui » et « Pour moi » (la pastille) ; les autres écrans ne lisent pas les missions pour rien
+       (Réglages : contrôle 0.70 du banc de bout en bout), la lecture se fait à la première visite d'un de ces deux écrans */
+    const VA179 = VIEWS.accueil;
+    /* « Aujourd'hui » est aussi rendu une fois à l'ouverture avant que l'adresse ne mène ailleurs (#reglages…) : la lecture attend
+       d'y être encore une seconde et demie plus tard */
+    if (typeof VA179 === 'function') VIEWS.accueil = (el) => { VA179(el); if (accOn()) setTimeout(() => { if (TAB === 'accueil') accLoad(); }, 1500); };
+  }
+
   /* ================= 0.122.0 — FLUIDITÉ : PLUS D'OMBRE ANIMÉE EN BOUCLE (sa demande du 30/11/2026 : « des ralentissements en allant vers et
      depuis Espaces, surtout Second cerveau ; optimise sans compromis »). Une ombre (`box-shadow`) animée sans fin fait redessiner l'écran à
      chaque image, en permanence : les points « prochain passage » de Suivi et d'Équipe (18), les pastilles du Second cerveau (parties avec
@@ -16102,6 +16186,11 @@ void main(){
       return VU166(hash);
     };
   }
+
+  /* 0.179.0 : la feuille d'une demande dit ce qu'OpenBot a préparé pour elle, en haut (pas dans « Le détail », replié) */
+  { const SD178 = SHEETCFG.demande;
+    SHEETCFG.demande = (d) => { const c = SD178(d), pr = c && d && d.live ? prepOf(d) : null; if (!pr) return c;
+      const T = c.extraTop; c.extraTop = () => h('div', {class: 'stack'}, prepLigne(d), T ? T() : null); return c; }; }
 
   boot();
 })();

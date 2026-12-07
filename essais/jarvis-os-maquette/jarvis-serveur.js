@@ -634,6 +634,7 @@
     /* cartes mises de côté (0.20.0) : liste, ajout (avec ou sans date de retour), retrait */
     cote: {
       liste: () => req('/api/cote').then((r) => (r.status === 200 ? r.j.cartes : null)).catch(() => null),
+      etat: () => req('/api/cote').then((r) => (r.status === 200 ? {cartes: r.j.cartes, preps: Array.isArray(r.j.preps) ? r.j.preps : []} : null)).catch(() => null),   /* 0.178.0 : avec les préparations demandées à OpenBot */
       ajouter: (o) => req('/api/cote', o).then((r) => r.j).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       retirer: (id) => req('/api/cote/retirer', {id}).then((r) => r.j).catch(() => null)
     },
