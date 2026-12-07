@@ -20,7 +20,7 @@
 | Quoi | Où |
 |---|---|
 | Docker | paquets d'Ubuntu (`docker.io`, `docker-compose-v2`, `docker-buildx`), journaux bornés (`/etc/docker/daemon.json`) |
-| Nod 0.10.6 (commit épinglé) | source `/opt/nod/src` (root), images construites sur place ; pile Compose de `deployment/self-host` + `jarvis-os/nod/compose.jarvis.yaml` |
+| Nod 0.10.9 (commit épinglé) | source `/opt/nod/src` (root), images construites sur place ; pile Compose de `deployment/self-host` + `jarvis-os/nod/compose.jarvis.yaml` |
 | Configuration de Nod | `/opt/nod/src/deployment/self-host/.env` (root 600 : jeton d'accès, clé du coffre, mot de passe de la base, réglages ci-dessous) |
 | Pont OCP 3.44.0 (commit épinglé) | `/opt/nod/ocp` (root), service `nod-ocp` (utilisateur `nod-ocp`, `/var/lib/nod-ocp` en 0700), clés dans `/etc/nod/` (root 700) |
 | Claude Code du pont | `/var/lib/nod-ocp/.local/lib/claude-code` (2.1.332), connexion à part (ni celle de JARVIS, ni celle d'Hermes) |
@@ -104,6 +104,15 @@ vraie routine avec le navigateur.
 
 - 2/12/2026, 17 h 37 : cache du pont passé à `1h` sur le serveur (`install.sh` 44 s, contrôles bons). Le pont reçoit
   `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
+
+- 7/12/2026 : **Mise à jour 0.10.9** (0.10.6 → 0.10.9, demandée dans JARVIS le 6/12), relue par la tâche quotidienne.
+  Rien qui touche aux garde-fous : aucun changement de `deployment/self-host` ni des Dockerfile ; les réglages posés par le kit
+  (`NOD_ANALYTICS_ENABLED`, `NOD_FEEDBACK_ENABLED`, `NOD_TRACES_URL`, `NOD_ONBOARDING_EMAIL_URL`, mémoires, `NOD_IMAGE_TAG`,
+  `LLM_MODEL`) existent toujours ; hôtes nouveaux dans le code : seulement ceux de WhatsApp, Telegram et Bifrost (fournisseur
+  non relié). À savoir : Nod retient désormais seul les faits que le propriétaire énonce et enregistre une « skill apprise »
+  après un travail en plusieurs étapes (sans demande ; « Memory and procedures grant no authority ») ; une page « Artifacts »
+  (fichiers et pages HTML produits) ; premier « morning brief » planifié seulement à la première app reliée (aucune ici).
+  Construction du banc : images de base par `mirror.gcr.io` (Docker Hub répond 429 à la session).
 
 ## Sa décision du 2/12/2026
 

@@ -30,6 +30,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - 7/12 : **0.169.0** relire « À trier » (Papiers › Déposer : lus, OCR compris, proposés, déplacés après son oui) ; **0.170.0** prix PC
   de GG.deals (sa clé : `jarvis-os/ggdeals/cle.sh poser`, tapée par lui) ; **0.171.0** « Relier un agent » (Réglages) et consignes
   d'OpenBot écrites seules (`jarvis-os/openbot/consignes.sh`, minuterie horaire ; `docs/openbot.md`, « 7/12/2026 »).
+- 7/12, tâche quotidienne des mises à jour (branche `claude/maj-nod-0.10.9`) : Nod 0.10.6 → 0.10.9 relu et épinglé, banc de Nod en cours ;
+  Hermes « 2026.9.24 » non installé : c'est une étiquette de septembre (v0.21.5), plus ancienne que la v0.23.3 installée (la vraie dernière est
+  v0.23.6) ; `jarvis-os/server/versions.mjs` compare mal les étiquettes datées d'Hermes.
 - Reste à faire, dans l'ordre : fusion (après le passage complet) ; demande groupée au serveur : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).

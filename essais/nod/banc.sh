@@ -1,5 +1,5 @@
 #!/bin/bash
-# Banc de Nod (docs/nod.md) : la pile de Nod 0.10.6 avec les images du banc, le kit jarvis-os/nod en mode banc,
+# Banc de Nod (docs/nod.md) : la pile de Nod 0.10.9 avec les images du banc, le kit jarvis-os/nod en mode banc,
 # un faux modèle à la place d'OCP et un faux serveur MCP de JARVIS (profil Veilleur).
 #
 #   NOD_BANC_SRC=/home/user/banc-nod bash essais/nod/banc.sh
