@@ -423,6 +423,13 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 7/12/2026 : l'Assistant confie (JARVIS 0.174.0)
+
+- Une question web qu'il pose à l'Assistant : l'Assistant appelle `jarvis_confier` (bot Recherche, Voyage, Sorties ou Achats) ; la réponse arrive dans la conversation du bot, avec la notification d'OpenBot, et **ne revient jamais à l'Assistant** (ce qui lit le web ne répond pas à ce qui tient le courrier).
+- Chemin : file de JARVIS → relais de root `confier.sh` (minuterie d'une minute) → API locale d'OpenBot (`POST /v1/agents/:id/messages`, doc d'OpenBot `docs/automation.md`), sous openbot. Un message d'un script n'est pas celui d'un agent : la fin du tour notifie le téléphone (doc `architecture/channels-and-messaging.md`, « iPhone notifications » ; Likely, à vérifier au premier essai).
+- Prérequis : « Local scripts » pour les quatre bots (agent › Réglages › Permissions). Sans lui, la demande est notée « local-scripts » et JARVIS le notifie une fois.
+- Jamais pendant une routine de l'Assistant : un mail ne déclenche jamais un bot. Les agents d'OpenBot savent aussi se parler (`send_message`), mais la réponse reviendrait à l'Assistant : non retenu.
+
 ## 7/12/2026 : de lui-même (JARVIS 0.173.0)
 
 - JARVIS lui passe **chaque mail** de la boîte principale (plus seulement les « Immédiat ») : réveil tout de suite pour un « Immédiat », groupé sinon (environ toutes les 15 min s'il en arrive).

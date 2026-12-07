@@ -40,7 +40,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   principale en file, réveil immédiat ou en lot de 15 min ; routines dans la consigne, 3 sections vérifiées). Relevé à 10 h 41 : aucune
   erreur, `toutDepuis` posé, aucun mail arrivé encore (non éprouvé en réel). Reste pour lui : recoller une dernière fois les 3 textes
   d'une ligne (`jarvis-os/openbot/routines.md`). Le premier mail reçu sera le premier essai (à lire : `lotReveil`, son brouillon).
-- Ensuite : « L'Assistant confie » (le web aux bots spécialisés par JARVIS, réponse par notification), colis, missions au Claude du serveur.
+- En cours (branche) : **0.174.0** l'Assistant confie (`jarvis_confier`, relais `openbot/confier.sh`). Après la fusion : il active
+  « Local scripts » sur les 4 bots ; demande au serveur : mise à jour, `confier.sh installer`, essai réel (une demande à Recherche) ;
+  vérifier aussi la clé GG.deals (`cle.sh etat`, posée par lui le 7/12).
+- Ensuite : colis, missions au Claude du serveur.
 - Fait le 7/12 : fusion ; demande groupée au serveur. Ce qui suit est l'ancien plan, gardé pour mémoire : OCR (`install/ocr.sh`), `git pull` de
   `/root/rd`, `consignes.sh chercher` puis `installer`, redémarrage de JARVIS après sa clé GG.deals ; puis les manques d'OpenBot
   face à Grok Bot (fichiers du chat, Papiers, tout dans une conversation, plus d'actions).
