@@ -20,9 +20,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   rendu à Nod), `server.mjs` (`jarvis_veille_ia`, la veille à la fin de `jarvis_versions`, route des décisions), consigne
   `digest-ia.md`, app (une carte à la fois, « Retenu », panne dite, plus de second glissement), bancs `veille-ia` 56, `server` 415,
   app segments 178, 141, 146.
-- Sur le serveur : rien de ce chantier. **Demande groupée nᵒ 8** (`docs/demandes-serveur-en-attente.md`, en tête) : elle passe
-  **après la nᵒ 7** (JARVIS 0.177.0, qui écrit une suite dans `versions.json` JARVIS arrêté) ; mise à jour de JARVIS,
-  `nod/routines.sh`, lectures.
+- Sur le serveur : rien de ce chantier. **Demande groupée nᵒ 8** (`docs/demandes-serveur-en-attente.md`, en tête) : mise à jour
+  de JARVIS, `nod/routines.sh`, lectures ; accordée avec la nᵒ 7 (un seul redémarrage si la nᵒ 7 n'est pas encore passée).
 - Tâche planifiée « Mises à jour des agents » (`trig_012cTJw8g459dpeiHCHt1nDf`) : son texte n'a pas pu être changé d'ici (il ne se
   change que depuis la session où elle écrit ; refus du 7/12). Il renvoie à la section de `docs/jarvis-os-reprise.md`, dont le
   point 6 dit quoi faire de la Veille IA, et `jarvis_versions` présente ces points comme des demandes : cela suffit. À la session
@@ -31,9 +30,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   l'écran sur son iPhone.
 
 **Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
-- la demande groupée nᵒ 7 à la session du serveur (JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes, `consignes.sh
-  appliquer`, `nod/install.sh` 0.10.9) : à envoyer si ce n'est pas fait, puis noter son compte rendu (`docs/jarvis-os.md`,
-  `docs/nod.md`) ;
+- la demande groupée nᵒ 7 (JARVIS 0.177.0, suite « en_cours » de la demande d'Hermes, `consignes.sh appliquer`, `nod/install.sh`
+  0.10.9) : envoyée à la session du serveur le 7/12 vers 17 h 30 (elle attend 18 h 30, après le Réveil) ; à son compte rendu,
+  le noter (`docs/jarvis-os.md`, `docs/nod.md`, passer la demande en FAIT) ;
 - ouvrir une session neuve pour la tâche quotidienne des mises à jour (elle seule verra `jarvis_versions_suite` et
   `jarvis_veille_ia`) et y rattacher la tâche planifiée ; la session d'avant (`session_01JvDfwyhr2GQTLwDowCmo63`) lit déjà la
   veille dans `jarvis_versions` ;
