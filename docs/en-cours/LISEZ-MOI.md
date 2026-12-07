@@ -33,6 +33,13 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
 
 
+**Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
+majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
+`veille-ia.mjs` (`genre: "sortie"`, marque `majeure`, une au plus par passage en plus des deux nouveaux outils), consigne
+`jarvis-os/nod/routines/digest-ia.md`, app (étiquette « Sortie majeure », en-tête), bancs `veille-ia` 63 et segment 178 de
+l'app. Sur le serveur : rien tant que la demande nᵒ 11 n'est pas passée (`docs/demandes-serveur-en-attente.md` : étape 0 puis
+`nod/routines.sh`). Non éprouvé en réel : un passage de Nod qui rend une sortie majeure.
+
 **Petit chantier du 7/12 au soir (Claude ; branche `claude/exciting-faraday-jq1hyq`) : colis à retirer, rappels répétés et alerte
 près d'un point de retrait (0.180.0).** Détail : `docs/jarvis-os.md` (0.180.0). Écrit et vert : `commandes.mjs` (`_rappel`,
 `aRetirer`), route `GET /api/raccourci/colis` (clé du Raccourci), bancs `commandes` 83 et `server` 417. Dans main : PR #466 (`149eb9e`). Sur le serveur : 0.180.0 servie

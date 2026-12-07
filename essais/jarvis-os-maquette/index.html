@@ -14820,7 +14820,9 @@ void main(){
       if (c === 'ecarte') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat ecarte', text: 'Écarté le ' + jourD(d.at) + ' · Nod ne le repropose plus'}), h('div', {class: 'vj-btns un'}, btn('Le reprendre', () => decider(p, 'aucun', apres), 'ghost')));
       return h('div', {class: 'vj-gest'}, h('div', {class: 'vj-btns'}, btn('Pas pour moi', () => decider(p, 'ecarte', apres), ''), btn('Je le veux', () => decider(p, 'voulu', apres), 'main', 'check')));
     }
-    const sousTitre = (p) => [p.genre === 'nouveau' ? 'Nouvel outil' : nomOutil(p), p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ');
+    /* 0.181.0 : une sortie majeure (un agent grand public majeur devenu disponible en France, même concurrent d'un de ses outils) a son étiquette */
+    const nomNeuf = (p) => (p.majeure ? 'Sortie majeure' : 'Nouvel outil');
+    const sousTitre = (p) => [p.genre === 'nouveau' ? nomNeuf(p) : nomOutil(p), p.source, jourCourt(p.sortie)].filter(Boolean).join(' · ');
     /* la fiche d'un point (toucher sa ligne l'ouvre) : les gestes d'abord, le détail dessous */
     function fiche(p) { openSheet({kicker: sousTitre(p), title: p.titre, actions: [], extra: () => h('div', {class: 'vj-fiche', 'data-id': p.id || null}, gestes(p, () => closeSheet()), detail(p))}); }
     const puce = (c) => (c === 'voulu' ? h('span', {class: 'vj-chip voulu', text: 'Retenu'}) : c === 'fait' ? h('span', {class: 'vj-chip fait', text: 'Fait'}) : c === 'ecarte' ? h('span', {class: 'vj-chip ecarte', text: 'Écarté'}) : null);
@@ -14854,7 +14856,7 @@ void main(){
       if (!(VI.pi < reste.length)) VI.pi = 0; const p = reste[VI.pi], nv = p.genre === 'nouveau';
       el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À trancher'}), h('span', {class: 'vj-pile-n', text: String(reste.length)}), h('span', {class: 'vj-pile-pos', text: (VI.pi + 1) + ' sur ' + reste.length})));
       el.append(h('div', {class: 'vj-pile'}, reste.length > 2 ? h('i', {class: 'g3'}) : null, reste.length > 1 ? h('i', {class: 'g2'}) : null,
-        h('article', {class: 'vj-carte' + (nv ? ' neuf' : ''), 'data-id': p.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? 'Nouvel outil' : nomOutil(p) || 'Veille IA'}), p === pts[ia] ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null),
+        h('article', {class: 'vj-carte' + (nv ? ' neuf' : ''), 'data-id': p.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? nomNeuf(p) : nomOutil(p) || 'Veille IA'}), p === pts[ia] ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null),
           h('h3', {class: 'vi-titre', text: p.titre}), detail(p))));
       el.append(h('div', {class: 'vj-pile-bar'}, btn('Pas pour moi', () => decider(p, 'ecarte'), ''), btn('Je le veux', () => decider(p, 'voulu'), 'main', 'check')));
       if (reste.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { VI.pi = (VI.pi + 1) % reste.length; renderView(true); }}, 'Plus tard : la suivante ›'));
@@ -14964,9 +14966,9 @@ void main(){
       if (VI.i >= ps.length) VI.i = 0;
       const pa = ps[VI.i], pts = (pa && pa.points) || [], ia = pa && Number.isInteger(pa.aEssayer) && pts[pa.aEssayer] ? pa.aEssayer : null;
       /* l'en-tête, sur une ligne : quand, combien, et « Relancer » (0.141.0 : à volonté ; pendant qu'elle tourne, la page se relit seule) */
-      const ec = VI.data.enCours, sr = VI.data.sansReponse, nv = pts.filter((p) => p.genre === 'nouveau').length, mj = pts.length - nv;
+      const ec = VI.data.enCours, sr = VI.data.sansReponse, sm = pts.filter((p) => p.majeure).length, nv = pts.filter((p) => p.genre === 'nouveau' && !p.majeure).length, mj = pts.length - nv - sm;
       const quand = !pa ? 'Pas encore de veille' : (pa === ps[0] ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at);
-      const combien = !pa ? 'Tous les 3 jours, vers 9 h' : [pts.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils' : ' nouvel outil') : ''].filter(Boolean).join(' · ') : 'rien de neuf pour tes outils',
+      const combien = !pa ? 'Tous les 3 jours, vers 9 h' : [pts.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils' : ' nouvel outil') : '', sm ? sm + (sm > 1 ? ' sorties majeures' : ' sortie majeure') : ''].filter(Boolean).join(' · ') : 'rien de neuf pour tes outils',
         pa.range ? 'rangée par JARVIS' : pa.manuel ? 'lancée par toi' : ''].filter(Boolean).join(' · ');
       el.append(h('div', {class: 'vj-tete' + (ec ? ' on' : '')},
         h('p', {class: 'vj-tete-t'}, ec ? [h('b', {}, h('span', {class: 'vi-pouls', 'aria-hidden': 'true'}), 'Nod cherche…'), h('span', {text: 'lancée à ' + hmV(ec.depuis) + ' ; le résultat arrive ici (10 à 30 min)'})]
