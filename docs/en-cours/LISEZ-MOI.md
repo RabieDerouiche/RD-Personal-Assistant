@@ -20,6 +20,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Dans la branche, bancs touchés verts (`proactif`, `ordres-ob`, `server`, `openbot`, `courrier`, `courrier-agent`, `trafic`) :
   **0.175.0** (`docs/jarvis-os.md`) : fiche jointe à chaque mail, registre de ce qui attend, ordres faits seul en routine (bornés),
   mails sans traitement relancés, `assistant_bilan`, routine Réveil réécrite.
+- CI : la tâche « Serveur et kits » était rouge sur main depuis plusieurs fusions (banc `openbot`, 6 contrôles du garde : `garde.sh`
+  imposait root comme propriétaire même au banc, la CI ne tourne pas en root ; banc `mausbot` : consigne plus alignée sur celle
+  d'OpenBot). Corrigés dans cette branche, vus rouges puis verts sans root (`runuser -u nobody`).
 - À faire, dans l'ordre : passage complet des bancs (CI), fusion dans main, **demande groupée au serveur** (mise à jour de JARVIS,
   `consignes.sh appliquer` pour l'Assistant, lecture de `/api/proactif` et du journal ; texte dans `docs/demandes-serveur-en-attente.md`).
 - Preuve attendue en réel : au premier mail, `courrier_a_traiter` rend la fiche ; le message du Réveil a la forme « Prêt … → Ton

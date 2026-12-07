@@ -18,7 +18,7 @@ case "$ICI" in /opt/rd/*) echo "Lance le kit depuis /root/rd, jamais depuis /opt
 
 installer() {
   command -v python3 >/dev/null || { echo "python3 manque."; exit 1; }
-  install -d -o root -g root -m 0755 "$LIB"
+  if [ -n "$BANC" ]; then install -d -m 0755 "$LIB"; else install -d -o root -g root -m 0755 "$LIB"; fi   # au banc (CI sans root) : pas de propriétaire imposé
   install -o root -g root -m 0755 "$ICI/garde.py" "$LIB/garde.py" 2>/dev/null || install -m 0755 "$ICI/garde.py" "$LIB/garde.py"
   if [ -z "$BANC" ]; then
     printf '[Unit]\nDescription=JARVIS OS : garde des routines d OpenBot (lecture seule)\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 -I %s/garde.py passer\nNoNewPrivileges=yes\nProtectSystem=strict\nReadWritePaths=%s /var/lib/hermes-relance-avis\nReadOnlyPaths=/var/lib/openbot\nPrivateTmp=yes\nPrivateNetwork=yes\n' "$LIB" "$ETAT_DIR" > "$UNIT/openbot-garde.service"

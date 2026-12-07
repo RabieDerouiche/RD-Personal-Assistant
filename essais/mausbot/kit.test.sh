@@ -28,7 +28,7 @@ verif "versions figées et empreintes bien formées (Node SHA-256, npm SHA-512 b
 verif "hors banc, les empreintes ne se remplacent pas (seulement sous MAUSBOT_SIMULER)" bash -c "[ \$(grep -c 'MAUSBOT_OMB_SHA512' '$S') = 1 ] && grep -B2 'MAUSBOT_OMB_SHA512' '$S' | grep -q 'MAUSBOT_SIMULER'"
 
 O=$ICI/../../jarvis-os/openbot/consigne-courrier.md; M=$KIT/consigne-courrier.md
-corps() { sed -n '/^---$/,$p' "$1" | sed '/^Tes routines/,/^$/d; /^Pas de routine ici/,/^$/d' | sed "s/d'OpenBot ou de Claude/de MausBot ou de Claude/"; }
+corps() { sed -n '/^---$/,$p' "$1" | sed '/^# Tes routines/,$d' | sed '/^Tes routines/,/^$/d; /^Pas de routine ici/,/^$/d' | sed "s/d'OpenBot ou de Claude/de MausBot ou de Claude/" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'; }   # sans les sections de routines d'OpenBot (dans sa consigne depuis la 0.173.0), ni les lignes vides de fin
 export -f corps
 verif "consigne du bot MausBot = celle d'OpenBot mot pour mot, sauf les routines (comparaison juste) ; envoi par courrier_send ; jamais Accès complet" bash -c "[ -n \"\$(corps '$M')\" ] && [ \"\$(corps '$O')\" = \"\$(corps '$M')\" ] && grep -q 'courrier_send' '$M' && grep -q 'Jamais « Accès complet »' '$M' && ! grep -q 'courrier_envoyer' '$M' '$O'"
 
