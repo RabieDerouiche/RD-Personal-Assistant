@@ -436,8 +436,9 @@ il manquait quatre choses, toutes hors d'OpenBot, donc faisables dans JARVIS :
 - **La preuve** : un mail pas traité relance le Réveil une fois, puis le prévient ; `assistant_bilan` compte sur 7 jours les mails
   traités, les brouillons envoyés tels quels, retouchés ou jetés, les actions faites seul et annulées (lu par le Bilan de la semaine).
 - Message du Réveil : « Prêt : … → Ton geste : … », une recommandation, pas une liste d'options.
-- Détail serveur : `docs/jarvis-os.md`, 0.176.0. Non éprouvé en réel tant que la 0.176.0 n'est pas sur le serveur et qu'un vrai mail
-  n'est pas passé ; à lire alors : `GET /api/proactif`, puis `assistant_bilan` au Bilan suivant.
+- Détail serveur : `docs/jarvis-os.md`, 0.176.0. Sur le serveur depuis le 7/12 à 16 h 26 : le registre tourne (premier relevé à
+  16 h 27, 2 relances à traiter). Non éprouvé en réel : la fiche d'un vrai mail, le message « Prêt … → Ton geste … », un ordre fait
+  seul, la ligne 📊 du Bilan.
 
 ## 7/12/2026 : ses colis et les missions (JARVIS 0.175.0)
 
