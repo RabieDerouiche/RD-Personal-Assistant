@@ -12,21 +12,25 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 7/12/2026, après-midi (Claude ; branche `claude/dreamy-pascal-jagoj2`)
+## État au 7/12/2026, soir (Claude ; branche `claude/admiring-einstein-quz8lj`)
 
-**Chantier : l'Assistant d'OpenBot prépare et décide (0.176.0).**
-- **Sur le serveur le 7/12 à 16 h 26 : JARVIS 0.176.0** (fusion : PR #458 ; demande groupée nᵒ 6). Consigne de l'Assistant
-  réécrite (`appliquer`, 7 « a-jour », « Lis d'abord sa fiche » et « Ton geste » présents). Registre `proactif` : premier relevé à
-  16 h 27, 2 relances à traiter, 0 échéance, 0 brouillon suivi ; journal sans ligne « proactif : » ni exception.
-- Ce que fait la 0.176.0 (`docs/jarvis-os.md`) : fiche jointe à chaque mail, registre de ce qui attend, ordres faits seul en routine
-  (bornés ; l'ordre `commande` y reste refusé), mails sans traitement relancés, `assistant_bilan`, routine Réveil réécrite.
-- Non éprouvé en réel : aucun mail arrivé depuis la relance (donc aucune fiche vue) ; le message du Réveil sous la forme « Prêt … →
-  Ton geste … » ; les 2 relances rendues à l'Assistant ; un ordre fait seul ; la ligne 📊 du Bilan ; un colis marqué ; une mission
-  proposée. À lire au prochain passage : le compte rendu du Réveil (18 h 15 ou au premier mail), puis l'état `proactif`.
-- CI : la tâche « Serveur et kits » était rouge sur main depuis plusieurs fusions (banc `openbot`, 6 contrôles du garde : `garde.sh`
-  imposait root comme propriétaire même au banc, la CI ne tourne pas en root ; banc `mausbot` : consigne plus alignée sur celle
-  d'OpenBot). Corrigés dans cette branche, vus rouges puis verts sans root (`runuser -u nobody`).
-- Pas fait dans cette version : aucun écran dans l'app pour ce qui attend et le bilan (API seulement).
-- Toujours ouvert (d'avant) : notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes »
-  à créer ; pièces jointes envoyées dans le chat d'OpenBot (à étudier). Tâche quotidienne des mises à jour des agents :
-  `docs/jarvis-os-reprise.md`.
+**Chantier : une carte par sujet dans « Pour moi », ce qui est réglé avec OpenBot remonte, la suite d'une demande de mise à jour
+(0.177.0) ; Nod 0.10.9.** Détail : `docs/jarvis-os.md` (0.177.0), `docs/openbot.md` (« ce qu'il règle remonte à JARVIS »).
+- Écrit et vert ici : `initiatives.mjs` (une carte par sujet ; refermée quand il a répondu, quand la date est à l'agenda ou dans l'onglet Échéances, quand
+  OpenBot dit « reste : rien » ; suivi d'OpenBot et dossier lié sur la carte), `courrier_traite` (`reste`, `fil`), fiche
+  (`proactif.mjs`), consigne de l'Assistant (MausBot aligné), `versions.mjs` (étiquette datée écartée, suite d'une demande, alerte
+  à 18 h sans suite), outil MCP `jarvis_versions_suite`, app (carte regroupée, suite dans Équipe).
+- Nod 0.10.9 : la branche `claude/maj-nod-0.10.9` (PR #450, banc de Nod 24 sur 24 le matin) est fusionnée dans cette branche.
+- À faire dans l'ordre : passage des bancs lu (CI), fusion dans main, **une** demande groupée nᵒ 7 au serveur (JARVIS 0.177.0,
+  `consignes.sh appliquer`, `jarvis-os/nod/install.sh` pour la 0.10.9, lecture des cartes mises de côté), puis écrire la suite de
+  la demande Nod (`prete`) et celle d'Hermes par `jarvis_versions_suite` (outil visible seulement d'une session ouverte après la
+  mise à jour du serveur).
+- Hermes : la demande du 6/12 visait l'étiquette datée `2026.9.24` ; après la 0.177.0 elle vise la vraie dernière version. Sa
+  relecture reste à faire par la tâche quotidienne (9 h 40), avec la procédure corrigée (`docs/jarvis-os-reprise.md`).
+- La session « Mises à jour des agents » (`session_01JvDfwyhr2GQTLwDowCmo63`) était restée à attendre la CI le 7/12 au matin.
+- Non éprouvé en réel : `reste` employé par l'Assistant ; une carte refermée par une réponse partie ; l'alerte à 18 heures.
+- Toujours ouvert (d'avant) : ce que la 0.176.0 n'a pas encore montré en réel (fiche vue, Réveil « Prêt … → Ton geste … », ordre
+  fait seul, ligne 📊 du Bilan) ; notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal
+  « Demandes » à créer ; pièces jointes envoyées dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan.
+- Tâches planifiées mortes : sept rappels à usage unique de sessions closes (du 27/11 au 2/12) se relancent chaque jour et
+  échouent (« accès refusé ») ; à désactiver sur son accord.

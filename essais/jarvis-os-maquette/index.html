@@ -14087,7 +14087,10 @@ void main(){
      - une date : « Oui, à mon agenda » (un événement dans son agenda principal, sans invité), « Non » ;
      - un document demandé : « Oui, crée la tâche » (une ligne dans ses tâches, avec l'échéance), « Non ».
      Rien n'est fait sans son geste ; un non n'est plus reproposé. Le délai qui expire, lui, se lit sur la commande (bloc 0.120.0, `c.alerte`).
-     Sans serveur à jour (pas de `JarvisServeur.initiatives`), rien ne s'affiche. ================= */
+     Sans serveur à jour (pas de `JarvisServeur.initiatives`), rien ne s'affiche.
+     0.177.0 (7/12/2026 ; défauts constatés : deux cartes pour un même mail, cartes restées après un sujet réglé avec son assistant) : UNE carte par sujet (le serveur regroupe : une réponse qui donne une date dit les deux, `repondu`) ; ce que son
+     assistant a fait sur le fil se lit dessus (`suivi`) ; le dossier de Pilotage lié en étiquette (`dossier`), les cartes d'un même dossier
+     se suivent. Une carte réglée ailleurs (réponse partie, date déjà à l'agenda, « réglé » dit par OpenBot) ne revient pas du serveur. ================= */
   {
     const INI = {data: null, at: 0, loading: null, busy: '', vise: ''};
     const iniAPI = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.initiatives ? window.JarvisServeur.initiatives : null);
@@ -14104,9 +14107,12 @@ void main(){
     const jour = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? radJour(radDIso(iso)) : '');
     const heure = (hh) => (/^\d{2}:\d{2}$/.test(String(hh || '')) ? ' à ' + +hh.slice(0, 2) + ' h' + (hh.slice(3) !== '00' ? ' ' + hh.slice(3) : '') : '');
     const GENRE = {reponse: 'Tes mails · une réponse', date: 'Tes mails · une date', document: 'Tes mails · un document demandé'};
+    const GENRE_REP = {date: 'Tes mails · une réponse, avec une date', document: 'Tes mails · une réponse, avec une demande'};
     document.head.append(h('style', {id: 'ini-121', text: '.ini-card{display:grid;gap:10px;min-width:0}.ini-card p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.ini-card small{color:var(--muted);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}'
       /* ce qui attend son oui prend la teinte ambre du thème (bord en dégradé et halo) : `border-color` n'y faisait rien, le bord du thème est un dégradé teinté par --tint */
       + 'html.theme-holo :is(.ndf-card.card,.cmd-prop.card,.ini-card.ini-oui){--tint:#fbbf24}'
+      + '.ini-card .item-head{flex-wrap:wrap;row-gap:6px}.ini-dossier{font-size:12px;line-height:1.3;padding:2px 9px;border-radius:999px;border:1px solid rgba(var(--c1),.45);color:var(--muted);max-width:100%;overflow-wrap:anywhere}'
+      + '.ini-card small.ini-suivi{display:block;padding-left:10px;border-left:2px solid rgba(var(--c1),.6);opacity:.95}'
       + '.ini-card .row-actions{flex-wrap:wrap}.ini-card.vise{box-shadow:0 0 0 2px rgba(var(--c2),.7),0 0 26px rgba(var(--c1),.45)}'}));
     async function iniRepond(p, oui) {
       if (INI.busy) return; INI.busy = p.id; const api = iniAPI(); let r = null;
@@ -14125,14 +14131,16 @@ void main(){
     const mailBtn = (p, t) => (/^https:\/\/mail\.google\.com\//.test(String(p.url || '')) ? h('a', {class: 'btn', href: p.url, target: '_blank', rel: 'noopener noreferrer', text: t}) : null);
     const iniCard = (p) => { const oui = p.genre === 'date' || p.genre === 'document';
       return h('article', {class: 'card item ini-card' + (oui ? ' ini-oui' : '') + (INI.vise === p.id ? ' vise' : ''), 'data-ini': p.id, 'data-genre': p.genre},
-        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: GENRE[p.genre] || 'Tes mails'}), oui ? h('span', {class: 'ndf-etat', text: 'Attend ton oui'}) : null),
+        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: (p.repondu && GENRE_REP[p.genre]) || GENRE[p.genre] || 'Tes mails'}), oui ? h('span', {class: 'ndf-etat', text: 'Attend ton oui'}) : null,
+          p.dossier ? h('span', {class: 'ini-dossier', text: 'Dossier : ' + p.dossier}) : null),
         h('p', {text: p.texte || p.titre || ''}),
         h('small', {text: p.genre === 'date' ? 'Oui : un événement « ' + p.titre + ' », ' + jour(p.date) + heure(p.heure) + (p.heure ? '' : ' (journée entière)') + ', dans ton agenda principal. Aucun invité, rien n’est envoyé.'
           : p.genre === 'document' ? 'Oui : une tâche dans tes tâches' + (p.date ? ', à faire pour le ' + jour(p.date) : '') + '. Je ne réponds pas au mail et je n’envoie aucun document.'
           : 'Tu avais écrit dans ce fil : c’est la réponse que tu attendais.'}),
+        (Array.isArray(p.suivi) ? p.suivi : []).slice(0, 3).map((l) => h('small', {class: 'ini-suivi', text: String(l)})),
         h('div', {class: 'row-actions'},
           p.genre === 'reponse' ? [mailBtn(p, 'Ouvrir le mail'), btn('Vu', () => iniRepond(p, false), '')]
-            : [btn(p.genre === 'date' ? 'Oui, à mon agenda' : 'Oui, crée la tâche', () => iniRepond(p, true), 'main'), mailBtn(p, 'Voir le mail'), btn('Non', () => iniRepond(p, false), '')])); };
+            : [btn(p.genre === 'date' ? 'Oui, à mon agenda' : 'Oui, crée la tâche', () => iniRepond(p, true), 'main'), mailBtn(p, p.repondu ? 'Ouvrir le mail' : 'Voir le mail'), btn('Non', () => iniRepond(p, false), '')])); };
     const VD121 = VIEWS.demandes;
     VIEWS.demandes = (el) => { VD121(el); if (!iniOn()) return; iniLoad();
       const l = props(); if (!l.length || (typeof FOCUS === 'object' && FOCUS && FOCUS.on)) return;
@@ -15838,6 +15846,7 @@ void main(){
     }
     const vrDate = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) : ''; };
     const vrDepuis = (ms) => { if (!ms) return 'jamais vérifié'; const m = Math.round((Date.now() - ms) / 60000); return 'vérifié ' + (m < 2 ? 'à l’instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + vrDate(new Date(ms).toISOString())); };
+    const vrSuiteQuand = (ms) => new Date(ms).toLocaleString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
     const vrLien = (u) => (typeof u === 'string' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\//.test(u) ? u : null);
     /* 0.165.0 (sa demande du 6/12/2026 : « la veille des versions n'est pas dans Équipe, elle est dans la page OpenBot, ce qui n'a pas de sens ;
        les cadres ne sont pas bons ; je ne peux pas lancer une demande à Claude Code ») : la page « Équipe » (#agents) revient, à part : une carte
@@ -15851,7 +15860,7 @@ void main(){
       const p = api && api.versionsDemander ? api.versionsDemander(id, annuler) : Promise.resolve((() => { const d = VR.data && JSON.parse(JSON.stringify(VR.data)); const a = d && d.agents.find((x) => x.id === id);
         if (!a) return {ok: false, error: 'Agent inconnu.'}; if (annuler) a.demande = null; else if (!(a.nouvelles || []).length) return {ok: false, error: a.nom + ' est à jour : rien à demander.'}; else a.demande = {version: a.derniere, at: Date.now()};
         if (window.__VERSIONS) window.__VERSIONS = JSON.parse(JSON.stringify(d)); return d; })());
-      return p.then((d) => { if (d && Array.isArray(d.agents)) { VR.data = d; VR.at = Date.now(); toast(annuler ? 'Demande annulée.' : 'Demandée : Claude Code la relit, puis l’installe par la session du serveur.'); } else toast((d && d.error) || 'La demande n’est pas partie.'); })
+      return p.then((d) => { if (d && Array.isArray(d.agents)) { VR.data = d; VR.at = Date.now(); toast(annuler ? 'Demande annulée.' : 'Demandée : Claude Code la prend à son passage du matin ; la suite s’écrit sur cette carte.'); } else toast((d && d.error) || 'La demande n’est pas partie.'); })
         .finally(() => { if (TAB === 'agents') renderView(true); });
     };
     function agCarte(a) {
@@ -15868,6 +15877,10 @@ void main(){
         h('p', {class: 'ver-v', text: 'Installée : ' + (a.installee || '?') + (a.derniere ? ' · dernière sortie : ' + a.derniere + (a.le ? ' (' + vrDate(a.le) + ')' : '') : '')}),
         notes.length ? h('ul', {class: 'ver-notes'}, notes.slice(0, 5).map((t) => h('li', {text: t}))) : neuf ? h('p', {class: 'muted', text: 'Notes de version non publiées.'}) : null,
         a.demande ? h('p', {class: 'ag-dem', text: 'Demandée ' + (a.demande.at ? 'le ' + new Date(a.demande.at).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' ' : '') + '(' + a.demande.version + ') : Claude Code la relit (scripts root, empreinte, banc), puis l’installe par la session du serveur, où tu donnes ton oui.'}) : null,
+        /* 0.177.0 (7/12/2026 ; défaut constaté : demandes restées sans suite ni explication) : où en est la demande, écrit par Claude Code ; sans suite, la carte le dit */
+        a.demande ? ((su) => h('p', {class: 'ag-suite' + (su ? ' is-' + su.etat : ' is-vide'), 'data-suite': su ? su.etat : ''},
+          h('b', {text: su ? ({en_cours: 'En cours', prete: 'Prête : attend ton oui au serveur', refusee: 'Pas installée', reportee: 'Reportée'}[su.etat] || 'Suite') : 'Pas encore prise'}),
+          su ? ' · ' + (su.at ? vrSuiteQuand(su.at) + (su.texte ? ' · ' : '') : '') + (su.texte || '') : ' · Claude Code passe chaque matin vers 9 h 40. Si rien n’est écrit ici 18 heures après ta demande, je te préviens.'))(a.demande.suite && typeof a.demande.suite === 'object' ? a.demande.suite : null) : null,
         a.erreur ? h('p', {class: 'muted', text: 'Dernier regard en échec : ' + a.erreur + '.'}) : null,
         acts.length ? h('div', {class: 'row-actions'}, ...acts) : null);
     }
@@ -15921,6 +15934,7 @@ void main(){
     document.head.append(h('style', {id: 'agents-165', text: '.ag-list{display:grid;gap:10px;min-width:0}'
       + '.ag-card{display:grid;gap:8px;padding:14px 16px;border-radius:18px;min-width:0;box-sizing:border-box}'
       + '.ag-card p,.ag-card .ver-notes{margin:0;overflow-wrap:anywhere}.ag-role{color:var(--muted);font-size:13.5px;line-height:1.4}'
+      + '.ag-suite{margin:0;font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;border:1px solid rgba(var(--c1),.35);overflow-wrap:anywhere}.ag-suite b{font-weight:600}.ag-suite.is-prete{border-color:rgba(251,191,36,.6)}.ag-suite.is-refusee,.ag-suite.is-vide{border-style:dashed}'
       + '.ag-dem{font-size:13px;line-height:1.4;color:var(--fg);opacity:.9}.ag-intro{margin:0 0 10px}.ag-lien{margin-top:12px}'
       + '.ag-card .row-actions{flex-wrap:wrap;gap:8px}'}));
     const VU164 = voirUrl;

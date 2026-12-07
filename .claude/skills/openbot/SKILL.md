@@ -16,6 +16,9 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 Depuis la 0.166.0 de JARVIS, l'Assistant passe ses ordres à JARVIS par `jarvis_ordre` (profil `courrier`) : routines, jeux et
 produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, annulables dans la page OpenBot (`docs/jarvis-os.md`, 0.166.0).
 
+Depuis la 0.177.0, ce qu'il règle remonte à JARVIS : `courrier_traite` porte `reste` (« rien » : JARVIS retire de « Pour moi »
+ses cartes du fil ; « lui » : sa phrase s'écrit sur la carte) et `fil` (un sujet réglé dans la conversation) ; la fiche d'un mail
+dit ce que JARVIS propose déjà sur ce fil (`docs/jarvis-os.md`, 0.177.0).
 Depuis la 0.176.0, il prépare et décide : `courrier_a_traiter` joint à chaque mail sa fiche (dossier, agenda, pièce, réponse
 attendue) et ce qui attend (relances, échéances, brouillons pas partis) ; en routine il fait seul rappel, agenda sans invité et
 suivi d'un produit (8 par jour) ; `assistant_bilan` compte ce qu'il fait de lui-même ; `docs/openbot.md`, « 7/12/2026 : il prépare et décide ».

@@ -67,5 +67,29 @@ if (M) try {
       V.demander('openbot'); KITS['openbot/install.sh'] = 'OB_VERSION=0.87.0\n';
       ok('0.165 versions : une fois la version installée (kit à 0.87.0), la demande disparaît d’elle-même', !V.etat().agents.find((a) => a.id === 'openbot').demande && V.demandes().length === 0, JSON.stringify(V.demandes()));
     } }
+  /* 0.177.0 (7/12/2026 ; défaut constaté : deux mises à jour demandées dans Équipe, restées sans suite ni explication) :
+     une étiquette datée (« v2026.9.24 ») n'est pas une version ; une demande a une SUITE visible ; sans suite, JARVIS le dit */
+  { const KITS2 = {'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n', 'nod/versions.conf': 'NOD_VERSION=0.10.6\n', 'openbot/install.sh': 'OB_VERSION=0.85.0\n'};
+    const REP2 = {'/repos/NousResearch/hermes-agent/releases?per_page=30': [{tag_name: 'v2026.9.24', draft: false, prerelease: false, published_at: '2026-09-24T10:00:00Z', body: '- Ancienne'}, {tag_name: 'v0.23.6', draft: false, prerelease: false, published_at: '2026-12-04T10:00:00Z', body: '- Fix'}, {tag_name: 'v0.23.3', draft: false, prerelease: false, body: '- Avant'}],
+      '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.10.6'}, {name: 'nod-v0.10.9'}], '/repos/nightly-labs/openbot/releases?per_page=30': [{tag_name: 'v0.85.0', draft: false, prerelease: false, body: '-'}]};
+    let T2 = Date.parse('2026-12-06T21:30:00Z'), sauve2 = {vu: {hermes: '2026.9.24'}, agents: {hermes: {nom: 'Hermes', derniere: '2026.9.24'}}, verifieLe: T2 - 3600e3, demandes: {hermes: {version: '2026.9.24', at: T2 - 60e3}}}; const notifs2 = [];
+    const V2 = createVersions({fetch: async (u) => new Response(JSON.stringify(REP2[u.replace('https://api.github.com', '')] || []), {status: 200}), now: () => T2, lireKit: (k) => KITS2[k] || null, lire: () => sauve2, ecrire: (x) => { sauve2 = JSON.parse(JSON.stringify(x)); }, notifier: async (m) => { notifs2.push(m); }});
+    await V2.tick(); const he = V2.etat().agents.find((a) => a.id === 'hermes');
+    ok('0.177 versions : une étiquette datée (v2026.9.24) n’est pas une version : la dernière d’Hermes est 0.23.6 ; l’état gardé avec l’étiquette datée est relu sans attendre 6 heures', he.derniere === '0.23.6' && he.nouvelles.map((x) => x.version).join() === '0.23.6', JSON.stringify([he.derniere, he.nouvelles]));
+    ok('0.177 versions : une demande faite sur l’étiquette datée vise la vraie dernière version (0.23.6)', !!he.demande && he.demande.version === '0.23.6' && V2.demandes()[0].demandee === '0.23.6', JSON.stringify([he.demande, V2.demandes()]));
+    ok('0.177 versions : suite existe', typeof V2.suite === 'function');
+    if (typeof V2.suite === 'function') {
+      V2.demander('nod'); const n0 = notifs2.length;
+      T2 += 17 * 3600e3; await V2.tick(); const avant = notifs2.length - n0; T2 += 2 * 3600e3; await V2.tick(); await V2.tick(); const al = notifs2.slice(n0).filter((m) => /^version-demande-/.test(m.tag));
+      ok('0.177 versions : une demande que personne n’a prise au bout de 18 heures : JARVIS le lui dit, une fois par demande, sans promettre', avant === 0 && al.length === 2 && al.every((m) => /personne ne l’a prise/.test(m.title) && /Claude Code/.test(m.body)) && al.map((m) => m.tag).sort().join() === 'version-demande-hermes,version-demande-nod', JSON.stringify([avant, al]));
+      const s1 = V2.suite('nod', {etat: 'en_cours', texte: 'Relue, banc 24 sur 24 ; demande de fusion ouverte.'}), s2 = V2.suite('hermes', {etat: 'refusee', texte: 'La 2026.9.24 est une ancienne étiquette <b>datée</b>.'}), s3 = V2.suite('openbot', {etat: 'prete'}), s4 = V2.suite('nod', {etat: 'magique'}), s5 = V2.suite('pirate', {etat: 'prete'});
+      const nd = V2.etat().agents.find((a) => a.id === 'nod').demande, hd = V2.etat().agents.find((a) => a.id === 'hermes').demande;
+      ok('0.177 versions : la suite d’une demande (en cours, prête, pas installée et pourquoi) se lit dans l’état et dans la liste de Claude Code ; texte nettoyé ; refusée sans demande (409), pour un état inconnu (400) ou un agent inconnu (404)',
+        s1.ok && s2.ok && nd.suite.etat === 'en_cours' && /24 sur 24/.test(nd.suite.texte) && nd.suite.at === T2 && hd.suite.etat === 'refusee' && !/[<>]/.test(hd.suite.texte) && s3.status === 409 && s4.status === 400 && s5.status === 404 && V2.demandes().find((x) => x.id === 'nod').suite.etat === 'en_cours', JSON.stringify([nd, hd, s3, s4, s5]));
+      const n1 = notifs2.length; T2 += 25 * 3600e3; await V2.tick(); await V2.tick(); const bl = notifs2.slice(n1).filter((m) => /^version-demande-/.test(m.tag));
+      ok('0.177 versions : une suite restée « en cours » plus de 24 heures est signalée une fois ; une demande refusée (expliquée) ne l’est pas', bl.length === 1 && bl[0].tag === 'version-demande-nod' && /toujours en cours/.test(bl[0].title), JSON.stringify(bl));
+      V2.suite('nod', {etat: 'prete', texte: 'Attend ton oui dans la session du serveur.'}); const n2 = notifs2.length; T2 += 30 * 3600e3; await V2.tick();
+      ok('0.177 versions : « prête » (elle attend son oui au serveur) ne déclenche plus d’alerte ; annuler la demande efface sa suite', notifs2.slice(n2).filter((m) => /^version-demande-/.test(m.tag)).length === 0 && V2.demander('nod', {annuler: true}).ok && !V2.etat().agents.find((a) => a.id === 'nod').demande);
+    } }
 } catch (e) { ok('exception', false, String((e && e.stack) || e).slice(0, 600)); }
 console.log(out.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).'); process.exit(fails ? 1 : 0);
