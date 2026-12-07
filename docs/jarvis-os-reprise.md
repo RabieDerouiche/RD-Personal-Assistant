@@ -132,10 +132,18 @@ par une tâche planifiée. Elle ne fait rien de plus que ceci, à chaque réveil
 1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
    le retard de chaque agent. **Aucune demande : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
    sa validation, c'est le bouton « Demander »).
+   **Chaque demande reçoit une suite, écrite dans JARVIS** (`jarvis_versions_suite`, depuis la 0.177.0) : `en_cours` dès qu'elle la
+   prend, puis `prete` (fusionnée, la demande est partie au serveur), `refusee` (pas installée : pourquoi) ou `reportee` (quand,
+   pourquoi). Il la lit dans Équipe ; sans suite au bout de 18 heures, ou `en_cours` plus de 24 heures, JARVIS le prévient. Un
+   passage ne se termine jamais sur une demande sans suite à jour.
 2. Pour chaque demande : la skill de l'agent (`openbot`, `nod`, `hermes`) ; relire les notes et le changement de la version (dépôt
    GitHub de l'agent : ce que fait l'installation, ce qui touche aux droits, au réseau, aux secrets) ; changer la version épinglée
    du kit et ce qui doit suivre ; banc du kit (`node essais/bancs.mjs <banc>`), puis demande de fusion fusionnée (accord permanent,
    bancs verts) sur une branche `claude/maj-<agent>-<version>`.
+   **Elle n'attend pas la CI sans rien faire** (le 7/12/2026, la session est restée à attendre deux tâches de la CI : aucun réveil
+   n'est venu, rien n'a été fusionné ni dit) : pour une version épinglée, le banc du kit et les bancs `skills` et `versions` verts
+   suffisent pour fusionner ; une tâche rouge de la CI sans rapport se dit dans la demande de fusion. Si elle doit vraiment attendre
+   (construction longue), elle programme elle-même son réveil (`send_later`, 20 minutes) et écrit la suite `en_cours` avant.
 3. **Une seule** demande à la session du serveur (skill `serveur-jarvis`) : lancer le kit depuis `/root/rd`, contrôles, retour
    arrière ; il y valide. Rien d'installé sans ce oui.
 4. Note dans `docs/demandes-serveur-en-attente.md` et l'état dans `docs/en-cours/LISEZ-MOI.md`, poussés.

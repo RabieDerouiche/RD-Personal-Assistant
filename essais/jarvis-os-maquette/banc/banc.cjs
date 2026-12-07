@@ -3105,6 +3105,27 @@ srv.listen(0, async () => {
         d.c4Repliee && !!d.c4 && /retour possible encore 2 jours/i.test(d.c4.txt) && d.c4.ambre && !d.c4.dehors && !!d.c3 && /depuis 5 jours/.test(d.c3.txt) && !d.c1 && d.retour4 === 1 && d.ordre[0] === 'c3' && !d.ordre.includes('c4'), JSON.stringify(d));
       await q3.context().close();
     });
+    await seg(173, async () => {
+      /* 0.177.0 (7/12/2026 ; défauts constatés : deux cartes pour un même mail, rien de ce que l'assistant a réglé ne remontait) : une carte
+         par sujet, ce que l'assistant a fait sur le fil, le dossier lié ; mesuré à la largeur de son iPhone */
+      const q = await pageWith({grokOff: true, initiatives: 'suivi'}, '#demandes'); await calme(q);
+      await q.waitForFunction(() => document.querySelectorAll('#view .ini-card').length === 3, null, {timeout: 8000}).catch(() => {});
+      await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+      const lire = () => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .ini-card')];
+        return {W, n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge') || {}).textContent || '', cartes: cs.map((c) => ({id: c.dataset.ini, g: c.dataset.genre, tete: (c.querySelector('.item-bot') || {}).textContent || '', txt: c.querySelector('p').textContent, oui: !!c.querySelector('.ndf-etat'),
+          suivi: [...c.querySelectorAll('small.ini-suivi')].map((x) => x.textContent), dossier: (c.querySelector('.ini-dossier') || {}).textContent || '', btns: [...c.querySelectorAll('.btn')].map((x) => x.textContent.trim()),
+          dehors: [c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, coupe: [...c.querySelectorAll('p, small, .ini-dossier, .item-bot')].filter((e) => e.scrollWidth > e.clientWidth + 1).length}))}; };
+      const a = await q.evaluate(lire), c1 = a.cartes.find((c) => c.id === 's1') || {btns: [], suivi: []}, c2 = a.cartes.find((c) => c.id === 's2') || {btns: [], suivi: []}, c3 = a.cartes.find((c) => c.id === 's3') || {btns: [], suivi: []};
+      ok('0.177 Pour moi : une réponse qui donne une date fait UNE carte, qui dit les deux et attend son oui (oui à mon agenda, ouvrir le mail, non)', a.cartes.length === 3 && c1.g === 'date' && c1.tete === 'Tes mails · une réponse, avec une date' && /t’a répondu/.test(c1.txt) && /agenda \?/.test(c1.txt) && c1.oui && c1.btns.join('|') === 'Oui, à mon agenda|Ouvrir le mail|Non', JSON.stringify(a.cartes.map((c) => [c.id, c.g, c.tete, c.btns])));
+      ok('0.177 Pour moi : ce que son assistant a fait sur le fil se lit sur la carte (brouillon prêt ; traité, avec ce qui lui reste) ; rien quand il n’a rien fait', /OpenBot a préparé une réponse/.test(c1.suivi.join()) && /OpenBot l’a traité/.test(c2.suivi.join()) && c3.suivi.length === 0, JSON.stringify(a.cartes.map((c) => c.suivi)));
+      ok('0.177 Pour moi : le dossier lié en étiquette ; les deux cartes du même dossier se suivent ; une carte sans dossier n’en porte pas', /^Dossier : Assurance emprunteur/.test(c2.dossier) && c2.dossier === c3.dossier && !c1.dossier && Math.abs(a.cartes.indexOf(c2) - a.cartes.indexOf(c3)) === 1 && /2 mails sur ce sujet/.test(c2.txt), JSON.stringify(a.cartes.map((c) => [c.id, c.dossier])));
+      ok('0.177 Pour moi : rien ne dépasse de l’écran ni n’est coupé (objet long, étiquette de dossier longue, ligne de suivi longue) ; trois cartes comptées, pas cinq', a.cartes.every((c) => c.dehors === 0 && c.coupe === 0) && a.W <= 430, JSON.stringify([a.W, a.n, a.cartes.map((c) => [c.dehors, c.coupe])]));
+      await q.evaluate(() => document.querySelector('#view .ini-card[data-ini="s1"] .btn.main').click());
+      await q.waitForFunction(() => !document.querySelector('#view .ini-card[data-ini="s1"]'), null, {timeout: 6000}).catch(() => {});
+      const b = await q.evaluate(() => ({reste: document.querySelectorAll('#view .ini-card').length, toast: (document.getElementById('toasts') || {}).textContent || ''}));
+      ok('0.177 Pour moi : son oui sur la carte regroupée la retire en une fois (plus de seconde carte « réponse » pour le même mail)', b.reste === 2 && /agenda/i.test(b.toast), JSON.stringify(b));
+      await q.context().close();
+    });
     await seg(101, async () => {
       /* fluidité (30/11/2026, « optimise sans compromis ») : classe « une animation sans fin qui oblige à repeindre ». Une animation qui tourne en
          boucle ne doit animer que `transform` et `opacity` (le processeur graphique s'en charge) ; une ombre, un tracé, une couleur animés en
@@ -4038,6 +4059,15 @@ srv.listen(0, async () => {
         const D = await q.evaluate(() => { const x = document.querySelector('#view [data-agent="openbot"]'); return {txt: x.innerText.replace(/\s+/g, ' '), boutons: [...x.querySelectorAll('button')].map((y) => y.textContent.trim())}; });
         ok('0.165 : « Demander la mise à jour » : la carte dit « Demandée » et ce qui suit (Claude Code relit puis installe), « Annuler la demande » remplace le bouton',
           /Demandée/.test(D.txt) && /Claude Code/.test(D.txt) && D.boutons.includes('Annuler la demande') && !D.boutons.includes('Demander la mise à jour'), JSON.stringify(D));
+        /* 0.177.0 (7/12/2026 ; défaut constaté : une demande restée sans suite ni explication) : la carte dit où en est la demande */
+        { const Dv = await q.evaluate(() => { const p = document.querySelector('#view [data-agent="openbot"] .ag-suite'); return p ? {etat: p.dataset.suite, txt: p.textContent} : null; });
+          const qs = await pageWith({grokOff: true, versionsSuite: true}, '#agents'); await calme(qs); await jusqua(qs, () => !!document.querySelector('#view [data-agent="hermes"] .ag-suite'));
+          const Su = await qs.evaluate(() => { const W = document.documentElement.clientWidth, lire = (id) => { const p = document.querySelector('#view [data-agent="' + id + '"] .ag-suite'); if (!p) return null; const k = p.getBoundingClientRect();
+            return {etat: p.dataset.suite, txt: p.textContent, dehors: k.right > W + 1 || k.left < -1, coupe: p.scrollWidth > p.clientWidth + 1}; }; return {ob: lire('openbot'), nod: lire('nod'), he: lire('hermes')}; });
+          ok('0.177 Équipe : une demande dit où elle en est : « Pas encore prise » juste après la demande (et quand il sera prévenu) ; « Prête : attend ton oui au serveur » ; « Pas installée » avec la raison ; rien ne dépasse ni n’est coupé',
+            !!Dv && Dv.etat === '' && /Pas encore prise/.test(Dv.txt) && /18 heures/.test(Dv.txt) && !!Su.ob && Su.ob.etat === 'prete' && /Prête : attend ton oui au serveur/.test(Su.ob.txt) && /76 sur 76/.test(Su.ob.txt) && !!Su.he && Su.he.etat === 'refusee' && /Pas installée/.test(Su.he.txt) && /CRA de vendredi/.test(Su.he.txt)
+              && !!Su.nod && Su.nod.etat === '' && [Su.ob, Su.nod, Su.he].every((x) => !x.dehors && !x.coupe), JSON.stringify([Dv, Su]));
+          await qs.context().close(); }
         await q.evaluate(() => { location.hash = '#equipe'; }); await calme(q); await q.waitForTimeout(400);
         const E = await q.evaluate(() => ({ver: !!document.getElementById('ver-agents'), lien: !!document.querySelector('#view [data-go-agents]')}));
         await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q); await q.evaluate(() => { location.hash = '#voir-versions'; }); await q.waitForTimeout(900);

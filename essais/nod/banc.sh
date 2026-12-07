@@ -1,5 +1,5 @@
 #!/bin/bash
-# Banc de Nod (docs/nod.md) : la pile de Nod 0.10.6 avec les images du banc, le kit jarvis-os/nod en mode banc,
+# Banc de Nod (docs/nod.md) : la pile de Nod 0.10.9 avec les images du banc, le kit jarvis-os/nod en mode banc,
 # un faux modèle à la place d'OCP et un faux serveur MCP de JARVIS (profil Veilleur).
 #
 #   NOD_BANC_SRC=/home/user/banc-nod bash essais/nod/banc.sh
@@ -73,9 +73,9 @@ node -e '
 const http=require("http");http.createServer((q,s)=>{let b="";q.on("data",d=>b+=d).on("end",()=>{const j=JSON.parse(b||"{}");
 s.writeHead(200,{"content-type":"application/json"});s.end(JSON.stringify({jsonrpc:"2.0",id:j.id,result:{tools:[{name:"pilotage_lire"},{name:"gmail_chercher"}]}}))})}).listen(8798,"172.31.250.1")' & PIDS+=($!)
 sleep 1
-r=$(NOD_BANC=1 NOD_BANC_SH="$SH" NOD_BANC_JARVIS=http://172.31.250.1:8798/mcp bash "$KIT/relier.sh" jarvis < "$OUT/mauvais" 2>&1)
+r=$(NOD_BANC=1 NOD_BANC_SH="$SH" NOD_BANC_LANCEMENT="$OUT" NOD_BANC_JARVIS=http://172.31.250.1:8798/mcp bash "$KIT/relier.sh" jarvis < "$OUT/mauvais" 2>&1)
 vu "un jeton qui voit les mails est refusé" 'printf "%s" "$r" | grep -q "voit tes mails"'
-r=$(printf '%s\n' "$JETON" | NOD_BANC=1 NOD_BANC_SH="$SH" NOD_BANC_JARVIS=http://172.31.250.1:8799/mcp bash "$KIT/relier.sh" jarvis 2>&1)
+r=$(printf '%s\n' "$JETON" | NOD_BANC=1 NOD_BANC_SH="$SH" NOD_BANC_LANCEMENT="$OUT" NOD_BANC_JARVIS=http://172.31.250.1:8799/mcp bash "$KIT/relier.sh" jarvis 2>&1)
 echo "  liaison au faux JARVIS (adresse privée http, au banc seulement) : $(printf '%s' "$r" | tail -1 | cut -c1-220)"
 printf '%s\n' "$r" > "$OUT/relier.txt"
 vu "Nod a listé les outils du faux JARVIS avec le jeton" 'grep -q "\"method\":\"tools/list\",\"auth\":true" "$OUT/jarvis.jsonl"'

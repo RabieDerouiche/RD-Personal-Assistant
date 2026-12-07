@@ -7,7 +7,16 @@
    - une version plus récente que celle du kit : une notification, une seule fois par version (« OpenBot 0.86.0 est sortie », ses nouveautés) ;
    - l'état (version du kit, dernière sortie, nouveautés) pour l'app : GET /api/versions.
    Garde-fous : trois dépôts écrits ici, un seul hôte ; aucune redirection suivie ; 10 s et 3 Mo au plus par appel ; les notes de version sont
-   une DONNÉE : liens, images, balises et caractères de contrôle retirés, lignes coupées, jamais données à une IA ; rien n'est installé. */
+   une DONNÉE : liens, images, balises et caractères de contrôle retirés, lignes coupées, jamais données à une IA ; rien n'est installé.
+   0.177.0 (7/12/2026 ; défaut constaté : deux mises à jour demandées dans Équipe, restées sans suite ni explication) :
+   - une étiquette DATÉE (« v2026.9.24 ») n'est pas une version : écartée (Hermes en publie ; elle passait pour plus récente que 0.23.3) ;
+     une demande faite sur elle vise la vraie dernière version ;
+   - une demande a une SUITE, écrite par Claude Code (outil jarvis_versions_suite) : en cours, prête (elle attend son oui au serveur),
+     pas installée et pourquoi, reportée ; l'app la montre ;
+   - une demande que personne n'a prise au bout de 18 heures, ou restée « en cours » plus de 24 heures, lui est signalée, une fois. */
+export const SUITES = {en_cours: 'en cours', prete: 'prête', refusee: 'pas installée', reportee: 'reportée'}, DEMANDE_SANS_SUITE_MS = 18 * 3600e3, DEMANDE_EN_COURS_MS = 24 * 3600e3;
+const datee = (v) => +String(v || '').split('.')[0] >= 1900;   /* « 2026.9.24 » : une date, pas une version */
+const quandDit = (ms) => new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(ms));
 export const SOURCES = [
   {id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', tag: /^v?(\d+\.\d+\.\d+)$/, kit: 'openbot/install.sh', pin: /^OB_VERSION=v?(\d+\.\d+\.\d+)\s*$/m},
   {id: 'nod', nom: 'Nod', depot: 'n8n-io/nod', tag: /^nod-v(\d+\.\d+\.\d+)$/, kit: 'nod/versions.conf', pin: /^NOD_VERSION=v?(\d+\.\d+\.\d+)\s*$/m},
@@ -35,6 +44,7 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES} = {}) {
   const st = Object.assign({vu: {}, agents: {}, verifieLe: 0, erreur: '', demandes: {}}, (() => { try { return lire() || {}; } catch { return {}; } })());
   if (!st.demandes || typeof st.demandes !== 'object' || Array.isArray(st.demandes)) st.demandes = {};
+  if (Object.values(st.agents || {}).some((a) => a && datee(a.derniere))) st.verifieLe = 0;   /* 0.177.0 : un état gardé avec une étiquette datée se relit au premier tour */
   let occupe = null;
   const installee = (s) => { const t = lireKit(s.kit); const m = t && String(t).match(s.pin); return m ? m[1] : null; };
   async function get(chemin) {
@@ -48,10 +58,10 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   }
   const lienSur = (s, u) => (typeof u === 'string' && u.startsWith('https://github.com/' + s.depot + '/') && !/[\s"<>]/.test(u) ? u : 'https://github.com/' + s.depot + '/releases');
   async function sorties(s) {
-    const pub = (await get('/repos/' + s.depot + '/releases?per_page=30')).filter((x) => x && !x.draft && !x.prerelease && typeof x.tag_name === 'string' && s.tag.test(x.tag_name))
+    const pub = (await get('/repos/' + s.depot + '/releases?per_page=30')).filter((x) => x && !x.draft && !x.prerelease && typeof x.tag_name === 'string' && s.tag.test(x.tag_name) && !datee(x.tag_name.match(s.tag)[1]))
       .map((x) => ({version: x.tag_name.match(s.tag)[1], le: /^\d{4}-\d{2}-\d{2}T/.test(String(x.published_at)) ? String(x.published_at).slice(0, 20) : '', url: lienSur(s, x.html_url), notes: notesDe(x.body)}));
     if (pub.length) return pub;
-    return (await get('/repos/' + s.depot + '/tags?per_page=50')).filter((x) => x && typeof x.name === 'string' && s.tag.test(x.name))
+    return (await get('/repos/' + s.depot + '/tags?per_page=50')).filter((x) => x && typeof x.name === 'string' && s.tag.test(x.name) && !datee(x.name.match(s.tag)[1]))
       .map((x) => ({version: x.name.match(s.tag)[1], le: '', url: 'https://github.com/' + s.depot + '/releases/tag/' + encodeURIComponent(x.name), notes: []}));
   }
   async function verifier() {
@@ -82,7 +92,33 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   }
   /* 0.165.0 (sa demande du 6/12/2026) : « Demander la mise à jour » depuis l'app : la demande est gardée ici ; Claude Code la lit par l'outil
      jarvis_versions (profil lecture) et fait la relecture, le banc et la demande au serveur. Elle tombe d'elle-même une fois la version installée. */
-  const demandeVive = (s) => { const d = st.demandes[s.id], i = installee(s); return d && typeof d.version === 'string' && !(i && cmpVersion(i, d.version) >= 0) ? d : null; };
+  const demandeVive = (s) => { const d = st.demandes[s.id], i = installee(s); if (!d || typeof d.version !== 'string') return null;
+    const der = (st.agents[s.id] || {}).derniere, v = datee(d.version) && der && !datee(der) ? der : d.version;   /* demandée sur une étiquette datée : la vraie dernière version */
+    if (i && !datee(v) && cmpVersion(i, v) >= 0) return null;
+    return v === d.version ? d : {...d, version: v}; };
+  const suiteDe = (d) => (d && d.suite && Object.hasOwn(SUITES, d.suite.etat) ? {etat: d.suite.etat, texte: d.suite.texte || '', at: d.suite.at || 0} : null);
+  /* la suite d'une demande, écrite par Claude Code : elle remplace la précédente et relance le délai d'alerte */
+  function suite(id, {etat: e, texte = ''} = {}) {
+    const s = sources.find((x) => x.id === id); if (!s) return {ok: false, status: 404, error: 'Agent inconnu.'};
+    if (!Object.hasOwn(SUITES, String(e))) return {ok: false, status: 400, error: '« etat » : en_cours, prete, refusee ou reportee.'};
+    if (!demandeVive(s)) return {ok: false, status: 409, error: s.nom + ' : aucune demande de mise à jour en attente.'};
+    const d = st.demandes[s.id]; d.suite = {etat: String(e), texte: TXT(String(texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300), at: now()}; delete d.alerte;
+    try { ecrire(st); } catch (err) { log('versions : suite non écrite (' + TXT(err && err.message, 120) + ')'); }
+    return {ok: true, etat: etat()};
+  }
+  /* une demande restée sans suite, ou « en cours » sans nouvelle : il est prévenu, une fois par cas */
+  async function relancer() {
+    if (pause()) return;
+    for (const s of sources) { if (!demandeVive(s)) continue; const d = st.demandes[s.id], su = suiteDe(d), t = now();
+      const cas = !su && t - (d.at || t) >= DEMANDE_SANS_SUITE_MS ? 'sans' : su && su.etat === 'en_cours' && t - su.at >= DEMANDE_EN_COURS_MS ? 'en_cours' : '';
+      if (!cas || d.alerte === cas) continue;
+      d.alerte = cas; try { ecrire(st); } catch { /* rien */ }
+      await notifier(cas === 'sans'
+        ? {title: 'Mise à jour de ' + s.nom + ' : personne ne l’a prise', body: 'Demandée ' + quandDit(d.at) + ', toujours sans suite : la tâche quotidienne de Claude Code ne l’a pas traitée. Ouvre une session Claude Code et écris « mises à jour des agents ».', url: '/#voir-versions', tag: 'version-demande-' + s.id}
+        : {title: 'Mise à jour de ' + s.nom + ' : toujours en cours', body: 'Claude Code l’a commencée ' + quandDit(su.at) + ' et n’a rien dit depuis' + (su.texte ? ' (« ' + TXT(su.texte, 120) + ' »)' : '') + '. Ouvre une session Claude Code et écris « mises à jour des agents ».', url: '/#voir-versions', tag: 'version-demande-' + s.id})
+        .catch((e) => log('versions : notification non partie (' + TXT(e && e.message, 120) + ')'));
+    }
+  }
   function demander(id, {annuler = false} = {}) {
     const s = sources.find((x) => x.id === id); if (!s) return {ok: false, status: 404, error: 'Agent inconnu.'};
     if (annuler) { delete st.demandes[s.id]; try { ecrire(st); } catch { /* rien */ } return {ok: true, etat: etat()}; }
@@ -93,14 +129,14 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
     return {ok: true, etat: etat()};
   }
   function demandes() {
-    return sources.map((s) => { const d = demandeVive(s); return d ? {id: s.id, nom: s.nom, depot: s.depot, installee: installee(s), demandee: d.version, at: d.at} : null; }).filter(Boolean);
+    return sources.map((s) => { const d = demandeVive(s), su = suiteDe(d); return d ? {id: s.id, nom: s.nom, depot: s.depot, installee: installee(s), demandee: d.version, at: d.at, ...(su ? {suite: su} : {})} : null; }).filter(Boolean);
   }
-  async function tick() { if (now() - (st.verifieLe || 0) < periode || pause()) return null; return verifier(); }
+  async function tick() { await relancer().catch(() => {}); if (now() - (st.verifieLe || 0) < periode || pause()) return null; return verifier(); }
   function etat() {
     return {verifieLe: st.verifieLe || 0, agents: sources.map((s) => { const a = st.agents[s.id] || {}, i = installee(s);
       return {id: s.id, nom: s.nom, depot: s.depot, installee: i, derniere: a.derniere || null, le: a.le || '', url: a.url || 'https://github.com/' + s.depot + '/releases',
         notes: a.notes || [], nouvelles: (a.nouvelles || []).filter((x) => i && cmpVersion(x.version, i) > 0), aJour: !!(i && a.derniere && cmpVersion(a.derniere, i) <= 0), erreur: a.erreur || '', verifieLe: a.verifieLe || 0,
-        demande: ((d) => (d ? {version: d.version, at: d.at} : null))(demandeVive(s))}; })};
+        demande: ((d) => (d ? {version: d.version, at: d.at, suite: suiteDe(d)} : null))(demandeVive(s))}; })};
   }
-  return {verifier, tick, etat, demander, demandes};
+  return {verifier, tick, etat, demander, demandes, suite};
 }

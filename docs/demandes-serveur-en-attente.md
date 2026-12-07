@@ -1,13 +1,19 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (7/12/2026, 16 h 35, demande groupée nᵒ 6, à « Serveur JARVIS 4 » ; résultat à lire) : l'Assistant prépare et décide** (`docs/jarvis-os.md`, 0.176.0). Étape 0 :
-mise à jour de JARVIS (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, hors de l'heure qui précède une
-routine) ; `/root/rd` à main. Lectures : version servie (0.176.0) ; journal de JARVIS depuis la relance (aucune ligne « proactif : »
-en erreur) ; `openbot/consignes.sh etat`. Modification (une question) : `openbot/consignes.sh appliquer` (la consigne de l'Assistant
-réécrite, l'ancienne gardée dans `avant/`). Contrôles : la consigne de l'Assistant contient « Lis d'abord sa fiche » et « Ton
-geste » ; `/api/proactif` répond (par le serveur lui-même) : nombre d'affaires, compteurs, date du dernier relevé ; au premier mail
-arrivé ensuite, `courrier.file` porte une `fiche`. Retour arrière : `JARVIS_PROACTIF=0` dans un drop-in de `jarvis.service` puis
-relance (fiche et registre coupés), ou `git -C /opt/rd checkout` du commit d'avant ; la consigne d'avant est dans `avant/`.
+**PRÊTE, À ENVOYER après la fusion de la PR #461 (7/12/2026, à « Serveur JARVIS 4 ») : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
+(`docs/jarvis-os.md`, 0.177.0 ; `docs/nod.md`, « Mise à jour 0.10.9 »). Lectures d'avant : commits de `/opt/rd` et `/root/rd`,
+version servie ; `nod/install.sh --etat`, `nod/routines.sh --liste` ; `initiatives.json` (nombre de propositions, genre, dossier oui
+ou non, aucun titre) ; `versions.json` (demandes, dernière version vue pour Hermes) ; les cartes mises de côté de `state.json`.
+Étape 0 : `/opt/rd` à main, JARVIS arrêté puis relancé (pas un simple redémarrage : la suite de la demande d'Hermes s'écrit
+entre les deux). Modifications (une question) : C, la suite « en_cours » de la demande d'Hermes dans `versions.json`, JARVIS
+arrêté, copie gardée (sans elle, la 0.177.0 notifie au premier tour que personne ne l'a prise) ; A, `openbot/consignes.sh
+appliquer` ; B, `nod/install.sh` (0.10.6 → 0.10.9). Contrôles : version servie 0.177.0, journal sans exception ; consignes
+« a-jour », la phrase « Ce qui est réglé avec toi se dit à JARVIS » dans la consigne gardée par OpenBot ; Nod en 0.10.9, mêmes
+routines, liaison acceptée ; 20 minutes après, `initiatives.json` relu (moins de cartes, des dossiers) ; 35 minutes après,
+`versions.json` (plus de demande pour Nod ; pour Hermes une dernière version en 0.x et la suite). Retour arrière : `/opt/rd` au
+commit noté et redémarrage, copie de `versions.json`, consigne d'avant ; Nod : `versions.conf` d'avant puis `nod/install.sh`.
+Après son compte rendu : ouvrir une session neuve pour la tâche quotidienne (elle voit `jarvis_versions_suite`) et y rattacher
+la tâche planifiée.
 
 **FAIT (5/12/2026, 21 h 14 ; envoyée le soir à « Serveur JARVIS 4 ») : OpenBot 0.83.0 → 0.85.0** (résultat : `docs/openbot.md`, fin) (`docs/openbot.md`, fin). Lectures : `/root/rd` à
 main ; `free -m` ; `openbot/install.sh etat` ; `garde.sh etat` ; `webhook.sh etat`. Modification (une question) : `openbot/install.sh
@@ -205,3 +211,4 @@ Avant : aucune (29/11/2026, 0 h 15).
 - 7/12/2026, demande groupée nᵒ 3 (JARVIS 0.173.0, consignes `appliquer`, relevé du courrier) : **FAITE** à 10 h 20, aucun écart, aucune erreur.
 - 7/12/2026, demande groupée nᵒ 4 (JARVIS 0.174.0, relais `confier.sh`, essai vers Recherche, clé GG.deals) : **FAITE** à 11 h 25 ; verrou `automation` ajouté par la session du serveur (managed-settings).
 - 7/12/2026, demande groupée nᵒ 5 (JARVIS 0.175.0, consignes `appliquer`) : **FAITE** à 15 h 16, aucun écart.
+- 7/12/2026, demande groupée nᵒ 6 (JARVIS 0.176.0, consignes `appliquer`, lecture du registre `proactif`) : **FAITE** à 16 h 26 ; registre relu à 16 h 34 (premier relevé à 16 h 27, 2 relances à traiter, aucune erreur) ; `/api/proactif` non appelée (accès d'un appareil relié : lu dans l'état).
