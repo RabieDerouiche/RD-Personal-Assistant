@@ -1,11 +1,19 @@
 # Demandes au serveur en attente
 
-**EN ATTENTE (envoyée le 7/12/2026 vers 21 h à « Serveur JARVIS 4 », après la fusion, PR #466) : demande groupée nᵒ 9, JARVIS 0.180.0 (avec la 0.179.0)**
+**EN ATTENTE (envoyée le 7/12/2026 vers 21 h à « Serveur JARVIS 4 », après la fusion, PR #466) : demande groupée nᵒ 10, JARVIS 0.180.0 (envoyée sous le nom « nᵒ 9 » : une autre session a envoyé au même moment sa nᵒ 9, la 0.179.0, ci-dessous ; les deux ne font que l'étape 0)**
 (`docs/jarvis-os.md`, 0.179.0 et 0.180.0). Étape 0 seule : `/opt/rd` à main et redémarrage de JARVIS (pas de redémarrage si la
 0.180.0 est déjà servie), puis `/root/rd` à main. Contrôles : version servie 0.180.0, journal sans exception ;
 `GET /api/raccourci/colis` sans clé rend 401 ; aucune ligne « préparation : » en erreur (0.179.0). Retour arrière : `reset --hard`
 au commit d'avant puis redémarrage. Compte rendu à lire par `list_events` (`kinds: ["assistant", "result"]`), puis à noter ici
 et dans `docs/jarvis-os.md`.
+**EN ATTENTE (envoyée le 7/12/2026 vers 20 h 10 à « Serveur JARVIS 4 », main au commit `78eafb4`, PR #465) : demande groupée nᵒ 9, JARVIS 0.179.0**
+(`docs/jarvis-os.md`, 0.179.0). Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; dans `state.json`, des
+nombres seulement (cartes mises de côté, missions « a_approuver », présence de `cotePrep`). Étape 0, la seule action : `/opt/rd`
+à main et redémarrage de JARVIS, puis `/root/rd` à main. Contrôles : version servie 0.179.0, journal sans exception ; une minute
+après, `cotePrep` existe, amorce posée, autant d'entrées dans `fois` que de cartes de côté, file vide ; même nombre de missions
+« a_approuver » ; dix minutes après, aucune ligne « préparation : » au journal. Retour arrière : `/opt/rd` et `/root/rd` au
+commit noté, redémarrage (`cotePrep` est ignorée par la version d'avant). Compte rendu à lire par `list_events`
+(`kinds: ["result"]`), puis à noter ici et dans `docs/jarvis-os.md` (0.179.0).
 
 **FAIT (7/12/2026, 18 h 35, avec la nᵒ 7 ; envoyée vers 18 h 30 à « Serveur JARVIS 4 », après la fusion, PR #463) : demande groupée nᵒ 8, JARVIS 0.178.0, la Veille IA**
 Résultat : 0.178.0 servie depuis 18 h 35, sans exception ; routine « Veille IA » reposée (code 0, pas lancée), elle porte « D'abord » et `digest_deja_dit` ; 15 lignes dans `outils.conf` ; `veille-ia.json` pas réécrit ; le nombre de points gardés après le tri n'a pas pu être lu (la route demande un appareil relié).
