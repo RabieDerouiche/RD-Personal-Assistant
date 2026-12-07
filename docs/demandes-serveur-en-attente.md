@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**PRÊTE, À ENVOYER après la fusion de la PR #461 (7/12/2026, à « Serveur JARVIS 4 ») : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
+**EN ATTENTE (envoyée le 7/12/2026 vers 17 h 30 à « Serveur JARVIS 4 », main au commit `a4788f6`) : demande groupée nᵒ 7, JARVIS 0.177.0 et Nod 0.10.9**
 (`docs/jarvis-os.md`, 0.177.0 ; `docs/nod.md`, « Mise à jour 0.10.9 »). Lectures d'avant : commits de `/opt/rd` et `/root/rd`,
 version servie ; `nod/install.sh --etat`, `nod/routines.sh --liste` ; `initiatives.json` (nombre de propositions, genre, dossier oui
 ou non, aucun titre) ; `versions.json` (demandes, dernière version vue pour Hermes) ; les cartes mises de côté de `state.json`.
