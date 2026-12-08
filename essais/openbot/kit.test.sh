@@ -61,14 +61,14 @@ verif "« openbot » dans docker (root déguisé) : refus" bash -c "[ \$(cat '$T
 neuf; lancer "$T/kit-accorde.sh" installer
 verif "installation : le script d'OpenBot est lancé avec l'utilisateur openbot, sans --auth-api-url" bash -c "[ \$(cat '$T/code') = 0 ] && grep -Eq '^bash .*/resources/hosting/openbot-server-setup openbot .*/squashfs-root$' '$T/r/lance.log'"
 verif "installation : le dossier de travail (909 Mo sur le serveur) est effacé à la sortie, sans erreur du nettoyage (code 0)" bash -c "[ \$(cat '$T/code') = 0 ] && ! ls -d '$T/r/var/tmp/'openbot-kit* > /dev/null 2>&1 && ! grep -q 'unbound variable' '$T/sortie'"
-verif "installation : plafond de mémoire 2000M posé, mises à jour d'Ubuntu la nuit, systemd relu, OpenBot redémarré" bash -c "grep -qx 'MemoryMax=2000M' '$DROP' && grep -q '^\[Service\]' '$DROP' && grep -qx 'OnCalendar=\*-\*-\* 03:30 Europe/Paris' '$APT' && grep -qx 'OnCalendar=' '$APT' && grep -qx 'systemctl daemon-reload' '$T/r/lance.log' && grep -qx 'systemctl restart openbot.service' '$T/r/lance.log'"
+verif "installation : plafond de mémoire 2500M posé, mises à jour d'Ubuntu la nuit, systemd relu, OpenBot redémarré" bash -c "grep -qx 'MemoryMax=2500M' '$DROP' && grep -q '^\[Service\]' '$DROP' && grep -qx 'OnCalendar=\*-\*-\* 03:30 Europe/Paris' '$APT' && grep -qx 'OnCalendar=' '$APT' && grep -qx 'systemctl daemon-reload' '$T/r/lance.log' && grep -qx 'systemctl restart openbot.service' '$T/r/lance.log'"
 verif "installation : bornes vérifiées, et la suite à faire par lui (login, Claude, statistiques, jeton Courrier, Ask first)" bash -c "grep -q \"n'ouvre aucun de\" '$T/sortie' && grep -q 'sudo openbot login' '$T/sortie' && grep -q 'Share product analytics' '$T/sortie' && grep -q 'profil « Courrier »' '$T/sortie' && grep -q 'Ask first' '$T/sortie'"
 
 neuf; OB_LIT="/home/jarvis" lancer "$T/kit-accorde.sh" installer
 verif "après l'installation, « openbot » ouvre /home/jarvis : échec dit, avec le retour arrière" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'peut ouvrir /home/jarvis' '$T/sortie' && grep -q 'retirer --oui' '$T/sortie'"
 
 neuf; lancer "$T/kit-accorde.sh" installer; : > "$T/r/lance.log"; lancer "$T/kit-accorde.sh" etat
-verif "état : lecture seule (rien n'est lancé), il dit le plafond et les bornes" bash -c "[ \$(cat '$T/code') = 0 ] && [ ! -s '$T/r/lance.log' ] && grep -q 'MemoryMax=2000M' '$T/sortie' && grep -q '03:30 Europe/Paris' '$T/sortie' && grep -q \"n'ouvre aucun de\" '$T/sortie'"
+verif "état : lecture seule (rien n'est lancé), il dit le plafond et les bornes" bash -c "[ \$(cat '$T/code') = 0 ] && [ ! -s '$T/r/lance.log' ] && grep -q 'MemoryMax=2500M' '$T/sortie' && grep -q '03:30 Europe/Paris' '$T/sortie' && grep -q \"n'ouvre aucun de\" '$T/sortie'"
 
 lancer "$T/kit-accorde.sh" retirer
 verif "retirer sans --oui : refus, rien n'est lancé" bash -c "[ \$(cat '$T/code') = 1 ] && [ ! -s '$T/r/lance.log' ] && [ -e '$DROP' ]"
@@ -81,10 +81,10 @@ verif "reglages, 800 Mo disponibles : refus, rien n'est écrit ni lancé" bash -
 neuf; OB_ICI=/opt/rd/jarvis-os/openbot lancer "$T/kit-accorde.sh" reglages
 verif "reglages lancé depuis /opt/rd : refus" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '/root/rd' '$T/sortie' && [ ! -e '$DROP' ]"
 neuf; lancer "$T/kit-accorde.sh" reglages
-verif "reglages : 2000M dans le fichier et tout de suite (set-property --runtime), 3 h 30 heure de Paris, OpenBot jamais redémarré ni réinstallé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'MemoryMax=2000M' '$DROP' && grep -qx 'systemctl set-property --runtime openbot.service MemoryMax=2000M' '$T/r/lance.log' && grep -qx 'OnCalendar=\*-\*-\* 03:30 Europe/Paris' '$APT' && grep -qx 'RandomizedDelaySec=15m' '$APT' && grep -qx 'systemctl restart apt-daily-upgrade.timer' '$T/r/lance.log' && ! grep -q 'restart openbot' '$T/r/lance.log' && ! grep -q openbot-server-setup '$T/r/lance.log' && grep -q 'reglages-retirer' '$T/sortie'"
+verif "reglages : 2500M dans le fichier et tout de suite (set-property --runtime), 3 h 30 heure de Paris, OpenBot jamais redémarré ni réinstallé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'MemoryMax=2500M' '$DROP' && grep -qx 'systemctl set-property --runtime openbot.service MemoryMax=2500M' '$T/r/lance.log' && grep -qx 'OnCalendar=\*-\*-\* 03:30 Europe/Paris' '$APT' && grep -qx 'RandomizedDelaySec=15m' '$APT' && grep -qx 'systemctl restart apt-daily-upgrade.timer' '$T/r/lance.log' && ! grep -q 'restart openbot' '$T/r/lance.log' && ! grep -q openbot-server-setup '$T/r/lance.log' && grep -q 'reglages-retirer' '$T/sortie'"
 verif "l'heure des mises à jour ne tombe pas sur la sauvegarde de JARVIS (3 h) ni dans l'heure avant la Veille" bash -c "h=\$(grep -o 'OnCalendar=.*[0-9]' '$APT' | grep -o '[0-9][0-9]:[0-9][0-9]'); s=\$(grep -o \"heure = '[0-9:]*'\" '$SRV/sauvegarde.mjs' | grep -o '[0-9][0-9]:[0-9][0-9]'); [ \"\$h\" != \"\$s\" ] && [ \"\${h%%:*}\" -lt 6 ]"
 lancer "$T/kit-accorde.sh" reglages-retirer
-verif "reglages-retirer : 1500M remis (fichier et tout de suite), heure d'Ubuntu rendue" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'MemoryMax=1500M' '$DROP' && grep -qx 'systemctl set-property --runtime openbot.service MemoryMax=1500M' '$T/r/lance.log' && [ ! -e '$APT' ]"
+verif "reglages-retirer : 2000M remis (fichier et tout de suite), heure d'Ubuntu rendue" bash -c "[ \$(cat '$T/code') = 0 ] && grep -qx 'MemoryMax=2000M' '$DROP' && grep -qx 'systemctl set-property --runtime openbot.service MemoryMax=2000M' '$T/r/lance.log' && [ ! -e '$APT' ]"
 
 echo "Consigne de l'agent « Courrier »"
 C=$KIT/consigne-courrier.md
