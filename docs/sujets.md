@@ -40,11 +40,11 @@ Claude Opus, effort élevé, avec le web, la lecture (Gmail, agenda, Drive, Pilo
 Il fait le travail (recherche avec sources, comparaison, brouillon dans le fil, liste des pièces, geste exact) et rend un bloc JSON
 que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, propositions (trois au plus), date de la revue suivante.
 
-- **Réponses propres au sujet (0.190.0)** : la revue rend `reponses` (2 à 4, ses mots à lui, jamais un état nu) ; chacune a un effet
+- **Réponses propres au sujet (0.191.0)** : la revue rend `reponses` (2 à 4, ses mots à lui, jamais un état nu) ; chacune a un effet
   sur l'état, dit ce que JARVIS fera, peut porter un `rappel` (pas de revue avant ce jour) et le statut à donner à la commande liée.
   `POST /api/sujets/reponse` l'applique et la revue agit dessus. Les quatre états restent sous « Autre choix ». Les sujets revus avant
-  la 0.190.0 reçoivent les leurs par `completerReponses` (modèle du tri, sans outil, une fois).
-- **Liens avec le reste de JARVIS (0.190.0)** : `ponts` (commande liée par ses fils Gmail, montant à payer, prochaine date, mails),
+  la 0.191.0 reçoivent les leurs par `completerReponses` (modèle du tri, sans outil, une fois).
+- **Liens avec le reste de JARVIS (0.191.0)** : `ponts` (commande liée par ses fils Gmail, montant à payer, prochaine date, mails),
   rendus dans la liste et la fiche ; la commande nomme son sujet ; un statut dit dans Commandes est noté dans l'histoire du sujet et
   déclenche sa revue ; « C'est retiré » dit dans un sujet note la commande. Aucun prix de commande ne passe par les sujets.
 - Déclencheurs : un mail (20 minutes après, le temps qu'OpenBot réponde), sa réponse à une proposition, ses mots, une date du sujet
@@ -86,7 +86,7 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
   son code reste dans la page pour le retour arrière (`JARVIS_SUJETS=0`), et l'onglet Dossiers est encore lu toutes les 30 minutes.
   Ce retour arrière n'est vrai sur le serveur qu'à partir de la 0.188.0 (`GET /api/sujets` rend `actif`, la page remontre les dossiers) ;
   avec la 0.187.0, couper les sujets laisse le renvoi en place.
-- Liens (0.190.0) : seuls Commandes, Dépenses, l'agenda et les mails sont reliés ; Papiers, les missions et les prix suivis ne le sont
+- Liens (0.191.0) : seuls Commandes, Dépenses, l'agenda et les mails sont reliés ; Papiers, les missions et les prix suivis ne le sont
   pas encore ; la feuille d'une commande ne nomme pas le sujet (sa carte, oui) ; la jointure dans `server.mjs` n'a pas de banc à elle.
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.

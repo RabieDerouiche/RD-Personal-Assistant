@@ -528,7 +528,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     const dit = (c) => TXT(c.titre || c.marchand || 'un colis', 50) + (c.titre && c.marchand ? ' (' + TXT(c.marchand, 30) + ')' : '') + (c.retraitJusqua ? ', avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus' : '');
     return 'Colis à retirer : ' + l.slice(0, 4).map(dit).join(' ; ') + (l.length > 4 ? ' ; et ' + (l.length - 4) + ' de plus' : '') + '.';
   }
-  /* 0.190.0 : pour les sujets : chaque commande avec les fils Gmail de ses mails (une commande est liée au sujet qui suit un de ces fils) ; jamais
+  /* 0.191.0 : pour les sujets : chaque commande avec les fils Gmail de ses mails (une commande est liée au sujet qui suit un de ces fils) ; jamais
      un prix. `marquer` : le statut dit par lui depuis un sujet (« C'est retiré »), comme le bouton de l'écran Commandes. */
   const fils = () => construire().map((c) => ({id: c.id, titre: c.titre || '', marchand: c.marchand || '', statut: c.statut, retraitJusqua: c.retraitJusqua || null, fils: c._fils || []}));
   const marquer = (id, statut) => { const r = statutMain(String(id || ''), String(statut || '')); return {ok: r.status === 200}; };

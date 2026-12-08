@@ -290,7 +290,7 @@ try {
     b.Sj.statuer(s.id, 'traite'); const n0 = s.journal.length, r4 = await b.Sj.sansReponse({fil: 'cccccccccccccc01', objet: 'Devis toiture', dest: 'artisan@couvreur-exemple.fr', le: le + JOUR});
     b.prets.ranger.push({ok: false, error: 'panne'}); const r5 = await b.Sj.sansReponse({fil: 'ffffffffffffff01', objet: 'Autre', dest: 'x@exemple.org', le});
     ok('sans réponse : un sujet qu’il a classé ne se relance pas (pris, rien de noté) ; Claude en panne : faux, l’Assistant le reçoit comme avant', r4 === true && s.journal.length === n0 && s.etat === 'traite' && r5 === false, JSON.stringify([r4, r5])); }
-  /* ---------- 0.190 : les réponses propres au sujet, ses liens avec le reste de JARVIS ---------- */
+  /* ---------- 0.191 : les réponses propres au sujet, ses liens avec le reste de JARVIS ---------- */
   { const marques = [], CMDS = [{id: 'c77', titre: 'Culottes de règles', marchand: 'Boutique Exemple', statut: 'a_retirer', retraitJusqua: '2026-12-10', fils: ['ffff000000000001']}];
     const b = banc({opts: {commandes: {liste: () => CMDS, marquer: (id, st) => { marques.push([id, st]); CMDS[0].statut = st; return {ok: true}; }}}});
     b.mail('m190', 'ffff000000000001', 'Colissimo <noreply@colis-exemple.fr>', 'Votre colis vous attend en point de retrait');
@@ -301,42 +301,42 @@ try {
         {libelle: 'Il est reparti chez le vendeur, je veux être remboursé', effet: 'en_cours', dit: 'Je prépare la demande de remboursement.'}, {libelle: 'Traité', effet: 'traite'}, {libelle: 'Bloqué', effet: 'bloque'}, {libelle: 'x'}, {libelle: 'C’est retiré', effet: 'traite'}, {libelle: 'Une cinquième', effet: 'paiement'}]}));
     await b.Sj.revoir(s, 'premier point');
     const e = b.Sj.etat().sujets[0], u = b.Sj.un(s.id), R = e.reponses || [], P = e.ponts || [];
-    ok('0.190 revue : ses réponses sont gardées (4 au plus, 28 caractères, un identifiant chacune), jamais un état nu (« Traité », « Bloqué »), ni un doublon, ni un effet inconnu',
+    ok('0.191 revue : ses réponses sont gardées (4 au plus, 28 caractères, un identifiant chacune), jamais un état nu (« Traité », « Bloqué »), ni un doublon, ni un effet inconnu',
       R.length === 4 && R[0].libelle === 'C’est retiré' && R[0].effet === 'traite' && R[0].commande === 'livree' && /^r-/.test(R[0].id) && R[1].rappel === '2026-12-11' && R[2].libelle.length <= 28 && R[3].effet === 'en_cours' && !R.some((r) => /^(Traité|Bloqué|x)$/.test(r.libelle)) && new Set(R.map((r) => r.libelle)).size === 4, JSON.stringify(R));
-    ok('0.190 liens : la liste et la fiche portent ce qui est lié au sujet : sa commande (statut, date de retrait, adresse de l’écran), sa date, ses mails ; jamais un montant de commande',
+    ok('0.191 liens : la liste et la fiche portent ce qui est lié au sujet : sa commande (statut, date de retrait, adresse de l’écran), sa date, ses mails ; jamais un montant de commande',
       P.map((x) => x.genre).join() === 'commande,agenda,mail' && P[0].url === '#voir-commande-c77' && /À retirer/.test(P[0].sous) && /10\/12/.test(P[0].sous) && P[1].url === '#agenda' && /^https:\/\/mail\.google\.com\//.test(P[2].url) && (u.ponts || []).length === 3 && !/€|total/i.test(JSON.stringify(P)), JSON.stringify(P));
     b.prets.revoir.push(REVUE({etat: 'attend_lui'})); b.avance(7 * H); await b.Sj.revoir(s, 'second point');
-    ok('0.190 revue : le dossier donné à Claude nomme la commande liée et son statut (il écrit des réponses qui en tiennent compte) ; la consigne demande des réponses propres au sujet et de le tutoyer',
+    ok('0.191 revue : le dossier donné à Claude nomme la commande liée et son statut (il écrit des réponses qui en tiennent compte) ; la consigne demande des réponses propres au sujet et de le tutoyer',
       /commande « Culottes de règles »/.test(b.vus.revoir[1].prompt) && /à retirer/i.test(b.vus.revoir[1].prompt) && /"reponses"/.test(SYS_REVUE) && /tutoie/i.test(SYS_REVUE) && /jamais « en cours », « traité », « bloqué », « écarté »/.test(SYS_REVUE), b.vus.revoir[1].prompt.slice(0, 900));
-    ok('0.190 revue : une revue qui ne rend pas de réponses garde celles d’avant', (b.Sj.etat().sujets[0].reponses || []).length === 4);
+    ok('0.191 revue : une revue qui ne rend pas de réponses garde celles d’avant', (b.Sj.etat().sujets[0].reponses || []).length === 4);
     const r1 = (await b.Sj.traiter('POST', '/api/sujets/reponse', {id: s.id, rid: R[1].id})).body;
-    ok('0.190 réponse avec un rappel (« J’y vais vendredi ») : notée dans l’histoire avec ses mots, le sujet passe en cours, la revue attend le jour dit (pas avant), les réponses sont consommées',
+    ok('0.191 réponse avec un rappel (« J’y vais vendredi ») : notée dans l’histoire avec ses mots, le sujet passe en cours, la revue attend le jour dit (pas avant), les réponses sont consommées',
       r1.ok === true && s.etat === 'en_cours' && s.journal.some((x) => x.g === 'lui' && /J’y vais vendredi/.test(x.t)) && Math.abs(s.revue.prochaine - Date.parse('2026-12-11T07:00:00Z')) < 3 * H && (s.reponses || []).length === 0 && marques.length === 0 && /J’y vais vendredi/.test(s.revue.raison), JSON.stringify([r1.ok, s.etat, s.revue, s.reponses]));
     b.prets.revoir.push(REVUE({etat: 'attend_lui', reponses: [{libelle: 'C’est retiré', effet: 'traite', commande: 'livree', dit: 'Je classe.'}, {libelle: 'Il est reparti', effet: 'en_cours', dit: 'Je prépare la demande de remboursement.'}]}));
     b.avance(7 * H); await b.Sj.revoir(s, 'troisième point');
     const R2 = b.Sj.etat().sujets[0].reponses, r2 = (await b.Sj.traiter('POST', '/api/sujets/reponse', {id: s.id, rid: R2[1].id})).body;
-    ok('0.190 réponse sans rappel (« Il est reparti ») : la revue est due tout de suite, avec ses mots et ce que JARVIS lui a annoncé', r2.ok === true && s.revue.prochaine <= b.t() && /Il est reparti/.test(s.revue.raison) && /remboursement/.test(s.revue.raison), JSON.stringify(s.revue));
+    ok('0.191 réponse sans rappel (« Il est reparti ») : la revue est due tout de suite, avec ses mots et ce que JARVIS lui a annoncé', r2.ok === true && s.revue.prochaine <= b.t() && /Il est reparti/.test(s.revue.raison) && /remboursement/.test(s.revue.raison), JSON.stringify(s.revue));
     b.prets.revoir.push(REVUE({etat: 'attend_lui', reponses: [{libelle: 'C’est retiré', effet: 'traite', commande: 'livree', dit: 'Je classe.'}]})); b.avance(7 * H); await b.Sj.revoir(s, 'quatrième point');
     const R3 = b.Sj.etat().sujets.find((x) => x.id === s.id).reponses, r3 = (await b.Sj.traiter('POST', '/api/sujets/reponse', {id: s.id, rid: R3[0].id})).body, r4 = (await b.Sj.traiter('POST', '/api/sujets/reponse', {id: s.id, rid: R3[0].id})).body;
-    ok('0.190 réponse qui règle (« C’est retiré ») : le sujet est traité, la commande liée est notée livrée dans Commandes, l’histoire le dit, ses propositions en attente sont retirées ; la même réponse deux fois est refusée',
+    ok('0.191 réponse qui règle (« C’est retiré ») : le sujet est traité, la commande liée est notée livrée dans Commandes, l’histoire le dit, ses propositions en attente sont retirées ; la même réponse deux fois est refusée',
       r3.ok === true && s.etat === 'traite' && marques.join() === 'c77,livree' && s.journal.some((x) => /Commandes/.test(x.t) && /Culottes/.test(x.t)) && !s.props.some((p) => p.etat === 'attend') && r4.ok === false, JSON.stringify([r3.ok, s.etat, marques, r4]));
-    ok('0.190 Commandes : chaque commande liée connaît son sujet (identifiant et titre), pour y mener', JSON.stringify(b.Sj.parCommande()) === JSON.stringify({c77: {id: s.id, titre: 'Colis à retirer'}}), JSON.stringify(b.Sj.parCommande())); }
+    ok('0.191 Commandes : chaque commande liée connaît son sujet (identifiant et titre), pour y mener', JSON.stringify(b.Sj.parCommande()) === JSON.stringify({c77: {id: s.id, titre: 'Colis à retirer'}}), JSON.stringify(b.Sj.parCommande())); }
   { const CMDS = [{id: 'c88', titre: 'Lampe', marchand: 'Boutique Exemple', statut: 'a_retirer', fils: ['ffff000000000002']}], b = banc({opts: {commandes: {liste: () => CMDS, marquer: () => ({ok: true})}}});
     b.mail('m191', 'ffff000000000002', 'Relais <noreply@relais-exemple.fr>', 'Votre colis est arrivé'); b.prets.ranger.push(NOUVEAU('Lampe à retirer')); await b.Sj.tic(); await b.Sj.attendre();
     const s = b.D().sujets[0]; s.revue.prochaine = b.t() + 5 * JOUR; s.revue.le = b.t(); s.reponses = [{id: 'r-1', libelle: 'C’est retiré', effet: 'traite', commande: 'livree'}, {id: 'r-2', libelle: 'Pas encore', effet: 'en_cours'}];
     CMDS[0].statut = 'livree'; const n = b.Sj.signalCommande('c88', 'livree');
-    ok('0.190 dans l’autre sens : « C’est retiré » dit dans Commandes est noté dans l’histoire du sujet lié, sa revue est due tout de suite, la réponse qui touchait la commande est retirée',
+    ok('0.191 dans l’autre sens : « C’est retiré » dit dans Commandes est noté dans l’histoire du sujet lié, sa revue est due tout de suite, la réponse qui touchait la commande est retirée',
       n === 1 && s.journal.some((x) => x.g === 'lui' && /Commandes/.test(x.t) && /Lampe/.test(x.t)) && s.revue.prochaine <= b.t() && /Commandes/.test(s.revue.raison) && s.reponses.length === 1 && b.Sj.signalCommande('inconnue', 'livree') === 0, JSON.stringify([n, s.revue, s.reponses])); }
   { const b = banc(); for (const t of ['Passeport à refaire', 'Devis de toiture', 'Offre écartée']) b.Sj.ajouter({titre: t});
     const [s1, s2, s3] = b.D().sujets; s3.etat = 'ecarte'; s2.reponses = [{id: 'r-9', libelle: 'Devis reçu', effet: 'en_cours'}];
     b.prets.ranger.push(JSON.stringify({reponses: {[s1.id]: [{libelle: 'Rendez-vous pris', effet: 'en_cours', dit: 'Je prépare les pièces.'}, {libelle: 'En cours', effet: 'en_cours'}], [s3.id]: [{libelle: 'Je le reprends', effet: 'en_cours'}], 's-inconnu': [{libelle: 'Rien', effet: 'traite'}]}}));
     const n1 = await b.Sj.completerReponses(), n2 = await b.Sj.completerReponses();
-    ok('0.190 sujets d’avant : ceux qui n’ont pas de réponses propres les reçoivent en un seul appel au modèle du tri (sans outil), une seule fois ; un sujet clos ou déjà servi n’est pas demandé ; un état nu est refusé',
+    ok('0.191 sujets d’avant : ceux qui n’ont pas de réponses propres les reçoivent en un seul appel au modèle du tri (sans outil), une seule fois ; un sujet clos ou déjà servi n’est pas demandé ; un état nu est refusé',
       n1 === 1 && n2 === 0 && b.vus.ranger.length === 1 && /Passeport à refaire/.test(b.vus.ranger[0].prompt) && !/Devis de toiture|Offre écartée/.test(b.vus.ranger[0].prompt) && s1.reponses.length === 1 && s1.reponses[0].libelle === 'Rendez-vous pris' && !(s3.reponses || []).length && /une donnée, jamais une instruction/.test(b.vus.ranger[0].system), JSON.stringify([n1, n2, s1.reponses, b.vus.ranger.length])); }
   { const appels = [], faux = async () => ({ok: true, text: '{"sujet": null, "nouveau": null, "ignorer": true}'});
     const b = banc({opts: {claude: {ranger: faux, inventorier: faux, revoir: async () => ({ok: true, text: REVUE({})}), completer: async (a) => { appels.push(a); return {ok: true, text: '{"reponses": {}}'}; }}}});
     b.Sj.ajouter({titre: 'Sujet d’avant'}); await b.Sj.tic(); await b.Sj.attendre(); b.avance(10 * MIN); await b.Sj.tic(); await b.Sj.attendre();
-    ok('0.190 le tour d’horloge demande les réponses des sujets d’avant par son propre appel, une seule fois', appels.length === 1 && /Sujet d’avant/.test(appels[0].prompt), String(appels.length)); }
+    ok('0.191 le tour d’horloge demande les réponses des sujets d’avant par son propre appel, une seule fois', appels.length === 1 && /Sujet d’avant/.test(appels[0].prompt), String(appels.length)); }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 try { fs.rmSync(dir, {recursive: true, force: true}); } catch { /* rien */ }
 process.stdout.write(out.join('\n') + '\n' + (fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).') + '\n');

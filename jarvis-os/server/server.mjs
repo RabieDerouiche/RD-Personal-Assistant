@@ -69,7 +69,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, bilanTexte, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.190.0';
+const VERSION = '0.191.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2202,7 +2202,7 @@ const sujetClaude = (kind, model, effort, outils, delai) => ({system, prompt, ti
   return serialSujet(() => runClaude({kind, titre, prompt, system, model, effort, cwd: dir, timeoutMs: delai, settings: guardSettings(outils ? 'mission' : 'chat'),
     tools: outils ? {allow: ['WebSearch', 'WebFetch', 'TodoWrite', ...readTools()], deny: ['Bash', 'NotebookEdit', 'Write', 'Edit', 'Read', 'Glob', 'Grep']} : {allow: [], deny: ['Bash', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', ...readTools()]}})); };
 const SUJETS = createSujets({file: path.join(DATA, 'sujets.json'), now, log: (t) => console.log(t), actif: SUJETS_ACTIF, moi: () => GG.status('').account || '',
-  commandes: {liste: () => COMMANDES.fils(), marquer: (id, statut) => COMMANDES.marquer(id, statut)},   /* 0.190.0 : un sujet connaît sa commande, et « C'est retiré » la note */
+  commandes: {liste: () => COMMANDES.fils(), marquer: (id, statut) => COMMANDES.marquer(id, statut)},   /* 0.191.0 : un sujet connaît sa commande, et « C'est retiré » la note */
   gmail: {chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n || 25}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id})},
   pilotage: {lire: (o) => (pilLie() ? sheetRead(exePlage(o, 'A' + (EXE_ENTETES[o] || 1) + ':Z400')) : Promise.resolve([]))},
   claude: {ranger: sujetClaude('sujet-tri', process.env.JARVIS_SUJETS_TRI_MODELE || MODELS.equilibre, 'low', false, 90000),
@@ -3198,7 +3198,7 @@ const server = http.createServer(async (req, res) => {
         if (r) return json(res, r.status, r.body); }
       if (p === '/api/pages' || p.startsWith('/api/pages/')) { const r = await PAGES.traiter(req.method, p, () => readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.152.0 : mêmes gardes que les commandes (un appareil relié) */
       if (p.startsWith('/api/commandes')) { let corpsCmd = null; const r = await COMMANDES.traiter(req.method, p, async () => (corpsCmd = await readBody(req)));
-        /* 0.190.0 : chaque commande nomme le sujet qui la suit ; un statut dit dans Commandes arrive dans l'histoire de ce sujet */
+        /* 0.191.0 : chaque commande nomme le sujet qui la suit ; un statut dit dans Commandes arrive dans l'histoire de ce sujet */
         if (r && r.body && SUJETS_ACTIF()) { try { if (p === '/api/commandes/statut' && r.status === 200 && corpsCmd) SUJETS.signalCommande(String(corpsCmd.id || ''), String(corpsCmd.statut || ''));
           if (Array.isArray(r.body.commandes)) { const m = SUJETS.parCommande(); r.body = {...r.body, commandes: r.body.commandes.map((c) => (m[c.id] ? {...c, sujet: m[c.id]} : c))}; } } catch (e) { console.log('sujets : lien avec les commandes en échec (' + ((e && e.message) || e) + ')'); } }
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }   /* 0.151.0 : la photo d'un article */

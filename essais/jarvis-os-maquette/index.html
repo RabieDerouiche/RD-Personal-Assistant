@@ -14014,7 +14014,7 @@ void main(){
         if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
         else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; x.finie = ['livree', 'annulee', 'retournee', 'remboursee'].includes(x.statut); } else { const auj = isoOf(new Date()); x.statut = v; x.main = true; x.finie = true; if (v === 'livree') x.livreLe = auj; x.etapes = (x.etapes || []).concat([{le: auj, heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
-      if (quoi === 'statut') setTimeout(() => { try { if (window.__SJ185) window.__SJ185.load(true); } catch (e) { /* sans les sujets */ } }, 600);   /* 0.190.0 : le sujet lié à cette commande est relu */
+      if (quoi === 'statut') setTimeout(() => { try { if (window.__SJ185) window.__SJ185.load(true); } catch (e) { /* sans les sujets */ } }, 600);   /* 0.191.0 : le sujet lié à cette commande est relu */
       CMD.busy = '';
       if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
       if (!cmdPrend(r) && api) await cmdLoad(true);
@@ -14070,7 +14070,7 @@ void main(){
           al ? alerte(al) : c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait' + avant) : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
           c.statut === 'livree' && c.retour && c.retour.jusqua && !(al && al.genre === 'retour') ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
           der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
-        /* 0.190.0 : la commande nomme le sujet qui la suit, et y mène */
+        /* 0.191.0 : la commande nomme le sujet qui la suit, et y mène */
         c.sujet && c.sujet.id ? h('button', {type: 'button', class: 'cmd-sujet', 'data-sujet': c.sujet.id, onclick: () => voirUrl('#voir-sujet-' + c.sujet.id)}, h('span', {class: 'ic', html: icon(ICONS.sujets ? 'sujets' : 'bolt', 15)}), h('span', {class: 't'}, 'Suivi dans tes sujets : ', h('b', {text: c.sujet.titre || ''})), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})) : null,
         h('div', {class: 'cmd-acts'},
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
@@ -15204,8 +15204,8 @@ void main(){
     const groupe = (el, titre, sous, l, plie) => { if (!l.length) return;
       const rows = h('div', {class: 'vj-rows'}, l.map(ligne));
       if (plie) el.append(h('details', {class: 'vj-plie', 'data-grp': plie}, h('summary', {text: titre + ' (' + l.length + ')'}), rows));
-      else el.append(...[h('h3', {class: 'sj-grp', text: titre}), sous ? h('p', {class: 'vj-grp-s', text: sous}) : null, rows].filter(Boolean)); };   /* 0.190.0 : append(null) écrivait « null » sous un groupe sans sous-titre */
-    /* 0.190.0 : ce qui lie un sujet au reste de JARVIS (sa commande, sa dépense, sa date, ses mails), et les réponses propres à ce sujet (écrites
+      else el.append(...[h('h3', {class: 'sj-grp', text: titre}), sous ? h('p', {class: 'vj-grp-s', text: sous}) : null, rows].filter(Boolean)); };   /* 0.191.0 : append(null) écrivait « null » sous un groupe sans sous-titre */
+    /* 0.191.0 : ce qui lie un sujet au reste de JARVIS (sa commande, sa dépense, sa date, ses mails), et les réponses propres à ce sujet (écrites
        par la revue : ses mots à lui, pas les quatre états) */
     const PONT_IC = {commande: 'tag', agenda: 'cal', depense: 'euro', mail: 'send'};
     const pontAller = (p) => { const u = String(p.url || ''); if (/^#voir-/.test(u)) voirUrl(u); else if (u[0] === '#' && VIEWS[u.slice(1)]) go(u.slice(1)); };
@@ -15247,7 +15247,7 @@ void main(){
       const aS = L.filter((s) => s.etat === 'a_statuer');
       if (aS.length) { if (!(SJ.pi < aS.length)) SJ.pi = 0; const s = aS[SJ.pi], st = (e, dit) => agir('statuer', {id: s.id, etat: e}, dit);
         el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À statuer'}), h('span', {class: 'vj-pile-n', text: String(aS.length)}), h('span', {class: 'vj-pile-pos', text: (SJ.pi + 1) + ' sur ' + aS.length})));
-        /* 0.190.0 : toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ; ses liens sont dessus */
+        /* 0.191.0 : toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ; ses liens sont dessus */
         const carte = h('article', {class: 'vj-carte sj-statuer', 'data-sujet': s.id, role: 'button', tabindex: '0', 'aria-label': 'Ouvrir le sujet : ' + s.titre}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil', text: s.genre === 'recurrent' ? 'Récurrent' : 'Unique'}), s.propose ? h('span', {class: 'vj-une', text: 'Je dirais : ' + (ETAT[s.propose] || s.propose).toLowerCase()}) : null, h('span', {class: 'vj-chev sj-chev', 'aria-hidden': 'true', text: '›'})),
           h('h3', {class: 'vi-titre', text: s.titre}), s.resume || s.pourquoi ? h('p', {class: 'sj-texte', text: s.resume || s.pourquoi}) : null,
           s.prochaine && s.prochaine.quoi ? h('p', {class: 'sj-sub', text: 'Prochaine étape : ' + s.prochaine.quoi}) : null, puces(s), ponts(s));

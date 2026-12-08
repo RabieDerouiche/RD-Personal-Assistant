@@ -1163,7 +1163,7 @@
       S0('s-b8c9d0e1', 'Taxe foncière', 'recurrent', 'dormant', {rythme: 'annuel', resume: 'Payée en octobre. Prochain avis attendu en septembre.', revue: rv(40, 250)}),
       S0('s-c9d0e1f2', 'Retour d’un colis', 'unique', 'traite', {resume: 'Remboursement reçu.', maj: t - 20 * J}),
       S0('s-d0e1f2a3', 'Offre d’un fournisseur d’énergie', 'unique', 'ecarte', {maj: t - 25 * J})];
-    /* 0.190.0 : le scénario « liens » : un sujet né d'un colis, avec ses réponses à lui (pas les quatre états) et ses liens vers
+    /* 0.191.0 : le scénario « liens » : un sujet né d'un colis, avec ses réponses à lui (pas les quatre états) et ses liens vers
        Commandes, l'agenda et ses mails ; la commande c1 passe « à retirer » et nomme son sujet */
     if (SCEN.registre === 'liens') {
       sujets.unshift(S0('s-0a1b2c3d', 'Colis du lecteur audio à retirer', 'unique', 'a_statuer', {propose: 'attend_lui', maj: t, origine: 'inventaire', objectif: 'Colis retiré, ou remboursé s’il repart',
