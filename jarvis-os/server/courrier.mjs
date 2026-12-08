@@ -25,7 +25,9 @@ export function surveilles(rows) {
   return rows.slice(1).filter((r) => BOTS_SURVEILLES.includes(low(r[iB])) && /^immediat/.test(low(r[iU]))).map((r) => ({qui: clip(r[iQ], 60), bot: low(r[iB]) === 'kairos' ? 'Kairos' : 'Iris', adresses: adressesDe(r[iA])})).filter((x) => x.adresses.length);
 }
 
-export const COURRIER_TOUT_Q = 'in:inbox category:primary newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3, COURRIER_FILET_MS = 30 * 60e3;
+/* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés : 0 fil sur 10 jours, 42 sur 2 jours sans ce
+   critère) ; rien n'entrait dans la file depuis le 26/11. La boîte principale = la boîte de réception moins les autres catégories. */
+export const COURRIER_TOUT_Q = 'in:inbox -category:promotions -category:social -category:updates -category:forums newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3, COURRIER_FILET_MS = 30 * 60e3;
 /* 0.182.0 : `guet` branche le courrier sur le guetteur des mails (guetteur.mjs, une recherche d'identifiants toutes les 5 minutes) : il
    rend le compte de ses réveils (il monte dès qu'un fil est nouveau ou a bougé), ou null quand il ne sait pas (pas démarré, en erreur,
    en retard). Même compte qu'à la dernière recherche réussie : Gmail n'est pas interrogé (avant : deux recherches avec les messages à
@@ -65,7 +67,8 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       /* 0.173.0 (sa demande du 7/12/2026 : « chaque mail reçu, il doit le traiter, préparer une réponse ou une action pour moi ») : avec
          « tout », chaque mail nouveau de la boîte principale (ni promotions, ni réseaux, ni notifications : la catégorie de Gmail) entre
          aussi dans la file, pour l'Assistant d'OpenBot. Rien d'ancien la première fois ; même règle de fil (brouillon ignoré, déjà répondu). */
-      if (large && !c.toutDepuis) c.toutDepuis = t;
+      /* une requête changée repart de maintenant : sinon tout ce qu'elle trouve depuis l'ancien toutDepuis entrerait d'un coup (8/12/2026) */
+      if (large && (!c.toutDepuis || c.toutQ !== COURRIER_TOUT_Q)) { c.toutDepuis = t; c.toutQ = COURRIER_TOUT_Q; }
       if (large && fouille) {
         const surv = (de) => toutes.some((y) => de === y.a || de.endsWith('@' + y.a) || de.endsWith('.' + y.a));
         for (const th of ((await chercher(COURRIER_TOUT_Q)) || {}).threads || []) {
