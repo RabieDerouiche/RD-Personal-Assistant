@@ -24,8 +24,32 @@ export function tombe(f, t) {
   return Array.isArray(jours) && jours.includes(p.jour) && f.heures.includes(p.hm);
 }
 
+/* 0.182.0 : le Réveil de l'horaire a-t-il un rôle à lui à cette heure ? 13 h 15 : ses propositions ; à partir de 18 h : le fil de la
+   journée (consigne de l'Assistant, « Routine Réveil », points 4 et 5). Aux autres heures il ne fait que ce que les réveils par
+   événement font déjà : il ne sert que s'il reste quelque chose à traiter. */
+export const reveilARole = (hm) => hm === '13:15' || String(hm) >= '18:00';
+/* les lignes du Canal qui attendent l'Assistant : statut « À faire » (ou vide), Pour = un des noms donnés (sans casse ni accent) */
+export function canalEnAttente(rows, noms) {
+  const plat = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const hd = ((rows || [])[0] || []).map(plat), iP = hd.indexOf('pour'), iS = hd.indexOf('statut'), N = new Set((noms || []).map(plat));
+  if (iP < 0 || iS < 0) return -1;   /* onglet illisible : on ne sait pas */
+  return (rows || []).slice(1).filter((r) => N.has(plat(r[iP])) && ['a faire', ''].includes(plat(r[iS])) && (r || []).some((c) => String(c ?? '').trim())).length;
+}
+/* la décision, sans rien lire elle-même : null (le passage part) ou {code}. `sait` = faux quand la file du courrier n'est pas fiable
+   (courrier coupé ou en erreur) : dans le doute, le passage part. */
+export function avantPassage({nom, hm, google, sait = true, aTraiter = 0, dues = 0, canal = 0}) {
+  if (!google) return {code: 'google'};
+  if (nom !== 'reveil' || reveilARole(hm)) return null;
+  if (!sait || aTraiter > 0 || dues > 0 || canal !== 0) return null;
+  return {code: 'rien'};
+}
+
 /* conf() = {nom: {libelle, jours, heures}} ; declencher(nom, raison) = Promise<{ok, code}> (le webhook signé de cette routine) */
-export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = () => ({}), declencher = async () => ({ok: false, code: 'reglage'}), push = null, log = () => {}}) {
+/* 0.182.0 : avant(nom, t) = Promise<null | {code}> : le contrôle d'avant un passage de l'HORAIRE seulement (jamais « Lancer », jamais le
+   réveil par événement). {code: 'google'} : Google n'est pas relié, le passage n'est pas lancé et c'est dit une fois, jusqu'au retour de
+   Google ; {code: 'rien'} : rien n'attend, le passage n'est pas lancé, sans notification. Un contrôle qui échoue : le passage part. */
+export const SAUTS_GARDES = 30;
+export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = () => ({}), declencher = async () => ({ok: false, code: 'reglage'}), push = null, log = () => {}, avant = null}) {
   const E = () => { if (!S.openbotRoutines || typeof S.openbotRoutines !== 'object' || Array.isArray(S.openbotRoutines)) S.openbotRoutines = {}; return S.openbotRoutines; };
   const R = (nom) => { const e = E(); if (!e[nom] || typeof e[nom] !== 'object') e[nom] = {}; const x = e[nom]; if (!Array.isArray(x.passages)) x.passages = []; if (!Array.isArray(x.ordres)) x.ordres = []; return x; };
   const C = () => { let c; try { c = conf(); } catch { c = null; } return c && typeof c === 'object' ? c : {}; };
@@ -50,6 +74,15 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
       return notifier('OpenBot : « ' + libelle(nom) + ' » n’est pas partie', (par === 'jarvis' ? 'Lancée depuis JARVIS ' : 'Prévue ') + h(p.at) + ' : le webhook d’OpenBot ' + (p.echec === 'reglage' ? 'n’est pas posé sur le serveur (openbot/webhook.sh).' : 'a refusé ou n’a pas répondu.'), nom);
     });
     return p;
+  }
+  /* un passage de l'horaire qui n'est pas lancé : gardé à part des passages (il n'attend aucun compte rendu) */
+  async function sauter(nom, code) {
+    const x = R(nom), t = now();
+    x.sautes = [...(Array.isArray(x.sautes) ? x.sautes : []), {at: t, code}].slice(-SAUTS_GARDES); save();
+    log('[openbot] ' + nom + ' : passage de l’horaire pas lancé (' + (code === 'google' ? 'Google non relié' : 'rien n’attend') + ')');
+    if (code !== 'google' || S.openbotGoogleDit) return;
+    S.openbotGoogleDit = t; save();
+    await notifier('OpenBot : « ' + libelle(nom) + ' » pas lancée', 'Prévue ' + h(t) + ' : Google n’est plus relié au serveur, la routine ne pourrait rien lire. Relie Google dans Réglages ; d’ici là, les passages suivants ne sont pas lancés, sans autre avis.', nom);
   }
   function refus(nom, action) {
     const x = R(nom), t = now(), jour = paris(t).ymd;
@@ -92,7 +125,9 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
   function etat(nom) {
     const x = R(nom), f = forme(nom), o = origine(nom), c = enCours(nom), der = x.ordres[x.ordres.length - 1] || null;
     const lancee = c && c.par === 'jarvis' ? {action: 'lancer', etat: 'en cours', fini: false, texte: 'Lancée ' + h(c.at) + ' — en cours…'} : null;
-    return {pause: x.pause ? {depuis: new Date(x.pause.depuis).toISOString().replace(/\.\d{3}Z$/, 'Z'), par: 'jarvis'} : null, active: !x.pause, enCours: !!c,
+    const ds = Array.isArray(x.sautes) && x.sautes.length ? x.sautes[x.sautes.length - 1] : null, dp = x.passages.length ? x.passages[x.passages.length - 1] : null;
+    const saut = ds && (!dp || ds.at > dp.at) ? {at: ds.at, code: ds.code} : null;   /* le dernier passage de l'horaire n'a pas été lancé */
+    return {saut, pause: x.pause ? {depuis: new Date(x.pause.depuis).toISOString().replace(/\.\d{3}Z$/, 'Z'), par: 'jarvis'} : null, active: !x.pause, enCours: !!c,
       moment: f ? momentDe(f) : '', origine: o ? momentDe(o) : '', modifie: !!x.forme, forme: f, ordre: lancee || (der && der.action !== 'lancer' ? der : null), peut: refus(nom, 'lancer')};
   }
   /* routine_fin d'OpenBot : ferme le passage en cours ; lancé depuis JARVIS : notifié */
@@ -116,7 +151,13 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     const t = now(), cle = paris(t).ymd + ' ' + paris(t).hm;
     for (const nom of Object.keys(C())) {
       const x = R(nom);
-      if (!x.pause && x.tire !== cle && tombe(forme(nom), t)) { x.tire = cle; save(); partir(nom, 'horaire'); }
+      if (!x.pause && x.tire !== cle && tombe(forme(nom), t)) {
+        x.tire = cle; save();
+        let v = null; if (avant) { try { v = await avant(nom, t); } catch { v = null; } }
+        const code = v && (v.code === 'google' || v.code === 'rien') ? v.code : '';
+        if (code !== 'google' && S.openbotGoogleDit) { delete S.openbotGoogleDit; save(); }
+        if (code) await sauter(nom, code); else partir(nom, 'horaire');
+      }
       for (const p of x.passages) {
         if (p.fin || p.echec || p.notifie || t - p.at < SANS_COMPTE_RENDU) continue;
         p.notifie = true; save();
@@ -125,5 +166,6 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     }
   }
   const passages = (nom) => (connue(nom) ? R(nom).passages.slice() : []);
-  return {poser, etat, fin, reveil, tick, passages, connue, refus};
+  const sautes = (nom) => (connue(nom) && Array.isArray(R(nom).sautes) ? R(nom).sautes.slice() : []);
+  return {poser, etat, fin, reveil, tick, passages, sautes, connue, refus};
 }

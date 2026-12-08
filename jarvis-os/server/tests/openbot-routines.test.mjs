@@ -2,7 +2,7 @@
    déclenche le webhook à la bonne minute, une fois ; la pause l'arrête ; « Lancer » part et sa fin est notifiée ; un passage sans compte
    rendu au bout d'une heure est notifié une fois ; un webhook absent ou refusé est dit ; l'horaire se change et revient à l'origine ;
    le réveil (courrier, Canal) est borné à un par minute. Temps simulé, webhook simulé : rien ne sort. */
-import {createOpenBotRoutines, paris, tombe} from '../openbot-routines.mjs';
+import {createOpenBotRoutines, paris, tombe, avantPassage, canalEnAttente, reveilARole} from '../openbot-routines.mjs';
 
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -72,6 +72,48 @@ try {
   const h4 = o.poser({nom: 'veille-du-matin', action: 'horaire', origine: true});
   ok('Horaire d’origine : retour à 7 h 40', h4.status === 200 && o.etat('veille-du-matin').moment === 'du lundi au vendredi à 7 h 40' && !o.etat('veille-du-matin').modifie, JSON.stringify(h4));
   ok('routine inconnue et action inconnue : refusées', o.poser({nom: 'digest-ia', action: 'lancer'}).status === 400 && o.poser({nom: 'reveil', action: 'supprimer'}).status === 400);
+
+  /* 0.182.0 : le contrôle d'avant un passage de l'horaire (`avant`). Google non relié : le passage n'est pas lancé, dit une fois ;
+     le Réveil du matin quand rien n'attend : pas lancé, sans notification ; un contrôle en panne : le passage part. « Lancer » et le
+     réveil par événement ne passent jamais par ce contrôle. */
+  {
+    let T2 = Date.UTC(2026, 11, 8, 6, 39, 0), dit = null, faute = false;   /* mardi 8/12/2026, 7 h 39 à Paris */
+    const S2 = {push: {subs: [1]}}, env2 = [], notes2 = [];
+    const o2 = createOpenBotRoutines({S: S2, save: () => {}, now: () => T2, conf: () => CONF, declencher: async (nom, raison) => { env2.push({nom, raison, at: T2}); return {ok: true}; },
+      push: {send: async (m) => { notes2.push(m); return [{ok: true}]; }}, avant: async (nom) => { if (faute) throw new Error('panne'); return dit ? dit(nom) : null; }});
+    dit = () => ({code: 'google'});
+    T2 += 60e3; await o2.tick(); await o2.tick(); await attendre();
+    ok('Google non relié : la Veille de 7 h 40 n’est pas lancée, une notification le dit, la feuille garde le saut', env2.length === 0 && notes2.length === 1 && /pas lancée/.test(notes2[0].title) && /Google/.test(notes2[0].body) && o2.etat('veille-du-matin').saut && o2.etat('veille-du-matin').saut.code === 'google' && o2.etat('veille-du-matin').enCours === false, JSON.stringify({env2, notes2, e: o2.etat('veille-du-matin')}));
+    T2 = Date.UTC(2026, 11, 8, 8, 15, 0); await o2.tick(); await attendre();
+    ok('Google toujours pas relié : le Réveil de 9 h 15 est sauté lui aussi, sans seconde notification', env2.length === 0 && notes2.length === 1 && o2.etat('reveil').saut.code === 'google', JSON.stringify({env2, notes2}));
+    const l = o2.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre();
+    ok('« Lancer » depuis JARVIS ne passe pas par ce contrôle', l.status === 200 && env2.length === 1 && env2[0].raison === 'jarvis', JSON.stringify(env2));
+    await o2.fin('veille-du-matin', 'Faite.');
+    dit = (nom) => (nom === 'reveil' ? {code: 'rien'} : null);
+    T2 = Date.UTC(2026, 11, 9, 6, 40, 0); await o2.tick(); await attendre();
+    ok('Google relié de nouveau : la Veille repart à l’heure', env2.length === 2 && env2[1].nom === 'veille-du-matin' && env2[1].raison === 'horaire' && !o2.etat('veille-du-matin').saut, JSON.stringify(env2));
+    await o2.fin('veille-du-matin', 'Faite.');
+    const nn = notes2.length; T2 = Date.UTC(2026, 11, 9, 8, 15, 0); await o2.tick(); await o2.tick(); await attendre();
+    ok('rien n’attend : le Réveil de 9 h 15 n’est pas lancé, aucune notification, le saut est gardé une fois', env2.length === 2 && notes2.length === nn && o2.etat('reveil').saut.code === 'rien' && S2.openbotRoutines.reveil.sautes.filter((x) => x.code === 'rien').length === 1, JSON.stringify({env2, s: S2.openbotRoutines.reveil.sautes}));
+    const r = o2.reveil('courrier'); await attendre();
+    ok('le réveil par événement (courrier) part quand même, juste après un saut', r === true && env2.length === 3 && env2[2].raison === 'courrier', JSON.stringify(env2));
+    await o2.fin('reveil', 'Un mail traité.');
+    dit = () => ({code: 'google'}); T2 = Date.UTC(2026, 11, 9, 12, 15, 0); await o2.tick(); await attendre();
+    ok('Google perdu une seconde fois (après un passage parti) : redit une fois', notes2.length === nn + 1 && /« Réveil » pas lancée/.test(notes2[nn].title), JSON.stringify(notes2.slice(nn)));
+    faute = true; T2 = Date.UTC(2026, 11, 9, 17, 15, 0); const n3 = env2.length; await o2.tick(); await attendre();
+    ok('le contrôle lui-même en panne : le passage part (jamais un passage perdu par le contrôle)', env2.length === n3 + 1 && env2[n3].nom === 'reveil' && env2[n3].raison === 'horaire', JSON.stringify(env2.slice(n3)));
+  }
+
+  /* 0.182.0 : la décision elle-même */
+  {
+    const base = {nom: 'reveil', hm: '09:15', google: true, sait: true, aTraiter: 0, dues: 0, canal: 0}, c = (x) => { const r = avantPassage({...base, ...x}); return r ? r.code : null; };
+    ok('décision : 9 h 15 et rien nulle part → « rien » ; un mail dans la file, une affaire qui attend ou une ligne du Canal → le passage part', c({}) === 'rien' && c({aTraiter: 1}) === null && c({dues: 1}) === null && c({canal: 2}) === null);
+    ok('décision : dans le doute le passage part (file pas fiable, Canal illisible : -1)', c({sait: false}) === null && c({canal: -1}) === null);
+    ok('décision : 13 h 15 (propositions) et 18 h 15 ou après (fil de la journée) partent toujours ; une heure qu’il a choisie le matin ou l’après-midi suit la règle de 9 h 15', c({hm: '13:15'}) === null && c({hm: '18:15'}) === null && c({hm: '20:00'}) === null && c({hm: '11:00'}) === 'rien' && c({hm: '16:30'}) === 'rien' && reveilARole('18:00') && !reveilARole('17:55'));
+    ok('décision : la Veille et le Bilan ne sont jamais sautés pour « rien » ; sans Google, tout est sauté', c({nom: 'veille-du-matin', hm: '07:40'}) === null && c({nom: 'bilan-hebdo', hm: '08:50'}) === null && c({google: false}) === 'google' && c({nom: 'veille-du-matin', google: false}) === 'google' && c({hm: '13:15', google: false}) === 'google');
+    const canal = [['Date', 'De', 'Pour', 'Type', 'Message', 'Statut', 'Réponse', 'Objet'], ['07/12/2026', 'Rabie', 'OpenBot', 'Ordre', 'x', 'À faire', '', ''], ['07/12/2026', 'Rabie', 'Iris', 'Ordre', 'y', 'Fait', '', ''], ['07/12/2026', 'Claude', 'Hermes', 'Réponse', 'z', '', '', ''], ['07/12/2026', 'OpenBot', 'Rabie', 'Réponse', 'w', 'À faire', '', ''], ['07/12/2026', 'Rabie', 'Athéna', 'Ordre', 'v', 'à faire', '', ''], []];
+    ok('Canal : compte les lignes « À faire » (ou sans statut) pour OpenBot, Hermes ou un ancien bot, pas celles pour lui ni les faites ; sans en-têtes : -1', canalEnAttente(canal, ['openbot', 'hermes', 'iris', 'athena']) === 3 && canalEnAttente([canal[0]], ['openbot']) === 0 && canalEnAttente([['a', 'b']], ['openbot']) === -1 && canalEnAttente([], ['openbot']) === -1);
+  }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 console.log(results.join('\n'));
 console.log((fails ? 'ÉCHECS : ' + fails : 'Tout passe') + ' (' + results.length + ' vérifications).');

@@ -65,10 +65,10 @@ import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau r�
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mjs';
-import {createOpenBotRoutines} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
+import {createOpenBotRoutines, avantPassage, canalEnAttente, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.181.0';
+const VERSION = '0.182.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1291,7 +1291,19 @@ function routinesOpenBot() {
   obCache = {at: now(), r}; return r;
 }
 const OPENBOT_WEBHOOKS = process.env.JARVIS_OPENBOT_WEBHOOKS || '/etc/jarvis-openbot';
+/* 0.182.0 : avant un passage de l'horaire. Google non relié : pas lancé, dit une fois. Le Réveil hors de 13 h 15 et d'avant 18 h, quand
+   rien n'attend (file du courrier, affaires ouvertes, lignes du Canal pour lui) : pas lancé. Tout doute (courrier coupé ou en erreur,
+   Canal illisible) : le passage part. `JARVIS_OPENBOT_SAUTS=0` : comme avant. */
+async function avantPassageOpenBot(nom, t) {
+  if (process.env.JARVIS_OPENBOT_SAUTS === '0') return null;
+  const google = !!GG.status('').linked, hm = parisOB(t).hm, c = S.courrier || {};
+  const d = {nom, hm, google, sait: process.env.JARVIS_COURRIER !== '0' && !c.erreur && !!c.depuis, aTraiter: COURRIER.aTraiter().length, dues: PROACTIF.dues().length, canal: 0};
+  if (!avantPassage(d)) return null;   /* déjà décidé sans lire le Canal */
+  if (google && nom === 'reveil') { try { d.canal = canalEnAttente(await sheetRead('Canal!A1:H3000'), ['openbot', 'hermes', ...BOT_IDS]); } catch { d.canal = -1; } }
+  return avantPassage(d);
+}
 const OBR = createOpenBotRoutines({S, save, now, push: PUSH, log: (t) => console.log(t), conf: () => routinesOpenBot(),
+  avant: avantPassageOpenBot,
   declencher: (nom, raison) => { const c = lireReglageOpenBot(fs, path.join(OPENBOT_WEBHOOKS, nom + '.json')); return c ? declencherOpenBot(c, 'jarvis.routine', {routine: nom, raison: String(raison || '').slice(0, 20)}) : Promise.resolve({ok: false, code: 'reglage'}); }});
 const HERMES_ROUT = createHermesRoutines({fichier: process.env.JARVIS_HERMES_ROUTINES || '/var/lib/hermes-relance-etat/routines.json', now, transferees: () => [...routinesNodNoms(), ...Object.keys(routinesOpenBot())]});
 /* 0.96.0 : administrer les routines d'Hermes depuis l'app. JARVIS pose un ordre (lancer, pause, reprendre, horaire) dans un sous-dossier du
@@ -2115,7 +2127,10 @@ const COURRIER = createCourrier({S, save, now, log: (t) => console.log(t), revei
   actif: () => GG.status('').linked && ((S.mcp && S.mcp.jetons) || []).some((j) => j && j.type === 'fixe' && (j.profil === 'executant' || j.profil === 'courrier') && !j.suspendu),   /* 0.158.0 : OpenBot aussi */
   chercher: (q) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: 25}),
   lireExpediteurs: () => sheetRead(exePlage('Expéditeurs', 'A1:H200')),
-  tout: () => process.env.JARVIS_COURRIER_TOUT !== '0', lotMs: +process.env.JARVIS_COURRIER_LOT_MS || undefined});   /* 0.173.0 : chaque mail de la boîte principale, réveil en lot */
+  tout: () => process.env.JARVIS_COURRIER_TOUT !== '0', lotMs: +process.env.JARVIS_COURRIER_LOT_MS || undefined,
+  /* 0.182.0 : sans fil qui bouge (le guetteur le sait par une recherche d'identifiants), le courrier n'interroge pas Gmail ; guetteur
+     pas démarré, en erreur ou en retard : null, le courrier cherche à chaque passage comme avant. `JARVIS_COURRIER_GUETTEUR=0` : comme avant. */
+  guet: () => { if (process.env.JARVIS_COURRIER_GUETTEUR === '0') return null; const g = GUETTEUR.etat(); return g.erreur || !g.dernierTour || now() - g.dernierTour > 2 * g.periode + 60e3 ? null : g.reveils; }});   /* 0.173.0 : chaque mail de la boîte principale, réveil en lot */
 if (process.env.JARVIS_COURRIER !== '0') COURRIER.demarrer(+process.env.JARVIS_COURRIER_MS || 300e3);
 /* 0.176.0 : ce que JARVIS joint au courrier de l'Assistant d'OpenBot,
    sans IA (proactif.mjs) : la fiche de chaque mail, le registre de ce qui attend, le suivi de ses brouillons, les mails restés sans
@@ -2259,7 +2274,8 @@ const INITIATIVES = createInitiatives({file: path.join(DATA, 'initiatives.json')
    (sa lecture légère des 3 derniers jours ; avant : une fois par jour), les commandes et les initiatives (avant : toutes les 15 minutes) */
 const GUETTEUR = createGuetteur({now, log: (t) => console.log(t),
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true})},
-  modules: [{nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
+  modules: [...(process.env.JARVIS_COURRIER !== '0' && process.env.JARVIS_COURRIER_GUETTEUR !== '0' ? [{nom: 'courrier', lire: () => COURRIER.tic()}] : []),   /* 0.182.0 : en premier, un « Immédiat » n'attend pas la lecture du Radar */
+    {nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
 /* 0.164.0 : les nouvelles versions des agents IA (versions.mjs) : toutes les 6 heures, jamais entre 6 h 40 et 7 h 50 (heure de la Veille) ;
    la version de référence est celle figée dans chaque kit de ce dépôt ; une notification par version nouvelle ; rien n'est installé.
    JARVIS_VERSIONS=0 coupe la vérification automatique ; JARVIS_GITHUB_API : l'adresse de l'API (banc) */

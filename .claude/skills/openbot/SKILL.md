@@ -50,6 +50,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 | Kit (installer, etat, retirer ; version figée, empreintes des scripts root relus) | `jarvis-os/openbot/install.sh`, banc `node essais/bancs.mjs openbot` |
 | Consigne de l'agent (à coller dans l'app) | `jarvis-os/openbot/consigne-courrier.md` |
 | Textes des routines, horaires d'origine | `jarvis-os/openbot/routines.md`, `jarvis-os/openbot/routines.conf` |
+| Passage de l'horaire pas lancé (Google non relié ; Réveil du matin sans rien à traiter ; 0.182.0) | `jarvis-os/server/openbot-routines.mjs` (`avantPassage`), `docs/openbot.md` (« Les routines ») |
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
 | Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
 | Fiche d'un mail, registre de ce qui attend, suivi des brouillons, mails sans traitement, bilan (0.176.0, sans IA) ; ordres faits seul en routine | `jarvis-os/server/proactif.mjs`, `jarvis-os/server/ordres-ob.mjs` ; bancs `node essais/bancs.mjs proactif ordres-ob` |

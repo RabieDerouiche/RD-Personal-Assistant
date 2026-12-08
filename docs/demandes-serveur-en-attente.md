@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (8/12/2026, vers 8 h 05, à « Serveur JARVIS 4 » ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`) : demande groupée nᵒ 12, MESURE en lecture seule**
+(aucune modification, aucun redémarrage, des nombres seulement). Sur 7 jours : passages des routines d'OpenBot par jour et par
+raison (`openbotRoutines` de `state.json`), file du courrier (entrées par jour, part « rien à faire », délai de traitement),
+consommation de JARVIS par type (`conso`), réveils du guetteur et erreurs au journal, tours et jetons de l'Assistant d'OpenBot
+(sa base ouverte en lecture seule, sans contenu de message ; part de `[SILENT]`), passages de Nod, dernier relevé du forfait
+déjà sur le disque, minuteries. Sert à chiffrer avant de construire le tri léger avant réveil et l'écran de consommation.
+
 **ENVOYÉE (7/12/2026, vers 23 h 30, à « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`, puis à noter ici et dans `docs/jarvis-os.md`) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
 (`docs/jarvis-os.md`, 0.181.0 ; `docs/nod.md`). Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ;
 `nod/routines.sh --liste`. Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de l'heure qui précède une routine), puis
