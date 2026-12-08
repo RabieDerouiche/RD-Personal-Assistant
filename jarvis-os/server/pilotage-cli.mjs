@@ -7,12 +7,14 @@
      node server.mjs pilotage cle                       sa phrase de passe des copies chiffrées (à taper lui-même, rien ne s'affiche)
      node server.mjs pilotage restaurer <fichier> | --drive [AAAA-MM-JJ] [--forcer]   une copie chiffrée, avec sa phrase (service arrêté)
      node server.mjs pilotage copie                     envoie tout de suite la copie chiffrée du jour dans Drive
+     node server.mjs pilotage menage <plan.json> [--appliquer]   ferme ou archive des lignes d'après un plan (0.190.0 ; service arrêté pour appliquer)
    L'état du serveur (state.json) n'est que lu : l'accès Google sert sans rien y réécrire. Ce qui s'affiche : des comptes, des noms
    d'onglets et des dates, jamais le contenu d'une case ni un secret. */
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import {createGoogle} from './google.mjs';
+import {menage} from './pilotage-menage.mjs';
 import {A_TOI, construireMagasin, construireAtoi, createCopieDrive, creerCle, dechiffrer, ecrireFichierSur, ecrireMagasin, empreinte, grille, lireFichierSur, lireMagasin, nomPlage} from './pilotage-local.mjs';
 
 export const quand = (ms) => (ms ? new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms)) : '?');
@@ -171,7 +173,21 @@ export async function cliPilotage({args, DATA, FILE, PILOTAGE, RD_RACINE, PORT, 
       dit(r.ok ? 'Copie chiffrée dans Drive : ' + r.nom + ' (' + r.copies + ' gardée(s), dossier « Sauvegardes JARVIS »' + (r.racine ? ' à la racine de ton Drive' : ' dans RD Assistant') + ').' : 'Copie non envoyée : ' + r.error);
       return r.ok ? 0 : 1;
     }
-    dit('Usage : node server.mjs pilotage etat | importer [--a-blanc] [--forcer] | verifier | exporter [--a-blanc] [--tout] | cle | restaurer <fichier> | --drive [AAAA-MM-JJ] [--forcer] | copie');
+    if (cmd === 'menage') {   /* 0.190.0 : fermer ou archiver des lignes d'après un plan (pilotage-menage.mjs) ; à blanc sans --appliquer */
+      if (!pos[0]) { dit('Usage : node server.mjs pilotage menage <plan.json> [--appliquer] (à blanc sans --appliquer ; --appliquer : service arrêté).'); return 2; }
+      const st = lireMag(); if (!st) { dit('Magasin absent : rien à nettoyer.'); return 1; }
+      let plan; try { plan = JSON.parse(lireFichierSur(pos[0], 1048576).toString('utf8')); } catch (e) { dit('Plan illisible (' + (e.code || 'JSON') + ').'); return 1; }
+      const m = menage(st, plan, {le: new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric'}).format(new Date(now()))});
+      for (const [o, k] of Object.entries(m.compte)) dit(o + ' : ' + [k.statut || k.deja ? k.statut + ' ligne(s) à fermer, ' + k.deja + ' déjà close(s)' : '', k.archive ? k.archive + ' ligne(s) à archiver' : ''].filter(Boolean).join(' ; ') + '.');
+      for (const r of m.refus) dit('Refus : ' + r);
+      if (m.refus.length) { dit('Rien n’est écrit : ' + m.refus.length + ' refus.'); return 1; }
+      if (!opt.has('--appliquer')) { dit('À blanc : rien n’est écrit. Pour appliquer : service arrêté, puis la même commande avec --appliquer.'); return 0; }
+      if (await enMarche()) { dit('Refusé : JARVIS est en marche (il garde Pilotage en mémoire et réécrirait par-dessus). sudo systemctl stop jarvis, puis relance la commande.'); return 1; }
+      const garde = garderAncien(); m.appliquer(); ecrireMagasin(MAG, st);
+      dit('Fait. L’état d’avant est gardé (' + garde + '). Relance JARVIS : sudo systemctl start jarvis.');
+      return 0;
+    }
+    dit('Usage : node server.mjs pilotage etat | importer [--a-blanc] [--forcer] | verifier | exporter [--a-blanc] [--tout] | cle | restaurer <fichier> | --drive [AAAA-MM-JJ] [--forcer] | copie | menage <plan.json> [--appliquer]');
     return 2;
   } catch (e) { dit('Erreur : ' + String(e && e.message || e).slice(0, 300)); return 1; }
 }
