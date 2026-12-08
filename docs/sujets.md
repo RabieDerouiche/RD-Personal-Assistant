@@ -17,7 +17,7 @@ refaire, une démarche reportée) ne recevait plus ni recherche, ni relance, ni 
 | Fiche d'un mail pour OpenBot, mails sans réponse | `jarvis-os/server/proactif.mjs` (`sujet`, `relance`) |
 | Écran « Sujets », ligne de « Pour moi », tuile d'Espaces | `essais/jarvis-os-maquette/index.html`, bloc « 0.185.0 » ; maquette : `window.__SUJETS` (`__SCEN.registre`) |
 | Consigne d'OpenBot (« Ses sujets ») | `jarvis-os/openbot/consigne-courrier.md` ; consigne servie : `mcp.mjs` |
-| Bancs | `sujets` (100), `proactif`, `server` (« 0.185 »), app segments 185, 186 et 174 |
+| Bancs | `sujets` (100), `proactif`, `server` (« 0.185 »), app segments 185, 187 et 174 |
 
 ## Les entrées : une seule porte
 
@@ -52,7 +52,7 @@ que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, p
 ## L'inventaire
 
 `POST /api/sujets/inventaire` (boutons de l'écran : « Les 3 derniers mois », ou « Le dernier mois » puis « Les relire » pour les deux
-mois d'avant, 0.186.0 : `jours`, et `apres` pour ne pas relire les semaines déjà faites) : lecture des fils par fenêtres d'une semaine
+mois d'avant, 0.187.0 : `jours`, et `apres` pour ne pas relire les semaines déjà faites) : lecture des fils par fenêtres d'une semaine
 (700 au plus) et de l'onglet Dossiers, regroupement par Claude (Opus), puis une revue par sujet ouvert (45 au plus). Les sujets arrivent « à statuer » avec
 l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, OpenBot n'écrit plus dans Dossiers (`sujetsDossiers`).
 
@@ -75,7 +75,7 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 
 ## Ce qui reste
 
-- L'écran Dossiers est retiré de l'app quand les sujets sont en service (0.186.0 : renvoi vers Sujets, recherche, commande vocale) ;
+- L'écran Dossiers est retiré de l'app quand les sujets sont en service (0.187.0 : renvoi vers Sujets, recherche, commande vocale) ;
   son code reste dans la page pour le retour arrière (`JARVIS_SUJETS=0`), et l'onglet Dossiers est encore lu toutes les 30 minutes.
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.

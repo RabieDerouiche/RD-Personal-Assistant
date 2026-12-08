@@ -26,9 +26,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Dans main : PR #483 (`6942a67`, CI verte sur les quatre tâches). Sur le serveur : 0.185.0 servie depuis le 8/12 à 10 h 41
   (demande nᵒ 16 faite, compte rendu noté : `docs/demandes-serveur-en-attente.md`) : consignes d'OpenBot et de quatre bots reposées,
   `sujets.json` créé (5 cartes reprises, 0 sujet), inventaire « jamais ». L'inventaire des 3 mois se lance de l'écran (bouton).
-- **0.186.0, écrit et vert ici** (`docs/jarvis-os.md`, 0.186.0 ; journal de la page, 8/12) : inventaire en deux temps (`jours`, `apres` ;
+- **0.187.0, écrit et vert ici** (`docs/jarvis-os.md`, 0.187.0 ; journal de la page, 8/12) : inventaire en deux temps (`jours`, `apres` ;
   boutons « Les 3 derniers mois » et « Le dernier mois », puis « Les relire ») ; les sujets en service, l'écran Dossiers d'Équipe ›
-  Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 186.
+  Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
   Demande nᵒ 17 au serveur (étape 0 seule) : à envoyer après la fusion.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).

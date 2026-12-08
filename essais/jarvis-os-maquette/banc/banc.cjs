@@ -3188,8 +3188,8 @@ srv.listen(0, async () => {
         const r = await pageWith({registre: 'panne'}, '#sujets'); await calme(r); const pa = await r.evaluate(() => (document.querySelector('.vj-panne') || {}).innerText || ''); await r.context().close();
         ok('0.185 Sujets : la maquette sans son scénario ne pose pas la tuile ; un serveur muet est dit à l’écran, avec « Réessayer »', !sans && /Tes sujets ne s’affichent pas/.test(pa) && /Réessayer/.test(pa), JSON.stringify([sans, pa])); }
     });
-    await seg(186, async () => {
-      /* 0.186.0 (8/12/2026) : l'inventaire se lance sur un mois d'abord, puis sur les deux mois d'avant ; les sujets en service, le panneau
+    await seg(187, async () => {
+      /* 0.187.0 (8/12/2026) : l'inventaire se lance sur un mois d'abord, puis sur les deux mois d'avant ; les sujets en service, le panneau
          « Dossiers » d'Équipe › Demandes laisse place à un renvoi vers Sujets, et la recherche trouve les sujets (plus les dossiers) */
       { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q); const e0 = errs.length;
         const mes = () => { const W = document.documentElement.clientWidth, i = document.querySelector('.sj-inv'), bs = [...document.querySelectorAll('.sj-inv .btn')];
@@ -3204,7 +3204,7 @@ srv.listen(0, async () => {
         const D = await q.evaluate(mes);
         await jusqua(q, () => !document.querySelector('.sj-inv'));
         const E = await q.evaluate(() => !document.querySelector('.sj-inv'));
-        ok('0.186 Sujets : sans inventaire, deux boutons (les 3 derniers mois, le dernier mois), entiers et dans l’écran ; « Le dernier mois » lit 5 semaines et le dit ; fini, l’écran propose les deux mois d’avant (« Les relire »), qui lit les 9 semaines restantes, puis le bloc s’efface ; aucune erreur',
+        ok('0.187 Sujets : sans inventaire, deux boutons (les 3 derniers mois, le dernier mois), entiers et dans l’écran ; « Le dernier mois » lit 5 semaines et le dit ; fini, l’écran propose les deux mois d’avant (« Les relire »), qui lit les 9 semaines restantes, puis le bloc s’efface ; aucune erreur',
           A.b === 'Les 3 derniers mois,Le dernier mois' && !A.petits && !A.coupes && !A.dehors && B.inv === 'en_cours' && /Inventaire de ton dernier mois en cours/.test(B.t) && /semaine 3 sur 5/.test(B.t)
           && C.inv === 'reste' && /deux mois d’avant/.test(C.t) && C.b === 'Les relire' && !C.petits && !C.coupes && !C.dehors && D.inv === 'en_cours' && /deux mois d’avant/.test(D.t) && /semaine 3 sur 9/.test(D.t) && E && errs.length === e0, JSON.stringify([A, B.t, C, D.t, E, errs.slice(e0)]));
         await q.context().close(); }
@@ -3220,7 +3220,7 @@ srv.listen(0, async () => {
         await q.evaluate(() => { const b = document.getElementById('sj-renvoi'); if (b) b.click(); }); await q.waitForTimeout(600);
         const S2 = await q.evaluate(() => ({hash: location.hash, tete: (document.querySelector('.sj-tete') || {}).innerText || ''}));
         const r = await page('#suivi'); await calme(r); const S0 = await r.evaluate(vue); await r.context().close();
-        ok('0.186 : les sujets en service, Équipe › Demandes ne montre plus les panneaux des dossiers : un renvoi vers Sujets, entier et dans l’écran, qui y mène ; la recherche trouve les sujets (leur fiche s’ouvre) et plus les dossiers ; sans les sujets, le panneau et la recherche d’avant restent ; aucune erreur',
+        ok('0.187 : les sujets en service, Équipe › Demandes ne montre plus les panneaux des dossiers : un renvoi vers Sujets, entier et dans l’écran, qui y mène ; la recherche trouve les sujets (leur fiche s’ouvre) et plus les dossiers ; sans les sujets, le panneau et la recherche d’avant restent ; aucune erreur',
           !S1.h2.some((t) => /^Dossiers en attente|^Réponses reçues sur tes dossiers/.test(t)) && /sujets/i.test(S1.renvoi) && S1.haut >= 44 && !S1.dehors && !!S1.idx && S1.idx.dos === 0 && S1.idx.suj.some((t) => /Cantine/.test(t)) && /Cantine/.test(S3)
           && S2.hash === '#sujets' && /sujets? en cours/.test(S2.tete) && S0.h2.some((t) => /^Dossiers en attente/.test(t)) && !S0.renvoi && !!S0.idx && S0.idx.dos > 0 && !S0.idx.suj.length && errs.length === e0, JSON.stringify([S1, S3, S2, S0, errs.slice(e0)]));
         await q.context().close(); }

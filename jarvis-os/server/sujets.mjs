@@ -394,7 +394,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
   const resumeFil = (t) => { const ms = (t.messages || []).filter((m) => m && !etiq(m).includes('DRAFT')).sort((a, b) => quand(a) - quand(b)), der = ms[ms.length - 1]; if (!der) return null;
     const autres = [...new Set(ms.filter((m) => !deLui(m)).map((m) => plat(m.sender || '').trim()).concat(ms.filter(deLui).flatMap((m) => (m.toRecipients || []).map((a) => plat(a).trim()))).filter(Boolean))].slice(0, 4);
     return {id: String(t.id), objet: LIGNE((ms.find((m) => m.subject) || {}).subject, 120), avec: autres, n: ms.length, du: quand(ms[0]), au: quand(der), lui: deLui(der), debut: LIGNE(der.snippet, 140)}; };
-  /* 0.186.0 : `apres` = les jours déjà relus par un inventaire d'avant (un mois d'abord, puis le reste) : leurs semaines entières ne sont pas relues */
+  /* 0.187.0 : `apres` = les jours déjà relus par un inventaire d'avant (un mois d'abord, puis le reste) : leurs semaines entières ne sont pas relues */
   function amorcer({jours = AMORCE_JOURS, apres = 0} = {}) {
     if (A().etat === 'en_cours') return {ok: false, error: 'L’inventaire est déjà en cours.'};
     apres = Math.max(0, Math.min(+apres || 0, jours - 7));
