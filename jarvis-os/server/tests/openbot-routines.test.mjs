@@ -12,8 +12,9 @@ try {
   let T = Date.UTC(2026, 11, 3, 6, 39, 0);
   const now = () => T, S = {push: {subs: [1]}}, envois = [], notes = [];
   let reponse = {ok: true};
+  const journal = [];
   const CONF = {'veille-du-matin': {libelle: 'Veille du matin', jours: 'ouvres', heures: ['07:40']}, reveil: {libelle: 'Réveil', jours: 'tous', heures: ['09:15', '13:15', '18:15']}, 'bilan-hebdo': {libelle: 'Bilan de la semaine', jours: ['lun'], heures: ['08:50']}};
-  const o = createOpenBotRoutines({S, save: () => {}, now, conf: () => CONF, declencher: async (nom, raison) => { envois.push({nom, raison, at: T}); return reponse; }, push: {send: async (m) => { notes.push(m); return [{ok: true}]; }}});
+  const o = createOpenBotRoutines({S, save: () => {}, now, conf: () => CONF, declencher: async (nom, raison) => { envois.push({nom, raison, at: T}); return reponse; }, push: {send: async (m) => { notes.push(m); return [{ok: true}]; }}, log: (t) => journal.push(t)});
 
   ok('heure de Paris : jeudi 7 h 39', JSON.stringify(paris(T)) === JSON.stringify({jour: 'jeu', hm: '07:39', ymd: '2026-12-03'}), JSON.stringify(paris(T)));
   await o.tick(); T += 60e3; await o.tick(); await o.tick(); T += 20e3; await o.tick(); await attendre();
@@ -56,6 +57,15 @@ try {
   ok('webhook pas posé : « n’est pas partie » notifié, avec la commande à lancer ; le passage n’attend pas de compte rendu', notes.length === nr + 1 && /n’est pas partie/.test(notes[nr].title) && /webhook\.sh/.test(notes[nr].body) && o.etat('veille-du-matin').enCours === false, JSON.stringify(notes.slice(nr)));
   T += 6 * 60e3; o.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre(); await attendre();
   ok('webhook pas posé, qu’il lance lui-même : redit à chaque fois', notes.length === nr + 2, JSON.stringify(notes.slice(nr)));
+  /* 0.187 : le webhook injoignable : le journal dit le code de l'erreur du réseau, la notification ne change pas */
+  reponse = {ok: false, code: 'reseau', detail: 'ECONNREFUSED'}; const nj = journal.length, nq = notes.length;
+  T += 6 * 60e3; o.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre(); await attendre();
+  ok('0.187 webhook injoignable : le journal porte « (reseau, ECONNREFUSED) », la notification reste sans détail technique', journal.slice(nj).some((t) => /veille-du-matin : le passage n’est pas parti \(reseau, ECONNREFUSED\)/.test(t)) && notes.length === nq + 1 && !/ECONN/.test(JSON.stringify(notes[nq])), JSON.stringify([journal.slice(nj), notes.slice(nq)]));
+  reponse = {ok: true, essais: 3}; const nj2 = journal.length;
+  T += 6 * 60e3; o.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre(); await attendre();
+  ok('0.187 parti après de nouveaux essais : le journal le dit (« parti au 3ᵉ essai »), pour suivre la santé du relais', journal.slice(nj2).some((t) => /veille-du-matin : parti au 3ᵉ essai/.test(t)), JSON.stringify(journal.slice(nj2)));
+  await o.fin('veille-du-matin', 'Fait.');
+  reponse = {ok: false, code: 'reglage'};
   /* l'horaire, webhook pas posé : dit une seule fois (pas à chaque passage), jusqu'à ce qu'un passage parte */
   const nh = notes.length; o.poser({nom: 'reveil', action: 'reprendre'});
   for (const hh of [8, 12, 17]) { T = Date.UTC(2026, 11, 5, hh, 15, 0); await o.tick(); await attendre(); await attendre(); }

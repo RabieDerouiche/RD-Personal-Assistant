@@ -115,9 +115,9 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     compter(nom, p.at, par === 'horaire' ? 'h' : par === 'jarvis' ? 'm' : 'e');
     x.passages = [...x.passages, p].slice(-PASSAGES_MAX); save();
     Promise.resolve().then(() => declencher(nom, par)).catch(() => ({ok: false, code: 'erreur'})).then((r) => {
-      if (r && r.ok) { if (x.sansReglage) { delete x.sansReglage; save(); } return; }
+      if (r && r.ok) { if (r.essais > 1) log('[openbot] ' + nom + ' : parti au ' + Number(r.essais) + 'ᵉ essai'); if (x.sansReglage) { delete x.sansReglage; save(); } return; }
       p.echec = (r && r.code) || 'erreur'; p.notifie = true; compter(nom, p.at, 'x'); save();
-      log('[openbot] ' + nom + ' : le passage n’est pas parti (' + p.echec + ')');
+      log('[openbot] ' + nom + ' : le passage n’est pas parti (' + p.echec + (r && typeof r.detail === 'string' && /^[A-Z][A-Z0-9_]{2,40}$/.test(r.detail) ? ', ' + r.detail : '') + ')');
       /* webhook pas encore posé : dit une fois par routine (pas à chaque horaire), sauf quand il la lance lui-même */
       if (p.echec === 'reglage' && par !== 'jarvis') { if (x.sansReglage) return; x.sansReglage = now(); save(); }
       return notifier('OpenBot : « ' + libelle(nom) + ' » n’est pas partie', (par === 'jarvis' ? 'Lancée depuis JARVIS ' : 'Prévue ') + h(p.at) + ' : le webhook d’OpenBot ' + (p.echec === 'reglage' ? 'n’est pas posé sur le serveur (openbot/webhook.sh).' : 'a refusé ou n’a pas répondu.'), nom);

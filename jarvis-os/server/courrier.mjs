@@ -124,17 +124,31 @@ export function createReveil({fichier, fs, now = Date.now, log = () => {}}) {
    quel, octets signés « horodatage.identifiant.corps ». Le corps ne porte que la raison (« courrier », « canal ») : jamais un mail,
    jamais un nom. L'adresse et le secret sont lus dans un fichier du serveur (`config()`, jamais dans le dépôt) ; sans lui, rien
    ne part. Au plus un réveil par minute, comme pour Hermes ; un échec est dit une fois dans le journal, sans le secret. */
-/* un appel signé au webhook d'une routine d'OpenBot : Promise<{ok, code}> (code : le statut HTTP, « reseau » ou « delai ») */
-export async function declencherOpenBot(c, type, data, {fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), delaiMs = 10000} = {}) {
+/* 0.187.0 : le code de l'erreur du réseau (ECONNREFUSED, ENOTFOUND, CERT_HAS_EXPIRED…), cherché dans l'erreur et ses causes ;
+   jamais le message, qui peut porter l'adresse du webhook. Le 8/12/2026, un Réveil n'est pas parti et le journal ne disait que « reseau ». */
+const causeReseau = (e) => { for (let x = e, i = 0; x && i < 4; x = x.cause, i++) { if (typeof x.code === 'string' && /^[A-Z][A-Z0-9_]{2,40}$/.test(x.code)) return x.code; } return ''; };
+/* un appel signé au webhook d'une routine d'OpenBot : Promise<{ok, code, detail?}> (code : le statut HTTP, « reseau » ou « delai » ;
+   detail : le code de l'erreur du réseau quand il y en a un) */
+/* 0.187.0 : l'hôte public des webhooks d'OpenBot coupe la poignée de main TLS environ une fois sur deux (mesuré le 8/12/2026 :
+   10 ECONNRESET sur 20) et JARVIS n'essayait qu'une fois : un Réveil n'est pas parti. Une erreur du réseau se réessaie donc, après
+   une pause, avec LE MÊME envoi (identifiant, horodatage, signature) pour qu'OpenBot reconnaisse un doublon si le premier était
+   arrivé. Un délai dépassé ou un refus ne se réessaie pas : l'envoi a pu être reçu. */
+export const OPENBOT_PAUSES = [1500, 4000, 9000, 15000];
+export async function declencherOpenBot(c, type, data, {fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), delaiMs = 10000, pauses = OPENBOT_PAUSES, attendre = (ms) => new Promise((r) => setTimeout(r, ms))} = {}) {
   const t = now(), body = JSON.stringify({type, occurredAt: new Date(t).toISOString(), data});
   const ts = String(Math.floor(t / 1000)), d = id();
   const sig = 'sha256=' + crypto.createHmac('sha256', c.secret).update(ts + '.' + d + '.' + body).digest('hex');
-  const ac = new AbortController(), minuterie = setTimeout(() => ac.abort(), delaiMs);
-  try {
-    const r = await f(c.url, {method: 'POST', body, signal: ac.signal, redirect: 'error',
-      headers: {'content-type': 'application/json', 'x-openbot-timestamp': ts, 'x-openbot-delivery-id': d, 'x-openbot-signature': sig}});
-    return r && r.ok ? {ok: true} : {ok: false, code: String(r ? r.status : '?')};
-  } catch (e) { return {ok: false, code: e && e.name === 'AbortError' ? 'delai' : 'reseau'}; } finally { clearTimeout(minuterie); }
+  const un = async () => {
+    const ac = new AbortController(), minuterie = setTimeout(() => ac.abort(), delaiMs);
+    try {
+      const r = await f(c.url, {method: 'POST', body, signal: ac.signal, redirect: 'error',
+        headers: {'content-type': 'application/json', 'x-openbot-timestamp': ts, 'x-openbot-delivery-id': d, 'x-openbot-signature': sig}});
+      return r && r.ok ? {ok: true} : {ok: false, code: String(r ? r.status : '?')};
+    } catch (e) { if (e && e.name === 'AbortError') return {ok: false, code: 'delai'}; const k = causeReseau(e); return {ok: false, code: 'reseau', ...(k ? {detail: k} : {})}; } finally { clearTimeout(minuterie); }
+  };
+  let r = await un(), n = 1;
+  for (const p of Array.isArray(pauses) ? pauses.slice(0, 5) : []) { if (r.ok || r.code !== 'reseau') break; await attendre(p); r = await un(); n++; }
+  return n > 1 ? {...r, essais: n} : r;
 }
 export function createReveilOpenBot({config, fetch: f = globalThis.fetch, now = Date.now, id = () => crypto.randomUUID(), log = () => {}, delaiMs = 10000}) {
   let dernier = -Infinity, prevenu = '';
@@ -144,7 +158,7 @@ export function createReveilOpenBot({config, fetch: f = globalThis.fetch, now = 
     const t = now(); if (t - dernier < 60e3) return false;
     dernier = t;
     declencherOpenBot(c, 'jarvis.reveil', {raison: String(raison || '').slice(0, 20)}, {fetch: f, now: () => t, id, delaiMs})
-      .then((r) => { if (r.ok) prevenu = ''; else dire(/^\d|\?/.test(r.code) ? 'réveil d’OpenBot refusé (' + r.code + ')' : 'réveil d’OpenBot impossible (' + r.code + ')'); });
+      .then((r) => { if (r.ok) prevenu = ''; else dire(/^\d|\?/.test(r.code) ? 'réveil d’OpenBot refusé (' + r.code + ')' : 'réveil d’OpenBot impossible (' + r.code + (r.detail ? ', ' + r.detail : '') + ')'); });
     return true;
   };
 }
