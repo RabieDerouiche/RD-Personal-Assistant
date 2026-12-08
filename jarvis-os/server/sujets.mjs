@@ -394,10 +394,12 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
   const resumeFil = (t) => { const ms = (t.messages || []).filter((m) => m && !etiq(m).includes('DRAFT')).sort((a, b) => quand(a) - quand(b)), der = ms[ms.length - 1]; if (!der) return null;
     const autres = [...new Set(ms.filter((m) => !deLui(m)).map((m) => plat(m.sender || '').trim()).concat(ms.filter(deLui).flatMap((m) => (m.toRecipients || []).map((a) => plat(a).trim()))).filter(Boolean))].slice(0, 4);
     return {id: String(t.id), objet: LIGNE((ms.find((m) => m.subject) || {}).subject, 120), avec: autres, n: ms.length, du: quand(ms[0]), au: quand(der), lui: deLui(der), debut: LIGNE(der.snippet, 140)}; };
-  function amorcer({jours = AMORCE_JOURS} = {}) {
+  /* 0.186.0 : `apres` = les jours déjà relus par un inventaire d'avant (un mois d'abord, puis le reste) : leurs semaines entières ne sont pas relues */
+  function amorcer({jours = AMORCE_JOURS, apres = 0} = {}) {
     if (A().etat === 'en_cours') return {ok: false, error: 'L’inventaire est déjà en cours.'};
-    const fen = [], fin = now() + JOUR; for (let k = 0; k * 7 < jours; k++) fen.push([fin - Math.min(jours, (k + 1) * 7) * JOUR, fin - k * 7 * JOUR]);
-    D.amorce = {etat: 'en_cours', phase: 'lecture', debut: now(), jours, fenetres: fen, i: 0, fils: {}, lots: 0, crees: 0, revues: 0, erreur: ''};
+    apres = Math.max(0, Math.min(+apres || 0, jours - 7));
+    const fen = [], fin = now() + JOUR; for (let k = Math.floor(apres / 7); k * 7 < jours; k++) fen.push([fin - Math.min(jours, (k + 1) * 7) * JOUR, fin - k * 7 * JOUR]);
+    D.amorce = {etat: 'en_cours', phase: 'lecture', debut: now(), jours, apres, fenetres: fen, i: 0, fils: {}, lots: 0, crees: 0, revues: 0, erreur: '', importe: apres > 0};
     sauver(); return {ok: true};
   }
   async function pasAmorce() {
@@ -526,7 +528,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
   function etat() {
     const l = D.sujets.map(court).sort((a, b) => RANG[a.etat] - RANG[b.etat] || b.attend - a.attend || (a.date || '9').localeCompare(b.date || '9') || b.maj - a.maj), a = A(), n = (e) => l.filter((s) => s.etat === e).length;
     return {sujets: l, compte: {a_statuer: n('a_statuer'), attend_lui: l.filter((s) => OUVERTS.includes(s.etat) && s.etat !== 'a_statuer' && s.attend > 0).length, ouverts: l.filter((s) => OUVERTS.includes(s.etat) && s.etat !== 'a_statuer').length, bloques: n('bloque'), dormants: n('dormant'), traites: n('traite')},
-      inventaire: {etat: a.etat, ...(a.etat !== 'jamais' ? {phase: a.phase || '', debut: a.debut || 0, fin: a.fin || 0, jours: a.jours || AMORCE_JOURS, semaines: (a.fenetres || []).length, semaine: a.i || 0, fils: a.reste ? a.reste.length : Object.keys(a.fils || {}).length, crees: a.crees || 0, revues: a.revues || 0, aRevoir: (a.aRevoir || []).length, erreur: a.erreur || ''} : {})},
+      inventaire: {etat: a.etat, ...(a.etat !== 'jamais' ? {phase: a.phase || '', debut: a.debut || 0, fin: a.fin || 0, jours: a.jours || AMORCE_JOURS, apres: a.apres || 0, semaines: (a.fenetres || []).length, semaine: a.i || 0, fils: a.reste ? a.reste.length : Object.keys(a.fils || {}).length, crees: a.crees || 0, revues: a.revues || 0, aRevoir: (a.aRevoir || []).length, erreur: a.erreur || ''} : {})},
       revues: {jour: compteJour().n, max: revuesJour, ...(revueEnCours ? {enCours: revueEnCours} : {}), ...(D.limite && D.limite > now() ? {limite: D.limite} : {})}};
   }
   const un = (id) => { const s = S(id); if (!s) return null; return {...court(s), liens: {fils: s.liens.fils.map((f) => ({id: f, url: 'https://mail.google.com/mail/#all/' + f})), adresses: s.liens.adresses}, echeances: s.echeances,
@@ -561,7 +563,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
       s.revue.prochaine = now(); s.revue.raison = 'demande de sa part : refais le point maintenant'; sauver();
       if (!revueEnCours) { const q = revoir(s, s.revue.raison).catch(() => {}); if (!occupe) occupe = q.finally(() => { occupe = null; }); }
       return rep({ok: true}, () => ({sujet: un(id)})); }
-    if (p === '/api/sujets/inventaire') { const r = amorcer({jours: Math.max(7, Math.min(180, +x.jours || AMORCE_JOURS))}); if (r.ok) tic(); return rep(r); }
+    if (p === '/api/sujets/inventaire') { const r = amorcer({jours: Math.max(7, Math.min(180, +x.jours || AMORCE_JOURS)), apres: Math.max(0, Math.min(173, +x.apres || 0))}); if (r.ok) tic(); return rep(r); }
     return null;
   }
   return {tic, rattacher, entendre, carte, cartes, reprendreCartes, sansReponse, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};

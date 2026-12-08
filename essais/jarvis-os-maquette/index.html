@@ -15140,7 +15140,7 @@ void main(){
       const un = (id) => { const s = T(id); if (!s) return null; const c = court(s); c.journal = copie(s.journal || []).reverse(); c.props = copie(s.props || []).filter((p) => p.etat !== 'remplacee').reverse(); c.liens = copie(s.liens || {fils: [], adresses: []}); c.echeances = c.echeances || []; return c; };
       const note = (s, g, t) => { (s.journal = s.journal || []).push({at: Date.now(), g, t}); s.maj = Date.now(); };
       const agir = (quoi, c) => { c = c || {}; const s = T(c.id); let id = c.id;
-        if (quoi === 'inventaire') { D().inventaire = {etat: 'en_cours', phase: 'lecture', semaine: 2, semaines: 13, fils: 0, crees: 0, revues: 0, aRevoir: 0, erreur: ''}; setTimeout(() => { D().inventaire = {etat: 'fini', phase: 'revues', crees: 9, revues: 7, fin: Date.now()}; sjLoad(true); }, window.__SJ_DELAI || 4000); return Object.assign({ok: true}, etat()); }
+        if (quoi === 'inventaire') { const j = +c.jours || 90, ap = +c.apres || 0; D().inventaire = {etat: 'en_cours', phase: 'lecture', jours: j, apres: ap, semaine: 2, semaines: Math.ceil(j / 7) - Math.floor(ap / 7), fils: 0, crees: 0, revues: 0, aRevoir: 0, erreur: ''}; setTimeout(() => { D().inventaire = {etat: 'fini', phase: 'revues', jours: j, apres: ap, crees: 9, revues: 7, fin: Date.now()}; sjLoad(true); }, window.__SJ_DELAI || 4000); return Object.assign({ok: true}, etat()); }
         if (quoi === 'ajouter') { const t = String(c.titre || '').trim(); if (t.length < 3) return {ok: false, error: 'Titre trop court.'}; id = 's-m' + D().sujets.length; D().sujets.push({id, titre: t, genre: c.genre === 'recurrent' ? 'recurrent' : 'unique', etat: 'en_cours', objectif: '', resume: '', prochaine: {quoi: '', qui: 'jarvis'}, reports: 0, cree: Date.now(), maj: Date.now(), origine: 'lui', revue: {le: 0, prochaine: Date.now(), enCours: true}, journal: [{at: Date.now(), g: 'lui', t: 'Sujet ouvert par lui' + (c.note ? ' : « ' + c.note + ' »' : '')}], props: [], liens: {fils: [], adresses: []}, echeances: []}); return Object.assign({ok: true, sujet: un(id)}, etat()); }
         if (!s) return {ok: false, error: 'Sujet inconnu.'};
         if (quoi === 'statuer') { const dit = {en_cours: 'en cours', bloque: 'bloqué', traite: 'traité', ecarte: 'écarté'}[c.etat]; if (!dit) return {ok: false, error: 'État inconnu.'}; s.etat = c.etat === 'traite' && s.genre === 'recurrent' ? 'dormant' : c.etat; delete s.propose; delete s.pourquoi; note(s, 'lui', 'Il a dit : ' + dit); if (/traite|ecarte|dormant/.test(s.etat)) for (const p of s.props || []) if (p.etat === 'attend') p.etat = 'remplacee'; }
@@ -15197,13 +15197,20 @@ void main(){
     const champ = (place, envoi, label, lignes) => { const t = h('textarea', {class: 'sj-champ', rows: String(lignes || 2), placeholder: place, 'aria-label': place});
       return h('div', {class: 'sj-saisie'}, t, btn(label || 'Envoyer', () => { const v = t.value.trim(); if (v.length < 2) { t.focus(); return; } envoi(v); }, 'sm')); };
 
+    /* 0.186.0 : l'inventaire se lance sur 3 mois ou sur le dernier mois ; un mois fait, les deux mois d'avant se relisent ensuite
+       (le serveur ne relit pas les semaines déjà faites) */
+    const INV_TOUT = 90, INV_MOIS = 30;
     function inventaire(el, inv, vide) {
+      const quoi = inv.apres ? 'des deux mois d’avant' : (inv.jours || INV_TOUT) <= 31 ? 'de ton dernier mois' : 'de tes 3 derniers mois', dit = ['Inventaire lancé', 'Je te préviens quand tes sujets sont prêts.'];
       if (inv.etat === 'en_cours') { const ph = inv.phase === 'lecture' ? 'Je lis tes mails : semaine ' + Math.min((inv.semaine || 0) + 1, inv.semaines || 13) + ' sur ' + (inv.semaines || 13) : inv.phase === 'tri' ? 'Je regroupe tes fils en sujets : ' + (inv.fils || 0) + ' encore à ranger' : 'Je revois chaque sujet : ' + (inv.revues || 0) + ' fait' + ((inv.revues || 0) > 1 ? 's' : '') + ', ' + (inv.aRevoir || 0) + ' à faire';
-        el.append(h('div', {class: 'vj-suivi sj-inv', 'data-inv': 'en_cours', role: 'status'}, h('span', {class: 'ic', html: icon('sujets', 18)}), h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Inventaire de tes 3 derniers mois en cours'}), h('br'), ph + '. Tu peux fermer l’app : je te préviens quand c’est prêt.'))); }
+        el.append(h('div', {class: 'vj-suivi sj-inv', 'data-inv': 'en_cours', role: 'status'}, h('span', {class: 'ic', html: icon('sujets', 18)}), h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Inventaire ' + quoi + ' en cours'}), h('br'), ph + '. Tu peux fermer l’app : je te préviens quand c’est prêt.'))); }
       else if (inv.etat === 'jamais') el.append(h('div', {class: 'vj-rien sj-inv', 'data-inv': 'jamais'}, h('b', {text: vide ? 'Aucun sujet encore' : 'Tes 3 derniers mois ne sont pas encore relus'}),
-        h('p', {text: 'Je relis tes mails des 3 derniers mois et tes dossiers, je les regroupe en sujets, je vérifie où en est chacun et je prépare ce qui peut l’être. Tu n’auras qu’à statuer : en cours, traité, bloqué ou écarté. Compte une à deux heures, en fond.'}),
-        h('div', {class: 'vj-btns un'}, btn('Lancer l’inventaire', () => agir('inventaire', {}, ['Inventaire lancé', 'Je te préviens quand tes sujets sont prêts.']), 'main'))));
-      else if (inv.etat === 'arrete') el.append(h('div', {class: 'vj-rien sj-inv', 'data-inv': 'arrete'}, h('b', {text: 'L’inventaire s’est arrêté'}), h('p', {text: (inv.erreur || 'Une erreur l’a interrompu') + '. Ce qui a été trouvé est gardé.'}), h('div', {class: 'vj-btns un'}, btn('Le reprendre', () => agir('inventaire', {}, ['Inventaire relancé', 'Je te préviens quand c’est prêt.']), 'main'))));
+        h('p', {text: 'Je relis tes mails et tes dossiers, je les regroupe en sujets, je vérifie où en est chacun et je prépare ce qui peut l’être. Tu n’auras qu’à statuer : en cours, traité, bloqué ou écarté. Les 3 mois : une à deux heures, en fond. Le dernier mois : plus court, et les deux mois d’avant se relisent ensuite.'}),
+        h('div', {class: 'vj-btns'}, btn('Les 3 derniers mois', () => agir('inventaire', {jours: INV_TOUT}, dit), 'main'), btn('Le dernier mois', () => agir('inventaire', {jours: INV_MOIS}, dit), ''))));
+      else if (inv.etat === 'arrete') el.append(h('div', {class: 'vj-rien sj-inv', 'data-inv': 'arrete'}, h('b', {text: 'L’inventaire s’est arrêté'}), h('p', {text: (inv.erreur || 'Une erreur l’a interrompu') + '. Ce qui a été trouvé est gardé.'}), h('div', {class: 'vj-btns un'}, btn('Le reprendre', () => agir('inventaire', {jours: inv.jours || INV_TOUT, apres: inv.apres || 0}, ['Inventaire relancé', 'Je te préviens quand c’est prêt.']), 'main'))));
+      else if (inv.etat === 'fini' && (inv.jours || INV_TOUT) < INV_TOUT) el.append(h('div', {class: 'vj-rien sj-inv', 'data-inv': 'reste'}, h('b', {text: 'Ton dernier mois est relu'}),
+        h('p', {text: 'Les deux mois d’avant ne sont pas encore relus : les affaires plus anciennes qui n’ont pas bougé depuis n’apparaissent pas ici.'}),
+        h('div', {class: 'vj-btns un'}, btn('Les relire', () => agir('inventaire', {jours: INV_TOUT, apres: inv.jours || INV_MOIS}, dit), 'main'))));
     }
     function nouveau() { const t = h('input', {class: 'sj-champ', type: 'text', maxlength: '110', placeholder: 'Le sujet, en quelques mots', 'aria-label': 'Titre du sujet'}), n = h('textarea', {class: 'sj-champ', rows: '2', placeholder: 'Ce que tu veux obtenir, ce qui bloque (facultatif)', 'aria-label': 'Précision'});
       return h('div', {class: 'sj-form', id: 'sj-nouveau'}, t, n, h('div', {class: 'vj-btns'}, btn('Annuler', () => { SJ.form = false; renderView(true); }, ''),
@@ -15322,9 +15329,10 @@ void main(){
         const c = (SJ.data && SJ.data.compte) || {}, inv = (SJ.data && SJ.data.inventaire) || {}, n = (c.attend_lui || 0) + (c.a_statuer || 0);
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'sujets', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'esp-ic', html: icon('sujets', 18)}), h('span', {class: 'esp-n', text: 'Sujets'}),
           h('b', {class: 'esp-v', text: !SJ.data ? 'Sujets' : c.attend_lui ? c.attend_lui + (c.attend_lui > 1 ? ' prêts pour toi' : ' prêt pour toi') : c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours'}),
-          h('span', {class: 'esp-s hr-clip', text: !SJ.data ? 'Tes affaires, de A à Z' : inv.etat === 'en_cours' ? 'Inventaire en cours…' : inv.etat === 'jamais' ? 'Inventaire des 3 mois à lancer' : c.attend_lui && c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours' + (c.bloques ? ' · ' + c.bloques + ' bloqué' + (c.bloques > 1 ? 's' : '') : '')}));
+          h('span', {class: 'esp-s hr-clip', text: !SJ.data ? 'Tes affaires, de A à Z' : inv.etat === 'en_cours' ? 'Inventaire en cours…' : inv.etat === 'jamais' ? 'Inventaire à lancer' : c.attend_lui && c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours' + (c.bloques ? ' · ' + c.bloques + ' bloqué' + (c.bloques > 1 ? 's' : '') : '')}));
         if (n) b.append(h('span', {class: 'esp-sig lui', role: 'img', 'aria-label': 'attend ta réponse'}));
         g.prepend(b);
+        const rw = el.querySelector('.esp-row[data-go="equipe"] b'); if (rw && /dossiers/.test(rw.textContent)) rw.textContent = 'Équipe et routines';   /* 0.186.0 : plus d'écran Dossiers */
       }; }
     /* « Pour moi » : une ligne en tête quand un sujet a quelque chose de prêt pour lui ou reste à statuer */
     { const VD185 = VIEWS.demandes;
@@ -15342,7 +15350,31 @@ void main(){
       if (x === '#sujets') { SJ.id = null; SJ.un = null; sjLoad(true); }
       return VU185(hash);
     };
-    window.__SJ182 = {load: sjLoad, etat: () => SJ.data, ouvrir: sjOuvrir, fiche: () => SJ.un};
+    /* 0.186.0 : les sujets en service, l'écran Dossiers est retiré de l'app. Les panneaux « Dossiers en attente d'un tiers » et « Réponses
+       reçues sur tes dossiers » d'Équipe › Demandes laissent place à un renvoi vers Sujets ; la recherche de l'en-tête trouve les sujets et
+       plus les dossiers ; « ouvre mes dossiers » (ou « mes sujets ») mène à Sujets. Sans les sujets (JARVIS_SUJETS=0, Google non relié,
+       maquette hors de son scénario), l'écran d'avant reste : c'est le retour arrière. */
+    { const VQ186 = VIEWS.equipe, DOSP = /^(Dossiers en attente|Réponses reçues sur tes dossiers)/;
+      VIEWS.equipe = (el) => {
+        VQ186(el); if (!sjMontre()) return; sjLoad();
+        const ps = [...el.querySelectorAll('.panel')].filter((x) => DOSP.test(((x.querySelector('h2') || {}).textContent || '').trim())); if (!ps.length) return;
+        ps[0].replaceWith(h('button', {type: 'button', class: 'vj-suivi sj-pm', id: 'sj-renvoi', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'ic', html: icon('sujets', 18)}),
+          h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Tes dossiers sont devenus tes sujets'}), ' · où en est chaque affaire, ce qui t’attend, toute son histoire'), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
+        ps.slice(1).forEach((x) => x.remove());
+      };
+      const GI186 = gsIndex, norm = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      gsIndex = function () {
+        const out = GI186(); if (!sjMontre()) return out;
+        const r = out.filter((x) => x.grp !== 'Dossiers');
+        ((SJ.data && SJ.data.sujets) || []).filter((x) => x.etat !== 'ecarte').forEach((x) => { const sub = [x.prochaine && x.prochaine.quoi ? 'Prochaine étape : ' + x.prochaine.quoi : '', x.etat === 'traite' ? 'traité' : ''].filter(Boolean).join(' · ');
+          r.push({grp: 'Sujets', ic: 'sujets', title: String(x.titre || ''), sub, hay: norm((x.titre || '') + ' ' + sub + ' ' + (x.resume || '') + ' ' + (x.objectif || '')), ht: norm(x.titre), open: () => sjOuvrir(x.id)}); });
+        return r;
+      };
+      const reSuj = /^(dossiers?|sujets?|affaires?)/;
+      CMD_TABS.unshift([{test: (w) => sjMontre() && reSuj.test(w)}, 'sujets', 'tes sujets']);
+      if (sjMontre()) setTimeout(() => { try { sjLoad(); } catch (e) { /* au premier écran */ } }, 1200);   /* la recherche et le signal d'Espaces connaissent les sujets dès l'ouverture */
+    }
+    window.__SJ185 = {load: sjLoad, etat: () => SJ.data, ouvrir: sjOuvrir, fiche: () => SJ.un, actif: sjMontre, index: () => gsIndex()};
     if (sjMontre()) setTimeout(() => sjLoad(true), 2200);
   }
   /* ========== 0.152.0 (son choix du QCM du 2/12/2026 : « changedetection.io » ; plan du 3/12 : « sans navigateur d'abord ») : « Pages

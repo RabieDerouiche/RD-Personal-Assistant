@@ -3182,11 +3182,48 @@ srv.listen(0, async () => {
         await q.evaluate(() => document.querySelector('.sj-tete .btn').click()); await q.waitForTimeout(300); await q.fill('#sj-nouveau input', 'Changer de médecin traitant'); await q.evaluate(() => document.querySelector('#sj-nouveau .btn.main').click()); await q.waitForTimeout(700);
         const N = await q.evaluate(() => ({titre: (document.querySelector('.sj-titre') || {}).textContent, h0: (document.querySelector('.sj-hist li .sj-hist-t') || {}).textContent}));
         ok('0.185 Sujets : sans inventaire, l’écran propose de relire ses 3 derniers mois ; lancé, il dit où il en est et se relit seul jusqu’à la fin ; « Nouveau » ouvre un sujet et montre sa fiche',
-          /Aucun sujet encore/.test(J.inv) && J.b === 'Lancer l’inventaire' && /Inventaire de tes 3 derniers mois en cours/.test(J2) && /semaine 3 sur 13/.test(J2) && J3 && N.titre === 'Changer de médecin traitant' && /^Sujet ouvert par lui/.test(N.h0), JSON.stringify([J, J2, J3, N]));
+          /Aucun sujet encore/.test(J.inv) && J.b === 'Les 3 derniers mois,Le dernier mois' && /Inventaire de tes 3 derniers mois en cours/.test(J2) && /semaine 3 sur 13/.test(J2) && J3 && N.titre === 'Changer de médecin traitant' && /^Sujet ouvert par lui/.test(N.h0), JSON.stringify([J, J2, J3, N]));
         await q.context().close(); }
       { const q = await page('#espaces'); await calme(q); const sans = await q.evaluate(() => !!document.querySelector('[data-go="sujets"]')); await q.context().close();
         const r = await pageWith({registre: 'panne'}, '#sujets'); await calme(r); const pa = await r.evaluate(() => (document.querySelector('.vj-panne') || {}).innerText || ''); await r.context().close();
         ok('0.185 Sujets : la maquette sans son scénario ne pose pas la tuile ; un serveur muet est dit à l’écran, avec « Réessayer »', !sans && /Tes sujets ne s’affichent pas/.test(pa) && /Réessayer/.test(pa), JSON.stringify([sans, pa])); }
+    });
+    await seg(186, async () => {
+      /* 0.186.0 (8/12/2026) : l'inventaire se lance sur un mois d'abord, puis sur les deux mois d'avant ; les sujets en service, le panneau
+         « Dossiers » d'Équipe › Demandes laisse place à un renvoi vers Sujets, et la recherche trouve les sujets (plus les dossiers) */
+      { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q); const e0 = errs.length;
+        const mes = () => { const W = document.documentElement.clientWidth, i = document.querySelector('.sj-inv'), bs = [...document.querySelectorAll('.sj-inv .btn')];
+          return {b: bs.map((x) => x.textContent.trim()).join(), petits: bs.filter((x) => x.getBoundingClientRect().height < 43.5).length, coupes: bs.filter((x) => x.scrollWidth > x.clientWidth + 1).length,
+            dehors: i ? [i, ...i.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1); }).length : 0, t: i ? i.innerText : '', inv: i ? i.dataset.inv : ''}; };
+        const A = await q.evaluate(mes);
+        await q.evaluate(() => { window.__SJ_DELAI = 1200; window.__SJ_SUIVI = 600; const b = [...document.querySelectorAll('.sj-inv .btn')].find((x) => /dernier mois/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(400);
+        const B = await q.evaluate(mes);
+        await jusqua(q, () => (document.querySelector('.sj-inv') || {dataset: {}}).dataset.inv === 'reste');
+        const C = await q.evaluate(mes);
+        await q.evaluate(() => { const b = document.querySelector('.sj-inv[data-inv="reste"] .btn'); if (b) b.click(); }); await q.waitForTimeout(400);
+        const D = await q.evaluate(mes);
+        await jusqua(q, () => !document.querySelector('.sj-inv'));
+        const E = await q.evaluate(() => !document.querySelector('.sj-inv'));
+        ok('0.186 Sujets : sans inventaire, deux boutons (les 3 derniers mois, le dernier mois), entiers et dans l’écran ; « Le dernier mois » lit 5 semaines et le dit ; fini, l’écran propose les deux mois d’avant (« Les relire »), qui lit les 9 semaines restantes, puis le bloc s’efface ; aucune erreur',
+          A.b === 'Les 3 derniers mois,Le dernier mois' && !A.petits && !A.coupes && !A.dehors && B.inv === 'en_cours' && /Inventaire de ton dernier mois en cours/.test(B.t) && /semaine 3 sur 5/.test(B.t)
+          && C.inv === 'reste' && /deux mois d’avant/.test(C.t) && C.b === 'Les relire' && !C.petits && !C.coupes && !C.dehors && D.inv === 'en_cours' && /deux mois d’avant/.test(D.t) && /semaine 3 sur 9/.test(D.t) && E && errs.length === e0, JSON.stringify([A, B.t, C, D.t, E, errs.slice(e0)]));
+        await q.context().close(); }
+      { const q = await pageWith({registre: true}, '#suivi'); await calme(q); const e0 = errs.length;
+        const vue = () => ({h2: [...document.querySelectorAll('#view .panel h2')].map((x) => x.textContent.trim()), renvoi: (document.getElementById('sj-renvoi') || {}).innerText || '', haut: document.getElementById('sj-renvoi') ? Math.round(document.getElementById('sj-renvoi').getBoundingClientRect().height) : 0,
+          dehors: (() => { const W = document.documentElement.clientWidth, x = document.getElementById('sj-renvoi'); if (!x) return 0; const r = x.getBoundingClientRect(); return r.right > W + 1 || r.left < -1 ? 1 : 0; })(),
+          idx: window.__SJ185 && window.__SJ185.index ? (() => { const i = window.__SJ185.index(); return {dos: i.filter((x) => x.grp === 'Dossiers').length, suj: i.filter((x) => x.grp === 'Sujets').map((x) => x.title)}; })() : null});
+        await jusqua(q, () => window.__SJ185 && window.__SJ185.etat && !!window.__SJ185.etat());
+        const S1 = await q.evaluate(vue);
+        await q.evaluate(() => { const i = window.__SJ185 && window.__SJ185.index ? window.__SJ185.index().find((x) => x.grp === 'Sujets' && /Cantine/.test(x.title)) : null; if (i) i.open(); }); await q.waitForTimeout(900);
+        const S3 = await q.evaluate(() => (document.querySelector('.sj-titre') || {}).textContent || '');
+        await q.evaluate(() => { location.hash = '#suivi'; }); await q.waitForTimeout(900);
+        await q.evaluate(() => { const b = document.getElementById('sj-renvoi'); if (b) b.click(); }); await q.waitForTimeout(600);
+        const S2 = await q.evaluate(() => ({hash: location.hash, tete: (document.querySelector('.sj-tete') || {}).innerText || ''}));
+        const r = await page('#suivi'); await calme(r); const S0 = await r.evaluate(vue); await r.context().close();
+        ok('0.186 : les sujets en service, Équipe › Demandes ne montre plus les panneaux des dossiers : un renvoi vers Sujets, entier et dans l’écran, qui y mène ; la recherche trouve les sujets (leur fiche s’ouvre) et plus les dossiers ; sans les sujets, le panneau et la recherche d’avant restent ; aucune erreur',
+          !S1.h2.some((t) => /^Dossiers en attente|^Réponses reçues sur tes dossiers/.test(t)) && /sujets/i.test(S1.renvoi) && S1.haut >= 44 && !S1.dehors && !!S1.idx && S1.idx.dos === 0 && S1.idx.suj.some((t) => /Cantine/.test(t)) && /Cantine/.test(S3)
+          && S2.hash === '#sujets' && /sujets? en cours/.test(S2.tete) && S0.h2.some((t) => /^Dossiers en attente/.test(t)) && !S0.renvoi && !!S0.idx && S0.idx.dos > 0 && !S0.idx.suj.length && errs.length === e0, JSON.stringify([S1, S3, S2, S0, errs.slice(e0)]));
+        await q.context().close(); }
     });
     await seg(174, async () => {
       /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé), refait en 0.185.0 :
