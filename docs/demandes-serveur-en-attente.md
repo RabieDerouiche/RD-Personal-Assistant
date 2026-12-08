@@ -1,7 +1,15 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 8/12/2026, 15 h 17, à « Serveur JARVIS 5 » ; main au commit `4dc313d`, PR #486) : demande groupée nᵒ 20, JARVIS 0.189.0 (un webhook d'OpenBot coupé se réessaie) ; elle emporte la 0.188.0 des sujets**
-État à 15 h 20 : la session du serveur attend son oui (une question pour les deux modifications). Elle a lu : JARVIS déjà à `c0c556c` (0.188.0) depuis 14 h 28 ; une mission en cours, elle attend sa fin avant de redémarrer.
+**ENVOYÉE (Claude, 8/12/2026, 15 h 44, à « Serveur JARVIS 5 » ; main au commit `49bed3e`, PR #493) : demande groupée nᵒ 21, JARVIS 0.190.0 et le ménage de Pilotage**
+- Lectures : commits, version servie ; état de la clé PRIM (`trafic/cle.sh etat`, jamais la clé) ; `/opt/rd` à main sans redémarrer ; le plan à blanc (attendu : Canal 8 lignes à fermer, Échéances 3, Autonomie une vingtaine à archiver, aucun refus ; sinon arrêt) ; `mesurer` avant.
+- Le plan est dans le message (fichier 600 à `jarvis` sur le serveur, jamais dans le dépôt).
+- Modification (une question), hors de 17 h 15 à 18 h 20, rien en cours : `systemctl stop jarvis` ; `pilotage menage <plan> --appliquer` ; `systemctl start jarvis` (0.190.0 servie).
+- Contrôles : version 0.190.0, journal sans exception ; `pilotage etat` ; le plan rejoué à blanc (0 et 0) ; `mesurer` après ; la copie `pilotage.json.avant-…` (600, `jarvis`) ; cinq minutes après, aucune erreur.
+- Retour arrière : arrêt, `pilotage.json.avant-…` recopié sur `pilotage.json`, démarrage.
+- Compte rendu : à lire par `list_events` (`kinds: ["result"]`) et à noter ici, dans `docs/jarvis-os.md` (0.190.0) et dans `docs/en-cours/LISEZ-MOI.md`.
+
+**FAIT (8/12/2026, 15 h 18, Paris, « Serveur JARVIS 5 » ; main au commit `4dc313d`, PR #486) : demande groupée nᵒ 20, JARVIS 0.189.0 (un webhook d'OpenBot coupé se réessaie) ; elle emporte la 0.188.0 des sujets**
+Résultat (lu dans la session du serveur) : `/opt/rd` était déjà à `c0c556c` (0.188.0, mis à jour à 14 h 28, sans doute par « Mettre à jour ») ; une mission tournait, la session a attendu sa fin (15 h 18) ; redémarrage à 15 h 18 min 58 s ; `/opt/rd` et `/root/rd` à `45235cb` (le commit de docs qui suit `4dc313d`) ; version servie 0.189.0, aucune exception ; `GET /api/sujets` sans session : 401 ; les 7 consignes « a-jour » ; cinq minutes après : 0 erreur ; sondes de la nᵒ 18 supprimées (aucune adresse ni secret dedans). Aucune routine déclenchée : la preuve en réel vient du Réveil suivant.
 - Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie.
 - Modification 1 (étape 0) : avant 17 h 15, aucune mission, routine ni revue de sujet en cours : `/opt/rd` à main et redémarrage de JARVIS, puis `/root/rd` à main. Contrôles : version servie 0.189.0, journal sans exception ; `GET /api/sujets` sans session : 401 ; `jarvis-openbot-consignes etat` : les 7 « a-jour ».
 - Modification 2 : enlever les sondes de la nᵒ 18 (`/tmp/sonde-ob*.js`, `/root/sonde/`).

@@ -81,10 +81,10 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
   (environ 324 000 → 180 000 jetons) ; chiffres par onglet : `docs/demandes-serveur-en-attente.md`.
 - **Défaut trouvé le 8/12 (demande nᵒ 18, lecture seule)** : le Réveil de 13 h 15 n'est pas parti ; cause probable : l'hôte des
   webhooks d'OpenBot coupe la poignée de main TLS une fois sur deux, JARVIS n'essayait qu'une fois. **0.189.0** (PR #486 ; les 0.187.0 et 0.188.0 sont celles des sujets) : une
-  erreur du réseau se réessaie (même envoi), le journal dit le code. Dans main (PR #486, `4dc313d`, CI verte sur les quatre tâches au commit `cc03d95`). Demande nᵒ 20 envoyée le 8/12 à 15 h 17 : la session du serveur attend son oui.
-- **Reste** : (1) lire le compte rendu de la demande nᵒ 20 (0.189.0 sur le serveur, avec la 0.188.0 des sujets) et le noter ; puis lire au journal « parti au Nᵉ essai » (santé du
+  erreur du réseau se réessaie (même envoi), le journal dit le code. Dans main (PR #486, `4dc313d`, CI verte sur les quatre tâches au commit `cc03d95`). Sur le serveur depuis le 8/12 à 15 h 18 (demande nᵒ 20).
+- **Reste** : (1) lire au journal « parti au Nᵉ essai » (santé du
   relais) ; enlever `/tmp/sonde-ob*.js` et `/root/sonde/` ; (2) ménage de Pilotage, validé le 8/12 : outil écrit (0.190.0,
-  `pilotage-menage.mjs`, banc `pilotage-menage` 16) ; à passer sur le serveur par la demande nᵒ 21 (plan dans le message, jamais
+  `pilotage-menage.mjs`, banc `pilotage-menage` 16) ; dans main (PR #493, `49bed3e`) ; demande nᵒ 21 envoyée le 8/12 à 15 h 44, compte rendu à lire et à noter (plan dans le message, jamais
   dans le dépôt : 8 lignes du Canal confiées à Hermes et 3 échéances passées d'anciens bots à « Annulé », règles d'Autonomie
   archivées) ; Faits, État et Sources ne se nettoient pas (lus par libellé : `docs/jarvis-os.md`, 0.190.0) ; `courrier.mjs` ne
   surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette colonne sans changer
