@@ -35,7 +35,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - **0.187.0, écrit et vert ici** (`docs/jarvis-os.md`, 0.187.0 ; journal de la page, 8/12) : inventaire en deux temps (`jours`, `apres` ;
   boutons « Les 3 derniers mois » et « Le dernier mois », puis « Les relire ») ; les sujets en service, l'écran Dossiers d'Équipe ›
   Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
-  Demande nᵒ 17 au serveur (étape 0 seule) : à envoyer après la fusion.
+  Dans main : PR #487 (`ef7cf30`, CI verte sur les quatre tâches au commit `09c3e17`). Sur le serveur : 0.187.0 servie depuis le
+  8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
 - Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;
