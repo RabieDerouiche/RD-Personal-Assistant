@@ -64,7 +64,7 @@ Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 
 ## Ce qui reste
 
 1. ~~L'avertissement de Hindsight~~ : tranché le 8/12/2026, le fournisseur `claude-code` (abonnement) reste.
-2. Relire les 47 notes du coffre avec l'IA : `install.sh relire-coffre` (8/12/2026, ci-dessous) ; demande groupée nᵒ 23.
+2. ~~Relire les 47 notes du coffre avec l'IA~~ : fait le 8/12/2026 (demande nᵒ 24, ci-dessous).
 3. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` (le connecteur les offre depuis sa 0.125.0) ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
 4. Suivre quelques jours l'échange et la pression mémoire ; si ça gêne : l'offre au-dessus (VPS-2), pas un réglage.
 5. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
@@ -102,3 +102,12 @@ Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 
   calcul de la partie « Coût »). Rappels : 2,6 à 2,9 s (pas 1 à 1,5 s comme attendu), 6 à 10 souvenirs au-dessus du seuil, le hors
   sujet à 0. **Le modèle mental « Profil » est absent (404)** : `memoire_rappeler` avec `avec_profil` et le rappel automatique de T3 Code
   (0.131.0) ne joignent donc rien ; `install.sh profil` le crée (1 appel à l'IA). Copie chiffrée de la nuit : `memoire-2026-12-08`, 300 souvenirs.
+- **Relecture faite (8/12/2026, 21 h 54 à 22 h 04 UTC, demande nᵒ 24)** : 47 documents du coffre relus sans erreur (6 à 15 s chacun,
+  3 d'essai puis 44 en 394 s) ; souvenirs du coffre 47 → 171, plus aucun bloc ; banque 363 → 493 souvenirs ; mémoire disponible jamais
+  sous 3 611 Mo ; 0 erreur au journal. Rappels 2,7 à 3,5 s (contre 2,6 à 2,9 s), meilleur score monté sur deux questions (0,67 → 0,86 ;
+  0,72 → 0,99), hors sujet toujours à 0.
+- **Qualité, mêmes cinq questions après la relecture** : le bon souvenir en tête 4 fois sur 5 (3 avant) ; souvenirs pertinents parmi
+  ceux rendus : environ 45 % (environ 30 % avant). Gagné : la question sur la façon de poser les questions rend 4 souvenirs justes en
+  tête (avant : 1 hors sujet devant) ; la note périmée « Vue d'ensemble » ne sort plus. Reste faible : la question « ce qu'il a décidé
+  pour la page Jarvis » rend encore surtout des décisions sans rapport à 0,96-0,99 (le reclassement note haut toute « décision » sur
+  JARVIS) ; quelques faits se répètent entre notes voisines.
