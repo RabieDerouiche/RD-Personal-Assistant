@@ -1,6 +1,7 @@
 # Demandes au serveur en attente
 
-**PRÊTE (8/12/2026, à envoyer à « Serveur JARVIS 5 » après la fusion) : demande groupée nᵒ 17, JARVIS 0.187.0, inventaire des sujets en deux temps, écran Dossiers retiré de l'app**
+**FAIT (8/12/2026, 13 h 59, Paris, « Serveur JARVIS 5 », main au commit `ef7cf30`, PR #487) : demande groupée nᵒ 19, JARVIS 0.187.0, inventaire des sujets en deux temps, écran Dossiers retiré de l'app (envoyée sous le nom « nᵒ 17 » : une autre session avait pris les nᵒ 17 et 18 le même jour, pour la 0.186.0 et le Réveil de 13 h 15)**
+Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `c45333a` (0.186.0, servie depuis 13 h 38) à `ef7cf30` ; JARVIS relancé à 13 h 59 min 55 s, sans mission, routine ni revue en cours ; sert la 0.187.0, aucune exception ; `sujets.json` inchangé (0 sujet, 5 cartes, inventaire « jamais », aucune revue) ; `GET /api/sujets` sans session : 401 ; cinq minutes après : aucune ligne d'erreur au journal. Inventaire non lancé. Écart relevé par la session du serveur, hors de ce chantier : le défaut du Réveil de 13 h 15 (sa demande nᵒ 18, webhook en échec « reseau » sans nouvel essai) reste ouvert.
 (`docs/jarvis-os.md`, 0.187.0 ; `docs/sujets.md`.)
 - Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; dans `sujets.json`, des nombres seulement (sujets, cartes, état de l'inventaire).
 - Étape 0, la seule action : `/opt/rd` à main et redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission, routine ni revue de sujet en cours), puis `/root/rd` à main.
