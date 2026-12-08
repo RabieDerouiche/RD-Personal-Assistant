@@ -14,6 +14,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
+**Chantier du 8/12/2026 (Claude ; branche `claude/nice-lamport-ykfvnb`) : outils tiers, agents moins chers, `CLAUDE.md` allégé.** Fini, rien pour le serveur.
+- Dix outils tiers examinés (CodeGraph, Graphify, Context7, 21st MCP, Strix, Agent Skills, Agent Reach, Scrapling, ScrapeGraph, Claude Code Setup) : aucun installé. CodeGraph 1.6.7 mesuré sur une copie du dépôt, trois questions posées à Sonnet avec et sans lui : coût équivalent 0,469 $ contre 0,420 $ (+12 %), `index.html` non indexé (202 fichiers sur 440). Ne pas le remesurer tant que le dépôt n’a pas beaucoup grossi.
+- Deux agents en lecture seule dans `.claude/agents/` : `eclaireur` (Haiku) et `lecteur` (Sonnet) ; vérifié par un passage réel que chacun tourne sur son modèle. Essai des mêmes trois questions sur Haiku : les 18 appels de la première retrouvés, coût équivalent dix fois plus bas que Sonnet, plus de tours. Règle d’emploi : `CLAUDE.md`, « Forfait partagé ».
+- `CLAUDE.md` : 14 976 jetons mesurés, 12 895 après (règle des agents comprise) ; les paragraphes raccourcis sont recopiés mot pour mot dans `docs/instructions-detail.md`, « Sorti le 8/12/2026 ». Les règles denses (données bancaires, sécurité, QCM, serveur, fusion) n’ont pas été touchées. Banc `skills` vert (84).
+- Non fait : un contrôle « page modifiée sans journal ». Mesure : les 13 dernières fusions dans main qui touchent la page ont toutes le journal.
+
 **À côté, le même jour (branche `claude/inspiring-gauss-48mwwy`) : maquette de Shorts d'actualité IA.** `essais/shorts/`
 (script JSON → voix → images → vidéo ; `README.md` : pièces, commande, mesures). Trois vidéos d'essai rendues et envoyées dans la
 session, rien publié, aucun compte créé, rien sur le serveur. Étude de faisabilité rendue dans la session (pas dans le dépôt).
@@ -31,9 +37,14 @@ La suite attend sa décision.
 - Dans main : PR #483 (`6942a67`, CI verte sur les quatre tâches). Sur le serveur : 0.185.0 servie depuis le 8/12 à 10 h 41
   (demande nᵒ 16 faite, compte rendu noté : `docs/demandes-serveur-en-attente.md`) : consignes d'OpenBot et de quatre bots reposées,
   `sujets.json` créé (5 cartes reprises, 0 sujet), inventaire « jamais ». L'inventaire des 3 mois se lance de l'écran (bouton).
+- **0.187.0, écrit et vert ici** (`docs/jarvis-os.md`, 0.187.0 ; journal de la page, 8/12) : inventaire en deux temps (`jours`, `apres` ;
+  boutons « Les 3 derniers mois » et « Le dernier mois », puis « Les relire ») ; les sujets en service, l'écran Dossiers d'Équipe ›
+  Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
+  Dans main : PR #487 (`ef7cf30`, CI verte sur les quatre tâches au commit `09c3e17`). Sur le serveur : 0.187.0 servie depuis le
+  8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
-- Reste (dit dans `docs/sujets.md`) : l'écran Dossiers de l'app lit encore l'onglet Dossiers ; l'onglet Échéances reste à part ;
+- Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;
   le délai d'un mail est inchangé ; le Réveil de 9 h 15 n'est pas lancé pour des sujets seuls (ils ont leur notification).
 
 **Chantier du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp`) : déclencheurs et consommation.** Audit du code : la détection

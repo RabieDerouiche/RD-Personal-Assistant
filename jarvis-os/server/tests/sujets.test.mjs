@@ -230,6 +230,13 @@ try {
     for (let k = 0; k < 6; k++) { b.prets.inventorier.push({ok: false, error: 'panne'}); await b.Sj.tic(); }
     ok('un inventaire qui échoue six fois s’arrête et le dit (il peut être relancé)', b.Sj.etat().inventaire.etat === 'arrete' && /panne/.test(b.Sj.etat().inventaire.erreur) && b.Sj.amorcer().ok, JSON.stringify(b.Sj.etat().inventaire));
   }
+  /* 0.187.0 : un mois d'abord ; puis les deux mois d'avant, sans relire le mois déjà fait */
+  { const b = banc(); const a1 = b.Sj.amorcer({jours: 30}), e1 = b.Sj.etat().inventaire; await b.Sj.tic(); const q1 = b.RECHERCHES[0] || '';
+    for (let k = 0; k < 40 && b.Sj.etat().inventaire.etat === 'en_cours'; k++) await b.Sj.tic();
+    const fini = b.Sj.etat().inventaire.etat, n1 = b.RECHERCHES.length, a2 = b.Sj.amorcer({jours: 90, apres: 30}), e2 = b.Sj.etat().inventaire; await b.Sj.tic(); const q2 = b.RECHERCHES[n1] || '';
+    ok('0.187 : l’inventaire d’un mois lit 5 semaines ; fini, « les deux mois d’avant » lit les 9 semaines restantes, la plus récente d’abord, sans rechercher dans le mois déjà relu ; l’état dit ce qui est couvert',
+      a1.ok && e1.semaines === 5 && e1.jours === 30 && /after:2026\/12\/02 before:2026\/12\/09/.test(q1) && fini === 'fini' && a2.ok && e2.semaines === 9 && e2.jours === 90 && e2.apres === 30 && /after:2026\/11\/04 before:2026\/11\/11/.test(q2),
+      JSON.stringify([e1.semaines, e1.jours, q1, fini, e2.semaines, e2.jours, e2.apres, q2])); }
 
   /* ---------- 8. les adresses de l'app ---------- */
   { const b = banc(); const a = b.Sj.ajouter({titre: 'Sujet des routes'}), T = (m, p, c, q) => b.Sj.traiter(m, p, c || {}, q || {});
