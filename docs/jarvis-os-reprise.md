@@ -74,7 +74,22 @@ pas tout, pas à chaque fois, et jamais en attendant à la fin.
   Le lancer **en arrière-plan dès le début** du travail, pas après le reste : la fusion ne l'attend alors presque jamais.
 - Les bancs `fiab-*` : seulement si leur zone est touchée.
 - Un banc qui échoue pour une raison de banc (pas de vrai défaut) se corrige dans le banc, sans relancer toute la série.
-- À faire s'il le demande : remplacer les attentes fixes de `banc-serveur.mjs` par des attentes sur condition (il passerait à 2 ou 3 minutes).
+- **Essai du 8/12/2026 (attentes fixes de `banc-serveur.mjs`, non retenu)** : 218 attentes fixes, 493 secondes. Remplacement mécanique
+  essayé (une aide qui rend dès que la page est restée 700 ms sans requête ni changement du DOM, au plus tard à la durée d'avant) : 4
+  contrôles cassés sur les 70 premiers, de trois familles qu'une règle générale ne distingue pas : (1) une attente courte qui saisit un
+  état de passage (toast, animation) ; (2) une attente d'un rafraîchissement périodique de la page (« apparaît de lui-même », 4,5 s) ;
+  (3) une saisie suivie d'un délai avant sa requête. Une fois ces familles laissées fixes, le gain mécanique tombe sous 20 % : pas pris,
+  un banc instable coûte plus qu'un banc lent. Le vrai gain demande une condition écrite pour chaque étape (ce que le contrôle
+  suivant attend), environ 140 endroits : chantier à part, à faire par bloc du scénario, trois passages verts de suite avant fusion.
+  Les 15 attentes de 5 s et plus : 4 observent exprès une durée (« pas de relecture en 8 s ») et restent ; 4 tiennent au rythme de la voix.
+- **Fait le 8/12/2026 dans la CI** : une poussée sur une branche qui a une demande de fusion ouverte lançait deux passages complets
+  (événements `push` et `pull_request`, deux groupes) : le groupe est la branche de tête, un seul passage va au bout ; les paquets du
+  système de Playwright (apt, environ une minute par tâche) ne s'installent que si Chromium ne démarre pas sans eux.
+- **Défaut d'heure trouvé le 8/12/2026** : le segment « la frise des 14 jours » du banc de l'app cassait le matin (un passage fictif au
+  15ᵉ jour, listé sans son point) : corrigé dans la page (0.183.0). Un contrôle rouge en CI « sans rapport » se rejoue d'abord ici à la
+  même heure avant d'être classé instable.
+- Ne lance pas deux bancs de navigateur à la main en même temps que le lanceur : le 8/12, trois de front ont fait échouer le bout en
+  bout (voix, clic hors délai), passé seul ensuite.
 
 | Banc | Commande (depuis la racine du dépôt) |
 |---|---|
