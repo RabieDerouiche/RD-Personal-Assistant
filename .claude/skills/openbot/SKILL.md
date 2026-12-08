@@ -76,7 +76,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 
 ## Garde-fous (ne pas défaire sans son QCM)
 
-- Utilisateur `openbot` sans sudo, `MemoryMax=2000M` (1500M jusqu'au 4/12 : plafond atteint ; `install.sh reglages`, retour
+- Utilisateur `openbot` sans sudo, `MemoryMax=2500M` depuis le 8/12 (2000M jusque-là, atteint et freiné en 0.86.1 ; 1500M jusqu'au 4/12 ; `install.sh reglages`, retour
   `reglages-retirer`), mises à jour automatiques d'OpenBot coupées, statistiques coupées.
 - Mises à jour d'Ubuntu (`apt-daily-upgrade.timer`) à 3 h 30, heure de Paris (fichier du kit) : elles relançaient OpenBot
   à 7 h 36, avant la Veille ; pas à 3 h (sauvegarde de JARVIS).
@@ -89,7 +89,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 - Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent
   (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
   `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
-- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.86.1 ; en service sur le serveur depuis le 8/12 à 9 h 46, mémoire au plafond de 2 Go (pointe 2000 Mio, freinée) : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
+- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.86.1 ; en service sur le serveur depuis le 8/12 à 9 h 46, plafond relevé à 2500M le 8/12 (demande nᵒ 15) : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai

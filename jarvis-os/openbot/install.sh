@@ -33,8 +33,8 @@ RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
 openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
-MEMOIRE=2000M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; relevé après le retrait d'Orca)
-MEMOIRE_AVANT=1500M              # retour arrière de « reglages »
+MEMOIRE=2500M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; 2 000 Mo atteint et freiné 804 fois en 5 min le 8/12 en 0.86.1 : relevé à 2 500)
+MEMOIRE_AVANT=2000M              # retour arrière de « reglages »
 SEUIL_RELEVE=1000                # Mo disponibles exigés pour relever le plafond (500 Mo de plus, et de la marge)
 # Mises à jour automatiques d'Ubuntu la nuit : apt-daily-upgrade (6 h 35 UTC par défaut) relançait OpenBot (needrestart) à 7 h 36,
 # quatre minutes avant la Veille (4/12/2026). 3 h 30 et pas 3 h : la sauvegarde de JARVIS part à 3 h (server/sauvegarde.mjs).

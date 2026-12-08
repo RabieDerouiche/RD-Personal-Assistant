@@ -364,7 +364,8 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   rien sur le service systemd ni les scripts lancés en root ; « secrets masqués dans les réponses des agents ».
 - **Fait** (« Serveur JARVIS 5 », 8/12, 9 h 46, Paris ; demande nᵒ 14) : « Installed OpenBot 0.86.1 », contrôles du kit conformes.
   **Mémoire** : pointe à 2000 Mio (le plafond) dans les 5 minutes, `memory.events max` = 804 (freiné, pas tué) ; même schéma
-  avant (pointe 1986 Mio en 0.85.0). À décider : relever le plafond (`install.sh reglages`) ou limiter les passages simultanés.
+  avant (pointe 1986 Mio en 0.85.0). **Décidé le 8/12 : plafond relevé à 2500M** (`MEMOIRE` du kit, retour `MEMOIRE_AVANT=2000M` par
+  `install.sh reglages-retirer`), posé par `install.sh reglages` dans la demande nᵒ 15 (le kit refuse sans 1000 Mo disponibles).
 - Bancs `openbot`, `skills`, `versions` verts (191). Passage : `install.sh installer`. Retour arrière : les deux lignes
   `OB_VERSION`/`OB_SHA512` d'avant (notées dans le kit), puis `install.sh installer`.
 

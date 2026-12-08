@@ -93,7 +93,7 @@ réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à dépose
 
 **Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
 - Mises à jour des agents (tâche quotidienne du 8/12) : **OpenBot 0.85.0 → 0.86.1** : kit relu et changé, bancs verts, branche
-  `claude/maj-openbot-0.86.1`, **en service depuis le 8/12 à 9 h 46** (demande nᵒ 14 faite ; mémoire au plafond de 2000M, freinée : à décider) ; **Hermes
+  `claude/maj-openbot-0.86.1`, **en service depuis le 8/12 à 9 h 46** (demande nᵒ 14 faite ; mémoire au plafond de 2000M, freinée : relevé à 2500M dans le kit, posé par la demande nᵒ 15) ; **Hermes
   0.23.3 → 0.23.6 : reportée** (4 965 changements, seul hermes-portail tourne ; session dédiée avec le banc du portail après le CRA
   de décembre), suite « reportee » écrite dans JARVIS ;
 - Courrier « tout » (0.184.0, 8/12, sa demande dans la tâche quotidienne) : la requête `category:primary` ne ramenait rien depuis
