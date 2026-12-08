@@ -3241,6 +3241,42 @@ srv.listen(0, async () => {
           && !K4.h2.some((t) => /^Dossiers en attente/.test(t)) && /sujets/i.test(K4.renvoi) && K4.idx.dos === 0 && K4.idx.suj.length > 0 && errs.length === e0, JSON.stringify([K1, K2, K3, K5, K4, errs.slice(e0)]));
         await q.context().close(); }
     });
+    await seg(191, async () => {
+      /* 0.191.0 (8/12/2026, ses retours sur l'iPhone) : aucun « null » à l'écran ; toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ;
+         les réponses sont celles du sujet, les quatre états passent sous « Autre choix » ; un sujet montre ses liens (commande, agenda, mails) et la
+         commande nomme son sujet ; répondre « C'est retiré » classe le sujet et marque la commande */
+      { const q = await pageWith({registre: true}, '#sujets'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('.sj-statuer'));
+        const A = await q.evaluate(() => { const v = document.getElementById('view'), c = document.querySelector('.sj-statuer');
+          return {nuls: (v.innerText.match(/\bnull\b|\bundefined\b|\bNaN\b/g) || []).length, voir: !!document.querySelector('.sj-voir'), id: c ? c.dataset.sujet : '', role: c ? c.getAttribute('role') : '', bar: [...document.querySelectorAll('.vj-pile-bar .btn')].map((x) => x.textContent.trim()).join()}; });
+        await q.evaluate(() => { const c = document.querySelector('.sj-statuer .vi-titre'); if (c) c.click(); }); await q.waitForTimeout(700);
+        const B = await q.evaluate(() => { const f = document.querySelector('.sj-fiche'), v = document.getElementById('view'); return {id: f ? f.dataset.sujet : '', nuls: (v.innerText.match(/\bnull\b|\bundefined\b|\bNaN\b/g) || []).length}; });
+        ok('0.191 Sujets : aucun « null » dans la liste ni dans la fiche ; la carte à statuer est un bouton, la toucher ouvre le sujet, sans lien « Voir son histoire » ; un sujet sans réponses propres garde les quatre états ; aucune erreur',
+          A.nuls === 0 && B.nuls === 0 && !A.voir && A.role === 'button' && !!A.id && B.id === A.id && A.bar === 'Écarté,Traité,Bloqué,En cours' && errs.length === e0, JSON.stringify([A, B, errs.slice(e0)]));
+        await q.context().close(); }
+      { const q = await pageWith({registre: 'liens', commandes: true}, '#sujets'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('.sj-statuer'));
+        const mes = (sel) => { const W = document.documentElement.clientWidth, bs = [...document.querySelectorAll(sel)].filter((x) => x.getBoundingClientRect().height > 0 && (!x.checkVisibility || x.checkVisibility()));   /* un bloc replié garde une hauteur : checkVisibility le dit caché */
+          return {t: bs.map((x) => x.textContent.trim().replace(/\s+/g, ' ')), petits: bs.filter((x) => x.getBoundingClientRect().height < 43.5).length, coupes: bs.filter((x) => x.scrollWidth > x.clientWidth + 1).length, dehors: bs.filter((x) => { const r = x.getBoundingClientRect(); return r.right > W + 1 || r.left < -1; }).length}; };
+        const C = await q.evaluate(() => ({id: (document.querySelector('.sj-statuer') || {dataset: {}}).dataset.sujet, autre: !!document.querySelector('details.sj-autre'), ouvert: !!(document.querySelector('details.sj-autre') || {}).open}));
+        const R = await q.evaluate(mes, '.sj-reps .btn'), P = await q.evaluate(mes, '.sj-statuer .sj-pont'), U0 = await q.evaluate(mes, 'details.sj-autre .btn');
+        await q.evaluate(() => { const d = document.querySelector('details.sj-autre summary'); if (d) d.click(); }); await q.waitForTimeout(300);
+        const U = await q.evaluate(mes, 'details.sj-autre .btn');
+        await q.evaluate(() => { const b = document.querySelector('.sj-statuer .sj-pont[data-genre="commande"]'); if (b) b.click(); }); await q.waitForTimeout(1200);
+        const K = await q.evaluate(() => { const c = document.querySelector('.cmd-card[data-cmd="c1"]'), l = c && c.querySelector('.cmd-sujet'), W = document.documentElement.clientWidth, r = l ? l.getBoundingClientRect() : null;
+          return {hash: location.hash, carte: !!c, lien: l ? l.textContent.trim().replace(/\s+/g, ' ') : '', haut: r ? Math.round(r.height) : 0, dehors: r ? (r.right > W + 1 || r.left < -1 ? 1 : 0) : -1}; });
+        await q.evaluate(() => { const l = document.querySelector('.cmd-card[data-cmd="c1"] .cmd-sujet'); if (l) l.click(); }); await q.waitForTimeout(1000);
+        const F = await q.evaluate(() => ({id: (document.querySelector('.sj-fiche') || {dataset: {}}).dataset.sujet || '', sheet: !!document.querySelector('#sheet.open, .sheet.open'), lies: [...document.querySelectorAll('.sj-lies .sj-pont')].map((x) => x.dataset.genre).join()}));
+        const RF = await q.evaluate(mes, '.sj-fiche ~ .sj-reps .btn, .sj-reps .btn'), LF = await q.evaluate(mes, '.sj-lies .sj-pont');
+        await q.evaluate(() => { const b = [...document.querySelectorAll('.sj-reps .btn')].find((x) => /C’est retiré/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(900);
+        const Z = await q.evaluate(() => { const s = (window.__SJ185.etat().sujets || []).find((x) => x.id === 's-0a1b2c3d'), c = window.__COMMANDES.commandes.find((x) => x.id === 'c1'); return {etat: s ? s.etat : '', reps: s ? (s.reponses || []).length : -1, cmd: c ? c.statut : '', toast: (document.querySelector('.toast, #toast') || {}).innerText || ''}; });
+        ok('0.191 Sujets : un sujet avec ses réponses à lui les montre à la place des quatre états (rangés sous « Autre choix », fermé), entières, 44 px, dans l’écran ; ses liens sont sur la carte (commande, agenda, mails) ; le lien de la commande ouvre Achats sur sa carte, qui nomme le sujet et y ramène',
+          C.id === 's-0a1b2c3d' && R.t.join('|') === 'C’est retiré|J’y vais avant samedi|Il est reparti' && !R.petits && !R.coupes && !R.dehors && C.autre && !C.ouvert && U0.t.length === 0 && U.t.join() === 'Écarté,Traité,Bloqué,En cours' && !U.petits && !U.coupes && !U.dehors
+          && P.t.length === 3 && /À retirer/.test(P.t[0]) && !P.petits && !P.coupes && !P.dehors && K.hash === '#achats' && K.carte && /Colis du lecteur audio à retirer/.test(K.lien) && K.haut >= 44 && K.dehors === 0 && F.id === 's-0a1b2c3d' && errs.length === e0, JSON.stringify([C, R, U0, U, P, K, F, errs.slice(e0)]));
+        ok('0.191 Sujets : la fiche montre « Lié à ce sujet » (commande, agenda, mails) et les mêmes réponses, entières et dans l’écran ; « C’est retiré » classe le sujet, vide ses réponses et marque la commande comme livrée ; aucune erreur',
+          F.lies === 'commande,agenda,mail' && RF.t.length === 3 && !RF.petits && !RF.coupes && !RF.dehors && !LF.petits && !LF.coupes && !LF.dehors && Z.etat === 'traite' && Z.reps === 0 && Z.cmd === 'livree' && errs.length === e0, JSON.stringify([F, RF, LF, Z, errs.slice(e0)]));
+        await q.context().close(); }
+    });
     await seg(174, async () => {
       /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé), refait en 0.185.0 :
          à la deuxième mise de côté, la carte rejoint son sujet ; ce qui y est prêt se lit sur la carte, et un toucher ouvre le sujet ; mesuré à
