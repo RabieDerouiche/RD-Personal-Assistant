@@ -1,4 +1,4 @@
-/* 0.185.0 : la lecture économe de Pilotage, la même pour tout agent (OpenBot, Nod, Hermes, Claude, un autre demain).
+/* 0.186.0 : la lecture économe de Pilotage, la même pour tout agent (OpenBot, Nod, Hermes, Claude, un autre demain).
    Le constat du 8/12/2026 : chaque passage d'un agent relisait les N dernières lignes d'un onglet, closes ou non (le Canal : presque
    toutes « Fait » ; les Dossiers clos ; des échéances passées), et ce texte restait dans sa conversation. L'économie se fait donc ICI,
    dans le serveur, pas dans la consigne de chaque agent : par défaut un onglet ne rend que ce qui est encore vivant.
@@ -82,15 +82,15 @@ export function vue(rows, {onglet, l0 = 1, dernieres, tout = false, cherche = ''
   return {texte, total: toutes.length, vues: vues.length, clos, loin, vieux};
 }
 
-/* ce que lisait chaque routine d'OpenBot avant la 0.185.0, et ce qu'elle lit depuis (sa consigne) ; `fois` : passages par semaine */
+/* ce que lisait chaque routine d'OpenBot avant la 0.186.0, et ce qu'elle lit depuis (sa consigne) ; `fois` : passages par semaine */
 export const LECTURES = [
-  {routine: 'veille-du-matin', fois: 7, onglet: 'Journal', avant: {tout: true, dernieres: 60}, apres: {jours: 2, dernieres: 60}},
-  {routine: 'veille-du-matin', fois: 7, onglet: 'Dossiers', avant: {tout: true}, apres: {}},
-  {routine: 'veille-du-matin', fois: 7, onglet: 'Échéances', avant: {tout: true}, apres: {jours: 14}},
+  {routine: 'veille-du-matin', fois: 7, onglet: 'Journal', avant: {tout: true, dernieres: 60}, apres: {jours: 7}},
+  {routine: 'veille-du-matin', fois: 7, onglet: 'Dossiers', avant: {tout: true}, apres: null},   /* depuis la 0.185.0 (les sujets), la Veille ne lit plus cet onglet : sujets_lire, non compté ici */
+  {routine: 'veille-du-matin', fois: 7, onglet: 'Échéances', avant: {tout: true}, apres: {jours: 7}},
   {routine: 'veille-du-matin', fois: 7, onglet: 'À toi', avant: {tout: true}, apres: {}},
   {routine: 'veille-du-matin', fois: 7, onglet: 'Tâches', avant: {tout: true}, apres: {}},
   {routine: 'reveil', fois: 28, onglet: 'Canal', avant: {tout: true, dernieres: 60}, apres: {}},
-  {routine: 'bilan-hebdo', fois: 1, onglet: 'Journal', avant: {tout: true, dernieres: 200}, apres: {jours: 7, cherche: 'ALERTE'}},
+  {routine: 'bilan-hebdo', fois: 1, onglet: 'Journal', avant: {tout: true, dernieres: 200}, apres: {jours: 7, dernieres: 200}},
   {routine: 'bilan-hebdo', fois: 1, onglet: 'Routines', avant: {tout: true}, apres: null},
   {routine: 'bilan-hebdo', fois: 1, onglet: 'Canal', avant: {tout: true, dernieres: 60}, apres: {}},
 ];

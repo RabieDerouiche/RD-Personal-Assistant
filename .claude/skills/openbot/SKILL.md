@@ -16,10 +16,10 @@ Depuis la 0.161.0 de JARVIS, quatre bots spécialisés à côté de l'Assistant 
 Depuis la 0.166.0 de JARVIS, l'Assistant passe ses ordres à JARVIS par `jarvis_ordre` (profil `courrier`) : routines, jeux et
 produits suivis, rappels, agenda sans invité ; faits tout de suite, notifiés, annulables dans la page OpenBot (`docs/jarvis-os.md`, 0.166.0).
 
-Depuis la 0.179.0, JARVIS lui confie seul la préparation d'une carte de « Pour moi » mise de côté deux fois : une ligne du Canal
-(De = JARVIS, « Préparation demandée par JARVIS », référence `p-…`), un sujet par jour au plus ; il prépare sans rien envoyer et
-répond par `canal_repondre` (« Prêt : … → Ton geste : … »), que JARVIS montre sur la carte (`jarvis-os/server/preparer.mjs` ;
-`docs/jarvis-os.md`, 0.179.0).
+Depuis la 0.185.0, ses affaires sont des **sujets** tenus et revus par JARVIS (`docs/sujets.md`) : il transmet ses mots par
+`sujet_signaler`, note ce qu'il fait par `sujet_noter`, lit par `sujets_lire` ; la fiche d'un mail porte son sujet ; l'inventaire
+lancé, il n'écrit plus dans l'onglet Dossiers (refus du serveur). La préparation d'une carte mise de côté deux fois (0.179.0,
+un ordre dans le Canal) est retirée : la carte rejoint son sujet (`docs/openbot.md`, « 8/12/2026 »).
 Depuis la 0.177.0, ce qu'il règle remonte à JARVIS : `courrier_traite` porte `reste` (« rien » : JARVIS retire de « Pour moi »
 ses cartes du fil ; « lui » : sa phrase s'écrit sur la carte) et `fil` (un sujet réglé dans la conversation) ; la fiche d'un mail
 dit ce que JARVIS propose déjà sur ce fil (`docs/jarvis-os.md`, 0.177.0).
@@ -48,7 +48,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 | Quoi | Où |
 |---|---|
 | Kit (installer, etat, retirer ; version figée, empreintes des scripts root relus) | `jarvis-os/openbot/install.sh`, banc `node essais/bancs.mjs openbot` |
-| Consigne de l'agent (à coller dans l'app) | `jarvis-os/openbot/consigne-courrier.md` ; depuis la 0.185.0 elle lit Pilotage en un appel (`pilotage_lire` avec `onglets`, lignes closes masquées) : ne jamais y remettre « dernieres 60 » |
+| Consigne de l'agent (à coller dans l'app) | `jarvis-os/openbot/consigne-courrier.md` ; depuis la 0.186.0 elle lit Pilotage en un appel (`pilotage_lire` avec `onglets`, lignes closes masquées) : ne jamais y remettre « dernieres 60 » |
 | Textes des routines, horaires d'origine | `jarvis-os/openbot/routines.md`, `jarvis-os/openbot/routines.conf` |
 | Passage de l'horaire pas lancé (Google non relié ; Réveil du matin sans rien à traiter ; 0.182.0) | `jarvis-os/server/openbot-routines.mjs` (`avantPassage`), `docs/openbot.md` (« Les routines ») |
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |

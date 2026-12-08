@@ -875,6 +875,13 @@ try {
     const fx = (id) => (e.fixes || []).find((f) => f.id === id) || {};
     ok('Radar 0.120 : une dépense restée dans « Autres » que les règles savent maintenant ranger change de catégorie (OVH) ; celle qu’il a rangée lui-même ne bouge pas (GitHub reste « Autres »), une saisie à la main non plus (Loyer)', fx('f6').cat === 'Abonnements' && fx('f7').cat === 'Autres' && fx('f4').cat === 'Autres', JSON.stringify([fx('f6').cat, fx('f7').cat, fx('f4').cat])); }
 
+  /* 0.185.0 : ce qu'un sujet suivi a encore à payer est montré avec les paiements ponctuels à venir (sur son serveur seulement) */
+  { const t0 = Date.parse('2026-12-08T09:00:00Z'), RS = createRadar({file: path.join(DIR, 'radar-sujets.json'), gmail: {lie: () => false, chercher: async () => ({threads: []}), fil: async () => ({messages: []})}, now: () => t0,
+      sujets: () => [{id: 'sujet-s-1', sujet: 's-1', service: 'Cantine, novembre', montant: 86.4, date: '2026-12-14'}, {id: 'sujet-s-2', sujet: 's-2', service: 'Déjà passé', montant: 10, date: '2026-12-01'}, {id: 'x', service: 'Sans sujet', montant: 5, date: '2026-12-20'}, {id: 'sujet-s-3', sujet: 's-3', service: 'Sans montant', montant: 0, date: '2026-12-20'}]});
+    const pc = RS.etat().ponctuels, RS0 = createRadar({file: path.join(DIR, 'radar-sujets0.json'), gmail: {lie: () => false, chercher: async () => ({threads: []}), fil: async () => ({messages: []})}, now: () => t0, sujets: () => { throw new Error('panne'); }});
+    ok('Radar 0.185 : ce qu’un sujet a encore à payer (montant, date à venir, son sujet) est dans les paiements ponctuels ; ni une date passée, ni une ligne sans sujet ou sans montant ; une panne des sujets ne casse pas le Radar',
+      pc.length === 1 && pc[0].sujet === 's-1' && pc[0].montant === 86.4 && pc[0].date === '2026-12-14' && pc[0].service === 'Cantine, novembre' && RS0.etat().ponctuels.length === 0, JSON.stringify(pc)); }
+
 } catch (e) { ok('exception', false, e.stack); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + results.length + ' vérifications).');

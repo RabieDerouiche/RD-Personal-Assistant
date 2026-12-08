@@ -68,9 +68,9 @@ try {
     ok('0.173 tout : un mail ordinaire ne réveille pas tout de suite : il attend le lot (le réveil immédiat d’avant avait déjà pris ce qui attendait)', JSON.stringify(rv6) === '["courrier"]' && C6.aTraiter().some((x) => x.id === 'm1'), JSON.stringify(rv6));
     t6 += 16 * 60e3; await C6.tic(); const apres = rv6.length; t6 += 300e3; await C6.tic();
     ok('0.173 tout : passé le délai du lot, UN réveil pour tout ce qui attend ; pas un second tant que rien de neuf n’arrive', apres === 2 && rv6[1] === 'courrier-lot' && rv6.length === 2, JSON.stringify(rv6));
-    { /* 0.185.0 : le tri sans IA. Un mail automatique (expéditeur « noreply », lettre d'information, catégorie de Gmail) entre dans la file
+    { /* 0.186.0 : le tri sans IA. Un mail automatique (expéditeur « noreply », lettre d'information, catégorie de Gmail) entre dans la file
          mais n'éveille pas l'Assistant à lui seul : il est pris au réveil suivant. Un mail écrit par quelqu'un garde son lot. */
-      ok('0.185 automatique : « noreply », « no-reply », « ne-pas-repondre », « newsletter », « notifications », « mailer-daemon », ou une catégorie Gmail (promotions, réseaux, notifications, forums) ; une personne, « info@ », « contact@ » : non',
+      ok('0.186 automatique : « noreply », « no-reply », « ne-pas-repondre », « newsletter », « notifications », « mailer-daemon », ou une catégorie Gmail (promotions, réseaux, notifications, forums) ; une personne, « info@ », « contact@ » : non',
         ['noreply@boutique-exemple.com', 'no-reply@exemple.fr', 'ne-pas-repondre@exemple.fr', 'newsletter@exemple.org', 'notifications@exemple.io', 'mailer-daemon@exemple.net', 'commande.noreply@exemple.com'].every((de) => automatique({sender: de}))
         && automatique({sender: 'ami@exemple.net', labelIds: ['INBOX', 'CATEGORY_UPDATES']}) && ![{sender: 'ami@exemple.net', labelIds: ['INBOX', 'CATEGORY_PERSONAL']}, {sender: 'info@exemple.fr'}, {sender: 'contact@agence-exemple.fr'}, {sender: 'renoir.reply@exemple.fr'}, {}].some(automatique));
       let t8 = Date.parse('2026-12-08T09:00:00Z'); const S8 = {}, rv8 = []; let f8 = [];
@@ -79,9 +79,9 @@ try {
       f8 = [{id: 'fA1', messages: [msg('au1', 'noreply@boutique-exemple.com', 'Votre commande est expédiée', t8 - 60e3)]}, {id: 'fA2', messages: [msg('au2', 'lettre@exemple.org', 'Les nouveautés', t8 - 50e3, ['INBOX', 'CATEGORY_PROMOTIONS'])]}];
       await C8.tic(); t8 += 20 * 60e3; await C8.tic(); t8 += 60 * 60e3; await C8.tic();
       const l8 = C8.aTraiter();
-      ok('0.185 tri : deux mails automatiques entrent dans la file, marqués « auto », et n’éveillent personne, même une heure après', l8.length === 2 && l8.every((x) => x.auto === true && x.importance === 'normal') && rv8.length === 0, JSON.stringify([l8, rv8]));
+      ok('0.186 tri : deux mails automatiques entrent dans la file, marqués « auto », et n’éveillent personne, même une heure après', l8.length === 2 && l8.every((x) => x.auto === true && x.importance === 'normal') && rv8.length === 0, JSON.stringify([l8, rv8]));
       f8 = f8.concat([{id: 'fP', messages: [msg('p1', 'ami@exemple.net', 'On se voit samedi ?', t8 - 30e3)]}]); await C8.tic(); t8 += 16 * 60e3; await C8.tic();
-      ok('0.185 tri : un mail écrit par quelqu’un garde son lot (un réveil après 15 minutes), qui prend aussi les automatiques en attente', C8.aTraiter().length === 3 && !C8.aTraiter().find((x) => x.id === 'p1').auto && JSON.stringify(rv8) === '["courrier-lot"]', JSON.stringify(rv8));
+      ok('0.186 tri : un mail écrit par quelqu’un garde son lot (un réveil après 15 minutes), qui prend aussi les automatiques en attente', C8.aTraiter().length === 3 && !C8.aTraiter().find((x) => x.id === 'p1').auto && JSON.stringify(rv8) === '["courrier-lot"]', JSON.stringify(rv8));
     }
     const C7 = createCourrier({S: {}, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push('C7 ' + q); return {threads: []}; }, lireExpediteurs: async () => EXP});
     await C7.tic();

@@ -27,7 +27,7 @@ export function surveilles(rows) {
 
 /* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés : 0 fil sur 10 jours, 42 sur 2 jours sans ce
    critère) ; rien n'entrait dans la file depuis le 26/11. La boîte principale = la boîte de réception moins les autres catégories. */
-/* 0.185.0 : une boîte sans onglets n'a pas de catégorie du tout : `automatique` trie aussi par l'expéditeur, sans IA. Un mail de machine
+/* 0.186.0 : une boîte sans onglets n'a pas de catégorie du tout : `automatique` trie aussi par l'expéditeur, sans IA. Un mail de machine
    entre dans la file (il sera lu) mais n'éveille pas l'Assistant à lui seul. */
 const AUTO_CAT = ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_UPDATES', 'CATEGORY_FORUMS'];
 const AUTO_DE = /(^|[._+-])(no[-_.]?reply|do[-_.]?not[-_.]?reply|ne[-_.]?pas[-_.]?repondre|newsletters?|notifications?|mailer-daemon|postmaster|bounces?)([._+-]|$)/;
@@ -89,7 +89,7 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = '';
       /* un « Immédiat » réveille tout de suite (et ce réveil prend aussi ce qui attend) ; les autres, en lot : un réveil au plus quand le plus
          ancien attend depuis lotMs, pour ne pas lancer un tour d'OpenBot (le forfait) par mail */
-      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && !x.auto && x.recu > (c.lotReveil || 0));   /* 0.185.0 : un mail automatique n'ouvre pas un lot */
+      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && !x.auto && x.recu > (c.lotReveil || 0));   /* 0.186.0 : un mail automatique n'ouvre pas un lot */
       if (immediat) { reveiller('courrier'); c.lotReveil = t; }
       else if (lot.length && t - Math.min(...lot.map((x) => x.recu)) >= lotMs) { reveiller('courrier-lot'); c.lotReveil = t; }
       save();

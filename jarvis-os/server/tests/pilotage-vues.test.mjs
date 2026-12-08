@@ -1,4 +1,4 @@
-/* Banc de la lecture économe de Pilotage (0.185.0) : node jarvis-os/server/tests/pilotage-vues.test.mjs — données inventées */
+/* Banc de la lecture économe de Pilotage (0.186.0) : node jarvis-os/server/tests/pilotage-vues.test.mjs — données inventées */
 import {vue, estClos, jourDe, mesurer, VIE, ARCHIVES} from '../pilotage-vues.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -21,7 +21,7 @@ const c1 = vue(CANAL, {onglet: 'Canal', auj: AUJ});
 ok('Canal par défaut : seules les lignes encore ouvertes, avec leur numéro de ligne du classeur (inchangé) ; le compte des closes masquées et la façon de les relire sont dits',
   /^Onglet Canal : 5 lignes, 2 ici \(3 closes masquées : « tout: true » pour l’historique, « cherche » pour retrouver une ligne\)\. Colonnes : Date \| De \| Pour/.test(c1.texte) && /\nL5 \| Date: 05\/12\/2026/.test(c1.texte) && /\nL6 \| /.test(c1.texte) && !/L2 \|/.test(c1.texte) && !/L7 \|/.test(c1.texte) && c1.clos === 3 && c1.vues === 2 && c1.total === 5, c1.texte);
 const c2 = vue(CANAL, {onglet: 'Canal', auj: AUJ, tout: true, dernieres: 2});
-ok('Canal « tout » : l’historique, les dernières lignes, comme avant la 0.185.0 (même phrase)', /^Onglet Canal : 5 lignes, les 2 dernières ici\. Colonnes : /.test(c2.texte) && /\nL6 \| /.test(c2.texte) && /\nL7 \| .*Statut: Fait/.test(c2.texte) && !/L5 \|/.test(c2.texte), c2.texte);
+ok('Canal « tout » : l’historique, les dernières lignes, comme avant la 0.186.0 (même phrase)', /^Onglet Canal : 5 lignes, les 2 dernières ici\. Colonnes : /.test(c2.texte) && /\nL6 \| /.test(c2.texte) && /\nL7 \| .*Statut: Fait/.test(c2.texte) && !/L5 \|/.test(c2.texte), c2.texte);
 const c3 = vue(CANAL, {onglet: 'Canal', auj: AUJ, cherche: 'ZEPPELIN réglée'});
 ok('« cherche » : retrouve une ligne close par ses mots (tous, sans casse ni accent), sans rendre le reste', /^Onglet Canal : 5 lignes, 1 ici \(qui contiennent « zeppelin reglee »\)\. Colonnes/.test(c3.texte) && /\nL3 \| /.test(c3.texte) && c3.vues === 1, c3.texte);
 const c4 = vue(CANAL, {onglet: 'Canal', auj: AUJ, tout: true, jours: 3});

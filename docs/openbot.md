@@ -448,9 +448,20 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
-## 8/12/2026 : il lit Pilotage en un appel ; les mails automatiques ne le réveillent pas (JARVIS 0.185.0)
+## 8/12/2026 : ses affaires sont des sujets tenus par JARVIS (JARVIS 0.185.0)
 
-- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Dossiers, Échéances, À toi, Tâches] et `jours` 7 (avant : cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 16.
+- Défaut constaté : OpenBot traitait chaque mail seul et tenait l'onglet Dossiers à la main ; rien ne menait une affaire sans mail.
+- JARVIS tient les sujets (`docs/sujets.md`) et les revoit lui-même (Opus, web, brouillons). OpenBot en est une porte d'entrée : `sujet_signaler` (ses mots, tels qu'il les a dits ; JARVIS range et rend l'histoire du sujet), `sujet_noter` (ce qu'il fait ou apprend), `sujets_lire` (la liste, ou un sujet avec son histoire). Les bots spécialisés (profil recherche) ont `sujet_signaler` seul, sans l'histoire.
+- La fiche d'un mail porte en tête le sujet auquel il se rapporte ; le résumé de `courrier_traite` s'écrit dans le sujet.
+- Dès que l'inventaire des sujets est lancé, il n'écrit plus dans l'onglet Dossiers (le serveur le refuse et dit quoi faire) ; l'onglet reste lisible. Veille du matin et Réveil lisent `sujets_lire` à la place.
+- Les relances des sujets suivis sont préparées par JARVIS ; il ne reçoit plus que celles des fils hors sujet. La préparation d'une carte mise de côté deux fois (0.179.0, ci-dessous) ne passe plus par lui : `preparer.mjs` est retiré.
+- Consigne : `consigne-courrier.md`, « Ses sujets » ; à reposer sur le serveur par `consignes.sh`.
+
+## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0 ; retiré en 0.185.0, voir ci-dessus)
+
+## 8/12/2026 : il lit Pilotage en un appel ; les mails automatiques ne le réveillent pas (JARVIS 0.186.0)
+
+- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Échéances, À toi, Tâches] et `jours` 7 (avant : quatre à cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 17. Depuis la 0.185.0 (les sujets), la Veille ne lit plus l'onglet Dossiers : `sujets_lire` le remplace.
 - **Courrier** : tri sans IA au-dessus de la correction de la 0.184.0 : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller ; seul un mail écrit par quelqu'un ouvre un lot de 15 minutes. À lire après la mise à jour dans Équipe › Coût, « Les routines » : le nombre de réveils « courrier-lot » par jour.
 
 ## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
