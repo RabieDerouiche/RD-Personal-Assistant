@@ -1,5 +1,8 @@
 # Demandes au serveur en attente
 
+**FAIT (8/12/2026, 18 h 35, Paris, « Serveur JARVIS 5 » ; main au commit `ddf68ef`, PR #494) : demande groupée nᵒ 22, JARVIS 0.191.0, les sujets répondent avec ses mots et sont liés au reste de JARVIS**
+Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `1c9835c` (0.190.0) à `ddf68ef` ; redémarrage à 18 h 35 min 32 s, sans mission, routine ni revue en cours ; version servie 0.191.0, aucune exception ; `GET /api/sujets` et `GET /api/commandes` sans session : 401. Avant : 34 sujets dont 13 ouverts, aucun avec `reponses` ni `repVu`, inventaire « fini » ; 6 sujets liés à une commande. Quinze minutes après : les 13 sujets ouverts ont `reponses` et `repVu`, 0 erreur au journal. Écart : aucune ligne « sujet-reponses » au journal (le rattrapage n'écrit rien quand il réussit : attendu, il n'a pas de ligne à lui). Retour arrière : `/opt/rd` et `/root/rd` à `1c9835c`, redémarrage.
+
 **ENVOYÉE (Claude, 8/12/2026, 15 h 44, à « Serveur JARVIS 5 » ; main au commit `49bed3e`, PR #493) : demande groupée nᵒ 21, JARVIS 0.190.0 et le ménage de Pilotage**
 - Lectures : commits, version servie ; état de la clé PRIM (`trafic/cle.sh etat`, jamais la clé) ; `/opt/rd` à main sans redémarrer ; le plan à blanc (attendu : Canal 8 lignes à fermer, Échéances 3, Autonomie une vingtaine à archiver, aucun refus ; sinon arrêt) ; `mesurer` avant.
 - Le plan est dans le message (fichier 600 à `jarvis` sur le serveur, jamais dans le dépôt).
