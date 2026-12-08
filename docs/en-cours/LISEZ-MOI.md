@@ -42,11 +42,11 @@ Les chemins « bot » et « tâche Claude » de `server.mjs` restent (retour arr
 - Non fait : un contrôle « page modifiée sans journal ». Mesure : les 13 dernières fusions dans main qui touchent la page ont toutes le journal.
 
 **À côté, le même jour (branche `claude/inspiring-gauss-48mwwy`) : maquettes de Shorts.** `essais/shorts/` (`README.md` : pièces,
-commandes, mesures ; skill `shorts` : méthode et règles du format). Deux formats écartés (cartes de texte lues, puis un premier
-Short animé trop rapide). Ce qui est gardé : `essais/shorts/motion/`, un moteur Remotion qui rend une composition par script,
-avec cinq scripts et cinq styles (papier, éditorial, aplats vifs, espace, verre), une mascotte par style, un rythme posé, une
-boucle de fin, un contrôle sur planche d'images (`planche.mjs`). Rien de publié, aucun compte, voix d'essai (Piper). La suite
-attend son choix de direction parmi les cinq ; la voix définitive vient après.
+commandes, mesures, sources ; skill `shorts` : méthode et règles du format). Moteur depuis le 8/12 au soir : **HyperFrames**
+(`essais/shorts/hyper/` : `monter.mjs`, `film.sh`, cinq scripts et cinq films, trois styles, une seule mascotte, boucle, contrôle
+automatique puis planche d'images). Chaque Short donne une commande ou un fichier relu dans la documentation officielle. Les cinq
+premières maquettes (Remotion, `essais/shorts/motion/`) restent ; seul leur `voix.mjs` sert encore. Rien de publié, aucun compte,
+voix d'essai (Piper), pas de musique. Reste : son avis sur les cinq films, puis la voix définitive.
 
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).

@@ -4,66 +4,90 @@ But : juger sur pièces, sans compte et sans rien publier, des Shorts verticaux 
 par code. Essai du 8/12/2026 ; aucune chaîne, aucun envoi à YouTube. La méthode et les règles du format sont dans la skill
 `shorts` (`.claude/skills/shorts/SKILL.md`).
 
-Deux formats ont été écartés le jour même et restent dans l'historique du dépôt : des cartes de texte lues par une voix
-(un diaporama), puis un premier Short animé dont le rythme était trop rapide.
+Écartés le jour même, dans l'historique du dépôt : des cartes de texte lues par une voix (un diaporama), puis un premier Short
+animé dont le rythme était trop rapide.
 
-## Ce qui est là : `motion/`
+## Le moteur en service : `hyper/` (HyperFrames)
 
-Cinq scripts, cinq styles, pour comparer et recomposer (un style, une mascotte, un ton, un type de sous-titres).
+HyperFrames (paquet npm `hyperframes` 0.10.25, Apache 2.0) rend une page HTML animée par GSAP, image par image. Un Short =
+un script (`scripts/<id>.json`) et un film (`films/<id>.html`).
 
-| Script (`scripts/`) | Style (`src/styles/`) | Ce qui le distingue |
+| Film | Style | Ce que le spectateur peut refaire |
 |---|---|---|
-| `dix-outils.json` | `Papier.jsx` | clair, formes découpées avec leur ombre, mascotte robot |
-| `session-longue.json` | `Editorial.jsx` | clair, grande typographie, filets, courbes tracées, un seul rouge |
-| `fichier-instructions.json` | `Pop.jsx` | une couleur vive par scène, contours épais, la feuille est le personnage |
-| `panne-silencieuse.json` | `Espace.jsx` | sombre, tableau de bord ; le seul avec une photo (`public/images/SOURCES.md`) |
-| `agents-paralleles.json` | `Verre.jsx` | sombre aux lueurs colorées, jauge circulaire, agents lumineux |
+| `contexte` | `verre` | `/context`, `/compact` (avec ce qu'il faut garder), `/clear` |
+| `eclaireur` | `editorial` | un sous-agent en lecture seule sur un modèle léger : le fichier `.claude/agents/<nom>.md` et ses quatre champs |
+| `instructions` | `papier` | un fichier d'instructions court et un tableau « où lire quoi », sans `@` devant les chemins |
+| `silence` | `verre` | `curl -s -o /dev/null -w "%{time_total}"` comparé au délai d'attente du programme |
+| `fenetre` | `papier` | `/usage` avant de lancer, et trois règles pour ne pas vider une réserve partagée |
 
-- `voix.mjs` : script → `public/<id>.wav` et `src/minutage/<id>.json` (scènes, phrases, groupes de sous-titres, temps de
-  chaque mot réparti au nombre de lettres). Pauses : 0,3 s entre phrases, 0,6 s entre scènes, fin courte pour la boucle.
-- `src/commun.jsx` : ressorts lents, sous-titres, mention permanente, scènes, boucle (les douze dernières images reviennent
-  sur la première ; la dernière phrase de chaque script se termine par la première).
-- `src/index.jsx` : une composition par minutage présent ; le style vient du champ `style` du script.
-- `planche.mjs` : rendu en petit et une image toutes les 1,5 s sur une seule planche (le contrôle visuel).
-- `rendre.sh` : rendu en pleine taille, puis planche tirée de la vidéo rendue.
+- `monter.mjs` : lit le script et le minutage, résout les expressions entre doubles accolades du film (`mot('…')`,
+  `S.<scène>`, `son(…)`, `orbe(…)`), et écrit un projet HyperFrames complet : fond du style, film, sous-titres mot à mot,
+  voix, effets sonores, polices et GSAP copiés sur place, image de boucle.
+- `film.sh` : `./film.sh <id>` (montage et contrôle), `./film.sh <id> vues <instants>` (planche d'images fixes),
+  `./film.sh <id> rendre` (boucle, contrôle, MP4).
+- `lire-controle.mjs` : résume `hyperframes check --json`, vert ou rouge.
+- La mascotte est la même partout : un Orbe violet à deux yeux, dessiné dans `monter.mjs`.
 
-## Refaire
+### Refaire
 
 ```
-cd essais/shorts/motion && npm install
-PIPER=<piper> VOIX=<dossier des voix piper> node voix.mjs scripts/dix-outils.json
-node planche.mjs dix-outils            # contrôle : out/dix-outils-planche.jpg
-./rendre.sh <dossier de sortie> dix-outils
+cd essais/shorts/hyper && npm install
+export SORTIE=<dossier hors du dépôt>
+(cd ../motion && PIPER=<piper> VOIX=<dossier des voix piper> DEST=$SORTIE/contexte/assets node voix.mjs ../hyper/scripts/contexte.json)
+./film.sh contexte                      # montage et contrôle
+./film.sh contexte vues 0,4.5,12,20,45  # planches : $SORTIE/contexte-vues/
+HYPERFRAMES_BROWSER_PATH=<chrome-headless-shell> ./film.sh contexte rendre   # $SORTIE/contexte.mp4
 ```
 
-Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhasspy/piper-voices`). Navigateur du rendu :
-le `chrome-headless-shell` de Playwright (variable `NAVIGATEUR` pour un autre).
+Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhasspy/piper-voices`).
 
-## Mesures (8/12/2026, conteneur à 4 cœurs)
+### Mesures (8/12/2026, conteneur à 4 cœurs)
 
-- Durées : 39 à 45 s par Short.
-- Planche (échelle 0,3) : 1 à 2 minutes par Short. Rendu en pleine taille : voir la dernière ligne de `rendre.sh` à chaque
-  passage.
-- Bande son relue par transcription (faster-whisper, modèle `small`) : les phrases reviennent, avec des homophones
-  (« coût » entendu « coup ») ; une voix d'essai, pas la voix définitive.
-- Chatterbox multilingue (essayé pour une voix clonée libre) : quatre phrases fausses sur onze en français avec sa voix par
-  défaut ; non retenu en l'état.
+- Durées : 37 à 46 s. Contrôle : une dizaine de secondes. Planche de 15 à 20 images : une quinzaine de secondes.
+- Rendu en pleine taille : environ 70 s par film avec le `chrome-headless-shell` de Playwright, environ 150 s avec un Chrome
+  complet (capture par copie d'écran).
+- Zone sûre mesurée avec le contrôle : texte entre 288 et 1 248 px de haut, 120 et 888 px de large. Les cinq premières
+  maquettes (`motion/`) avaient leur mention permanente vers 1 480, donc hors de cette zone.
+- Bande son relue par transcription (faster-whisper, modèle `small`) : les phrases reviennent ; restent des défauts de la
+  voix d'essai (« repaies », « s'arrête », « puisent » mal rendus). `curl` se dit correctement une fois écrit « queurle ».
+- Avertissements laissés : sous-titres nombreux dans un seul fichier, titre de fin lu moins longtemps que la règle (voulu :
+  c'est le retour de la boucle), un sous-titre large et un tampon au bord droit de la zone de TikTok.
 
-## D'où viennent les faits des scripts
+### D'où viennent les faits
 
-Tous viennent de notes de ce dépôt (`docs/en-cours/LISEZ-MOI.md`, `docs/memoire.md`, `docs/instructions-detail.md`) :
-dix outils examinés et aucun installé, un outil mesuré environ 12 % plus cher sur trois questions ; des conversations
-longues qui relisaient 358 000 à 519 000 jetons par étape ; un fichier d'instructions passé de 14 976 à 12 895 jetons ;
-une mémoire qui répondait en 8 s quand son client abandonnait à 4 s ; des agents lancés en parallèle qui ont vidé la
-fenêtre d'usage. Aucun produit tiers n'est nommé à l'écran, et chaque chiffre est donné comme un ordre de grandeur.
+- Les problèmes viennent de notes de ce dépôt (`docs/en-cours/LISEZ-MOI.md`, `docs/memoire.md`) : conversations longues qui
+  relisaient 358 000 à 519 000 jetons par étape ; fichier d'instructions passé de 14 976 à 12 895 jetons ; mémoire qui
+  répondait en 8 s quand son client abandonnait à 4 s ; agents lancés ensemble qui ont vidé la fenêtre d'usage ; lecture
+  confiée à des agents en lecture seule sur un modèle moins cher. Chaque chiffre est donné comme un ordre de grandeur.
+- Les commandes et les réglages ont été relus le 8/12/2026 dans la documentation de Claude Code
+  (`code.claude.com/docs/en/` : pages `commands`, `sub-agents`, `memory`, `costs`) : `/context`, `/compact [instructions]`,
+  `/clear`, `/usage` ; champs `name`, `description`, `tools`, `model` d'un sous-agent ; « moins de 200 lignes » par fichier
+  d'instructions ; un chemin précédé de `@` est chargé au démarrage.
+- Monétisation des Shorts, relue le même jour dans l'aide de YouTube (`support.google.com/youtube/answer/72851` et
+  `/1311392`) : 1 000 abonnés et 10 millions de vues de Shorts admissibles en 90 jours ; un contenu qui a l'air fait avec un
+  modèle n'est pas rémunéré. D'où la règle : une mise en scène par Short.
+- Il n'existe pas de statistiques publiques vérifiées sur les Shorts les plus vus de cette niche ; le choix des sujets
+  s'appuie sur les plaintes documentées (limites d'usage atteintes trop vite, contexte).
+
+## Les cinq premières maquettes : `motion/` (Remotion)
+
+Cinq scripts et cinq styles (`Papier`, `Editorial`, `Pop`, `Espace`, `Verre`) rendus avec Remotion, gardés pour comparer.
+`voix.mjs` sert aux deux moteurs : script → son et minutage (scènes, phrases, groupes de sous-titres, temps de chaque mot
+réparti au nombre de lettres ; pauses de 0,3 s entre phrases et 0,6 s entre scènes ; `DEST=<dossier>` choisit où écrire).
+`planche.mjs` et `rendre.sh` ne servent qu'à ces cinq maquettes.
+
+Essai à part : Chatterbox multilingue (pour une voix clonée libre) donnait quatre phrases fausses sur onze en français avec
+sa voix par défaut ; non retenu en l'état.
 
 ## Licences
 
-Remotion (gratuit pour une personne ou une société de trois personnes au plus), `lucide-react` (ISC), polices Fontsource
-sous licence libre OFL (Fraunces, DM Sans, Playfair Display, Inter, Lilita One, Rubik, Unbounded, Space Grotesk,
-JetBrains Mono), Piper et ses voix (à relire voix par voix avant un usage commercial). Photo : `public/images/SOURCES.md`.
+HyperFrames (Apache 2.0), GSAP 3.15 (licence standard gratuite), polices Fontsource sous licence libre OFL (Rubik, Inter,
+JetBrains Mono, Fraunces, DM Sans, Playfair Display), effets sonores du paquet HyperFrames (licence de contenu Pixabay :
+libres dans une vidéo, non redistribuables seuls, donc jamais commités), Piper et ses voix (à relire voix par voix avant un
+usage commercial). Pour `motion/` : Remotion (gratuit pour une personne ou une société de trois personnes au plus),
+`lucide-react` (ISC), photo : `motion/public/images/SOURCES.md`.
 
 ## Ce que la maquette ne fait pas
 
-Pas de musique ni de bruitages ; pas de voix définitive ; pas de publication ; pas de mesure d'audience. Le son et le
-mouvement ne sont contrôlés que par transcription et par images fixes.
+Pas de musique ; pas de voix définitive ; pas de publication ; pas de mesure d'audience. Le son (voix, effets, mixage) et
+le mouvement ne sont contrôlés que par transcription et par images fixes.

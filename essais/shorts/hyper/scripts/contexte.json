@@ -1,0 +1,19 @@
+{
+  "id": "contexte",
+  "style": "verre",
+  "voix": "tom",
+  "titre": "La commande qui montre où part ton forfait",
+  "debit": 1.05,
+  "phrases": [
+    { "scene": "accroche", "dit": "Ton agent de code ralentit, et ton forfait fond ?", "sous": "Ton agent de code ralentit, et ton forfait fond ?" },
+    { "scene": "accroche", "dit": "Tape cette commande : slash contexte.", "sous": "Tape cette commande : /context" },
+    { "scene": "grille", "dit": "Dans Claude Code, elle montre tout ce que l'agent relit à chaque message : son contexte.", "sous": "Dans Claude Code, elle montre tout ce que l'agent relit à chaque message : son contexte." },
+    { "scene": "grille", "dit": "Les outils branchés, tes fichiers d'instructions, et toute la conversation.", "sous": "Les outils branchés, tes fichiers d'instructions, et toute la conversation." },
+    { "scene": "mesure", "dit": "Chez nous, c'était surtout la conversation.", "sous": "Chez nous, c'était surtout la conversation." },
+    { "scene": "mesure", "dit": "Plusieurs centaines de milliers de jetons, des morceaux de mots, relus à chaque étape.", "sous": "Plusieurs centaines de milliers de jetons, des morceaux de mots, relus à chaque étape." },
+    { "scene": "compact", "dit": "Premier réflexe : slash compacte. L'agent résume la conversation, et repart léger.", "sous": "Premier réflexe : /compact. L'agent résume la conversation, et repart léger." },
+    { "scene": "compact", "dit": "Tu peux même lui dire quoi garder.", "sous": "Tu peux même lui dire quoi garder." },
+    { "scene": "clear", "dit": "Et entre deux tâches sans rapport : slash clire. Une conversation neuve.", "sous": "Et entre deux tâches sans rapport : /clear. Une conversation neuve." },
+    { "scene": "fin", "dit": "Le gain dépend de ton usage. Mais garde le réflexe, dès que", "sous": "Le gain dépend de ton usage. Mais garde le réflexe, dès que" }
+  ]
+}
