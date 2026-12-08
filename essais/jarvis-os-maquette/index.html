@@ -16634,7 +16634,7 @@ void main(){
           r.toi ? h('p', {class: 'hm-sh-toi', text: String(r.toi)}) : null,
           h('dl', {class: 'sheet-facts'}, faits.map(([k, v]) => h('div', {}, h('dt', {text: k}), h('dd', {text: String(v)})))),
           etapes.length ? h('div', {class: 'hm-sh-et'}, h('h3', {text: 'Étapes'}),
-            h('div', {class: 'hm-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')})))) : null,
+            h('div', {class: 'hmp-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')})))) : null,
           noteMsg ? h('p', {class: 'ra-ordre ' + (noteErr ? 'ko' : 'ok'), role: noteErr ? 'alert' : 'status', text: noteMsg}) : null,
           h('div', {class: 'hm-sh-acts'}, acts)
         );
@@ -16684,7 +16684,7 @@ void main(){
                 h('span', {class: 'hm-pill is-' + stCls, text: stTxt})),
               r.frequence ? h('small', {class: 'hm-rf', text: String(r.frequence)}) : null,
               r.resume ? h('p', {class: 'hm-rr', text: String(r.resume)}) : null,
-              etapes.length ? h('div', {class: 'hm-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')}))) : null));
+              etapes.length ? h('div', {class: 'hmp-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')}))) : null));
         })));
       }
       el.append(pn);
@@ -16715,7 +16715,7 @@ void main(){
     document.head.append(h('style', {id: 'hermes-191', text: ''
       + 'html.theme-holo :is(.esp-tile,.esp-row)[data-go="hermes"]{--tint:#a78bfa}'
       + '.hm-hero,.hm-hero *,.hm-r,.hm-r *,.hm-sheet,.hm-sheet *{box-sizing:border-box}'
-      + '.hm-seg button{min-height:42px}'
+      + '.seg.ux-seg.hm-seg button{min-height:42px}'
       + '.hm-hero{width:100%;margin:0 0 12px;padding:16px;display:grid;gap:12px;min-width:0;overflow:hidden}'
       + '.hm-hero.is-bloque,.hm-hero.is-warn{border-color:rgba(var(--warn),.45)}'
       + '.hm-hh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}'
@@ -16724,7 +16724,7 @@ void main(){
       + '.hm-dl{margin:0;display:grid;gap:8px;min-width:0}'
       + '.hm-dl > div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0;padding-top:7px;border-top:1px solid rgba(var(--c1),.14)}'
       + '.hm-dl dt{font-size:12.5px;color:var(--muted);flex:0 0 auto}.hm-dl dd{margin:0;font-size:13.5px;font-weight:500;color:var(--fg);text-align:right;flex:1 1 170px;min-width:0;overflow-wrap:anywhere}'
-      + '.hm-acts,.hm-sh-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.hm-acts .btn,.hm-sh-acts .btn{min-height:44px}'
+      + '.hm-acts,.hm-sh-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.hm-acts .btn,.hm-acts .btn.sm,.hm-sh-acts .btn,.hm-sh-acts .btn.sm{min-height:44px}'
       + '.hm-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:600 12px/1.25 var(--sans);white-space:nowrap;border:1px solid rgba(var(--c1),.3)}'
       + '.hm-pill.is-ok{color:rgb(var(--c2));background:rgba(var(--c2),.10);border-color:rgba(var(--c2),.45)}'
       + '.hm-pill.is-cours{color:#bae6fd;background:rgba(var(--c1),.10);border-color:rgba(var(--c1),.36)}'
@@ -16736,7 +16736,7 @@ void main(){
       + '.hm-rt{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}.hm-rt b{font-size:15px;font-weight:700;line-height:1.3;min-width:0;flex:1 1 150px;overflow-wrap:anywhere}'
       + '.hm-rf{font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
       + '.hm-rr{margin:0;font-size:13.5px;line-height:1.4;color:var(--fg);opacity:.92;overflow-wrap:anywhere}'
-      + '.hm-etapes{display:flex;flex-wrap:wrap;gap:6px;min-width:0}'
+      + '.hmp-etapes{display:flex;flex-wrap:wrap;gap:6px;min-width:0}'
       + '.hm-etape{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font:500 11.5px/1.25 var(--sans);border:1px solid rgba(var(--c1),.22);color:var(--muted)}'
       + '.hm-etape.is-fait{color:rgb(var(--c2));border-color:rgba(var(--c2),.4);background:rgba(var(--c2),.08)}'
       + '.hm-etape.is-encours{color:#bae6fd;border-color:rgba(var(--c1),.42);background:rgba(var(--c1),.10)}'
