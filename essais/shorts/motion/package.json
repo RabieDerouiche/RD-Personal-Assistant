@@ -1,0 +1,21 @@
+{
+  "name": "shorts-motion",
+  "private": true,
+  "description": "Maquette : un Short animé (Remotion) à partir d'un script et d'une voix",
+  "scripts": {
+    "voix": "node voix.mjs",
+    "rendre": "remotion render src/index.jsx Astuce"
+  },
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.0.0",
+    "@fontsource/unbounded": "^5.0.0",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/paths": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.549"
+  }
+}
