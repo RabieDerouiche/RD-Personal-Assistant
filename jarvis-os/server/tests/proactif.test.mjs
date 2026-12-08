@@ -122,6 +122,11 @@ try {
 
   /* ---------- 4. les mails restés sans traitement ---------- */
   S.courrier.file.length = 0; reveils.length = 0; pushs.length = 0;
+  { /* 0.186.0 : un mail automatique attend le réveil suivant : ni relance à 45 minutes, ni alerte */
+    const ma = {id: 'na', fil: 'absent', de: 'noreply@exemple.fr', objet: 'Automatique', at: t, recu: t, etat: 'a_traiter', importance: 'normal', auto: true, fiche: '', ficheLe: t};
+    S.courrier.file.push(ma); t += 3 * NON_TRAITE_MS; await P.tic(); await P.tic();
+    ok('0.186 non traité : un mail automatique ne relance pas le Réveil et n’alerte pas', reveils.length === 0 && pushs.length === 0 && !ma.relance && !ma.alerte, JSON.stringify([reveils, ma]));
+    S.courrier.file.length = 0; reveils.length = 0; pushs.length = 0; }
   const m1 = {id: 'n1', fil: 'absent', de: 'x@exemple.fr', objet: 'Oublié', at: t, recu: t, etat: 'a_traiter', importance: 'normal', fiche: '', ficheLe: t};
   S.courrier.file.push(m1);
   t += NON_TRAITE_MS - 60e3; await P.tic();
