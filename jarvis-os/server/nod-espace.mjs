@@ -7,6 +7,7 @@
    Sécurité : toutes les routes sont derrière `authed` (appareil relié, verrou passé) ; aucun outil MCP n'y accède ; textes venant de Nod bornés, nettoyés et filtrés contre toute donnée bancaire (`sain`). */
 import fs from 'node:fs';
 import {pointsDe, signalDe, texteErreur} from './hermes-admin.mjs';
+import {attendus, joursFenetre, valeurA, debutJour, jourDit, lireCron, cronTombe, parisDe, MINUTE} from './bilan-semaine.mjs';
 
 const NOM_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const JOURS_DOW = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -534,5 +535,80 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     return garde;
   }
 
-  return {traiter, etat, detail, sante, frise, garderAVide, lancer: (nom) => lancerRoutine({nom})};
+  /* 0.193.0 : l'histoire des routines vue par JARVIS (pour le tableau du Bilan : jamais « manqué » pendant une pause). Relevée toutes les
+     10 minutes avec garderAVide : un changement (pause, reprise, horaire), qu'il vienne de JARVIS, de l'app ou de Nod lui-même, est noté
+     entre le relevé d'avant (de) et celui-ci (a) ; un passage prévu dans cet intervalle n'est pas attendu (on ne sait pas). */
+  const HIST = () => { if (!S.nodHistoire || typeof S.nodHistoire !== 'object' || Array.isArray(S.nodHistoire)) S.nodHistoire = {}; return S.nodHistoire; };
+  async function observer() {
+    if (!nod || !nod.relie) return;
+    const l = await nod.lister(); if (!l || !l.ok) return;
+    const t = now(), vu = S.nodVu && typeof S.nodVu === 'object' && Number.isFinite(S.nodVu.at) && S.nodVu.r && typeof S.nodVu.r === 'object' ? S.nodVu : null, r = {};
+    for (const item of catalogue()) {
+      const sc = (l.schedules || []).find((x) => x && x.title === item.titre), cur = {actif: !!(sc && sc.enabled), cron: String((sc && sc.cron) || item.cron || '')};
+      r[item.nom] = cur;
+      const avant = vu && vu.r[item.nom]; if (!avant) continue;
+      const H = HIST(), ev = [];
+      if (!!avant.actif !== cur.actif) ev.push({de: vu.at, a: t, cle: 'actif', avant: !!avant.actif, apres: cur.actif});
+      if (String(avant.cron || '') !== cur.cron) ev.push({de: vu.at, a: t, cle: 'cron', avant: String(avant.cron || ''), apres: cur.cron});
+      if (ev.length) H[item.nom] = [...(Array.isArray(H[item.nom]) ? H[item.nom] : []), ...ev].slice(-40);
+    }
+    if (!Number.isFinite(S.nodObserve)) S.nodObserve = t;
+    S.nodVu = {at: t, r}; save();
+  }
+  /* 0.193.0 : le verdict de la semaine, une ligne par routine de Nod, sans IA : passages attendus (cron en vigueur, hors pause, jours
+     observés en entier) rapprochés des passages de Nod (créés entre 2 minutes avant et 30 minutes après l'heure) ; échecs ; passages
+     « réussis » dont rien n'est arrivé dans JARVIS (jugés seulement quand JARVIS garde encore de quoi le savoir). Nod injoignable : on ne
+     sait pas, et c'est dit. {lignes: [{ok, pause, texte}], depuis} */
+  async function bilan(n = 7) {
+    const t = now(), jours = joursFenetre(t, n), debut = debutJour(jours[0]), cat = catalogue();
+    const nonSu = (texte) => ({lignes: cat.map((item) => ({ok: null, pause: false, texte: item.libelle + ' : ' + texte})), depuis: null});
+    if (!nod || !nod.relie) return nonSu('Nod pas relié à JARVIS, passages non vérifiés.');
+    const l = await nod.lister(); if (!l || !l.ok) return nonSu('Nod injoignable, passages non vérifiés.');
+    const veilleEtat = veilleIA ? veilleIA.etat() : null, actes = actesBruts();
+    let depuis = null; const lignes = [];
+    for (const item of cat) {
+      const sc = (l.schedules || []).find((x) => x && x.title === item.titre);
+      if (!sc) { lignes.push({ok: false, pause: false, texte: item.libelle + ' : pas posée chez Nod.'}); continue; }
+      const h = await nod.historique(sc.id, 50);
+      if (!h || !h.ok) { lignes.push({ok: null, pause: false, texte: item.libelle + ' : historique de Nod illisible, passages non vérifiés.'}); continue; }
+      const runs = (h.runs || []).filter((x) => x && ISO_VALIDE(x.createdAt)).map((x) => ({at: Date.parse(x.createdAt), status: String(x.status || ''), pris: false}))
+        .filter((x) => x.at >= debut && x.at <= t).sort((a, b) => a.at - b.at);
+      const cronNow = String(sc.cron || item.cron || ''), hist = Array.isArray(HIST()[item.nom]) ? HIST()[item.nom] : [], lus = new Map();
+      const lu = (c) => { if (!lus.has(c)) lus.set(c, lireCron(c)); return lus.get(c); };
+      let illisible = false;
+      const att = attendus({jours, observe: S.nodObserve, jusqua: t - 30 * MINUTE, tombe: (u, p) => {
+        const a = valeurA(hist, 'actif', u, !!sc.enabled); if (a === undefined) return undefined; if (!a) return false;
+        const c = valeurA(hist, 'cron', u, cronNow); if (c === undefined) return undefined;
+        const lc = lu(c); if (!lc) { illisible = true; return undefined; } return cronTombe(lc, p); }});
+      if (att.depuis && (!depuis || att.depuis < depuis)) depuis = att.depuis;
+      let attN = 0; const manques = [];
+      for (const j of Object.keys(att.jours)) for (const u of att.jours[j]) {
+        attN++; const r = runs.find((x) => !x.pris && x.at >= u - 2 * MINUTE && x.at <= u + 30 * MINUTE);
+        if (r) r.pris = true; else manques.push(jourDit(j));
+      }
+      const main = runs.filter((x) => !x.pris).length, echecs = runs.filter((x) => x.status === 'failed' || x.status === 'cancelled');
+      const enCours = runs.filter((x) => !['succeeded', 'failed', 'cancelled'].includes(x.status)).length;
+      /* « réussi » sans rien reçu : les traces de JARVIS (comptes rendus, rendu, veille rangée, appel de l'outil de fin), jugé seulement
+         pour un passage que ces traces couvrent encore (la plus ancienne gardée est d'avant lui), et toujours pour le dernier */
+      const traces = [...resumesDe(item.nom).map((x) => x.at), ...(renduDe(item.nom) ? [renduDe(item.nom).at] : []),
+        ...(item.nom === 'digest-ia' && veilleEtat ? [veilleEtat.dernier && veilleEtat.dernier.at, veilleEtat.secours && veilleEtat.secours.at] : []),
+        ...(item.sansFin ? actes.filter((x) => x.outil === item.sansFin).map((x) => x.at) : [])].filter(Number.isFinite);
+      const source = item.sansFin ? actes.map((x) => x.at) : resumesDe(item.nom).map((x) => x.at), plusVieille = source.length && Number.isFinite(source[0]) ? source[0] : Infinity;   /* gardées dans l'ordre : tout ce qui suit la plus ancienne est là */
+      const reussis = runs.filter((x) => x.status === 'succeeded' && t - x.at > VIDE_APRES), dernier = reussis[reussis.length - 1];
+      const vides = reussis.filter((x) => (x === dernier || plusVieille <= x.at) && !traces.some((a) => a >= x.at - AVANCE && a <= x.at + 3 * 3600e3));
+      const moment = momentCron(cronNow), pause = !sc.enabled, parJarvis = pause && !!AV()[item.nom];
+      const morceaux = [item.libelle + (moment ? ' (' + moment + ')' : '') + ' : '
+        + (illisible ? 'horaire illisible, passages manqués non jugés' : att.depuis ? attN + ' passage' + (attN > 1 ? 's' : '') + ' attendu' + (attN > 1 ? 's' : '') + ', ' + (attN - manques.length) + ' tenu' + (attN - manques.length > 1 ? 's' : '') : 'passages manqués pas encore jugés')
+        + ' ; ' + runs.length + ' passage' + (runs.length > 1 ? 's' : '') + ' chez Nod' + (main ? ' (dont ' + main + ' à la main)' : '')];
+      if (manques.length) morceaux.push('manqué : ' + manques.join(', '));
+      if (echecs.length) morceaux.push(echecs.length + ' en échec (' + echecs.map((x) => jourDit(parisDe(x.at).ymd)).join(', ') + ')');
+      if (vides.length) morceaux.push(vides.length + ' « réussi' + (vides.length > 1 ? 's' : '') + ' » sans rien reçu dans JARVIS (' + vides.map((x) => jourDit(parisDe(x.at).ymd)).join(', ') + ')');
+      if (enCours) morceaux.push(enCours + ' en cours');
+      if (pause) morceaux.push(parJarvis ? 'en pause par JARVIS : rien à suivre' : 'en pause');
+      lignes.push({ok: illisible ? null : !manques.length && !echecs.length && !vides.length, pause: pause && !parJarvis, texte: morceaux.join(' ; ') + '.'});
+    }
+    return {lignes, depuis};
+  }
+
+  return {traiter, etat, detail, sante, frise, garderAVide, observer, bilan, lancer: (nom) => lancerRoutine({nom})};
 }

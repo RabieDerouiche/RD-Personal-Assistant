@@ -94,6 +94,8 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 - **Ses webhooks passent par un hôte public qui coupe parfois la poignée de main TLS** (8/12/2026, un Réveil pas parti) : JARVIS
   réessaie depuis la 0.189.0 ; au journal, « parti au Nᵉ essai » ou « reseau, <code> » (`docs/openbot.md`, 8/12).
+- Aucun horaire de routine recopié dans une consigne : le Bilan reprend le tableau calculé par JARVIS (`assistant_bilan`, 0.193.0 ;
+  banc `bilan-semaine`).
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
   réussi. Consignes des bots : 2000 caractères au plus (limite du champ de l'app ; contrôlé par le banc).
 

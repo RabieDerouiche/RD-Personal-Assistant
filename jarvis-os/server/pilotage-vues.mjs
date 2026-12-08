@@ -90,9 +90,9 @@ export const LECTURES = [
   {routine: 'veille-du-matin', fois: 7, onglet: 'À toi', avant: {tout: true}, apres: {}},
   {routine: 'veille-du-matin', fois: 7, onglet: 'Tâches', avant: {tout: true}, apres: {}},
   {routine: 'reveil', fois: 28, onglet: 'Canal', avant: {tout: true, dernieres: 60}, apres: {}},
-  {routine: 'bilan-hebdo', fois: 1, onglet: 'Journal', avant: {tout: true, dernieres: 200}, apres: {jours: 7, dernieres: 200}},
+  {routine: 'bilan-hebdo', fois: 1, onglet: 'Journal', avant: {tout: true, dernieres: 200}, apres: null},   /* depuis la 0.193.0, le Bilan ne lit plus Pilotage : JARVIS calcule son tableau (assistant_bilan) */
   {routine: 'bilan-hebdo', fois: 1, onglet: 'Routines', avant: {tout: true}, apres: null},
-  {routine: 'bilan-hebdo', fois: 1, onglet: 'Canal', avant: {tout: true, dernieres: 60}, apres: {}},
+  {routine: 'bilan-hebdo', fois: 1, onglet: 'Canal', avant: {tout: true, dernieres: 60}, apres: null},
 ];
 /* la mesure : pour chaque lecture, les caractères rendus avant et après (plafond du serveur compris). Des nombres et des noms d'onglets
    seulement : jamais une case. `lire(onglet)` rend les lignes de l'onglet, en-têtes en tête. */

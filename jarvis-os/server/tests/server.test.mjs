@@ -1079,7 +1079,8 @@ try {
           { const bl = await rpc(jc.body.jeton, 'tools/call', {name: 'assistant_bilan', arguments: {}}), tb = JSON.stringify(bl.body), ep = await call('/api/proactif', {headers: A}), sansAuth = await call('/api/proactif');
             const ca = await rpc(jc.body.jeton, 'tools/call', {name: 'courrier_a_traiter', arguments: {}}), ct = await rpc(jc.body.jeton, 'tools/call', {name: 'courrier_traite', arguments: {id: 'rel-inventee', resume: 'Rien à faire.'}});
             ok('0.176 proactif : le jeton « OpenBot » lit son bilan de la semaine ; l’app lit ce qui attend (refusé sans appareil relié) ; ni l’exécutant ni la lecture n’ont le bilan ; une affaire inconnue est refusée',
-              /Sur 7 jours, l’Assistant de lui-même/.test(tb) && /Brouillons préparés de lui-même : 0/.test(tb) && ep.status === 200 && Array.isArray(ep.body.attentes) && typeof ep.body.bilan === 'string' && sansAuth.status === 401
+              /Sur 7 jours, l’Assistant de lui-même/.test(tb) && /Brouillons préparés de lui-même : 0/.test(tb)
+                && /Tableau de la semaine, calculé par JARVIS sans IA/.test(tb) && /Veille du matin/.test(tb) && /🔋/.test(tb) /* 0.192.0 : le tableau du Bilan */ && ep.status === 200 && Array.isArray(ep.body.attentes) && typeof ep.body.bilan === 'string' && sansAuth.status === 401
                 && /Aucun courrier à traiter/.test(JSON.stringify(ca.body)) && /Courrier inconnu/.test(JSON.stringify(ct.body)) && !nomsH.includes('assistant_bilan') && !nomsG.includes('assistant_bilan'), JSON.stringify([tb, ep.status, ep.body, sansAuth.status, ca.body, ct.body]).slice(0, 900)); }
           /* 0.185.0 : les sujets. Ses mots dits à OpenBot passent par le tri de JARVIS (faux Claude : un lave-linge est un sujet, la météo non) ;
              l'app lit le registre ; « refais le point » lance la revue avec le modèle profond, le web, la lecture et le garde-fou « mission » */
