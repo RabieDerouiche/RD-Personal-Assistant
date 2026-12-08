@@ -33,6 +33,21 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
 
 
+**Audit des déclencheurs du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp` ; lecture du code, rien de modifié, rien mesuré sur le serveur).**
+- Déjà par événement, détection sans IA : le courrier (`courrier.mjs` : « Immédiat » tout de suite, le reste en lot de 15 minutes,
+  réveil d'OpenBot par webhook), le guetteur (`guetteur.mjs` : une recherche d'identifiants toutes les 5 minutes, modules relus
+  seulement si un fil bouge), les pages (`pages.mjs`, changedetection, 15 minutes), une ligne du Canal, une échéance sous 2 jours.
+  Les minuteries d'hermes-portail (5 et 15 minutes) ne lisent qu'un fichier local : aucun appel d'IA à vide.
+- IA lancée à heure fixe, qu'il y ait du travail ou non : Réveil d'OpenBot à 9 h 15, 13 h 15 et 18 h 15 (`openbot-routines.mjs`,
+  `tick` : aucune condition, pas même « Google relié ») ; Veille 7 h 40 ; Bilan du lundi ; les quatre routines de Nod ; la veille des
+  jeux vers 18 h ; la tâche quotidienne « Mises à jour des agents » (9 h 40, session persistante, qui grossit).
+- Pistes, non décidées, non mesurées : ne pas lancer le Réveil de 9 h 15 quand rien n'attend (file du courrier, affaires, Canal) ;
+  sauter un passage d'OpenBot et le dire une fois quand Google n'est pas relié ; brancher `courrier.mjs` sur le guetteur (deux
+  recherches Gmail en moins toutes les 5 minutes, aucun jeton gagné) ; remplacer la session quotidienne chaque semaine.
+- Manque pour chiffrer : sur le serveur, le nombre de passages d'OpenBot par jour et par raison, la part rendue `[SILENT]`, les
+  jetons par passage (rapport d'usage d'OpenBot), la consommation de JARVIS par type (mesurée depuis la 0.18.0).
+- Nouveautés de Grok Bot relevées le même jour : `docs/grok-plateforme.md` (8/12).
+
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
 `veille-ia.mjs` (`genre: "sortie"`, marque `majeure`, une au plus par passage en plus des deux nouveaux outils), consigne
