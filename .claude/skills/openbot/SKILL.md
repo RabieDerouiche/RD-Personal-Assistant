@@ -92,6 +92,8 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 - **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.86.1 ; en service sur le serveur depuis le 8/12 à 9 h 46, plafond relevé à 2500M le 8/12 (demande nᵒ 15) : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
+- **Ses webhooks passent par un hôte public qui coupe parfois la poignée de main TLS** (8/12/2026, un Réveil pas parti) : JARVIS
+  réessaie depuis la 0.187.0 ; au journal, « parti au Nᵉ essai » ou « reseau, <code> » (`docs/openbot.md`, 8/12).
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
   réussi. Consignes des bots : 2000 caractères au plus (limite du champ de l'app ; contrôlé par le banc).
 

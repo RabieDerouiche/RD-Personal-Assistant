@@ -464,6 +464,12 @@ consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72
 - **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Échéances, À toi, Tâches] et `jours` 7 (avant : quatre à cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). Reposée sur le serveur le 8/12/2026 à 13 h 40 (demande nᵒ 17, `jarvis-openbot-consignes appliquer`, les 7 agents « a-jour »). Depuis la 0.185.0 (les sujets), la Veille ne lit plus l'onglet Dossiers : `sujets_lire` le remplace.
 - **Courrier** : tri sans IA au-dessus de la correction de la 0.184.0 : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller ; seul un mail écrit par quelqu'un ouvre un lot de 15 minutes. À lire après la mise à jour dans Équipe › Coût, « Les routines » : le nombre de réveils « courrier-lot » par jour.
 
+## 8/12/2026 : un webhook coupé se réessaie (JARVIS 0.187.0)
+
+- Défaut constaté : le Réveil de 13 h 15 n'est pas parti (« reseau »). Diagnostic du serveur (demande nᵒ 18, cause probable) : l'hôte public de ses webhooks coupe la poignée de main TLS environ une fois sur deux (10 `ECONNRESET` sur 20 essais sans rien envoyer) ; les trois fichiers de webhook visent cet hôte, inchangés depuis le 3/12 ; OpenBot n'a rien reçu.
+- JARVIS réessaie une erreur du réseau jusqu'à quatre fois, avec le même envoi (identifiant, horodatage, signature) ; le journal dit « reseau, <code> » ou « parti au Nᵉ essai ». Un délai dépassé ou un refus ne se réessaie pas. Non vérifié : qu'OpenBot écarte un envoi reçu deux fois.
+- À signaler à OpenBot (nightly-labs) si les coupures durent ; pas prouvé qu'elles viennent de la 0.86.1.
+
 ## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
 
 - Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
