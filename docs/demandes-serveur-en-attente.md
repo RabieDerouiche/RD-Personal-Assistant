@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**PRÊTE (8/12/2026, à envoyer à « Serveur JARVIS 5 » après la fusion ; elle s'accorde avec la nᵒ 15 : si celle-ci n'est pas passée, une seule mise à jour et un seul redémarrage pour les deux) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
+**ENVOYÉE (8/12/2026, 10 h 40, Paris, à « Serveur JARVIS 5 », main au commit `6942a67`, PR #483 ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`, puis à noter ici et dans `docs/jarvis-os.md`) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
 (`docs/sujets.md` ; `docs/jarvis-os.md`, 0.185.0.)
 - Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; dans `state.json`, des nombres seulement (cartes mises de côté, présence et taille de `cotePrep`) ; présence de `sujets.json` (attendu : absent) ; `jarvis-openbot-consignes etat`.
 - Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), puis `/root/rd` à main.

@@ -23,8 +23,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
   de « Pour moi »). Retiré : `preparer.mjs` et son banc (la 0.179.0). Bancs : `sujets` 99, `proactif` 32, `radar` 188, `server`
   (« 0.185 »), app segments 185, 174, 86.
 - Numéro : écrit sous « 0.182.0 », renuméroté 0.185.0 à la fusion de main (les 0.182.0 à 0.184.0 y sont entrées entre-temps).
-- Sur le serveur : rien tant que la demande groupée nᵒ 16 n'est pas passée (`docs/demandes-serveur-en-attente.md` : étape 0,
-  consigne d'OpenBot reposée, contrôles). L'inventaire des 3 mois se lance de l'écran (bouton), pas par la demande.
+- Dans main : PR #483 (`6942a67`, CI verte sur les quatre tâches). Sur le serveur : demande groupée nᵒ 16 envoyée le 8/12 à
+  10 h 40 à « Serveur JARVIS 5 » (`docs/demandes-serveur-en-attente.md` : étape 0, consignes d'OpenBot reposées, contrôles) ;
+  compte rendu à lire et à noter. L'inventaire des 3 mois se lance de l'écran (bouton), pas par la demande.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
 - Reste (dit dans `docs/sujets.md`) : l'écran Dossiers de l'app lit encore l'onglet Dossiers ; l'onglet Échéances reste à part ;
