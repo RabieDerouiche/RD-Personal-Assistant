@@ -14,6 +14,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
+**Chantier du 8/12/2026 (Claude ; branche `claude/nice-lamport-ykfvnb`) : outils tiers, agents moins chers, `CLAUDE.md` allégé.** Fini, rien pour le serveur.
+- Dix outils tiers examinés (CodeGraph, Graphify, Context7, 21st MCP, Strix, Agent Skills, Agent Reach, Scrapling, ScrapeGraph, Claude Code Setup) : aucun installé. CodeGraph 1.6.7 mesuré sur une copie du dépôt, trois questions posées à Sonnet avec et sans lui : coût équivalent 0,469 $ contre 0,420 $ (+12 %), `index.html` non indexé (202 fichiers sur 440). Ne pas le remesurer tant que le dépôt n’a pas beaucoup grossi.
+- Deux agents en lecture seule dans `.claude/agents/` : `eclaireur` (Haiku) et `lecteur` (Sonnet) ; vérifié par un passage réel que chacun tourne sur son modèle. Essai des mêmes trois questions sur Haiku : les 18 appels de la première retrouvés, coût équivalent dix fois plus bas que Sonnet, plus de tours. Règle d’emploi : `CLAUDE.md`, « Forfait partagé ».
+- `CLAUDE.md` : 14 976 jetons mesurés, 12 895 après (règle des agents comprise) ; les paragraphes raccourcis sont recopiés mot pour mot dans `docs/instructions-detail.md`, « Sorti le 8/12/2026 ». Les règles denses (données bancaires, sécurité, QCM, serveur, fusion) n’ont pas été touchées. Banc `skills` vert (84).
+- Non fait : un contrôle « page modifiée sans journal ». Mesure : les 13 dernières fusions dans main qui touchent la page ont toutes le journal.
+
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).
 - Écrit et vert ici : `sujets.mjs` (registre `sujets.json`, tri de toute entrée par une seule porte, revue par Opus, questions de
