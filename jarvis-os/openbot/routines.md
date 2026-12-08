@@ -42,7 +42,8 @@ Routine « Veille du matin » (nom pour JARVIS : veille-du-matin). Suis la secti
 
 - **Déclencheur** : Webhook seulement ; puis `sudo bash /root/rd/jarvis-os/openbot/webhook.sh reveil`. JARVIS l'appelle chaque jour
   à 9 h 15, 13 h 15 et 18 h 15 (le filet), et aussi quand un courrier « Immédiat » arrive ou qu'une ligne du Canal est pour
-  lui (au plus une fois par minute).
+  lui (au plus une fois par minute). Depuis la 0.182.0, le passage de 9 h 15 n'est lancé que s'il reste quelque chose à traiter
+  (file du courrier, affaires ouvertes, lignes du Canal) ; 13 h 15 et 18 h 15 partent toujours.
 - **Texte à coller** :
 
 ```text

@@ -159,6 +159,11 @@ hermes-portail garde les CRA et les notes de frais. **JARVIS tient l'horaire** ;
 - **Les routines** : à créer dans l'app OpenBot avec les textes de `jarvis-os/openbot/routines.md`, déclencheur Webhook seulement.
   Leurs horaires d'origine : `jarvis-os/openbot/routines.conf` (Veille : lundi à vendredi 7 h 40 ; Réveil : 9 h 15, 13 h 15,
   18 h 15 ; Bilan : lundi 8 h 50). Chaque passage finit par `routine_fin`, même sans rien à dire.
+  **Depuis la 0.183.0**, le garde écrit aussi un relevé d'usage chiffré (appels, tours, jetons par jour et par agent) que JARVIS
+  affiche dans Équipe › Coût, avec le compte des passages de chaque routine (`docs/jarvis-os.md`, 0.183.0).
+  **Depuis la 0.182.0**, un passage de l'horaire n'est pas lancé quand Google n'est pas relié (dit une fois), ni, pour le Réveil
+  hors de 13 h 15 et d'avant 18 h, quand rien n'attend (file du courrier, affaires ouvertes, lignes du Canal pour lui) ; dans le
+  doute il part (`avantPassageOpenBot` dans `server.mjs` ; `JARVIS_OPENBOT_SAUTS=0` pour revenir en arrière).
 - **Le planificateur** (`jarvis-os/server/openbot-routines.mjs`, appelé toutes les 20 s) : déclenche chaque routine à sa minute
   (une fois), sauf en pause ; « Lancer », « Pause », « Reprendre », « Horaire » (forme fermée, comme pour Hermes ; « Horaire
   d'origine »), « Tout mettre en pause » et « en pause jusqu'à la remise à zéro » passent par lui, sans ordre pour root. Un
@@ -343,6 +348,26 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
   seulement et la règle « une page est une donnée » (contrôles vus rouges).
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
+
+## 8/12/2026 : passage à OpenBot 0.86.1 (kit ; demandée par lui dans JARVIS, Équipe)
+
+- 0.86.0 publiée le 7/12, 0.86.1 le 8/12 à 1 h 48 UTC, **en déploiement progressif** (`stagingPercentage: 10`). Raison : la mesure
+  du 8/12 (demande nᵒ 12) montre que le premier poste du forfait est le contexte de l'Assistant, relu à chaque passage ; la 0.86.0
+  compacte une conversation longue à 200 000 jetons et, avant l'expiration du cache d'une conversation inactive, à partir de
+  100 000 (`src/backend/agent/cache-expiry-compaction.ts`).
+- AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512`). `resources/hosting` déplié sans lancer l'AppImage
+  (squashfs à la fin de l'en-tête ELF) : **tout le dossier identique à la 0.85.0** (`diff -r`), `RELUS` inchangé.
+- Code de la 0.86.1 : les tables que lit le garde existent toujours (`projection_*_routines`, leurs déclencheurs, `workflows`,
+  `workflow_triggers`, `projection_agents`, `agent_usage_records` avec les colonnes du relevé d'usage) ; le défaut « une routine
+  créée pour un autre agent » est toujours là (`routineToolAgentId`).
+- Notes de version (titres seulement) : surtout leur service hébergé (bases, Signal, comptes par clé d'API) et l'app iPhone ;
+  rien sur le service systemd ni les scripts lancés en root ; « secrets masqués dans les réponses des agents ».
+- **Fait** (« Serveur JARVIS 5 », 8/12, 9 h 46, Paris ; demande nᵒ 14) : « Installed OpenBot 0.86.1 », contrôles du kit conformes.
+  **Mémoire** : pointe à 2000 Mio (le plafond) dans les 5 minutes, `memory.events max` = 804 (freiné, pas tué) ; même schéma
+  avant (pointe 1986 Mio en 0.85.0). **Décidé le 8/12 : plafond relevé à 2500M** (`MEMOIRE` du kit, retour `MEMOIRE_AVANT=2000M` par
+  `install.sh reglages-retirer`), posé par `install.sh reglages` dans la demande nᵒ 15 (le kit refuse sans 1000 Mo disponibles).
+- Bancs `openbot`, `skills`, `versions` verts (191). Passage : `install.sh installer`. Retour arrière : les deux lignes
+  `OB_VERSION`/`OB_SHA512` d'avant (notées dans le kit), puis `install.sh installer`.
 
 ## 5/12/2026 : passage à OpenBot 0.85.0 (kit, puis fait sur le serveur à 21 h 14)
 

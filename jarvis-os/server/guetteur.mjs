@@ -8,7 +8,9 @@
    n'arrête ni le guetteur ni les autres modules. Aucun outil MCP, rien n'est écrit dans Gmail. */
 const REQUETE = 'newer_than:2d -in:sent -in:drafts -in:spam -in:trash';
 
-export function createGuetteur({gmail, modules = [], now = Date.now, log = () => {}, periode = 5 * 60e3, n = 30}) {
+/* 0.182.0 : `premiers` : des modules relus avant les autres (le courrier : un « Immédiat » n'attend pas la lecture du Radar) */
+export function createGuetteur({gmail, modules: suivants = [], premiers = [], now = Date.now, log = () => {}, periode = 5 * 60e3, n = 30}) {
+  const modules = [...premiers, ...suivants];
   let dernier = 0, signature = null, occupe = null;
   const E = {tours: 0, reveils: 0, nouveaux: 0, erreur: '', erreurLe: 0, dernierTour: 0, dernierReveil: 0};
   const sig = (fils) => fils.map((t) => String(t.id) + ':' + String(t.historyId || '')).sort();

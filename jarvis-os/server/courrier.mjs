@@ -25,8 +25,15 @@ export function surveilles(rows) {
   return rows.slice(1).filter((r) => BOTS_SURVEILLES.includes(low(r[iB])) && /^immediat/.test(low(r[iU]))).map((r) => ({qui: clip(r[iQ], 60), bot: low(r[iB]) === 'kairos' ? 'Kairos' : 'Iris', adresses: adressesDe(r[iA])})).filter((x) => x.adresses.length);
 }
 
-export const COURRIER_TOUT_Q = 'in:inbox category:primary newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3;
-export function createCourrier({S, save, now = Date.now, chercher, lireExpediteurs, reveiller = () => {}, actif = () => true, log = () => {}, moi = () => '', tout = () => false, lotMs = COURRIER_LOT_MS}) {
+/* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés : 0 fil sur 10 jours, 42 sur 2 jours sans ce
+   critère) ; rien n'entrait dans la file depuis le 26/11. La boîte principale = la boîte de réception moins les autres catégories. */
+export const COURRIER_TOUT_Q = 'in:inbox -category:promotions -category:social -category:updates -category:forums newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3, COURRIER_FILET_MS = 30 * 60e3;
+/* 0.182.0 : `guet` branche le courrier sur le guetteur des mails (guetteur.mjs, une recherche d'identifiants toutes les 5 minutes) : il
+   rend le compte de ses réveils (il monte dès qu'un fil est nouveau ou a bougé), ou null quand il ne sait pas (pas démarré, en erreur,
+   en retard). Même compte qu'à la dernière recherche réussie : Gmail n'est pas interrogé (avant : deux recherches avec les messages à
+   chaque passage, mail ou pas). Filet : une recherche au moins toutes les 30 minutes. Le réveil en lot ne dépend pas de la recherche. */
+export function createCourrier({S, save, now = Date.now, chercher, lireExpediteurs, reveiller = () => {}, actif = () => true, log = () => {}, moi = () => '', tout = () => false, lotMs = COURRIER_LOT_MS, guet = null, filetMs = COURRIER_FILET_MS}) {
+  let jetonVu, cherche = 0;
   const C = () => (S.courrier = S.courrier || {file: [], vus: [], depuis: 0, lu: 0, lignes: [], erreur: ''});
   let enCours = false;
   async function tic() {
@@ -38,8 +45,10 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       if (!c.lignes.length || t - (c.lu || 0) > 30 * 60e3) { c.lignes = surveilles(await lireExpediteurs()); c.lu = t; }
       const toutes = c.lignes.flatMap((l) => l.adresses.map((a) => ({a, l}))).slice(0, 30), large = !!tout();
       if (!toutes.length && !large) { c.erreur = ''; save(); return {nouveaux: 0}; }
+      let jeton = null; if (guet) { try { jeton = guet(); } catch { jeton = null; } }
+      const fouille = jeton == null || jeton !== jetonVu || t - cherche >= filetMs;
       const q = 'newer_than:2d {' + toutes.map((x) => 'from:' + x.a).join(' ') + '}';
-      const threads = toutes.length ? ((await chercher(q)) || {}).threads || [] : [], vus = new Set(c.vus), nouveaux = [];
+      const threads = fouille && toutes.length ? ((await chercher(q)) || {}).threads || [] : [], vus = new Set(c.vus), nouveaux = [];
       /* 0.94.0 : le fil est lu message par message. Avant, seul son DERNIER message comptait : un brouillon posé dans le fil (une réponse
          préparée par Hermes ou par JARVIS, modifiée ensuite) ou le message d'un tiers en copie cachait le mail de l'expéditeur surveillé,
          qui n'était alors jamais mis dans la file. Désormais : le plus récent message d'un expéditeur surveillé, pas encore vu ; un
@@ -58,8 +67,9 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       /* 0.173.0 (sa demande du 7/12/2026 : « chaque mail reçu, il doit le traiter, préparer une réponse ou une action pour moi ») : avec
          « tout », chaque mail nouveau de la boîte principale (ni promotions, ni réseaux, ni notifications : la catégorie de Gmail) entre
          aussi dans la file, pour l'Assistant d'OpenBot. Rien d'ancien la première fois ; même règle de fil (brouillon ignoré, déjà répondu). */
-      if (large) {
-        if (!c.toutDepuis) c.toutDepuis = t;
+      /* une requête changée repart de maintenant : sinon tout ce qu'elle trouve depuis l'ancien toutDepuis entrerait d'un coup (8/12/2026) */
+      if (large && (!c.toutDepuis || c.toutQ !== COURRIER_TOUT_Q)) { c.toutDepuis = t; c.toutQ = COURRIER_TOUT_Q; }
+      if (large && fouille) {
         const surv = (de) => toutes.some((y) => de === y.a || de.endsWith('@' + y.a) || de.endsWith('.' + y.a));
         for (const th of ((await chercher(COURRIER_TOUT_Q)) || {}).threads || []) {
           const ms = (th.messages || []).filter((m) => m && !etiq(m).includes('DRAFT'));
@@ -70,6 +80,7 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
           nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: '', bot: 'OpenBot', etat: 'a_traiter', recu: t, importance: 'normal'});
         }
       }
+      if (fouille) { jetonVu = jeton; cherche = t; c.cherche = t; }   /* après les deux recherches : une erreur n'use pas le signal */
       c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = '';
       /* un « Immédiat » réveille tout de suite (et ce réveil prend aussi ce qui attend) ; les autres, en lot : un réveil au plus quand le plus
          ancien attend depuis lotMs, pour ne pas lancer un tour d'OpenBot (le forfait) par mail */

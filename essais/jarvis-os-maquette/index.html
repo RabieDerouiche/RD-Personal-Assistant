@@ -1512,6 +1512,9 @@
   .rel-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; } .rel-it { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; } .rel-it.is-done { opacity: .75; }
   .rel-tx { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; } .rel-tx b { font-size: 13px; color: var(--accent); } .rel-tx span { overflow-wrap: anywhere; font-size: 14px; }
   .rel-panel .inp { width: 100%; margin-bottom: 8px; } .conso-t td:nth-child(n+2), .conso-t th:nth-child(n+2) { text-align: right; }
+  /* 0.183.0 : « OpenBot cette semaine » : une valeur, son détail dessous ; les cellules reviennent à la ligne (jamais plus larges que l'écran) */
+  .conso-ob .cost-t td, .conso-ob .cost-t th { white-space: normal; } .conso-ob .conso-v { display: block; } .conso-ob .conso-s { display: block; color: var(--dim); font-size: 11.5px; line-height: 1.35; }
+  .conso-ob .conso-n { color: var(--muted); } .conso-ob .cost-t td:first-child { overflow-wrap: anywhere; } .conso-ob .cost-t-wrap + .cost-t-wrap, .conso-ob p + .cost-t-wrap { margin-top: 12px; }
   .sante-box { margin-top: 12px; display: grid; gap: 8px; } .sante-sys dd { white-space: normal; }
   .sa-main .btn .cost, .sa-grid .btn .cost { margin-left: auto; flex: 0 0 auto; }
   .sa-main .btn .chev, .sa-grid .btn .chev { margin-left: auto; flex: 0 0 auto; } .sa-main .btn .cost + .chev, .sa-grid .btn .cost + .chev { margin-left: 2px; }
@@ -8717,11 +8720,45 @@ void main(){
   }
   /* JARVIS OS 0.18.0 : ce que Claude a consommé cette semaine, par usage (jetons lus dans chaque réponse de Claude Code) */
   const CONSO_NOM = {chat: 'Conversation', mission: 'Missions', tour: 'Tour de Claude', siri: 'Siri', tache: 'Tâche Claude', page: 'Questions de la page', bot: 'Ordres aux bots', module: 'Tableaux de bord', test: 'Tests', autre: 'Autre'};
+  /* 0.183.0 : une seule lecture de /api/conso pour les deux panneaux (5 secondes) */
+  const consoK = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+  let consoVu = {at: 0, p: null};
+  const consoLire = () => { const JS = window.JarvisServeur; if (!consoVu.p || Date.now() - consoVu.at > 5000) consoVu = {at: Date.now(), p: JS.conso()}; return consoVu.p; };
+  /* 0.183.0 : « OpenBot cette semaine » : ce que chaque agent d'OpenBot relit à chaque appel (des nombres relevés sur le serveur par le
+     garde d'OpenBot), et les passages de ses routines comptés par JARVIS (à l'heure, par événement, à la main, pas lancés). */
+  function consoObPanel() {
+    const JS = window.JarvisServeur; if (!JS || !JS.conso || !JS.linked()) return null;
+    const box = h('div', {}, h('p', {class: 'muted', text: 'Lecture…'})), k = consoK;
+    const sec = h('section', {class: 'panel conso-ob'}, h('header', {class: 'panel-h'}, h('h2', {text: 'OpenBot cette semaine'}), h('span', {class: 'aside', text: '7 jours'})), box);
+    const modele = (m) => { const x = /(opus|sonnet|haiku|fable|mythos)-(\d+)-(\d+)/i.exec(String(m || '')); return x ? x[1][0].toUpperCase() + x[1].slice(1).toLowerCase() + ' ' + x[2] + '.' + x[3] : String(m || ''); };
+    const deux = (a, b) => h('td', {}, h('span', {class: 'conso-v', text: a}), b ? h('small', {class: 'conso-s', text: b}) : null);
+    const jm = (j) => { const x = /^\d{4}-(\d{2})-(\d{2})$/.exec(j); return x ? (+x[2]) + '/' + (+x[1]) : j; };
+    const n = (v, un, plusieurs) => v + ' ' + (v > 1 ? plusieurs : un);
+    consoLire().then((r) => {
+      const ob = r && r.openbot, ro = (r && Array.isArray(r.routines) ? r.routines : []).filter((x) => x.horaire + x.evenement + x.main + x.sautes + x.echecs > 0);
+      if (!r || (!ob && !ro.length)) { sec.remove(); return; }
+      const out = [], ag = ob && Array.isArray(ob.agents) ? ob.agents : [];
+      if (ag.length) {
+        out.push(h('div', {class: 'cost-t-wrap'}, h('table', {class: 'cost-t conso-t conso-ag'}, h('thead', {}, h('tr', {}, h('th', {text: 'Agent'}), h('th', {text: 'Appels'}), h('th', {text: 'Relu par appel'}))),
+          h('tbody', {}, ag.map((a) => h('tr', {}, deux(a.agent, modele(a.modele)), deux(String(a.appels), n(a.tours, 'tour', 'tours')), deux(k(a.moyen), 'au plus ' + k(a.plusGros))))))));
+        const auj = new Date().toLocaleDateString('en-CA', {timeZone: 'Europe/Paris'});
+        ag.forEach((a) => { const J = a.jours || [], d = J[0], f = J[J.length - 1]; if (J.length < 2 || f.moyen < 100000 || f.moyen < 1.5 * d.moyen) return;
+          out.push(h('p', {class: 'muted conso-pente', text: 'Le contexte de ' + a.agent + ' grossit : ' + k(d.moyen) + ' jetons relus par appel le ' + jm(d.jour) + ', ' + k(f.moyen) + (f.jour === auj ? ' aujourd’hui' : ' le ' + jm(f.jour)) + '. Chaque appel relit toute sa conversation : c’est le premier poste de ton forfait.'})); });
+        out.push(h('p', {class: 'muted', text: '« Relu par appel » : les jetons que l’agent relit avant chaque réponse (sa conversation, ses outils), presque tous dans le cache.' + (ob.etat === 'vieux' ? ' Relevé arrêté' + (ob.at ? ' depuis le ' + new Date(ob.at).toLocaleString('fr-FR', {timeZone: 'Europe/Paris', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) : '') + ' : le garde d’OpenBot ne tourne plus.' : '')}));
+      } else if (ob) out.push(h('p', {class: 'muted', text: ob.etat === 'illisible' ? 'Le relevé des agents d’OpenBot est illisible sur ton serveur.' : ob.etat === 'absent' ? 'Le relevé des agents d’OpenBot n’est pas encore posé sur ton serveur.' : 'Aucun appel d’un agent d’OpenBot relevé sur 7 jours.'}));
+      if (ro.length) out.push(h('div', {class: 'cost-t-wrap'}, h('table', {class: 'cost-t conso-t conso-ro'}, h('thead', {}, h('tr', {}, h('th', {text: 'Routine'}), h('th', {text: 'Passages'}), h('th', {text: 'Durée'}))),
+        h('tbody', {}, ro.map((x) => { const d = [x.horaire ? x.horaire + ' à l’heure' : '', x.evenement ? x.evenement + ' par événement' : '', x.main ? x.main + ' à la main' : ''].filter(Boolean), p = [x.sautes ? n(x.sautes, 'pas lancé', 'pas lancés') : '', x.echecs ? x.echecs + ' en échec' : ''].filter(Boolean);
+          const td = h('td', {}, h('span', {class: 'conso-v', text: String(x.horaire + x.evenement + x.main)}), d.map((t) => h('small', {class: 'conso-s', text: t})), p.map((t) => h('small', {class: 'conso-s conso-n', text: t})));
+          return h('tr', {}, h('td', {text: x.libelle || x.nom}), td, h('td', {text: x.finis ? Math.max(1, Math.round(x.duree / x.finis / 60000)) + ' min' : '—'})); })))));
+      box.replaceChildren(...out);
+    });
+    return sec;
+  }
   function consoPanel() {
     const JS = window.JarvisServeur; if (!JS || !JS.conso || !JS.linked()) return null;
     const box = h('div', {}, h('p', {class: 'muted', text: 'Lecture…'}));
-    const k = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
-    JS.conso().then((r) => {
+    const k = consoK;
+    consoLire().then((r) => {
       if (!r) { box.replaceChildren(h('p', {class: 'muted', text: 'Ton serveur ne la mesure pas encore : « Mettre à jour le serveur » dans Réglages.'})); return; }
       if (!r.types.length) { box.replaceChildren(h('p', {class: 'muted', text: 'Rien de mesuré pour l’instant : la mesure commence avec cette version du serveur.'})); return; }
       box.replaceChildren(h('div', {class: 'cost-t-wrap'}, h('table', {class: 'cost-t conso-t'}, h('thead', {}, h('tr', {}, h('th', {text: 'Usage'}), h('th', {text: 'Appels'}), h('th', {text: 'Part'}))),
@@ -8739,7 +8776,7 @@ void main(){
     return list.concat([act('Revérifier demain à 9 h', {cost: 'free', go: () => { JS.relance({quand: new Date(demain9()).toISOString(), quoi: 'Voir si ' + who + ' a répondu : « ' + String(o.text).slice(0, 90) + ' »', ligne: +String(o.id).slice(2)}).then((r) => toast(r && r.ok ? 'Relance programmée' : 'Relance refusée', r && r.ok ? 'Demain à 9 h, le serveur regarde si ' + who + ' a répondu.' : (r && r.error) || '')); return null; }})]);
   };
   const VSM = VIEWS.suivi;
-  VIEWS.suivi = (el) => { VSM(el); const sys = Array.from(el.querySelectorAll('.panel')).find((p) => /État des systèmes/.test((p.querySelector('h2') || {}).textContent || '')); const sb = santeBox(); if (sb && sys) sys.append(sb); [missionsPanel(), relancesPanel(), consoPanel()].filter(Boolean).forEach((mp) => { if (sys) sys.before(mp); else el.append(mp); }); };
+  VIEWS.suivi = (el) => { VSM(el); const sys = Array.from(el.querySelectorAll('.panel')).find((p) => /État des systèmes/.test((p.querySelector('h2') || {}).textContent || '')); const sb = santeBox(); if (sb && sys) sys.append(sb); [missionsPanel(), relancesPanel(), consoPanel(), consoObPanel()].filter(Boolean).forEach((mp) => { if (sys) sys.before(mp); else el.append(mp); }); };
 
   /* v17.15 : alertes en direct. Pendant que Jarvis est ouvert : un son et un bandeau quand un bot répond à un de tes ordres
      ou qu'une nouvelle demande t'attend, avec « Écouter » et « Voir ». Rien n'est lu à la première lecture de Pilotage. */
@@ -11331,7 +11368,7 @@ void main(){
     const segBar = (cur, opts, on) => h('div', {class: 'seg ux-seg', role: 'group', 'aria-label': 'Filtre'}, opts.map(([k, l, n]) => h('button', {type: 'button', 'aria-pressed': String(cur === k), 'data-f': k, onclick: () => on(k)}, l, n ? h('b', {text: String(n)}) : null)));
     const harvest = (fn) => { const box = h('div'); try { fn(box); } catch (e) { console.warn('refonte UX', e); } return [...box.children]; };
     const h2Of = (n) => { const x = n.querySelector && n.querySelector('h2'); return x ? x.textContent.trim() : ''; };
-    const COUT = /^(Coût de la semaine|File d'attente des bots|Claude cette semaine)/, SYS = /^État des systèmes/, TACHES = /^Mes tâches/, PAPL = /^Papiers$/, ORD = /^Tes ordres/;
+    const COUT = /^(Coût de la semaine|File d'attente des bots|Claude cette semaine|OpenBot cette semaine)/, SYS = /^État des systèmes/, TACHES = /^Mes tâches/, PAPL = /^Papiers$/, ORD = /^Tes ordres/;
     document.head.append(h('style', {text: '.ux-seg{position:sticky;top:calc(var(--top-h, 64px) + 4px);z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:14px;background:rgba(4,10,28,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(var(--c1),.25)}'
       + '.ux-seg button{min-height:38px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 13.5px var(--sans);white-space:nowrap;cursor:pointer}'
       + '.ux-seg button[aria-pressed="true"]{color:#031022;background:linear-gradient(90deg,rgb(var(--c2)),rgb(var(--c1)))}.ux-seg b{font:600 12px var(--display);margin-left:4px;opacity:.85}'}));
@@ -11344,7 +11381,7 @@ void main(){
       if (f === 'rout') { V_AUTO(el); return; }
       /* 0.73.0 : le coût seul, construit directement, dans l'ordre de l'ancien Suivi (avant : tout Suivi était construit, missions, relances,
          santé du serveur et leurs lectures comprises, pour n'en garder que ces trois panneaux) */
-      if (f === 'cout') { [LINK.on && LV.t.jour ? costPanel() : null, queuePanel(), consoPanel()].filter((n) => n && COUT.test(h2Of(n))).forEach((n) => el.append(n)); return; }
+      if (f === 'cout') { [LINK.on && LV.t.jour ? costPanel() : null, queuePanel(), consoPanel(), consoObPanel()].filter((n) => n && COUT.test(h2Of(n))).forEach((n) => el.append(n)); return; }
       const parts = harvest(V_SUIVI).filter((n) => !SYS.test(h2Of(n)) && !TACHES.test(h2Of(n)) && !PAPL.test(h2Of(n)));
       parts.filter((n) => !COUT.test(h2Of(n))).forEach((n) => el.append(n));
       harvest(V_EQ).filter((n) => ORD.test(h2Of(n))).forEach((n) => el.append(n));   /* tes ordres : ce que tu as demandé */
@@ -15750,8 +15787,11 @@ void main(){
       const pn = h('section', {class: 'panel', id: 'nd-frise'}, h('header', {class: 'panel-h'}, h('h2', {text: 'Frise des passages'}), h('span', {class: 'aside', text: '14 jours'})));
       el.append(pn);
       if (!NDF.d) { pn.append(h('p', {class: 'empty', text: 'Lecture des passages…'})); return; }
-      const ps = NDF.d.passages || [], j0 = new Date(); j0.setHours(0, 0, 0, 0);
+      const j0 = new Date(); j0.setHours(0, 0, 0, 0);
       const jourDe = (at) => Math.round((j0 - new Date(new Date(at).setHours(0, 0, 0, 0))) / 864e5);
+      /* 0.183.0 : la liste suit la frise (14 jours du calendrier) : le serveur rend 14 × 24 heures, un passage du 15e jour restait dans la liste
+         sans son point (le matin seulement : le contrôle du banc cassait selon l'heure) */
+      const ps = (NDF.d.passages || []).filter((p) => { const k = jourDe(p.at); return k >= 0 && k <= 13; });
       const cls = (p) => (p.etat === 'erreur' ? 'ko' : p.etat === 'ok' ? 'ok' : 'cours');
       pn.append(h('div', {class: 'nd-fr-bande', 'aria-hidden': 'true'}, Array.from({length: 14}, (_, i) => 13 - i).map((k) => {
         const dj = new Date(j0 - k * 864e5), du = ps.filter((p) => jourDe(p.at) === k);

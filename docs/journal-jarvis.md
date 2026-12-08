@@ -639,6 +639,18 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 8/12/2026 : 0.183.0, « OpenBot cette semaine » (Équipe › Coût) ; la liste des passages de Nod suit sa frise
+- **Pourquoi** : la mesure du serveur du 8/12 montre que le premier poste du forfait est ce que l'Assistant d'OpenBot relit à chaque appel ; aucun écran ne le montrait. Serveur : `docs/jarvis-os.md`, 0.183.0.
+- **Fait** :
+  - `consoObPanel()` : panneau `.conso-ob` « OpenBot cette semaine », placé après « Claude cette semaine » dans Équipe › Coût et dans Suivi ; il se retire seul si le serveur ne rend ni relevé ni passage (serveur d'avant) ;
+  - tableau `.conso-ag` (trois colonnes : Agent et son modèle, Appels et tours, « Relu par appel » en moyenne et « au plus ») ; une phrase `.conso-pente` par agent dont le contexte moyen du dernier jour vaut au moins 100 000 jetons et 1,5 fois celui du premier jour ; relevé absent, illisible ou arrêté : dit en une phrase ;
+  - tableau `.conso-ro` (Routine, Passages avec le détail « à l'heure », « par événement », « à la main », « pas lancés », « en échec », Durée moyenne), seulement les routines qui ont un passage compté ;
+  - `consoLire()` : une seule lecture de `/api/conso` pour les deux panneaux (5 secondes) ; les cellules de ce panneau reviennent à la ligne (pas de défilement de côté) ;
+  - **Nod › Activité** : la liste des passages ne garde que les 14 jours du calendrier de la frise (le serveur rend 14 × 24 heures : le matin, un passage du 15ᵉ jour restait dans la liste sans son point).
+- **Testé** : banc de bout en bout (`banc-serveur.mjs`), cinq contrôles 0.183.0 (ordre des panneaux, lignes, nombres en clair, pente dite pour le seul agent qui grossit, routine lancée à la main comptée, rien ne dépasse de l'écran) ; segment « la frise des 14 jours » du banc de l'app : rouge le 8/12 à 8 h 35 (CI et ici), vert après la correction.
+- **Non prouvé** : les cinq contrôles du panneau n'ont pas été vus rouges par un passage (le passage sur le code d'avant s'est arrêté plus tôt, sur une exception de charge) ; ceux du serveur l'ont été.
+- **Reste** : non vu sur son iPhone ; pas de courbe jour par jour (les nombres par jour sont rendus par le serveur, `jours`, sans être dessinés).
+
 ### 7/12/2026 : 0.178.0, la Veille IA se tranche, une carte à la fois
 - **Pourquoi** : défauts constatés le 7/12 (points sur des outils absents de son système ; « Je veux l'essayer » n'ouvrait qu'une discussion préparée ; écran qui glisse deux fois, « Lecture… » sans fin). Serveur : `docs/jarvis-os.md`, 0.178.0.
 - **Fait** (bloc 0.140.0 réécrit ; sommaire, filtres par catégorie, carte vedette et « Je veux l'essayer » retirés, leur CSS aussi) :

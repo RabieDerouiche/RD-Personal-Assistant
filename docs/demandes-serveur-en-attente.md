@@ -1,6 +1,58 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (7/12/2026, vers 23 h 30, à « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`, puis à noter ici et dans `docs/jarvis-os.md`) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
+**ENVOYÉE (8/12/2026, à « Serveur JARVIS 5 », après les PR #479 et #481) : demande groupée nᵒ 15, JARVIS 0.184.0 (courrier « tout »), plafond d'OpenBot à 2500M, lecture SSH**
+- Étape 0 : `/opt/rd` et `/root/rd` à main, redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), version servie 0.184.0.
+- Modification 1 (courrier, par le redémarrage) : contrôles dans `state.json` (nombres seulement) : `courrier.toutQ` = la nouvelle requête, `courrier.toutDepuis` = l'heure du redémarrage, `courrier.erreur` vide. Retour : `JARVIS_COURRIER_TOUT=0` dans `jarvis.service.d/`, ou `/opt/rd` au commit d'avant et redémarrage.
+- Modification 2 : `sudo bash jarvis-os/openbot/install.sh reglages` depuis `/root/rd` (sans redémarrer OpenBot). Lectures d'avant : mémoire du serveur (totale, disponible), `MemoryCurrent`/`MemoryPeak` d'openbot, `memory.events`. Contrôles : `MemoryMax` 2500M (fichier et en cours), OpenBot pas relancé. Retour : `install.sh reglages-retirer` (2000M).
+- Lecture SSH (Veille IA, point `82643c0704d3`, déclaration commune Anthropic et OpenAI du 5/12/2026 ; la phrase de la veille sur un type de clé ECDSA P-384 par défaut n'est pas confirmée par les notes d'OpenSSH lues le 8/12) : `ssh -V`, `sshd -T | grep -E '^(kexalgorithms|hostkeyalgorithms)'`, `ssh -vv -o BatchMode=yes localhost true 2>&1 | grep 'kex: algorithm'`. Rien à changer, aucune clé régénérée.
+- Compte rendu : à lire par `list_events` et à noter ici.
+
+**FAIT (8/12/2026, 9 h 46, Paris, « Serveur JARVIS 5 », main au commit `4f1003a`, PR #476) : demande groupée nᵒ 14, OpenBot 0.85.0 → 0.86.1**
+Résultat : `/root/rd` et `/opt/rd` à `4f1003a` (`/root/rd` était détaché : mis à jour par `fetch` et `checkout` ; JARVIS pas redémarré, rien de l'app ni du serveur). Avant : 0.85.0, plafond 2000M, droits conformes, garde 3 routines ; mémoire 1405 Mio, **pointe 1986 Mio**. `install.sh installer` : SHA-512 conforme, « Installed OpenBot 0.86.1 », sortie 0. Contrôles : service actif depuis 9 h 46, plafond 2000M, droits inchangés, `garde.sh passer` sans changement, webhooks posés (640 root:jarvis), `managed-settings.json` valide, journal sans erreur nouvelle (code 143 = arrêt de l'ancien processus ; « provider did not start » déjà là avant). **Mémoire 5 minutes après : 1295 Mio, pointe 2000 Mio, `memory.events max` = 804** (freiné au plafond, aucun arrêt forcé) : écart à décider (relever le plafond ou limiter les passages simultanés).
+- Étape 0 : `git -C /root/rd pull --ff-only` (et `/opt/rd` + redémarrage de JARVIS seulement s'il est en retard sur main ; hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucun passage d'OpenBot en cours).
+- Lecture d'avant : `bash jarvis-os/openbot/install.sh etat` (version, plafond, droits) et `garde.sh etat`.
+- Modification (une question) : `sudo bash jarvis-os/openbot/install.sh installer` depuis `/root/rd` (télécharge, vérifie SHA-512 et les 4 scripts root relus, relance OpenBot, garde ses données).
+- Contrôles : « Installed OpenBot 0.86.1 », service actif, plafond 2000M, droits d'openbot inchangés, `garde.sh passer` (3 routines, rien de changé), webhooks posés, `managed-settings.json` présent, journal d'OpenBot sans erreur cinq minutes après, mémoire d'OpenBot (pointe) par rapport au plafond.
+- Retour arrière : dans `/root/rd`, `OB_VERSION`/`OB_SHA512` de la 0.85.0 (notés dans le kit) puis `install.sh installer`.
+
+**ENVOYÉE (Claude, 8/12/2026, 9 h 12, à « Serveur JARVIS 5 », session neuve ; main au commit `1c307cb`, PR #474) : demande groupée nᵒ 13, JARVIS 0.183.0, relevé d'usage d'OpenBot, lectures du courrier**
+- Étape 0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, `git -C /root/rd pull --ff-only`, version servie 0.183.0 (pas entre 12 h 15 et 13 h 20 ; aucune mission ni routine en cours).
+- Étape 1 : `sudo bash jarvis-os/openbot/garde.sh installer` depuis `/root/rd` ; contrôles : dossier et fichier du relevé (root:jarvis 750 et 640), lisible par jarvis, minuterie active, passage du service sous l'unité durcie (`Result=success`), `garde.sh usage` (le tableau), `garde.sh etat` (3 routines, rien de changé).
+- Étape 2, lectures seules : état du courrier (dates, erreur, nombres, jamais un objet ni un expéditeur), Google relié, nombre de jetons `courrier` et `executant`, interrupteurs de l'unité, lignes du journal, nombre de lignes de l'onglet Expéditeurs par niveau, un tour du guetteur après la mise à jour ; conclusion attendue : le courrier tourne-t-il, depuis quand ne met-il plus rien en file, cause probable.
+- Retour arrière : `git reset --hard` au commit noté puis redémarrage ; sans revenir en arrière, `JARVIS_OPENBOT_SAUTS=0` et `JARVIS_COURRIER_GUETTEUR=0` ; garde : réinstallé depuis `891617c`.
+- Compte rendu : à lire par `list_events` et à noter ici.
+
+**FAIT (8/12/2026, 8 h 05, « Serveur JARVIS 4 ») : demande groupée nᵒ 12, MESURE en lecture seule**
+Résultat (lu dans la session du serveur ; rien écrit hors de `/tmp/mesure`, effacé ; base d'OpenBot en lecture seule) :
+- Repères : `/opt/rd` et `/root/rd` à `891617c`, 0.181.0 servie. Demande nᵒ 11 : faite le 7/12 à 23 h 42.
+- Routines d'OpenBot, du 4 au 8/12 : 23 passages gardés, 0 échec, 0 sans compte rendu ; raisons : `horaire` 16, `canal` 6,
+  `jarvis` 1, **aucun `courrier` ni `courrier-lot`** ; Réveil de l'horaire : 4 à 9 h 15, 4 à 13 h 15, 4 à 18 h 15, durée médiane
+  0,2 à 0,3 minute (ils ne trouvent rien à faire) ; Veille 0,6 à 0,9 minute.
+- File du courrier : **une seule entrée, du 26/11** ; aucun « rien à faire ». À éclaircir (demande suivante) : le courrier
+  tourne-t-il (`depuis`, `lu`, `toutDepuis`, `erreur`, nombre de lignes surveillées, jeton `courrier` actif) ?
+- Consommation de JARVIS lui-même (`conso`) : un à deux appels par jour (radar, jeux, commandes, préparation, mission), de
+  l'ordre de 20 000 à 200 000 jetons par jour, cache compris : négligeable.
+- **OpenBot 0.85.0, Assistant (Opus 5.5, effort moyen)** : jetons lus en cache par appel, médiane par jour : 33 000 (3/12),
+  49 000 (4/12), 182 000 (5/12), 241 000 (6/12), 278 000 (7/12), **428 000 (8/12)** ; maximum d'un appel : 1 032 000 (7/12) ;
+  le 7/12 : 16 tours, 5,65 millions de jetons lus en cache et 1,0 million écrits ; le 8/12 avant 8 h : 2 tours, 857 000 lus et
+  131 000 écrits. La conversation de l'Assistant grossit chaque jour et chaque passage de routine la relit. Aucune réponse
+  exactement `[SILENT]` dans la base.
+- Nod (pont OCP) : 18 à 154 appels par jour, au plus 297 000 jetons écrits en cache par jour ; passages et jetons par routine non
+  mesurables (l'API de Nod rend 404 sur l'historique, le pont journalise des appels).
+- Forfait : aucun pourcentage sur le disque ; `hermes-garde-forfait` ne mesure rien tant qu'Hermes est arrêté (0,2 s, aucun
+  réseau) ; dernier relevé « forfait » de la santé de JARVIS : 30/11.
+- La session du serveur elle-même relit 358 000 jetons à chaque étape (4,9 millions lus pour cette seule mesure) : à remplacer.
+- **Ce que ça change** : le premier poste est le contexte de l'Assistant d'OpenBot. OpenBot 0.86.0 (7/12 ; notes de version
+  lues le 8/12) compacte une conversation Claude à 200 000 jetons par défaut (400 000 avant), et à 100 000 avant l'expiration du
+  cache d'une conversation inactive : la mise à jour 0.85.0 → 0.86.1 est le premier gain. Le « tri léger avant réveil » n'a
+  aucune base : aucun réveil n'est encore venu du courrier.
+(aucune modification, aucun redémarrage, des nombres seulement). Sur 7 jours : passages des routines d'OpenBot par jour et par
+raison (`openbotRoutines` de `state.json`), file du courrier (entrées par jour, part « rien à faire », délai de traitement),
+consommation de JARVIS par type (`conso`), réveils du guetteur et erreurs au journal, tours et jetons de l'Assistant d'OpenBot
+(sa base ouverte en lecture seule, sans contenu de message ; part de `[SILENT]`), passages de Nod, dernier relevé du forfait
+déjà sur le disque, minuteries. Sert à chiffrer avant de construire le tri léger avant réveil et l'écran de consommation.
+
+**FAIT (7/12/2026, 23 h 42, « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; 0.181.0 servie, routine « Veille IA » reposée : dit par la session du serveur le 8/12) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
 (`docs/jarvis-os.md`, 0.181.0 ; `docs/nod.md`). Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ;
 `nod/routines.sh --liste`. Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de l'heure qui précède une routine), puis
 `/root/rd` à main. Modification (une question) : `nod/routines.sh` (repose la routine « Veille IA » avec la nouvelle consigne ;

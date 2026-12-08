@@ -22,18 +22,19 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.85.0
-OB_SHA512=YvlvJPOLPQ3P5G1y0yS3K1RoOr+NEHNGkPxHVvudLTwCygh58cEeyEeUgJIz18c+MPxuJXcTXXUBKah5jIR9OA==   # manifeste du 5/12/2026, vérifié le 5/12 (téléchargé, SHA-512 recalculé)
-# avant : 0.83.0, se2Q6SSGjQcmaJCN+UmIwL6evVXKHyOO/YsBXxsdu5EBPp7rLkMqgxEV0MBQI2oT75DFlPzSoltw3P025WuphQ== (retour arrière : ces deux lignes)
+OB_VERSION=0.86.1
+OB_SHA512=pobUoofoz03+iNv9/TKziZqHxt1/+S7n/1PAbc72kt2HC55hYIPT4XvzDpJgG/DBuG/b3/fv1jK2bq46x0tCJQ==   # manifeste du 8/12/2026, vérifié le 8/12 (téléchargé, SHA-512 recalculé)
+# avant : 0.85.0, YvlvJPOLPQ3P5G1y0yS3K1RoOr+NEHNGkPxHVvudLTwCygh58cEeyEeUgJIz18c+MPxuJXcTXXUBKah5jIR9OA== (retour arrière : ces deux lignes)
 # les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change ;
 # 0.85.0 comparée le 5/12 (dossier resources/hosting déplié sans lancer l'AppImage) : les 4 identiques à la 0.83.0 ; changent seulement
 # openbot.service (TimeoutStopSec 60 → 120), packages.txt (+ fonts-liberation) et leaseweb-bootstrap.sh (leurs serveurs, jamais lancé ici)
+# 0.86.1 comparée le 8/12 : tout le dossier resources/hosting identique à la 0.85.0 (diff -r)
 RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc290cdf974016
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
 openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
-MEMOIRE=2000M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; relevé après le retrait d'Orca)
-MEMOIRE_AVANT=1500M              # retour arrière de « reglages »
+MEMOIRE=2500M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; 2 000 Mo atteint et freiné 804 fois en 5 min le 8/12 en 0.86.1 : relevé à 2 500)
+MEMOIRE_AVANT=2000M              # retour arrière de « reglages »
 SEUIL_RELEVE=1000                # Mo disponibles exigés pour relever le plafond (500 Mo de plus, et de la marge)
 # Mises à jour automatiques d'Ubuntu la nuit : apt-daily-upgrade (6 h 35 UTC par défaut) relançait OpenBot (needrestart) à 7 h 36,
 # quatre minutes avant la Veille (4/12/2026). 3 h 30 et pas 3 h : la sauvegarde de JARVIS part à 3 h (server/sauvegarde.mjs).

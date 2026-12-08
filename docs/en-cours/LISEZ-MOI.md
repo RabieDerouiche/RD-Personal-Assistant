@@ -33,20 +33,31 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
 
 
-**Audit des déclencheurs du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp` ; lecture du code, rien de modifié, rien mesuré sur le serveur).**
-- Déjà par événement, détection sans IA : le courrier (`courrier.mjs` : « Immédiat » tout de suite, le reste en lot de 15 minutes,
-  réveil d'OpenBot par webhook), le guetteur (`guetteur.mjs` : une recherche d'identifiants toutes les 5 minutes, modules relus
-  seulement si un fil bouge), les pages (`pages.mjs`, changedetection, 15 minutes), une ligne du Canal, une échéance sous 2 jours.
-  Les minuteries d'hermes-portail (5 et 15 minutes) ne lisent qu'un fichier local : aucun appel d'IA à vide.
-- IA lancée à heure fixe, qu'il y ait du travail ou non : Réveil d'OpenBot à 9 h 15, 13 h 15 et 18 h 15 (`openbot-routines.mjs`,
-  `tick` : aucune condition, pas même « Google relié ») ; Veille 7 h 40 ; Bilan du lundi ; les quatre routines de Nod ; la veille des
-  jeux vers 18 h ; la tâche quotidienne « Mises à jour des agents » (9 h 40, session persistante, qui grossit).
-- Pistes, non décidées, non mesurées : ne pas lancer le Réveil de 9 h 15 quand rien n'attend (file du courrier, affaires, Canal) ;
-  sauter un passage d'OpenBot et le dire une fois quand Google n'est pas relié ; brancher `courrier.mjs` sur le guetteur (deux
-  recherches Gmail en moins toutes les 5 minutes, aucun jeton gagné) ; remplacer la session quotidienne chaque semaine.
-- Manque pour chiffrer : sur le serveur, le nombre de passages d'OpenBot par jour et par raison, la part rendue `[SILENT]`, les
-  jetons par passage (rapport d'usage d'OpenBot), la consommation de JARVIS par type (mesurée depuis la 0.18.0).
-- Nouveautés de Grok Bot relevées le même jour : `docs/grok-plateforme.md` (8/12).
+**Chantier du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp`) : déclencheurs et consommation.** Audit du code : la détection
+est déjà sans IA et par événement (courrier, guetteur, pages, Canal, échéances ; minuteries d'hermes-portail sur un fichier local).
+Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
+- **Fait, vert ici (0.182.0, `docs/jarvis-os.md`)** : passage de l'horaire d'OpenBot pas lancé sans Google (dit une fois) ; Réveil
+  hors de 13 h 15 et d'avant 18 h pas lancé quand rien n'attend ; courrier branché sur le guetteur. Pas encore sur le serveur.
+- **Mesure du serveur faite le 8/12 à 8 h 05** (demande nᵒ 12, chiffres : `docs/demandes-serveur-en-attente.md`). Ce qu'elle dit :
+  (1) le premier poste est le contexte de l'Assistant d'OpenBot (Opus 5.5), relu à chaque passage : 428 000 jetons lus en cache
+  par appel le 8/12, en hausse chaque jour ; OpenBot 0.86.0 compacte à 200 000 puis 100 000 : **mise à jour 0.85.0 → 0.86.1 à
+  demander par lui dans JARVIS** (Équipe), traitée par la tâche quotidienne ; (2) aucun réveil d'OpenBot n'est venu du courrier
+  et la file n'a qu'une entrée, du 26/11 : à éclaircir dans la demande suivante ; (3) la consommation de JARVIS lui-même est
+  négligeable ; (4) « Serveur JARVIS 4 » relit 358 000 jetons par étape : à remplacer à la prochaine demande ; (5) le tri léger
+  avant réveil n'a aucune base mesurée : pas construit.
+- **Dans main (PR #474, `1c307cb`, CI verte sur les quatre tâches)** : 0.182.0 et 0.183.0 (relevé d'usage chiffré écrit par le
+  garde d'OpenBot, compte des passages par routine, `/api/conso` étendue, panneau « OpenBot cette semaine » dans Équipe › Coût :
+  `docs/jarvis-os.md`, `docs/journal-jarvis.md` 8/12).
+- **Défaut de banc trouvé le 8/12** : le segment « la frise des 14 jours » de l'app cassait le matin (un passage fictif tombait
+  au 15ᵉ jour) ; corrigé dans la page (la liste suit les 14 jours de la frise).
+- **Sur le serveur** : demande nᵒ 13 envoyée le 8/12 à 9 h 12 à « Serveur JARVIS 5 » (`session_01JvDfx1NL4uwdTMCh3jsxit`,
+  neuve ; à passer en mode auto par le propriétaire) : étape 0, `garde.sh installer`, lectures du courrier
+  (`docs/demandes-serveur-en-attente.md`). Compte rendu à lire et à noter.
+- **Reste** : optimisation des bancs (en cours : attentes sur un état dans le banc de bout en bout, un seul passage de CI par
+  poussée) ; session quotidienne des mises à jour (une tâche « session neuve à chaque passage » créée par l'outil part SANS
+  connecteur, donc sans `jarvis_versions` : la session persistante reste, à remplacer régulièrement) ; mise à jour d'OpenBot
+  0.85.0 → 0.86.1 (compaction à 200 000 jetons) : à demander par lui dans JARVIS ; le tri léger avant réveil n'a pas de base
+  mesurée : pas construit.
 
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
@@ -81,8 +92,13 @@ réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à dépose
   l'écran sur son iPhone.
 
 **Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
-- Hermes : relecture de la demande de mise à jour (0.23.3 → 0.23.6, suite « en_cours » depuis le 7/12 à 18 h 35 : alerte au
-  bout de 24 heures sans nouvelle suite) par la tâche quotidienne (9 h 40) ;
+- Mises à jour des agents (tâche quotidienne du 8/12) : **OpenBot 0.85.0 → 0.86.1** : kit relu et changé, bancs verts, branche
+  `claude/maj-openbot-0.86.1`, **en service depuis le 8/12 à 9 h 46** (demande nᵒ 14 faite ; mémoire au plafond de 2000M, freinée : relevé à 2500M dans le kit, posé par la demande nᵒ 15) ; **Hermes
+  0.23.3 → 0.23.6 : reportée** (4 965 changements, seul hermes-portail tourne ; session dédiée avec le banc du portail après le CRA
+  de décembre), suite « reportee » écrite dans JARVIS ;
+- Courrier « tout » (0.184.0, 8/12, sa demande dans la tâche quotidienne) : la requête `category:primary` ne ramenait rien depuis
+  le 26/11 ; remplacée, `toutDepuis` repart au changement ; bancs `courrier` 31 et `server` 419 verts ici, branche
+  `claude/courrier-boite-principale` ; dans main (PR #479, CI verte) ; sur le serveur : demande nᵒ 15 ;
 - non éprouvé en réel : ce que les 0.176.0 et 0.177.0 n'ont pas encore montré (fiche vue, Réveil « Prêt … → Ton geste … », ordre
   fait seul, ligne 📊 du Bilan, `reste`, carte refermée par une réponse partie, alerte à 18 heures) ;
 - notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes » à créer ; pièces jointes

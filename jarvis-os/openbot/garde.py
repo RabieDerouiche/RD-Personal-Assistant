@@ -10,6 +10,11 @@ import hashlib, json, os, re, sqlite3, sys, time
 DB = os.environ.get("OPENBOT_GARDE_DB", "/var/lib/openbot/.config/OpenBot/openbot.db")
 ETAT = os.environ.get("OPENBOT_GARDE_DIR", "/var/lib/openbot-garde")
 AVIS = os.environ.get("OPENBOT_GARDE_AVIS", "/var/lib/hermes-relance-avis")
+# 0.183.0 : le relevé d'usage pour l'écran « Consommation » de JARVIS : des NOMBRES par jour et par agent (appels, tours, jetons, plus
+# gros appel), lus dans agent_usage_records, écrits dans un fichier que le service de JARVIS peut lire (root:jarvis 640). Jamais un
+# message, jamais une consigne ; le nom d'un agent est assaini et coupé. Une erreur ici n'arrête jamais le garde des routines.
+USAGE = os.environ.get("OPENBOT_USAGE_DIR", "/var/lib/openbot-usage")
+USAGE_JOURS = 8
 
 # (table, clé, colonnes lues, table de déclenchement planifié, clé de jointure) ; une table absente (autre version d'OpenBot) est sautée
 SOURCES = [
@@ -110,7 +115,90 @@ def aviser(changes):
            {"cle": "openbot-routine", "titre": "OpenBot : routine à vérifier", "texte": texte[:600], "at": int(time.time())}, mode=0o640, groupe=g)
 
 
+def jour_paris(iso):
+    from datetime import datetime, timezone, timedelta
+    d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+        return d.astimezone(ZoneInfo("Europe/Paris")).strftime("%Y-%m-%d")
+    except Exception:   # sans la base des fuseaux : l'heure d'hiver
+        return d.astimezone(timezone(timedelta(hours=1))).strftime("%Y-%m-%d")
+
+
+def usage():
+    """{at, absent, jours: [{jour, agent, modele, appels, tours, entree, cacheLu, cacheEcrit, sortie, plusGros}]} sur USAGE_JOURS jours."""
+    from datetime import datetime, timezone, timedelta
+    auj = os.environ.get("OPENBOT_USAGE_AUJOURDHUI") or jour_paris(datetime.now(timezone.utc).isoformat())
+    debut = (datetime.strptime(auj, "%Y-%m-%d") - timedelta(days=USAGE_JOURS - 1)).strftime("%Y-%m-%d")
+    con = sqlite3.connect("file:" + DB + "?mode=ro", uri=True, timeout=10)
+    try:
+        ts = tables(con)
+        if "agent_usage_records" not in ts:
+            return {"at": int(time.time()), "absent": True, "jours": []}
+        noms = {}
+        if "projection_agents" in ts and "agent_json" in colonnes(con, "projection_agents"):
+            for aid, aj in con.execute("SELECT agent_id, agent_json FROM projection_agents"):
+                try:
+                    n = json.loads(aj).get("name")
+                except (ValueError, AttributeError):
+                    n = None
+                if isinstance(n, str) and n.strip():
+                    noms[aid] = sain(n, 24)
+        nb = lambda v: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e12 else 0
+        acc = {}
+        limite = (datetime.strptime(debut, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")   # un jour de marge pour le fuseau
+        for aid, tour, modele, quand, tj in con.execute("SELECT agent_id, turn_id, model, occurred_at, tokens_json FROM agent_usage_records WHERE occurred_at >= ?", (limite,)):
+            try:
+                jour = jour_paris(quand)
+            except ValueError:
+                continue
+            if jour < debut or jour > auj:
+                continue
+            try:
+                t = json.loads(tj)
+            except ValueError:
+                t = {}
+            if not isinstance(t, dict):
+                t = {}
+            u, cl, cc, o = nb(t.get("uncachedInput")), nb(t.get("cachedInput")), nb(t.get("cacheCreation")), nb(t.get("output"))
+            x = acc.setdefault((jour, aid), {"appels": 0, "tours": set(), "entree": 0, "cacheLu": 0, "cacheEcrit": 0, "sortie": 0, "plusGros": 0, "modeles": {}})
+            x["appels"] += 1
+            x["tours"].add(tour)
+            x["entree"] += u
+            x["cacheLu"] += cl
+            x["cacheEcrit"] += cc
+            x["sortie"] += o
+            x["plusGros"] = max(x["plusGros"], u + cl + cc)
+            x["modeles"][modele] = x["modeles"].get(modele, 0) + 1
+        jours = [{"jour": j, "agent": noms.get(aid) or sain(aid, 16) or "agent", "modele": sain(max(x["modeles"], key=x["modeles"].get), 40), "appels": x["appels"], "tours": len(x["tours"]),
+                  "entree": x["entree"], "cacheLu": x["cacheLu"], "cacheEcrit": x["cacheEcrit"], "sortie": x["sortie"], "plusGros": x["plusGros"]} for (j, aid), x in sorted(acc.items())]
+        return {"at": int(time.time()), "absent": False, "jours": jours}
+    finally:
+        con.close()
+
+
+def usage_ecrire():
+    try:
+        r = usage()
+        g = groupe_jarvis()
+        os.makedirs(USAGE, mode=0o750, exist_ok=True)
+        if os.geteuid() == 0:
+            try:
+                os.chown(USAGE, 0, g if g is not None else 0)
+            except OSError:
+                pass
+        ecrire(os.path.join(USAGE, "usage.json"), r, mode=0o640, groupe=g)
+        return r
+    except Exception as e:   # le relevé ne bloque jamais le garde
+        print("relevé d'usage impossible : %s" % sain(e, 120))
+        return None
+
+
 def passer(a_blanc=False):
+    if not a_blanc:
+        usage_ecrire()
     vu, absentes = lire()
     os.makedirs(ETAT, mode=0o700, exist_ok=True)
     ref_f = os.path.join(ETAT, "routines.json")
@@ -146,4 +234,7 @@ def etat():
 
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else "passer"
-    sys.exit(passer() if c == "passer" else passer(True) if c == "a-blanc" else etat() if c == "etat" else (print("Usage : garde.py passer|a-blanc|etat") or 1))
+    if c == "usage":   # le relevé, affiché sans rien écrire
+        print(json.dumps(usage(), ensure_ascii=False, indent=1))
+        sys.exit(0)
+    sys.exit(passer() if c == "passer" else passer(True) if c == "a-blanc" else etat() if c == "etat" else (print("Usage : garde.py passer|a-blanc|etat|usage") or 1))
