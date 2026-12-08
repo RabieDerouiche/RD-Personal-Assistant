@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**FAIT (8/12/2026, vers 14 h 20, Paris, « Serveur JARVIS 5 », lecture seule) : demande nᵒ 18, diagnostic du Réveil de 13 h 15 pas parti (« reseau »)**
+**FAIT (8/12/2026, vers 13 h 53, Paris, « Serveur JARVIS 5 », lecture seule) : demande nᵒ 18, diagnostic du Réveil de 13 h 15 pas parti (« reseau »)**
 Résultat (lu dans la session du serveur ; cause probable, pas prouvée) : l'hôte public des webhooks d'OpenBot coupe la poignée de main TLS environ une fois sur deux (20 essais sans rien envoyer : 10 ok, 10 `ECONNRESET` ; site témoin 20 sur 20 ; mêmes coupures sous root) et JARVIS ne faisait qu'un essai. Passages du 8/12 gardés par JARVIS : Veille 7 h 40 partie et finie, Réveil 7 h 53 (canal) et 9 h 15 partis, Réveil 13 h 15 en échec ; aucun appel réussi après 9 h 46 (un seul tenté) ; un seul échec « reseau » sur 25 passages gardés. OpenBot actif depuis 9 h 46, rien reçu entre 13 h 14 et 13 h 17 ; les trois fichiers de webhook visent le même hôte (inchangés depuis le 3/12) ; DNS et TCP bons ; aucun réglage réseau du service `jarvis` ne bloque (aucun fichier de `jarvis.service.d/` changé le 8/12). OpenBot pas relancé, aucune requête envoyée au webhook. Restent sur le serveur, sans adresse ni secret : `/tmp/sonde-ob*.js` et `/root/sonde/` (à enlever). Suite : JARVIS 0.187.0 (nouveaux essais), demande nᵒ 19.
 
 **FAIT (8/12/2026, 13 h 38 à 13 h 49, Paris, « Serveur JARVIS 5 » ; main au commit `c45333a`, PR #482) : demande groupée nᵒ 17, JARVIS 0.186.0 (Pilotage se lit vivant, tri sans IA des mails automatiques)**
