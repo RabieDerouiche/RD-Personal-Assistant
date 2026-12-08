@@ -144,19 +144,23 @@ Playwright et Chromium sont préinstallés dans les sessions cloud (`NODE_PATH=/
 
 ## Ouverture de la fenêtre de 5 heures (8/12/2026)
 
-Tâche planifiée « Ouverture de la fenêtre de 5 h (5 h 01) » (`trig_01Kj5KSDNGEHna35zEei8pka`), à sa demande : chaque jour à
-5 h 01 (Europe/Paris), une **session neuve** sur Haiku, sans connecteur ni notification, qui répond « ok » sans aucun outil. Son
-seul but : faire partir la fenêtre de 5 heures du forfait à 5 h.
+Tâche planifiée « Ouverture de la fenêtre de 5 h (5 h 01) » (`trig_01LHCjvjVRjd4HE3LBZnoFQ1`), à sa demande : chaque jour à
+5 h 01 (Europe/Paris), elle réveille **une seule session dédiée**, « Ouverture de la fenêtre de 5 h »
+(`session_01JvDfwzSPsTKCq5R7whViVH`, Haiku, sans dépôt), qui répond « ok ». Son seul but : faire partir la fenêtre de 5 heures
+du forfait à 5 h. Toujours la même session : aucune nouvelle session dans la liste chaque matin.
 
-- **Session neuve à chaque passage, jamais liée à une session existante** : les réveils liés (`send_later`, tâche liée à une
-  session) d'une session qui a validé la carte « appareil de confiance » sont refusés (`ACCESS_DENIED`, constaté le 7/12). Une
-  session neuve n'a pas cette carte.
+- **Jamais de carte « appareil de confiance » dans cette session** : les réveils d'une session qui l'a validée sont refusés
+  (`ACCESS_DENIED`, constaté le 7/12). Ne lui fais rien envoyer à la session du serveur.
+- **Pas une session neuve à chaque passage** : essayé le 8/12, ça marche, mais chaque matin laisse une session de plus, et une
+  session lancée par une tâche n'a pas l'outil d'archivage (essai du 8/12 : « No matching deferred tools found »).
 - **5 h 01 et pas 5 h 00** : le serveur décale toute tâche posée à la minute 0 (5 h 00 est devenu 5 h 03 min 20 s) ; à la minute 1,
-  l'heure est tenue à la seconde (relu dans `next_run_at` le 8/12).
-- **Mesuré le 8/12** (« Exécuter maintenant ») : un tour, 4 jetons écrits, ~42 000 jetons d'entrée (consigne système, dont 29 000
-  lus dans le cache), 1 s, coût affiché 0,003 $, réponse « ok », `five_hour` « allowed ».
-- Chaque passage laisse une session « ⚡ Ouverture de la fenêtre de 5 h » dans la liste ; elles peuvent être archivées.
-- Contrôle d'un passage : `get_trigger` (`last_run.status`) puis `list_events` de la session donnée, filtre `result`.
+  l'heure est tenue (relu dans `next_run_at`).
+- **Mesuré le 8/12** (essai programmé à +3 min, 22 h 18) : réveil remis, réponse « ok » 6 s après, un appel `ReadNotifications`
+  (le réveil arrive comme une notification), coût affiché 0,011 $, `five_hour` « allowed ». Le contexte grossit de quelques
+  dizaines de jetons par jour.
+- Contrôle d'un passage : `get_trigger` (`last_run.status`), puis `list_events` de la session, filtre `result` (un « ok » daté).
+- Ne supprime pas la tâche d'essai « Essai 2 : réveil de la session dédiée » (`trig_01HhARXzYtbRaQFc1fkhVAXm`, déjà passée) sans
+  vérifier d'abord : supprimer une tâche peut supprimer les sessions qu'elle a lancées.
 
 ## Mises à jour des agents : la tâche quotidienne (6/12/2026)
 
