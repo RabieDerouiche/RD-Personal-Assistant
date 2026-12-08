@@ -89,7 +89,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 - Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent
   (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
   `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
-- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.85.0, en service sur le serveur depuis le 5/12 à 21 h 14, mémoire proche du plafond de 2 Go : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
+- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.86.1 ; kit passé à 0.86.1 le 8/12, en service sur le serveur après la demande nᵒ 14, mémoire proche du plafond de 2 Go : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
