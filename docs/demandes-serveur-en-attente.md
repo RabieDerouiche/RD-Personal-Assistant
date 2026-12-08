@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 8/12/2026, 15 h 17, à « Serveur JARVIS 5 » ; main au commit `4dc313d`, PR #486) : demande groupée nᵒ 20, JARVIS 0.189.0 (un webhook d'OpenBot coupé se réessaie) ; elle emporte la 0.188.0 des sujets**
+État à 15 h 20 : la session du serveur attend son oui (une question pour les deux modifications). Elle a lu : JARVIS déjà à `c0c556c` (0.188.0) depuis 14 h 28 ; une mission en cours, elle attend sa fin avant de redémarrer.
+- Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie.
+- Modification 1 (étape 0) : avant 17 h 15, aucune mission, routine ni revue de sujet en cours : `/opt/rd` à main et redémarrage de JARVIS, puis `/root/rd` à main. Contrôles : version servie 0.189.0, journal sans exception ; `GET /api/sujets` sans session : 401 ; `jarvis-openbot-consignes etat` : les 7 « a-jour ».
+- Modification 2 : enlever les sondes de la nᵒ 18 (`/tmp/sonde-ob*.js`, `/root/sonde/`).
+- Contrôle cinq minutes après : aucune erreur nouvelle au journal. Aucune routine déclenchée : la preuve en réel vient du Réveil suivant (« parti au Nᵉ essai », ou aucune ligne s'il part du premier coup).
+- Retour arrière : `/opt/rd` et `/root/rd` au commit noté, redémarrage.
+- Compte rendu : à lire par `list_events` (`kinds: ["result"]`) et à noter ici, dans `docs/jarvis-os.md` (0.189.0) et dans `docs/en-cours/LISEZ-MOI.md`.
+
 **FAIT (8/12/2026, 13 h 59, Paris, « Serveur JARVIS 5 », main au commit `ef7cf30`, PR #487) : demande groupée nᵒ 19, JARVIS 0.187.0, inventaire des sujets en deux temps, écran Dossiers retiré de l'app (envoyée sous le nom « nᵒ 17 » : une autre session avait pris les nᵒ 17 et 18 le même jour, pour la 0.186.0 et le Réveil de 13 h 15)**
 Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `c45333a` (0.186.0, servie depuis 13 h 38) à `ef7cf30` ; JARVIS relancé à 13 h 59 min 55 s, sans mission, routine ni revue en cours ; sert la 0.187.0, aucune exception ; `sujets.json` inchangé (0 sujet, 5 cartes, inventaire « jamais », aucune revue) ; `GET /api/sujets` sans session : 401 ; cinq minutes après : aucune ligne d'erreur au journal. Inventaire non lancé. Écart relevé par la session du serveur, hors de ce chantier : le défaut du Réveil de 13 h 15 (sa demande nᵒ 18, webhook en échec « reseau » sans nouvel essai) reste ouvert.
 (`docs/jarvis-os.md`, 0.187.0 ; `docs/sujets.md`.)
