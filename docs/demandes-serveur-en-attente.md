@@ -1,6 +1,8 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 8/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `976ce6a`, PR #504) : demande groupée nᵒ 24, la mémoire mesurée puis les notes du coffre relues par l'IA**
+**FAITE (8/12/2026, 23 h 04, Paris, « Serveur JARVIS 5 ») : demande groupée nᵒ 24.** `/root/rd` à `976ce6a` ; copie de la nuit `memoire-2026-12-08` (300 souvenirs) ; 3 891 Mo disponibles avant. Relecture : 3 d'essai (1 → 3, 4, 4 souvenirs) puis 44 en 394 s ; coffre 47 → 171 souvenirs, 0 bloc ; 0 erreur au journal ; disponible jamais sous 3 611 Mo ; service 1 251 Mo, pic 2 487 Mo. Rappels 2,7 à 3,5 s. Écart : le script dit « relecture finie », pas « completed » (jugé sur les souvenirs et le journal). Détail : `docs/memoire.md`.
+
+**Texte d'origine : ENVOYÉE (Claude, 8/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `976ce6a`, PR #504) : demande groupée nᵒ 24, la mémoire mesurée puis les notes du coffre relues par l'IA**
 - Étape 0 : `/root/rd` sur `origin/main` (kit de la mémoire seulement ; ni `/opt/rd` ni JARVIS).
 - Lecture : `install.sh etat`, `install.sh mesurer`, date de la dernière copie chiffrée de la mémoire, `free -m`. Garde-fou : pas d'étape 2 sous 1 000 Mo disponibles ou sans copie de moins de 36 h.
 - Modification (une question) : `install.sh relire-coffre 3`, puis le reste si les trois finissent avec au moins 2 souvenirs ; arrêt sous 800 Mo disponibles ; rien après 6 h 40.
