@@ -27,7 +27,7 @@ Tout ce qui entre passe par le même tri (`trier`, Claude Sonnet, sans outil) : 
 |---|---|
 | Un mail de la file du courrier | `rattacher` (le fil d'un sujet connu : aucun appel à Claude) |
 | Ce qu'il dit à JARVIS (écrit, voix), à Siri | `entendre`, depuis `chat()` et le raccourci |
-| Ce qu'il dit à OpenBot ou à un de ses bots | outil MCP `sujet_signaler` (profils `courrier` et `recherche`) |
+| Ce qu'il dit à OpenBot ou à un de ses bots | outil MCP `sujet_signaler` (profils `courrier` et `recherche` ; dit dans la consigne de l'Assistant et dans `jarvis-os/openbot/bots/` : voyage, sorties, achats, recherche) |
 | Ce qu'OpenBot fait ou apprend | `sujet_noter`, `courrier_traite` (`mailTraite`, `filTraite`) |
 | Une mission qu'il lance, et sa fin | `entendre` (canal mission), `noterAssistant` |
 | Une carte de « Pour moi » mise de côté deux fois | `carte` (remplace `preparer.mjs`, retiré) |
@@ -77,3 +77,6 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 - L'écran Dossiers de l'app lit encore l'onglet Dossiers (ses gestes y écrivent ; les changements remontent dans le sujet).
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.
+- Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a
+  sa propre notification, et les Réveils de 13 h 15 et 18 h 15 lisent `sujets_lire`.
+- Rien n'est éprouvé en réel : ni le tri, ni une revue sur ses vrais mails, ni l'inventaire, ni ce qu'une journée de revues consomme.
