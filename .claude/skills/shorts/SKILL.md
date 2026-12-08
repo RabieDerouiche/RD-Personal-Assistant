@@ -40,7 +40,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 4. **Des images fixes aux instants qui comptent** : `./film.sh <id> vues 0,4.5,12,…` range ces instants sur une planche
    (une quinzaine de secondes). Regarder au moins : la première image, chaque changement de tableau, les deux dernières.
 5. **Le rendu une seule fois**, à la fin : `./film.sh <id> rendre` (capture la première image, la pose en fondu à la fin,
-   contrôle, rend). Avec `HYPERFRAMES_BROWSER_PATH` sur le `chrome-headless-shell` de Playwright : environ 70 s par film.
+   contrôle, rend, puis ramène le son à -16 LUFS pour que tous les films aient le même niveau). Avec `HYPERFRAMES_BROWSER_PATH` sur le `chrome-headless-shell` de Playwright : environ 70 s par film.
 6. **La bande son se relit par transcription** (faster-whisper) et se compare au script : c'est le seul contrôle possible du
    son, Claude n'entend pas. Un mot mal dit se corrige dans `dit`, pas dans `sous`.
 
