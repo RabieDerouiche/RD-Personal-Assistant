@@ -142,6 +142,22 @@ pas tout, pas à chaque fois, et jamais en attendant à la fin.
 
 Playwright et Chromium sont préinstallés dans les sessions cloud (`NODE_PATH=/opt/node-tools/node_modules`). Captures dans le dossier temporaire `jarvis-os-banc`.
 
+## Ouverture de la fenêtre de 5 heures (8/12/2026)
+
+Tâche planifiée « Ouverture de la fenêtre de 5 h (5 h 01) » (`trig_01Kj5KSDNGEHna35zEei8pka`), à sa demande : chaque jour à
+5 h 01 (Europe/Paris), une **session neuve** sur Haiku, sans connecteur ni notification, qui répond « ok » sans aucun outil. Son
+seul but : faire partir la fenêtre de 5 heures du forfait à 5 h.
+
+- **Session neuve à chaque passage, jamais liée à une session existante** : les réveils liés (`send_later`, tâche liée à une
+  session) d'une session qui a validé la carte « appareil de confiance » sont refusés (`ACCESS_DENIED`, constaté le 7/12). Une
+  session neuve n'a pas cette carte.
+- **5 h 01 et pas 5 h 00** : le serveur décale toute tâche posée à la minute 0 (5 h 00 est devenu 5 h 03 min 20 s) ; à la minute 1,
+  l'heure est tenue à la seconde (relu dans `next_run_at` le 8/12).
+- **Mesuré le 8/12** (« Exécuter maintenant ») : un tour, 4 jetons écrits, ~42 000 jetons d'entrée (consigne système, dont 29 000
+  lus dans le cache), 1 s, coût affiché 0,003 $, réponse « ok », `five_hour` « allowed ».
+- Chaque passage laisse une session « ⚡ Ouverture de la fenêtre de 5 h » dans la liste ; elles peuvent être archivées.
+- Contrôle d'un passage : `get_trigger` (`last_run.status`) puis `list_events` de la session donnée, filtre `result`.
+
 ## Mises à jour des agents : la tâche quotidienne (6/12/2026)
 
 Une session Claude Code à part, « Mises à jour des agents » (identifiant dans `docs/en-cours/LISEZ-MOI.md`), réveillée chaque jour
