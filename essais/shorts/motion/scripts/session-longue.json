@@ -1,0 +1,59 @@
+{
+ "id": "session-longue",
+ "style": "editorial",
+ "voix": "tom",
+ "titre": "La conversation trop longue",
+ "debit": 1.06,
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Ton agent IA ralentit au bout de quelques heures ? Ce n'est pas de la fatigue.",
+   "sous": "Ton agent IA ralentit au bout de quelques heures ? Ce n'est pas de la fatigue."
+  },
+  {
+   "scene": "relit",
+   "dit": "À chaque nouveau message, il relit toute la conversation, depuis le début.",
+   "sous": "À chaque nouveau message, il relit toute la conversation, depuis le début."
+  },
+  {
+   "scene": "relit",
+   "dit": "Tes questions, ses réponses, les fichiers ouverts.",
+   "sous": "Tes questions, ses réponses, les fichiers ouverts."
+  },
+  {
+   "scene": "jetons",
+   "dit": "On compte tout ça en jetons : des petits morceaux de mots.",
+   "sous": "On compte tout ça en jetons : des petits morceaux de mots."
+  },
+  {
+   "scene": "jetons",
+   "dit": "Plus il y en a à relire, plus la réponse est lente, et plus elle coûte.",
+   "sous": "Plus il y en a à relire, plus la réponse est lente, et plus elle coûte."
+  },
+  {
+   "scene": "mesure",
+   "dit": "Chez nous, les longues conversations relisaient entre trois cent cinquante mille et cinq cent mille jetons, à chaque étape.",
+   "sous": "Chez nous, les longues conversations relisaient entre 350 000 et 500 000 jetons, à chaque étape."
+  },
+  {
+   "scene": "astuce",
+   "dit": "L'astuce : demande-lui un résumé court, puis ouvre une conversation neuve.",
+   "sous": "L'astuce : demande-lui un résumé court, puis ouvre une conversation neuve."
+  },
+  {
+   "scene": "astuce",
+   "dit": "Il repart léger, avec l'essentiel.",
+   "sous": "Il repart léger, avec l'essentiel."
+  },
+  {
+   "scene": "fin",
+   "dit": "Ces chiffres dépendent de ton outil, et de ton projet.",
+   "sous": "Ces chiffres dépendent de ton outil, et de ton projet."
+  },
+  {
+   "scene": "fin",
+   "dit": "Mais retiens le signal d'alerte :",
+   "sous": "Mais retiens le signal d'alerte :"
+  }
+ ]
+}

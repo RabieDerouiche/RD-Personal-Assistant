@@ -1,39 +1,69 @@
-# Maquette : un Short « astuce du jour » en motion design
+# Maquettes : des Shorts « astuce du jour » en motion design
 
-But : juger sur pièces, sans compte et sans rien publier, un Short vertical (1080 × 1920, 30 images par seconde) fabriqué par
-code. Essai du 8/12/2026 ; aucune chaîne, aucun envoi à YouTube.
+But : juger sur pièces, sans compte et sans rien publier, des Shorts verticaux (1080 × 1920, 30 images par seconde) fabriqués
+par code. Essai du 8/12/2026 ; aucune chaîne, aucun envoi à YouTube. La méthode et les règles du format sont dans la skill
+`shorts` (`.claude/skills/shorts/SKILL.md`).
 
-Un premier format (des cartes de texte lues par une voix, rendues image par image dans Chromium) a été écarté le jour même :
-il ressemblait à un diaporama. Il reste dans l'historique du dépôt (`essais/shorts/fabriquer.mjs`, `gabarit.html`).
+Deux formats ont été écartés le jour même et restent dans l'historique du dépôt : des cartes de texte lues par une voix
+(un diaporama), puis un premier Short animé dont le rythme était trop rapide.
 
 ## Ce qui est là : `motion/`
 
-- `scripts/petit-modele.json` : le texte, phrase par phrase, avec sa scène (`dit` : ce que la voix prononce ; `sous` : ce qui
-  s'affiche ; `mesure` : d'où vient le chiffre annoncé).
-- `voix.mjs` : fait dire chaque phrase par Piper, écrit la bande son (`public/voix.wav`) et le minutage des scènes et des mots
-  (`src/minutage.json`). Ces deux fichiers sont fabriqués, pas dans le dépôt.
-- `src/Astuce.jsx` : la composition Remotion (React). Cinq scènes calées sur la voix : accroche (chiffre qui claque, pièces),
-  problème (cartes de tâches avalées par une puce, piles de pièces, tampon), astuce (aiguillage, jetons qui suivent leur chemin),
-  preuve (deux barres, tampon, étiquettes), fin (mention en grand, liste à cocher). Sous-titres par groupes de trois mots, le mot
-  dit dans un bloc de couleur ; volets de couleur entre les scènes ; mention « résultat variable » à l'écran tout du long.
-- Icônes : `lucide-react` (licence ISC). Polices : Unbounded et Space Grotesk (`@fontsource`, licence OFL). Remotion : gratuit
-  pour un particulier ou une société de trois personnes au plus. Aucun logo, image, extrait ni musique de tiers.
+Cinq scripts, cinq styles, pour comparer et recomposer (un style, une mascotte, un ton, un type de sous-titres).
+
+| Script (`scripts/`) | Style (`src/styles/`) | Ce qui le distingue |
+|---|---|---|
+| `dix-outils.json` | `Papier.jsx` | clair, formes découpées avec leur ombre, mascotte robot |
+| `session-longue.json` | `Editorial.jsx` | clair, grande typographie, filets, courbes tracées, un seul rouge |
+| `fichier-instructions.json` | `Pop.jsx` | une couleur vive par scène, contours épais, la feuille est le personnage |
+| `panne-silencieuse.json` | `Espace.jsx` | sombre, tableau de bord ; le seul avec une photo (`public/images/SOURCES.md`) |
+| `agents-paralleles.json` | `Verre.jsx` | sombre aux lueurs colorées, jauge circulaire, agents lumineux |
+
+- `voix.mjs` : script → `public/<id>.wav` et `src/minutage/<id>.json` (scènes, phrases, groupes de sous-titres, temps de
+  chaque mot réparti au nombre de lettres). Pauses : 0,3 s entre phrases, 0,6 s entre scènes, fin courte pour la boucle.
+- `src/commun.jsx` : ressorts lents, sous-titres, mention permanente, scènes, boucle (les douze dernières images reviennent
+  sur la première ; la dernière phrase de chaque script se termine par la première).
+- `src/index.jsx` : une composition par minutage présent ; le style vient du champ `style` du script.
+- `planche.mjs` : rendu en petit et une image toutes les 1,5 s sur une seule planche (le contrôle visuel).
+- `rendre.sh` : rendu en pleine taille, puis planche tirée de la vidéo rendue.
+
+## Refaire
 
 ```
 cd essais/shorts/motion && npm install
-PIPER=<piper> node voix.mjs scripts/petit-modele.json <fr_FR-tom-medium.onnx>
-npx remotion render src/index.jsx Astuce <sortie.mp4> --browser-executable=<chrome-headless-shell> --codec=h264 --crf=18
+PIPER=<piper> VOIX=<dossier des voix piper> node voix.mjs scripts/dix-outils.json
+node planche.mjs dix-outils            # contrôle : out/dix-outils-planche.jpg
+./rendre.sh <dossier de sortie> dix-outils
 ```
 
-## Mesures (bac à sable, 4 cœurs, 8/12/2026)
+Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhasspy/piper-voices`). Navigateur du rendu :
+le `chrome-headless-shell` de Playwright (variable `NAVIGATEUR` pour un autre).
 
-- Rendu Remotion : 82 s pour 30 s de vidéo (897 images), avec le `chrome-headless-shell` de Playwright.
-- Piper (voix libres `rhasspy/piper-voices`, pas de clonage) : 1 à 1,7 s de calcul pour 10 à 12 s de son.
-- Chatterbox multilingue (libre, clonage) avec sa voix par défaut, en français, sur processeur : 37 s de calcul pour 6 s de son ;
-  sur un script de 11 phrases, quatre phrases fausses à la transcription. Pas retenu tel quel ; non essayé avec une voix
-  française en référence.
-- Contrôle de la voix : la bande son est transcrite (faster-whisper, modèle `small`) et comparée au texte.
-- Contrôle de l'image : des images tirées de la vidéo rendue sont relues à chaque retouche (pas encore de mesure automatique
-  des dépassements dans ce format).
+## Mesures (8/12/2026, conteneur à 4 cœurs)
 
-Ce que la maquette ne fait pas : choisir les sujets, cloner une voix, bruitages et musique, publier, lire les statistiques.
+- Durées : 39 à 45 s par Short.
+- Planche (échelle 0,3) : 1 à 2 minutes par Short. Rendu en pleine taille : voir la dernière ligne de `rendre.sh` à chaque
+  passage.
+- Bande son relue par transcription (faster-whisper, modèle `small`) : les phrases reviennent, avec des homophones
+  (« coût » entendu « coup ») ; une voix d'essai, pas la voix définitive.
+- Chatterbox multilingue (essayé pour une voix clonée libre) : quatre phrases fausses sur onze en français avec sa voix par
+  défaut ; non retenu en l'état.
+
+## D'où viennent les faits des scripts
+
+Tous viennent de notes de ce dépôt (`docs/en-cours/LISEZ-MOI.md`, `docs/memoire.md`, `docs/instructions-detail.md`) :
+dix outils examinés et aucun installé, un outil mesuré environ 12 % plus cher sur trois questions ; des conversations
+longues qui relisaient 358 000 à 519 000 jetons par étape ; un fichier d'instructions passé de 14 976 à 12 895 jetons ;
+une mémoire qui répondait en 8 s quand son client abandonnait à 4 s ; des agents lancés en parallèle qui ont vidé la
+fenêtre d'usage. Aucun produit tiers n'est nommé à l'écran, et chaque chiffre est donné comme un ordre de grandeur.
+
+## Licences
+
+Remotion (gratuit pour une personne ou une société de trois personnes au plus), `lucide-react` (ISC), polices Fontsource
+sous licence libre OFL (Fraunces, DM Sans, Playfair Display, Inter, Lilita One, Rubik, Unbounded, Space Grotesk,
+JetBrains Mono), Piper et ses voix (à relire voix par voix avant un usage commercial). Photo : `public/images/SOURCES.md`.
+
+## Ce que la maquette ne fait pas
+
+Pas de musique ni de bruitages ; pas de voix définitive ; pas de publication ; pas de mesure d'audience. Le son et le
+mouvement ne sont contrôlés que par transcription et par images fixes.

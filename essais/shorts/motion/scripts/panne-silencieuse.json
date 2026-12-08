@@ -1,0 +1,59 @@
+{
+ "id": "panne-silencieuse",
+ "style": "espace",
+ "voix": "siwis",
+ "titre": "La panne silencieuse",
+ "debit": 1.08,
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Notre assistant avait perdu la mémoire. Et personne ne l'avait remarqué.",
+   "sous": "Notre assistant avait perdu la mémoire. Et personne ne l'avait remarqué."
+  },
+  {
+   "scene": "silence",
+   "dit": "Aucune erreur. Aucune alerte.",
+   "sous": "Aucune erreur. Aucune alerte."
+  },
+  {
+   "scene": "silence",
+   "dit": "Il répondait normalement. Simplement, sans se souvenir de rien.",
+   "sous": "Il répondait normalement. Simplement, sans se souvenir de rien."
+  },
+  {
+   "scene": "cause",
+   "dit": "La cause ? Sa mémoire mettait environ huit secondes à répondre.",
+   "sous": "La cause ? Sa mémoire mettait environ 8 secondes à répondre."
+  },
+  {
+   "scene": "cause",
+   "dit": "Et lui n'attendait que quatre secondes.",
+   "sous": "Et lui n'attendait que 4 secondes."
+  },
+  {
+   "scene": "terme",
+   "dit": "Ça s'appelle un délai d'attente : passé ce temps, il abandonne, et il continue sans.",
+   "sous": "Ça s'appelle un délai d'attente : passé ce temps, il abandonne, et il continue sans."
+  },
+  {
+   "scene": "astuce",
+   "dit": "L'astuce : de temps en temps, pose-lui une question dont tu connais la réponse.",
+   "sous": "L'astuce : de temps en temps, pose-lui une question dont tu connais la réponse."
+  },
+  {
+   "scene": "astuce",
+   "dit": "Si rien ne revient jamais, ce n'est pas du calme. C'est une panne.",
+   "sous": "Si rien ne revient jamais, ce n'est pas du calme. C'est une panne."
+  },
+  {
+   "scene": "fin",
+   "dit": "Ces durées sont celles de notre installation. Chez toi, le piège sera peut-être ailleurs.",
+   "sous": "Ces durées sont celles de notre installation. Chez toi, le piège sera peut-être ailleurs."
+  },
+  {
+   "scene": "fin",
+   "dit": "Mais il commence souvent de la même façon :",
+   "sous": "Mais il commence souvent de la même façon :"
+  }
+ ]
+}
