@@ -48,6 +48,13 @@ export function avantPassage({nom, hm, google, sait = true, aTraiter = 0, dues =
    d'une base que les agents d'OpenBot écrivent. On n'en garde que des nombres bornés, un jour bien formé, un nom et un modèle assainis.
    Rend {etat: 'ok' | 'vieux' | 'absent' | 'illisible', at, agents: [{agent, modele, appels, tours, lus, sortie, plusGros, moyen, jours}]},
    `lus` = tous les jetons d'entrée (neufs, relus dans le cache, écrits dans le cache), `moyen` = lus par appel. */
+/* 0.186.0 : le bilan compté (bilan()) en texte, pour l'outil assistant_bilan : une ligne par routine, des nombres seulement */
+export function bilanTexte(b) {
+  const l = (Array.isArray(b) ? b : []).filter((r) => r && typeof r === 'object'), n = (x) => (Number.isFinite(+x) && +x > 0 ? Math.floor(+x) : 0);
+  if (!l.length) return '';
+  return '\nRoutines sur 7 jours, comptées par JARVIS :' + l.map((r) => '\n- ' + String(r.libelle || r.nom || '').slice(0, 60) + ' : ' + (n(r.horaire) + n(r.evenement) + n(r.main)) + ' lancées (' + n(r.horaire) + ' à l’heure, ' + n(r.evenement) + ' par événement, ' + n(r.main) + ' à la main), '
+    + n(r.finis) + ' finies, ' + n(r.echecs) + ' en échec, ' + n(r.sautes) + ' sautées' + (n(r.duree) ? ', ' + Math.max(1, Math.round(n(r.duree) / 60e3)) + ' min en tout' : '') + '.').join('');
+}
 export const USAGE_VIEUX_MS = 2 * 3600e3, USAGE_OCTETS = 1e6, USAGE_LIGNES = 5000;
 const nomSain = (x, n) => String(x ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n).trim();
 export function lireUsage(texte, {auj, maintenant = Date.now(), jours = 7} = {}) {
