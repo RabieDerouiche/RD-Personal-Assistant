@@ -1163,6 +1163,19 @@
       S0('s-b8c9d0e1', 'Taxe foncière', 'recurrent', 'dormant', {rythme: 'annuel', resume: 'Payée en octobre. Prochain avis attendu en septembre.', revue: rv(40, 250)}),
       S0('s-c9d0e1f2', 'Retour d’un colis', 'unique', 'traite', {resume: 'Remboursement reçu.', maj: t - 20 * J}),
       S0('s-d0e1f2a3', 'Offre d’un fournisseur d’énergie', 'unique', 'ecarte', {maj: t - 25 * J})];
+    /* 0.190.0 : le scénario « liens » : un sujet né d'un colis, avec ses réponses à lui (pas les quatre états) et ses liens vers
+       Commandes, l'agenda et ses mails ; la commande c1 passe « à retirer » et nomme son sujet */
+    if (SCEN.registre === 'liens') {
+      sujets.unshift(S0('s-0a1b2c3d', 'Colis du lecteur audio à retirer', 'unique', 'a_statuer', {propose: 'attend_lui', maj: t, origine: 'inventaire', objectif: 'Colis retiré, ou remboursé s’il repart',
+        resume: 'Ton colis t’attend au point de retrait depuis trois jours ; il repart chez le vendeur dans quatre jours.', prochaine: {quoi: 'Retirer le colis au point de retrait', qui: 'lui', avant: ymd(4)}, echeances: [{date: ymd(4), quoi: 'dernier jour de retrait'}],
+        reponses: [{id: 'r-1', libelle: 'C’est retiré', effet: 'traite', dit: 'Je le classe et je note la commande comme retirée.', commande: 'livree'}, {id: 'r-2', libelle: 'J’y vais avant samedi', effet: 'en_cours', dit: 'Je te le rappelle vendredi soir, pas avant.'},
+          {id: 'r-3', libelle: 'Il est reparti', effet: 'en_cours', dit: 'Je prépare la demande de remboursement au vendeur.'}],
+        ponts: [{genre: 'commande', id: 'c1', titre: 'Lecteur audio pour enfant', sous: 'À retirer · Jouet Exemple', url: '#voir-commande-c1'}, {genre: 'agenda', titre: 'Dernier jour de retrait', sous: ymd(4).slice(8) + '/' + ymd(4).slice(5, 7), url: '#agenda'},
+          {genre: 'mail', titre: '2 fils de mails', sous: 'le dernier : Colissimo', url: 'https://mail.google.com/mail/u/0/#all/f1d'}],
+        journal: [{at: t - 3 * J, g: 'mail', t: 'Mail du transporteur : « Votre colis vous attend en point de retrait »'}, {at: t - J, g: 'revue', t: 'Adresse et horaires du point de retrait relevés ; date limite de retrait vérifiée'}],
+        props: [{id: 'p-01', at: t - J, genre: 'geste', titre: 'Le point de retrait, ses horaires, ce qu’il faut apporter', texte: 'Ouvert jusqu’à 19 h, samedi compris. Apporte une pièce d’identité et le code reçu par mail.', etat: 'attend'}]}));
+      const c1 = window.__COMMANDES && window.__COMMANDES.commandes.find((c) => c.id === 'c1'); if (c1) { c1.statut = 'a_retirer'; c1.sujet = {id: 's-0a1b2c3d', titre: 'Colis du lecteur audio à retirer'}; }
+    }
     window.__SUJETS = SCEN.registre === 'jamais' ? {sujets: [], inventaire: {etat: 'jamais'}} : {sujets, inventaire: {etat: 'fini', phase: 'revues', crees: 9, revues: 7, fin: t - J}};
     if (SCEN.registre === 'panne') window.__SUJETS.panne = true;
     window.__SUJETS_MONTRE = !!SCEN.registre; }
