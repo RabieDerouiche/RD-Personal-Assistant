@@ -3194,7 +3194,8 @@ srv.listen(0, async () => {
       { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q); const e0 = errs.length;
         const mes = () => { const W = document.documentElement.clientWidth, i = document.querySelector('.sj-inv'), bs = [...document.querySelectorAll('.sj-inv .btn')];
           return {b: bs.map((x) => x.textContent.trim()).join(), petits: bs.filter((x) => x.getBoundingClientRect().height < 43.5).length, coupes: bs.filter((x) => x.scrollWidth > x.clientWidth + 1).length,
-            dehors: i ? [i, ...i.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1); }).length : 0, t: i ? i.innerText : '', inv: i ? i.dataset.inv : ''}; };
+            dehors: i ? [i, ...i.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1); }).length : 0, t: i ? i.innerText : '', inv: i ? i.dataset.inv : '',
+            ecart: (() => { const t = i && i.querySelector('p'), g = i && i.querySelector('.vj-btns'); return t && g ? Math.round(g.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : 99; })()}; };
         const A = await q.evaluate(mes);
         await q.evaluate(() => { window.__SJ_DELAI = 1200; window.__SJ_SUIVI = 600; const b = [...document.querySelectorAll('.sj-inv .btn')].find((x) => /dernier mois/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(400);
         const B = await q.evaluate(mes);
@@ -3204,8 +3205,8 @@ srv.listen(0, async () => {
         const D = await q.evaluate(mes);
         await jusqua(q, () => !document.querySelector('.sj-inv'));
         const E = await q.evaluate(() => !document.querySelector('.sj-inv'));
-        ok('0.187 Sujets : sans inventaire, deux boutons (les 3 derniers mois, le dernier mois), entiers et dans l’écran ; « Le dernier mois » lit 5 semaines et le dit ; fini, l’écran propose les deux mois d’avant (« Les relire »), qui lit les 9 semaines restantes, puis le bloc s’efface ; aucune erreur',
-          A.b === 'Les 3 derniers mois,Le dernier mois' && !A.petits && !A.coupes && !A.dehors && B.inv === 'en_cours' && /Inventaire de ton dernier mois en cours/.test(B.t) && /semaine 3 sur 5/.test(B.t)
+        ok('0.187 Sujets : sans inventaire, deux boutons (les 3 derniers mois, le dernier mois), entiers, dans l’écran et détachés du texte (10 px au moins) ; « Le dernier mois » lit 5 semaines et le dit ; fini, l’écran propose les deux mois d’avant (« Les relire »), qui lit les 9 semaines restantes, puis le bloc s’efface ; aucune erreur',
+          A.b === 'Les 3 derniers mois,Le dernier mois' && !A.petits && !A.coupes && !A.dehors && A.ecart >= 10 && C.ecart >= 10 && B.inv === 'en_cours' && /Inventaire de ton dernier mois en cours/.test(B.t) && /semaine 3 sur 5/.test(B.t)
           && C.inv === 'reste' && /deux mois d’avant/.test(C.t) && C.b === 'Les relire' && !C.petits && !C.coupes && !C.dehors && D.inv === 'en_cours' && /deux mois d’avant/.test(D.t) && /semaine 3 sur 9/.test(D.t) && E && errs.length === e0, JSON.stringify([A, B.t, C, D.t, E, errs.slice(e0)]));
         await q.context().close(); }
       { const q = await pageWith({registre: true}, '#suivi'); await calme(q); const e0 = errs.length;
