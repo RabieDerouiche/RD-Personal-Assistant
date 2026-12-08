@@ -144,6 +144,23 @@ try {
   ok('bilan : ses brouillons de routine (tels quels, retouchés, jetés) et les actions faites seul (annulées par lui)', /Brouillons préparés de lui-même : 4 .*2 envoyés tels quels, 1 retouché, 1 jeté/.test(b) && /Actions faites seul d’après un mail : 2, dont 1 annulée par lui/.test(b), b);
   const e = P.etat();
   ok('état : les affaires, les compteurs des brouillons, la date du dernier passage', Array.isArray(e.attentes) && e.brouillons.tel === 2 && e.lu > 0, JSON.stringify(e).slice(0, 300));
+  /* ---------- 0.185.0 : le sujet suivi passe avant le dossier trouvé par les mots ; un mail sans réponse est d'abord offert au sujet ---------- */
+  { const S2 = {courrier: {file: []}}, offerts = [], prises = new Set(['r1']); let suivi = true;
+    const P2 = createProactif({S: S2, now: () => t, file: () => S2.courrier.file, moi: () => MOI, actif: () => true, periode: 30 * 60e3,
+      gmail: {chercher: async (q, n) => RECH(q, n), fil: async (id) => { if (!FILS[id]) throw new Error('fil inconnu'); return {id, messages: FILS[id]}; }},
+      pilotage: {lire: async (o) => PIL[o] || []}, agenda: {jour: async () => []},
+      sujet: async (x) => (suivi && x.fil === 'fA' ? 'Sujet suivi par JARVIS (s-abc) : « Bail du garage », unique, état en_cours.' : ''), relance: async (x) => { offerts.push(x); return prises.has(x.fil); }});
+    PIL = {Dossiers: DOS, 'Échéances': [['Date', 'Quoi', 'Statut'], ['20/12/2026', 'Signature du bail agence-exemple', 'À faire']]};
+    RECH = (q) => (/in:sent \(to:gestion@agence-exemple\.fr/.test(q) ? {threads: [{id: 'fA'}]} : {threads: []});
+    const f1 = await P2.fiche({id: 'a1', fil: 'fA', de: 'Agence <gestion@agence-exemple.fr>', objet: 'Re: Projet de bail', at: t - 3600e3, recu: t - 3000e3, etat: 'a_traiter'});
+    suivi = false; const f2 = await P2.fiche({id: 'a1', fil: 'fA', de: 'Agence <gestion@agence-exemple.fr>', objet: 'Re: Projet de bail', at: t - 3600e3, recu: t - 3000e3, etat: 'a_traiter'});
+    ok('0.185 fiche : le sujet suivi est en tête et remplace la ligne de Dossiers trouvée par les mots (l’échéance liée reste) ; sans sujet, la ligne de Dossiers est donnée comme avant',
+      /^Sujet suivi par JARVIS \(s-abc\)/.test(f1) && !/Dossier qui semble lié/.test(f1) && /Échéance qui semble liée/.test(f1) && /Dossier qui semble lié \(L2\)/.test(f2) && !/Sujet suivi/.test(f2), JSON.stringify([f1, f2]).slice(0, 700));
+    FILS.r6 = [msg('r6a', MOI, 'Demande de pièce', t - (RELANCE_JOURS + 2) * JOUR, {labelIds: ['SENT'], fil: 'r6', toRecipients: ['accueil@mairie-exemple.fr'], plaintextBody: 'Pouvez-vous me dire quelles pièces fournir ?'})];
+    RECH = (q) => (/^in:sent newer_than:21d older_than:/.test(q) ? {threads: ['r1', 'r3', 'r6'].map((id) => ({id, messages: FILS[id].map((m) => ({...m, plaintextBody: undefined}))}))} : {threads: []});
+    await P2.tic(); const d2 = P2.dues();
+    ok('0.185 relance : un mail à lui resté sans réponse est d’abord offert au sujet dont il fait partie (fil, objet, destinataire, date) ; pris par le sujet, il n’est plus donné à l’Assistant ; sinon, comme avant ; un simple merci n’est offert à personne',
+      offerts.map((x) => x.fil).join() === 'r1,r6' && offerts[0].dest === 'artisan@couvreur-exemple.fr' && offerts[0].objet === 'Devis toiture' && offerts[0].le > 0 && d2.length === 1 && /Demande de pièce/.test(d2[0].titre) && /fil r6/.test(d2[0].detail), JSON.stringify([offerts, d2])); }
 } catch (err) { fails++; results.push('ÉCHEC exception :: ' + (err && err.stack || err)); }
 console.log(results.join('\n'));
 console.log('\n' + results.length + ' vérifications, ' + fails + ' échec(s)');

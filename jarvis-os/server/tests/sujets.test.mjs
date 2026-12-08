@@ -1,4 +1,4 @@
-/* Banc des sujets (0.182.0) : node jarvis-os/server/tests/sujets.test.mjs — données inventées, faux Gmail, faux Claude */
+/* Banc des sujets (0.185.0) : node jarvis-os/server/tests/sujets.test.mjs — données inventées, faux Gmail, faux Claude */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -241,6 +241,46 @@ try {
     ok('changer le genre ; « refaire le point maintenant » lance la revue sans attendre', ge.body.sujet.genre === 'recurrent' && rv.status === 200 && b.vus.revoir.length >= 1 && /demande de sa part/.test(b.vus.revoir[0].prompt), JSON.stringify(b.vus.revoir.map((x) => x.prompt.slice(0, 120))));
     ok('une adresse inconnue, ou une lecture en POST, n’est pas traitée ici', (await T('POST', '/api/sujets/nimporte', {})) === null && (await T('PUT', '/api/sujets', {})) === null);
   }
+
+  /* ---------- une carte de « Pour moi » mise de côté ; un mail à lui resté sans réponse ---------- */
+  { const b = banc();
+    const c1 = b.Sj.carte({id: 'a:Passeport', titre: 'Refaire le passeport'}); await b.Sj.attendre();
+    ok('carte : la première mise de côté est comptée, rien n’est rangé ni demandé à Claude', c1.fois === 1 && c1.prepare === false && b.vus.ranger.length === 0 && b.D().sujets.length === 0 && b.Sj.cartes().length === 0);
+    const c2 = b.Sj.carte({id: 'a:Passeport', titre: 'Refaire le passeport'}); await new Promise((z) => setTimeout(z, 20));
+    const s = b.D().sujets[0], vue = b.Sj.cartes();
+    ok('carte : à la deuxième, Claude la range ; s’il n’y voit aucun sujet, elle en ouvre un à son titre, reporté 2 fois, à revoir pour demander ce qui bloque ; la page lit « je prépare la suite » avec le sujet',
+      c2.fois === 2 && c2.prepare === true && b.vus.ranger.length === 1 && /une carte de « Pour moi »/.test(b.vus.ranger[0].prompt) && /mise de côté 2 fois/.test(b.vus.ranger[0].prompt) && !!s && s.titre === 'Refaire le passeport' && s.origine === 'carte' && s.reports === 2
+      && /demande ce qui bloque/.test(s.revue.raison) && s.revue.prochaine <= b.t() && vue.length === 1 && vue[0].id === 'a:Passeport' && vue[0].etat === 'attente' && vue[0].sujet === s.id, JSON.stringify([c2, s, vue]));
+    b.prets.revoir.push(REVUE({etat: 'attend_lui', propositions: [{genre: 'question', titre: 'Qu’est-ce qui bloque pour le passeport ?', texte: 'Selon ta réponse…', options: ['Pas le temps', 'Il manque la photo']}], notifier: true, phrase: 'Passeport : une question'}));
+    await b.Sj.tic(); const vue2 = b.Sj.cartes();
+    ok('carte : après la revue, la page lit ce qui est prêt dans le sujet (le titre de la proposition)', /reporté 2 fois : demande ce qui bloque/.test(b.vus.revoir[0].prompt) && /Il a reporté ce sujet 2 fois/.test(b.vus.revoir[0].prompt) && vue2[0].etat === 'prete' && /Qu’est-ce qui bloque/.test(vue2[0].texte), JSON.stringify([vue2, b.vus.revoir[0].prompt.slice(0, 300)]));
+    const c3 = b.Sj.carte({id: 'a:Passeport', titre: 'Refaire le passeport'});
+    ok('carte : une troisième mise de côté ne refait pas le tri : le même sujet la note (reporté 3 fois)', c3.fois === 3 && c3.prepare === true && b.vus.ranger.length === 1 && b.D().sujets.length === 1 && s.reports === 3 && /mise de côté 3 fois/.test(s.journal[s.journal.length - 1].t), JSON.stringify(s.journal.slice(-2)));
+    /* une carte dont Claude reconnaît le sujet ; une carte d'un sujet écarté */
+    b.prets.ranger.push(JSON.stringify({sujet: s.id, nouveau: null, ignorer: false, evenement: 'La photo du passeport', revoir: true}));
+    b.Sj.carte({id: 'a:Photo', titre: 'Faire la photo d’identité'}); b.Sj.carte({id: 'a:Photo', titre: 'Faire la photo d’identité'}); await new Promise((z) => setTimeout(z, 20));
+    ok('carte : une carte que Claude rattache à un sujet connu le rejoint (pas de second sujet)', b.D().sujets.length === 1 && b.D().cartes['a:Photo'].sujet === s.id, JSON.stringify(b.D().cartes));
+    b.Sj.statuer(s.id, 'ecarte'); b.prets.ranger.push(JSON.stringify({sujet: s.id, nouveau: null, ignorer: false, evenement: 'x', revoir: true}));
+    b.Sj.carte({id: 'a:Timbre', titre: 'Acheter le timbre fiscal'}); b.Sj.carte({id: 'a:Timbre', titre: 'Acheter le timbre fiscal'}); await new Promise((z) => setTimeout(z, 20));
+    ok('carte : rattachée à un sujet qu’il a écarté, elle n’ouvre rien et n’est pas montrée', b.D().sujets.length === 1 && b.D().cartes['a:Timbre'].sujet === '' && !b.Sj.cartes().some((x) => x.id === 'a:Timbre'), JSON.stringify(b.D().cartes));
+    const n = b.Sj.reprendreCartes({'a:Ancienne': {n: 1, at: 5}, 'a:Passeport': {n: 9, at: 5}});
+    ok('carte : les mises de côté comptées avant (preparer.mjs) sont reprises une fois, sans écraser celles d’ici', n === 1 && b.D().cartes['a:Ancienne'].n === 1 && b.D().cartes['a:Passeport'].n === 3);
+    const inactif = banc({actif: false}); const i2 = (inactif.Sj.carte({id: 'x', titre: 'Carte'}), inactif.Sj.carte({id: 'x', titre: 'Carte'}));
+    ok('carte : sujets coupés (ou Google pas relié), la mise de côté est comptée et rien n’est promis', i2.fois === 2 && i2.prepare === false && inactif.vus.ranger.length === 0); }
+  { const b = banc(); b.Sj.brut().depuis = b.t() - H;
+    b.prets.ranger.push(NOUVEAU('Devis de toiture'));
+    const s = await b.Sj.rattacher(b.mail('m1', 'cccccccccccccc01', 'artisan@couvreur-exemple.fr', 'Votre demande de devis')); s.revue.prochaine = b.t() + 9 * JOUR; s.revue.raison = '';
+    const le = b.t() - 6 * JOUR, r1 = await b.Sj.sansReponse({fil: 'cccccccccccccc01', objet: 'Devis toiture', dest: 'artisan@couvreur-exemple.fr', le}), r1b = await b.Sj.sansReponse({fil: 'cccccccccccccc01', objet: 'Devis toiture', dest: 'artisan@couvreur-exemple.fr', le});
+    ok('sans réponse : un mail à lui resté sans réponse dans un fil d’un sujet suivi entre dans son histoire et avance sa revue (« prépare la relance »), sans appel à Claude ; redit, il n’est noté qu’une fois',
+      r1 === true && r1b === true && b.vus.ranger.length === 1 && s.revue.prochaine <= b.t() && /prépare la relance/.test(s.revue.raison) && s.journal.filter((e) => /resté sans réponse depuis 6 jours/.test(e.t)).length === 1, JSON.stringify([r1, s.revue, s.journal.slice(-2)]));
+    const r2 = await b.Sj.sansReponse({fil: 'dddddddddddddd01', objet: 'Tu viens samedi ?', dest: 'ami@exemple.org', le});
+    b.prets.ranger.push(NOUVEAU('Résiliation de la salle de sport'));
+    const r3 = await b.Sj.sansReponse({fil: 'eeeeeeeeeeeeee01', objet: 'Résiliation', dest: 'contact@salle-exemple.fr', le}), s3 = b.D().sujets.find((x) => /salle de sport/.test(x.titre));
+    ok('sans réponse : un fil inconnu est rangé par Claude ; rien à suivre : faux (l’Assistant le garde) ; une affaire : un sujet s’ouvre avec le fil et le destinataire',
+      r2 === false && r3 === true && !!s3 && s3.liens.fils[0] === 'eeeeeeeeeeeeee01' && s3.liens.adresses[0] === 'contact@salle-exemple.fr' && /un mail qu’il a envoyé et qui est resté sans réponse/.test(b.vus.ranger[2].prompt), JSON.stringify([r2, r3, s3 && s3.liens]));
+    b.Sj.statuer(s.id, 'traite'); const n0 = s.journal.length, r4 = await b.Sj.sansReponse({fil: 'cccccccccccccc01', objet: 'Devis toiture', dest: 'artisan@couvreur-exemple.fr', le: le + JOUR});
+    b.prets.ranger.push({ok: false, error: 'panne'}); const r5 = await b.Sj.sansReponse({fil: 'ffffffffffffff01', objet: 'Autre', dest: 'x@exemple.org', le});
+    ok('sans réponse : un sujet qu’il a classé ne se relance pas (pris, rien de noté) ; Claude en panne : faux, l’Assistant le reçoit comme avant', r4 === true && s.journal.length === n0 && s.etat === 'traite' && r5 === false, JSON.stringify([r4, r5])); }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 try { fs.rmSync(dir, {recursive: true, force: true}); } catch { /* rien */ }
 process.stdout.write(out.join('\n') + '\n' + (fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).') + '\n');

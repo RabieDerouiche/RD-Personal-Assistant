@@ -1,4 +1,4 @@
-/* JARVIS OS 0.182.0 — LES SUJETS (8/12/2026). Un sujet = une affaire de sa vie menée de A à Z, pas un mail : la facture de la crèche,
+/* JARVIS OS 0.185.0 — LES SUJETS (8/12/2026). Un sujet = une affaire de sa vie menée de A à Z, pas un mail : la facture de la crèche,
    l'échange sur les CESU et la commande des titres forment UN sujet ; un passeport à refaire, un prêt à racheter en sont d'autres.
    Défaut constaté : JARVIS et son Assistant traitaient chaque mail seul et levaient des alertes ; un sujet resté sans mail (un rachat
    de prêt à comparer, une démarche qu'il reporte) ne recevait plus ni recherche, ni relance, ni question.
@@ -104,7 +104,7 @@ Termine par UN bloc \`\`\`json, et rien après :
 
 export function createSujets({file, now = Date.now, log = () => {}, gmail, pilotage = {lire: async () => []}, claude, push = async () => [], actif = () => true, courrier = () => [], moi = () => '',
   memoire = async () => '', echeancesLiees = async () => [], revuesJour = REVUES_JOUR, heuresCalmes = calme, heuresRoutine = avantRoutine, apresMail = REVUE_APRES_MAIL_MS}) {
-  const VIDE = () => ({v: 1, sujets: [], vus: {}, amorce: {etat: 'jamais'}, jour: {ymd: '', n: 0}, dossiers: {}, depuis: 0, limite: 0});
+  const VIDE = () => ({v: 1, sujets: [], vus: {}, amorce: {etat: 'jamais'}, jour: {ymd: '', n: 0}, dossiers: {}, cartes: {}, depuis: 0, limite: 0});
   let D = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.sujets)) throw new Error('forme'); D = {...VIDE(), ...j}; } }
   catch { try { fs.renameSync(file, file + '.abime-' + now()); } catch { /* rien */ } log('sujets : sujets.json illisible, mis de côté'); D = VIDE(); }
@@ -159,7 +159,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     const j = jsonDe(r.text); if (!j) throw new Error('réponse illisible');
     let s = j.sujet ? S(String(j.sujet)) : null, nouveau = false;
     if (!s && j.nouveau && typeof j.nouveau === 'object' && j.ignorer !== true) { s = creer({...j.nouveau, etat: 'en_cours', origine}); nouveau = !!s; }
-    if (!s || s.etat === 'ecarte') return {sujet: null, nouveau: false};
+    if (!s || s.etat === 'ecarte') return {sujet: null, nouveau: false, ecarte: !!s};
     rouvrir(s, g === 'mail' ? 'un mail de la même affaire est arrivé' : 'il en a reparlé');
     noter(s, g, ligne + (j.evenement ? ' — ' + LIGNE(j.evenement, 300) : ''), ref); lier(s, liens);
     if (j.revoir !== false || nouveau || g === 'lui') aRevoir(s, raison, dans);
@@ -203,6 +203,57 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
       return {ok: true, sujet: r.sujet ? r.sujet.id : '', nouveau: r.nouveau, ...(r.sujet ? {titre: r.sujet.titre} : {})};
     })().catch((e) => { log('sujets : parole non rangée (' + LIGNE((e && e.message) || e, 120) + ')'); return {ok: false, error: 'Tri impossible pour l’instant.'}; }).finally(() => enCoursRange.delete(cle));
     enCoursRange.set(cle, p); return p;
+  }
+  /* une carte de « Pour moi » qu'il met de côté. À la deuxième fois, elle rejoint le sujet dont elle fait partie (ou en ouvre un) et sa
+     revue demande ce qui bloque et prépare la suite : c'est la règle des sujets, la même que pour un « plus tard » sur une proposition.
+     (Remplace preparer.mjs, 0.179.0 : un ordre à OpenBot dans le Canal, un registre à part.) Rend {fois, prepare} sans attendre le tri. */
+  const C = () => { if (!D.cartes || typeof D.cartes !== 'object' || Array.isArray(D.cartes)) D.cartes = {}; return D.cartes; };
+  const reporter = (s, n, t) => { s.reports = Math.max(s.reports || 0, n); noter(s, 'lui', 'Carte de « Pour moi » mise de côté ' + n + ' fois : « ' + t + ' »'); aRevoir(s, 'reporté ' + n + ' fois : demande ce qui bloque et prépare l’étape suivante'); };
+  function carteRanger(k) {
+    const c = C()[k], cle = 'carte-' + k; if (!c || c.sujet !== undefined) return Promise.resolve();
+    if (enCoursRange.has(cle)) return enCoursRange.get(cle);
+    const p = (async () => {
+      c.essais = (c.essais || 0) + 1;
+      const r = await trier({entree: 'Canal : une carte de « Pour moi » (un geste que JARVIS lui demande) qu’il a mise de côté ' + c.n + ' fois sans la traiter, le ' + jourDit(now()) + '. Ce n’est pas une demande ponctuelle : rattache-la au sujet suivi dont elle fait partie, sinon ouvre un sujet.\nTitre de la carte : ' + c.titre,
+        ligne: 'Carte de « Pour moi » mise de côté ' + c.n + ' fois : « ' + c.titre + ' »', g: 'lui', origine: 'carte', raison: 'reporté ' + c.n + ' fois : demande ce qui bloque et prépare l’étape suivante'});
+      let s = r.sujet;
+      if (!s && !r.ecarte) { s = creer({titre: c.titre, origine: 'carte', prochaine: {quoi: c.titre, qui: 'lui'}}); if (s) reporter(s, c.n, c.titre); }
+      c.sujet = s ? s.id : ''; if (s) s.reports = Math.max(s.reports || 0, c.n);
+    })().catch((e) => log('sujets : carte non rangée (' + LIGNE((e && e.message) || e, 120) + ')')).finally(() => { enCoursRange.delete(cle); sauver(); });
+    enCoursRange.set(cle, p); return p;
+  }
+  function carte({id, titre} = {}) {
+    const k = String(id || '').slice(0, 300), t = LIGNE(titre, 200); if (!k || t.length < 2) return {fois: 0, prepare: false};
+    const c = C()[k] = {...(C()[k] || {}), n: ((C()[k] || {}).n || 0) + 1, at: now(), titre: t};
+    const cles = Object.keys(C()); if (cles.length > 400) for (const x of cles.sort((a, b) => C()[a].at - C()[b].at).slice(0, cles.length - 400)) delete C()[x];
+    let prepare = false;
+    if (c.n >= 2 && actif()) {
+      const s = c.sujet ? S(c.sujet) : null;
+      if (s && ouvert(s)) { reporter(s, c.n, t); prepare = true; }
+      else if (c.sujet === undefined && !(D.limite && now() < D.limite)) { prepare = true; carteRanger(k); }
+    }
+    sauver(); return {fois: c.n, prepare};
+  }
+  /* les cartes déjà comptées par preparer.mjs (S.cotePrep.fois), reprises une fois */
+  function reprendreCartes(fois) { let n = 0; for (const [k, v] of Object.entries(fois && typeof fois === 'object' ? fois : {})) if (!C()[k] && v && v.n) { C()[k] = {n: +v.n || 1, at: +v.at || now(), titre: ''}; n++; } if (n) sauver(); return n; }
+  /* ce que la page affiche sur une carte mise de côté deux fois : « je prépare la suite », puis ce qui est prêt dans son sujet */
+  const cartes = () => Object.entries(C()).map(([id, c]) => { if (c.n < 2 || c.sujet === '' || !c.titre) return null; const s = c.sujet ? S(c.sujet) : null; if (c.sujet && (!s || !ouvert(s))) return null;
+    const p = s ? s.props.find((x) => x.etat === 'attend') : null; return {id, etat: p ? 'prete' : 'attente', at: p ? p.at : c.at, texte: p ? p.titre : '', ...(s ? {sujet: s.id} : {})}; }).filter(Boolean).slice(-30);
+
+  /* un mail à lui resté sans réponse (relevé par proactif.mjs) : il entre dans son sujet, dont la revue prépare la relance (ou dit pourquoi ne
+     pas relancer). Rend vrai quand le sujet le prend ; faux : rien à suivre ici, l'Assistant le reçoit comme avant. */
+  async function sansReponse({fil, objet, dest, le} = {}) {
+    const f = String(fil || ''), t = +le || now(), cle = 'rel-' + f + '-' + t; if (!f || !actif()) return false;
+    if (D.vus[cle] !== undefined) return !!D.vus[cle];
+    const ligne = 'Son mail du ' + jourDit(t) + ' à ' + LIGNE(dest, 80) + ' (« ' + LIGNE(objet, 140) + ' ») est resté sans réponse depuis ' + Math.floor((now() - t) / JOUR) + ' jours',
+      raison = 'son mail est resté sans réponse : prépare la relance en brouillon dans le fil, ou dis pourquoi il ne faut pas relancer';
+    const s = D.sujets.find((y) => y.liens.fils.includes(f)) || null;
+    if (s) { if (ouvert(s)) { noter(s, 'mail', ligne, {fil: f}); aRevoir(s, raison); } vu(cle, s.id); sauver(); return true; }   /* écarté, traité ou en sommeil : il a tranché, pas de relance */
+    if (D.limite && now() < D.limite) return false;
+    try { const r = await trier({entree: 'Canal : un mail qu’il a envoyé et qui est resté sans réponse.\nÀ : ' + LIGNE(dest, 120) + '\nObjet : ' + LIGNE(objet, 200) + '\nEnvoyé le : ' + jourDit(t) + '\nSans réponse depuis ' + Math.floor((now() - t) / JOUR) + ' jours.',
+        ligne, g: 'mail', ref: {fil: f}, liens: {fils: [f], adresses: [dest]}, origine: 'mail', raison});
+      vu(cle, r.sujet ? r.sujet.id : ''); sauver(); return !!r.sujet; }
+    catch (e) { log('sujets : relance non rangée (' + LIGNE((e && e.message) || e, 120) + ')'); return false; }
   }
   /* ce que la fiche du mail dit à l'Assistant d'OpenBot : le sujet, où il en est, ses derniers faits (rien d'un montant) */
   async function pourFiche(x) {
@@ -408,6 +459,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
       if (D.limite && now() < D.limite) return;
       /* les mails de la file pas encore rangés (trois par tour) */
       let n = 0; for (const x of courrier()) { if (n >= 3) break; if (x && x.id && D.vus[String(x.id)] === undefined && (x.recu || x.at || 0) >= D.depuis) { n++; await rattacher(x); } }
+      { const k = Object.keys(C()).find((x) => C()[x].n >= 2 && C()[x].sujet === undefined && C()[x].titre && (C()[x].essais || 0) < 3); if (k) await carteRanger(k); }
       if (A().etat === 'en_cours') { await pasAmorce(); return; }
       if (A().etat !== 'jamais' && now() - dossiersLu > DOSSIERS_MS) { dossiersLu = now(); try { await importerDossiers(false); } catch { /* au tour suivant */ } }
       surveiller();
@@ -512,5 +564,5 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     if (p === '/api/sujets/inventaire') { const r = amorcer({jours: Math.max(7, Math.min(180, +x.jours || AMORCE_JOURS))}); if (r.ok) tic(); return rep(r); }
     return null;
   }
-  return {tic, rattacher, entendre, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
+  return {tic, rattacher, entendre, carte, cartes, reprendreCartes, sansReponse, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
 }
