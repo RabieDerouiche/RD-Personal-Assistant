@@ -24,7 +24,7 @@ un script (`scripts/<id>.json`) et un film (`films/<id>.html`).
   `S.<scène>`, `son(…)`, `orbe(…)`), et écrit un projet HyperFrames complet : fond du style, film, sous-titres mot à mot,
   voix, effets sonores, polices et GSAP copiés sur place, image de boucle.
 - `film.sh` : `./film.sh <id>` (montage et contrôle), `./film.sh <id> vues <instants>` (planche d'images fixes),
-  `./film.sh <id> rendre` (boucle, contrôle, MP4).
+  `./film.sh <id> rendre` (boucle, contrôle, MP4, puis son ramené à -16 LUFS : `./film.sh <id> niveau` le refait seul).
 - `lire-controle.mjs` : résume `hyperframes check --json`, vert ou rouge.
 - La mascotte est la même partout : un Orbe violet à deux yeux, dessiné dans `monter.mjs`.
 
@@ -48,6 +48,7 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
   complet (capture par copie d'écran).
 - Zone sûre mesurée avec le contrôle : texte entre 288 et 1 248 px de haut, 120 et 888 px de large. Les cinq premières
   maquettes (`motion/`) avaient leur mention permanente vers 1 480, donc hors de cette zone.
+- Niveau sonore à la sortie du rendu : de -12,7 à -16,3 LUFS selon la voix ; les cinq sont ramenés à -16 LUFS.
 - Bande son relue par transcription (faster-whisper, modèle `small`) : les phrases reviennent ; restent des défauts de la
   voix d'essai (« repaies », « s'arrête », « puisent » mal rendus). `curl` se dit correctement une fois écrit « queurle ».
 - Avertissements laissés : sous-titres nombreux dans un seul fichier, titre de fin lu moins longtemps que la règle (voulu :
