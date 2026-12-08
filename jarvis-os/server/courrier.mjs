@@ -124,12 +124,12 @@ export function createReveil({fichier, fs, now = Date.now, log = () => {}}) {
    quel, octets signés « horodatage.identifiant.corps ». Le corps ne porte que la raison (« courrier », « canal ») : jamais un mail,
    jamais un nom. L'adresse et le secret sont lus dans un fichier du serveur (`config()`, jamais dans le dépôt) ; sans lui, rien
    ne part. Au plus un réveil par minute, comme pour Hermes ; un échec est dit une fois dans le journal, sans le secret. */
-/* 0.187.0 : le code de l'erreur du réseau (ECONNREFUSED, ENOTFOUND, CERT_HAS_EXPIRED…), cherché dans l'erreur et ses causes ;
+/* 0.189.0 : le code de l'erreur du réseau (ECONNREFUSED, ENOTFOUND, CERT_HAS_EXPIRED…), cherché dans l'erreur et ses causes ;
    jamais le message, qui peut porter l'adresse du webhook. Le 8/12/2026, un Réveil n'est pas parti et le journal ne disait que « reseau ». */
 const causeReseau = (e) => { for (let x = e, i = 0; x && i < 4; x = x.cause, i++) { if (typeof x.code === 'string' && /^[A-Z][A-Z0-9_]{2,40}$/.test(x.code)) return x.code; } return ''; };
 /* un appel signé au webhook d'une routine d'OpenBot : Promise<{ok, code, detail?}> (code : le statut HTTP, « reseau » ou « delai » ;
    detail : le code de l'erreur du réseau quand il y en a un) */
-/* 0.187.0 : l'hôte public des webhooks d'OpenBot coupe la poignée de main TLS environ une fois sur deux (mesuré le 8/12/2026 :
+/* 0.189.0 : l'hôte public des webhooks d'OpenBot coupe la poignée de main TLS environ une fois sur deux (mesuré le 8/12/2026 :
    10 ECONNRESET sur 20) et JARVIS n'essayait qu'une fois : un Réveil n'est pas parti. Une erreur du réseau se réessaie donc, après
    une pause, avec LE MÊME envoi (identifiant, horodatage, signature) pour qu'OpenBot reconnaisse un doublon si le premier était
    arrivé. Un délai dépassé ou un refus ne se réessaie pas : l'envoi a pu être reçu. */

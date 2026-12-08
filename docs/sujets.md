@@ -17,7 +17,7 @@ refaire, une démarche reportée) ne recevait plus ni recherche, ni relance, ni 
 | Fiche d'un mail pour OpenBot, mails sans réponse | `jarvis-os/server/proactif.mjs` (`sujet`, `relance`) |
 | Écran « Sujets », ligne de « Pour moi », tuile d'Espaces | `essais/jarvis-os-maquette/index.html`, bloc « 0.185.0 » ; maquette : `window.__SUJETS` (`__SCEN.registre`) |
 | Consigne d'OpenBot (« Ses sujets ») | `jarvis-os/openbot/consigne-courrier.md` ; consigne servie : `mcp.mjs` |
-| Bancs | `sujets` (99), `proactif`, `server` (« 0.185 »), app segment 185 et 174 |
+| Bancs | `sujets` (100), `proactif`, `server` (« 0.185 »), app segments 185, 187 et 174 |
 
 ## Les entrées : une seule porte
 
@@ -49,10 +49,11 @@ que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, p
 - Plafonds : 12 revues par jour (hors inventaire), une à la fois, rien entre 22 h et 7 h 50 ni dans l'heure d'avant une routine ;
   la limite du forfait met les revues en pause jusqu'à la levée.
 
-## L'inventaire des 3 mois
+## L'inventaire
 
-`POST /api/sujets/inventaire` (bouton de l'écran) : lecture des fils par fenêtres d'une semaine (700 au plus) et de l'onglet
-Dossiers, regroupement par Claude (Opus), puis une revue par sujet ouvert (45 au plus). Les sujets arrivent « à statuer » avec
+`POST /api/sujets/inventaire` (boutons de l'écran : « Les 3 derniers mois », ou « Le dernier mois » puis « Les relire » pour les deux
+mois d'avant, 0.187.0 : `jours`, et `apres` pour ne pas relire les semaines déjà faites) : lecture des fils par fenêtres d'une semaine
+(700 au plus) et de l'onglet Dossiers, regroupement par Claude (Opus), puis une revue par sujet ouvert (45 au plus). Les sujets arrivent « à statuer » avec
 l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, OpenBot n'écrit plus dans Dossiers (`sujetsDossiers`).
 
 ## Garde-fous
@@ -74,7 +75,10 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 
 ## Ce qui reste
 
-- L'écran Dossiers de l'app lit encore l'onglet Dossiers (ses gestes y écrivent ; les changements remontent dans le sujet).
+- L'écran Dossiers est retiré de l'app quand les sujets sont en service (0.187.0 : renvoi vers Sujets, recherche, commande vocale) ;
+  son code reste dans la page pour le retour arrière (`JARVIS_SUJETS=0`), et l'onglet Dossiers est encore lu toutes les 30 minutes.
+  Ce retour arrière n'est vrai sur le serveur qu'à partir de la 0.188.0 (`GET /api/sujets` rend `actif`, la page remontre les dossiers) ;
+  avec la 0.187.0, couper les sujets laisse le renvoi en place.
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.
 - Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a

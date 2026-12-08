@@ -20,6 +20,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - `CLAUDE.md` : 14 976 jetons mesurés, 12 895 après (règle des agents comprise) ; les paragraphes raccourcis sont recopiés mot pour mot dans `docs/instructions-detail.md`, « Sorti le 8/12/2026 ». Les règles denses (données bancaires, sécurité, QCM, serveur, fusion) n’ont pas été touchées. Banc `skills` vert (84).
 - Non fait : un contrôle « page modifiée sans journal ». Mesure : les 13 dernières fusions dans main qui touchent la page ont toutes le journal.
 
+**À côté, le même jour (branche `claude/inspiring-gauss-48mwwy`) : maquette de Shorts d'actualité IA.** `essais/shorts/`
+(script JSON → voix → images → vidéo ; `README.md` : pièces, commande, mesures). Trois vidéos d'essai rendues et envoyées dans la
+session, rien publié, aucun compte créé, rien sur le serveur. Étude de faisabilité rendue dans la session (pas dans le dépôt).
+La suite attend sa décision.
+
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).
 - Écrit et vert ici : `sujets.mjs` (registre `sujets.json`, tri de toute entrée par une seule porte, revue par Opus, questions de
@@ -32,9 +37,18 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Dans main : PR #483 (`6942a67`, CI verte sur les quatre tâches). Sur le serveur : 0.185.0 servie depuis le 8/12 à 10 h 41
   (demande nᵒ 16 faite, compte rendu noté : `docs/demandes-serveur-en-attente.md`) : consignes d'OpenBot et de quatre bots reposées,
   `sujets.json` créé (5 cartes reprises, 0 sujet), inventaire « jamais ». L'inventaire des 3 mois se lance de l'écran (bouton).
+- **0.187.0, écrit et vert ici** (`docs/jarvis-os.md`, 0.187.0 ; journal de la page, 8/12) : inventaire en deux temps (`jours`, `apres` ;
+  boutons « Les 3 derniers mois » et « Le dernier mois », puis « Les relire ») ; les sujets en service, l'écran Dossiers d'Équipe ›
+  Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
+  Dans main : PR #487 (`ef7cf30`, CI verte sur les quatre tâches au commit `09c3e17`). Sur le serveur : 0.187.0 servie depuis le
+  8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
+- **0.188.0, dans main, pas encore servie** (`docs/jarvis-os.md`, 0.188.0) : défaut de la 0.187.0 corrigé (sujets coupés sur le
+  serveur : la page gardait le renvoi et cachait les dossiers) ; `GET /api/sujets` rend `actif`, la page remontre les dossiers.
+  Bancs : `sujets` 101, app segment 187 (3 contrôles). Passe à la prochaine mise à jour du serveur (étape 0 d'une demande groupée) :
+  pas de demande à part pour elle.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
-- Reste (dit dans `docs/sujets.md`) : l'écran Dossiers de l'app lit encore l'onglet Dossiers ; l'onglet Échéances reste à part ;
+- Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;
   le délai d'un mail est inchangé ; le Réveil de 9 h 15 n'est pas lancé pour des sujets seuls (ils ont leur notification).
 
 **Chantier du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp`) : déclencheurs et consommation.** Audit du code : la détection
@@ -65,9 +79,9 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
   Mesure sur son magasin (`mesurer`) : par semaine, 1 133 065 → 630 265 caractères lus dans Pilotage par les routines d'OpenBot
   (environ 324 000 → 180 000 jetons) ; chiffres par onglet : `docs/demandes-serveur-en-attente.md`.
 - **Défaut trouvé le 8/12 (demande nᵒ 18, lecture seule)** : le Réveil de 13 h 15 n'est pas parti ; cause probable : l'hôte des
-  webhooks d'OpenBot coupe la poignée de main TLS une fois sur deux, JARVIS n'essayait qu'une fois. **0.187.0** (PR #486) : une
-  erreur du réseau se réessaie (même envoi), le journal dit le code. À mettre sur le serveur par la demande nᵒ 19.
-- **Reste** : (1) demande nᵒ 19 : 0.187.0 sur le serveur avant un Réveil, puis lire au journal « parti au Nᵉ essai » (santé du
+  webhooks d'OpenBot coupe la poignée de main TLS une fois sur deux, JARVIS n'essayait qu'une fois. **0.189.0** (PR #486 ; les 0.187.0 et 0.188.0 sont celles des sujets) : une
+  erreur du réseau se réessaie (même envoi), le journal dit le code. À mettre sur le serveur par la demande nᵒ 20.
+- **Reste** : (1) demande nᵒ 20 : 0.189.0 (et la 0.188.0 des sujets, qui attend la prochaine mise à jour) sur le serveur avant un Réveil, puis lire au journal « parti au Nᵉ essai » (santé du
   relais) ; enlever `/tmp/sonde-ob*.js` et `/root/sonde/` ; (2) ménage des lignes mortes de
   Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté : le
   Canal rend encore 15 852 caractères pour 17 lignes ouvertes, dont 8 confiées à Hermes, arrêté) :
