@@ -1,0 +1,49 @@
+{
+ "id": "fenetre",
+ "style": "papier",
+ "voix": "tom",
+ "titre": "Plusieurs agents, une seule réserve",
+ "debit": 1.05,
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Trois agents lancés en même temps, et ton forfait s'arrête avant la fin de la journée ?",
+   "sous": "Trois agents lancés en même temps, et ton forfait s'arrête avant la fin de la journée ?"
+  },
+  {
+   "scene": "accroche",
+   "dit": "Ça nous est arrivé. Un autre assistant s'est retrouvé coupé au passage.",
+   "sous": "Ça nous est arrivé. Un autre assistant s'est retrouvé coupé au passage."
+  },
+  {
+   "scene": "pourquoi",
+   "dit": "Tous tes agents puisent dans la même réserve. Avec Claude, c'est une fenêtre de cinq heures, partagée.",
+   "sous": "Tous tes agents puisent dans la même réserve. Avec Claude, c'est une fenêtre de 5 heures, partagée."
+  },
+  {
+   "scene": "commande",
+   "dit": "Avant de lancer, tape : slash usage. Tu vois ce qu'il te reste.",
+   "sous": "Avant de lancer, tape /usage. Tu vois ce qu'il te reste."
+  },
+  {
+   "scene": "regles",
+   "dit": "Depuis, trois règles. Un seul agent à la fois, sauf vrai besoin.",
+   "sous": "Depuis, trois règles. Un seul agent à la fois, sauf vrai besoin."
+  },
+  {
+   "scene": "regles",
+   "dit": "Chaque étape finie est sauvegardée, pour ne rien perdre en cas de coupure.",
+   "sous": "Chaque étape finie est sauvegardée, pour ne rien perdre en cas de coupure."
+  },
+  {
+   "scene": "regles",
+   "dit": "Et rien de lourd juste avant une tâche programmée.",
+   "sous": "Et rien de lourd juste avant une tâche programmée."
+  },
+  {
+   "scene": "fin",
+   "dit": "Tes limites dépendent de ton forfait. Mais regarde la réserve, surtout avec",
+   "sous": "Tes limites dépendent de ton forfait. Mais regarde la réserve, surtout avec"
+  }
+ ]
+}

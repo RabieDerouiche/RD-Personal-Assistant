@@ -1,0 +1,54 @@
+{
+ "id": "instructions",
+ "style": "papier",
+ "voix": "siwis",
+ "titre": "Ton fichier d'instructions est relu à chaque session",
+ "debit": 1.06,
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Ton fichier d'instructions, l'agent le relit à chaque session. En entier.",
+   "sous": "Ton fichier d'instructions, l'agent le relit à chaque session. En entier."
+  },
+  {
+   "scene": "accroche",
+   "dit": "Et plus il est long, moins il le suit.",
+   "sous": "Et plus il est long, moins il le suit."
+  },
+  {
+   "scene": "mesure",
+   "dit": "Le nôtre pesait environ quinze mille jetons, avant même la première question.",
+   "sous": "Le nôtre pesait environ 15 000 jetons, avant même la première question."
+  },
+  {
+   "scene": "regle",
+   "dit": "Première règle : n'y laisser que ce qui sert à chaque session.",
+   "sous": "Première règle : n'y laisser que ce qui sert à chaque session."
+  },
+  {
+   "scene": "regle",
+   "dit": "La documentation de Claude Code vise moins de deux cents lignes.",
+   "sous": "La documentation de Claude Code vise moins de 200 lignes."
+  },
+  {
+   "scene": "table",
+   "dit": "Le reste part dans des fichiers à part, avec un tableau : pour tel sujet, lis tel fichier.",
+   "sous": "Le reste part dans des fichiers à part, avec un tableau : pour tel sujet, lis tel fichier."
+  },
+  {
+   "scene": "table",
+   "dit": "Sans arobase devant le chemin, sinon tout se charge au démarrage.",
+   "sous": "Sans @ devant le chemin, sinon tout se charge au démarrage."
+  },
+  {
+   "scene": "resultat",
+   "dit": "Chez nous : environ deux mille jetons de moins à chaque démarrage.",
+   "sous": "Chez nous : environ 2 000 jetons de moins à chaque démarrage."
+  },
+  {
+   "scene": "fin",
+   "dit": "À toi de mesurer sur ton projet. Mais garde-le court, parce que",
+   "sous": "À toi de mesurer sur ton projet. Mais garde-le court, parce que"
+  }
+ ]
+}

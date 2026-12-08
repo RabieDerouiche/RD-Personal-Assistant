@@ -55,8 +55,10 @@ for (const m of morceaux) m.pcm.copy(pcm, Math.round(m.t0 * HZ) * 2);
 const e = Buffer.alloc(44);
 e.write('RIFF', 0); e.writeUInt32LE(36 + pcm.length, 4); e.write('WAVEfmt ', 8); e.writeUInt32LE(16, 16); e.writeUInt16LE(1, 20); e.writeUInt16LE(1, 22);
 e.writeUInt32LE(HZ, 24); e.writeUInt32LE(HZ * 2, 28); e.writeUInt16LE(2, 32); e.writeUInt16LE(16, 34); e.write('data', 36); e.writeUInt32LE(pcm.length, 40);
-fs.mkdirSync(path.join(ICI, 'src', 'minutage'), { recursive: true });
-fs.writeFileSync(path.join(ICI, 'public', data.id + '.wav'), Buffer.concat([e, pcm]));
-fs.writeFileSync(path.join(ICI, 'src', 'minutage', data.id + '.json'), JSON.stringify({ id: data.id, style: data.style, titre: data.titre, ips: IPS, duree, images: Math.ceil(duree * IPS), scenes, groupes }, null, 1));
+// DEST=<dossier> : la voix et le minutage vont dans ce dossier (moteur HyperFrames, `essais/shorts/hyper/`), au lieu de `public/` et `src/minutage/`.
+const DEST = process.env.DEST;
+fs.mkdirSync(DEST || path.join(ICI, 'src', 'minutage'), { recursive: true });
+fs.writeFileSync(DEST ? path.join(DEST, 'voix.wav') : path.join(ICI, 'public', data.id + '.wav'), Buffer.concat([e, pcm]));
+fs.writeFileSync(DEST ? path.join(DEST, 'minutage.json') : path.join(ICI, 'src', 'minutage', data.id + '.json'), JSON.stringify({ id: data.id, style: data.style, titre: data.titre, ips: IPS, duree, images: Math.ceil(duree * IPS), scenes, groupes }, null, 1));
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${data.id} : ${duree.toFixed(1)} s, ${scenes.map((s) => `${s.nom} ${s.t0.toFixed(1)}→${s.t1.toFixed(1)}`).join(' | ')}`);

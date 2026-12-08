@@ -139,7 +139,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | Orca : arrêté et retiré le 4/12/2026 (le remettre) | `orca` |
 | Nod : les routines du web | `nod` |
 | T3 Code : Claude et Gemini sur le serveur, pilotés depuis l'iPhone | `t3code` |
-| Shorts YouTube : maquettes en motion design (Remotion), rien de publié | `shorts` |
+| Shorts YouTube : maquettes en motion design (HyperFrames), rien de publié | `shorts` |
 | Antigravity et Gemini (tests jusqu'au 1er janvier) | `antigravity` |
 | Toute tâche à faire sur le serveur (demande à la session « Serveur JARVIS ») | `serveur-jarvis` |
 

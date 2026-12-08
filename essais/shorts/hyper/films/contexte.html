@@ -1,0 +1,211 @@
+<!-- « La commande qui montre où part ton forfait » : un seul plateau qui se transforme (terminal, grille du contexte, mascotte).
+     Style « verre » : fond sombre aux lueurs, cartes translucides. Les expressions entre doubles accolades sont résolues par monter.mjs (minutage de la voix).
+     Zone utile (Shorts, Reels, TikTok) : de 288 à 1248 px de haut, de 120 à 888 px de large ; le bas appartient aux sous-titres. -->
+<template>
+<style>
+{{ polices() }}
+#root{position:absolute;inset:0;color:#F4F2FF;font-family:'RD Texte',sans-serif}
+#plateau{position:absolute;inset:0}
+.mention{position:absolute;left:120px;top:292px;font-size:28px;font-weight:500;color:#A9A6CC;white-space:nowrap}
+.mention i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#19D3C5;margin-right:12px;vertical-align:2px}
+.titre{position:absolute;left:120px;top:348px;width:768px;font-family:'Rubik';font-weight:800;font-size:68px;line-height:1.08;letter-spacing:-.01em;filter:blur(0px);white-space:nowrap}
+.titre em{font-style:normal;color:#FFD166}
+.titre .rose{color:#FF5CA8}
+.titre .turq{color:#19D3C5}
+.nombre{display:block;font-size:64px;color:#FFD166}
+.ligne2{display:block;font-size:42px;margin-top:6px}
+.def{display:block;font-family:'RD Texte';font-weight:500;font-size:28px;color:#A9A6CC;margin-top:14px;letter-spacing:0}
+
+#terminal{position:absolute;left:120px;top:600px;width:768px;height:196px;border-radius:28px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.17);box-shadow:0 24px 60px rgba(5,3,25,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+#terminal .barre{position:absolute;left:0;top:0;width:100%;height:54px;border-bottom:1.5px solid rgba(255,255,255,.1)}
+#terminal .barre i{position:absolute;top:20px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.26)}
+#terminal .barre b{position:absolute;right:26px;top:9px;font-size:28px;font-weight:500;color:#A9A6CC}
+#flash{position:absolute;left:14px;top:64px;width:740px;height:60px;border-radius:14px;background:#19D3C5}
+.invite{position:absolute;left:30px;top:66px;font-family:'RD Mono';font-weight:700;font-size:36px;line-height:56px;color:#19D3C5}
+.entree{position:absolute;left:74px;top:66px;font-family:'RD Mono';font-weight:700;font-size:36px;line-height:56px;white-space:nowrap;color:#F4F2FF}
+.entree.l2{top:122px}
+.tape .c{display:inline-block;opacity:0}
+#cur{position:absolute;left:76px;top:75px;width:19px;height:40px}
+#cur-b{width:100%;height:100%;border-radius:4px;background:#19D3C5}
+.rangee{position:absolute;left:120px;top:818px;height:54px;white-space:nowrap}
+#forfait{font-size:30px;font-weight:700;line-height:54px;color:#A9A6CC}
+#forfait .rail{position:absolute;left:190px;top:18px;width:440px;height:18px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+#forfait-n{width:100%;height:100%;border-radius:9px;background:linear-gradient(90deg,#FF5CA8,#FFD166)}
+.puce{display:inline-block;height:54px;padding:0 20px 0 16px;margin-right:12px;border-radius:27px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);font-size:29px;font-weight:700;line-height:50px;vertical-align:top}
+.puce i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:11px;vertical-align:-1px}
+.pile{display:inline-block;position:relative;width:250px;height:54px;vertical-align:top}
+.pile .puce{position:absolute;left:0;top:0;margin:0}
+#g-tete{position:absolute;left:120px;top:882px;width:612px;height:36px;font-size:28px;font-weight:500;line-height:36px;color:#A9A6CC;white-space:nowrap}
+#g-tete b{color:#19D3C5;font-weight:700}
+.pct{position:absolute;right:0;top:0;font-weight:700;color:#F4F2FF}
+#grille{position:absolute;left:120px;top:926px;width:612px;display:grid;grid-template-columns:repeat(10,54px);gap:8px}
+.case{display:block;width:54px;height:54px;border-radius:13px;background-color:rgba(255,255,255,.09)}
+.recap{position:absolute;left:120px;height:64px;white-space:nowrap;font-size:36px;font-weight:700;line-height:64px}
+.recap b{font-family:'RD Mono';font-weight:700;font-size:40px;color:#19D3C5;margin-right:18px}
+.recap u{text-decoration:none;color:#A9A6CC;margin-right:18px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · chiffres approximatifs</div>
+
+  <div id="t0" class="titre">Ton agent<br>ralentit ?</div>
+  <div id="t1" class="titre">Tout ce qu'il relit<br>à chaque message</div>
+  <div id="t2" class="titre">Chez nous : surtout<br>la <span class="rose">conversation</span></div>
+  <div id="t3" class="titre"><span class="nombre">350 000 à 500 000</span><span class="ligne2">jetons relus à chaque étape</span><span id="t3-def" class="def">environ · 1 jeton ≈ un morceau de mot</span></div>
+  <div id="t4" class="titre">Réflexe 1 :<br><em>résumer</em></div>
+  <div id="t4b" class="titre">Et lui dire<br><em>quoi garder</em></div>
+  <div id="t5" class="titre">Réflexe 2 :<br><span class="turq">repartir à neuf</span></div>
+  <div id="t6" class="titre">Le gain dépend<br>de ton usage</div>
+  <div id="t7" class="titre">Ton agent<br>ralentit ?</div>
+
+  <div id="terminal">
+    <div class="barre"><i style="left:24px"></i><i style="left:48px"></i><i style="left:72px"></i><b>Claude Code</b></div>
+    <div id="flash"></div>
+    <div class="invite">&gt;</div>
+    <div id="e1" class="entree">{{ tape('k1', '/context') }}</div>
+    <div id="e2" class="entree">{{ tape('k2', '/compact') }}{{ tape('k2b', ' garde les décisions') }}</div>
+    <div id="e2c" class="entree l2">{{ tape('k2c', 'et les fichiers modifiés') }}</div>
+    <div id="e3" class="entree">{{ tape('k3', '/clear') }}</div>
+    <div id="cur"><div id="cur-b"></div></div>
+  </div>
+
+  <div id="forfait" class="rangee">ton forfait<div class="rail"><div id="forfait-n"></div></div></div>
+  <div id="puces" class="rangee">
+    <span id="p-outils" class="puce"><i style="background:#19D3C5"></i>outils</span><span id="p-instr" class="puce"><i style="background:#FFD166"></i>instructions</span><span class="pile"><span id="p-conv" class="puce"><i style="background:#FF5CA8"></i>conversation</span><span id="p-resume" class="puce"><i style="background:#7B5CFF"></i>résumé</span><span id="p-neuf" class="puce"><i style="background:rgba(255,255,255,.3)"></i>à neuf</span></span>
+  </div>
+
+  <div id="g-bloc">
+    <div id="g-tete"><span id="g-nom">son <b>contexte</b> · schéma</span><span id="pct50" class="pct">≈ 50 % plein</span><span id="pct95" class="pct" style="color:#FF5470">≈ 95 % plein</span><span id="pct30" class="pct" style="color:#19D3C5">≈ 30 % plein</span><span id="pct20" class="pct" style="color:#19D3C5">≈ 20 % plein</span></div>
+    <div id="grille">{{ grille(40) }}</div>
+  </div>
+
+  <div id="r1" class="recap" style="top:896px"><b>/context</b><u>→</u>voir ce qui pèse</div>
+  <div id="r2" class="recap" style="top:980px"><b>/compact</b><u>→</u>résumer</div>
+  <div id="r3" class="recap" style="top:1064px"><b>/clear</b><u>→</u>repartir à neuf</div>
+
+  {{ orbe('orbe', 'left:728px;top:452px') }}
+</div>
+</div>
+{{ son('typing', mot('/context') - 0.1, 0.6) }}{{ son('pop', P[5] + 0.08, 0.7, 0.26) }}{{ son('typing', mot('/compact') - 0.1, 0.6) }}{{ son('typing', P[7] + 0.1, 1.5, 0.24) }}{{ son('typing', mot('/clear') - 0.1, 0.45) }}
+<script>
+(() => {
+  const tl = gsap.timeline({ paused: true });
+  // Les repères : chaque geste part du mot qui le nomme.
+  const T = {
+    D: {{D}}, gri: {{S.grille}}, mes: {{S.mesure}}, com: {{S.compact}}, cle: {{S.clear}}, fin: {{S.fin}},
+    forfait: {{mot('forfait')}}, finP0: {{Q[0]}}, kCtx: {{mot('/context') - 0.1}},
+    relit: {{mot('relit')}}, contexte: {{mot('contexte.')}}, outils: {{mot('outils')}}, fichiers: {{mot('fichiers')}}, conv: {{mot('toute')}},
+    chezNous: {{P[4]}}, nombre: {{P[5]}}, morceaux: {{mot('morceaux')}},
+    kCompact: {{mot('/compact') - 0.1}}, garder: {{P[7]}}, kClear: {{mot('/clear') - 0.1}},
+    reflexe: {{mot('réflexe', 1)}}, des: {{mot('dès')}},
+  };
+  const E = 'expo.out', CW = 21.6, VIDE = 'rgba(255,255,255,0.09)';
+  const C = { outils: '#19D3C5', instr: '#FFD166', conv: '#FF5CA8', resume: '#7B5CFF' };
+  const cases = (a, b) => { const s = []; for (let i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) s.push('#c' + i); return s.join(','); };
+  // Entrer : net, sans glisser de loin. Sortir : plus court que l'entrée.
+  const entre = (s, t, d = 0.55) => tl.fromTo(s, { opacity: 0, y: 16, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: d, ease: E }, t);
+  const sort = (s, t, d = 0.22) => tl.to(s, { opacity: 0, filter: 'blur(8px)', duration: d, ease: 'power2.in' }, t - d);
+  const montre = (s, t, d = 0.35) => tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: d, ease: 'power2.out' }, t);
+  const cache = (s, t, d = 0.2) => tl.to(s, { opacity: 0, duration: d, ease: 'power2.in' }, t - d);
+  // Taper une commande : les lettres une à une, le curseur les suit.
+  const ecrire = (s, t, depuis = 0, pas = 0.075) => {
+    const n = document.querySelectorAll(s + ' .c').length;
+    tl.fromTo(s + ' .c', { opacity: 0 }, { opacity: 1, duration: 0.02, stagger: pas, ease: 'none' }, t);
+    tl.fromTo('#cur', { x: depuis * CW }, { x: (depuis + n) * CW, duration: n * pas, ease: 'steps(' + n + ')', immediateRender: false }, t);
+    return t + n * pas;
+  };
+  const valider = (s, t) => { tl.fromTo('#flash', { opacity: 0 }, { opacity: 0.3, duration: 0.09, ease: 'power1.out', yoyo: true, repeat: 1 }, t); tl.to(s, { opacity: 0.5, duration: 0.2 }, t + 0.12); };
+
+  // --- Les titres : un seul visible, il se pose puis ne bouge plus.
+  sort('#t0', T.gri - 0.02);
+  entre('#t1', T.gri + 0.12); sort('#t1', T.mes - 0.02);
+  entre('#t2', T.mes + 0.12); sort('#t2', T.nombre - 0.02);
+  entre('#t3', T.nombre + 0.06); tl.fromTo('#t3 .nombre', { scale: 0.86, transformOrigin: '0% 60%' }, { scale: 1, duration: 0.6, ease: 'back.out(2.2)' }, T.nombre + 0.06); tl.fromTo('#t3-def', { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, T.morceaux); sort('#t3', T.com - 0.02);
+  entre('#t4', T.com + 0.12); sort('#t4', T.garder - 0.02);
+  entre('#t4b', T.garder + 0.08); sort('#t4b', T.cle - 0.02);
+  entre('#t5', T.cle + 0.12); sort('#t5', T.fin - 0.02);
+  entre('#t6', T.fin + 0.12); sort('#t6', T.des - 0.06);
+  entre('#t7', T.des + 0.02, 0.45);
+
+  // --- Le forfait qui fond (accroche), et qui revient pour la boucle.
+  tl.fromTo('#forfait-n', { scaleX: 0.74, transformOrigin: '0% 50%' }, { scaleX: 0.28, duration: T.finP0 + 0.5 - T.forfait, ease: 'power1.inOut' }, T.forfait);
+  cache('#forfait', T.gri);
+  tl.set('#forfait-n', { scaleX: 0.74 }, T.reflexe + 0.8);
+  tl.to('#forfait', { opacity: 1, duration: 0.5, ease: 'power2.out' }, T.reflexe + 0.85);
+
+  // --- Le terminal.
+  tl.fromTo('#cur-b', { opacity: 1 }, { opacity: 0, duration: 0.01, ease: 'none', yoyo: true, repeat: Math.floor((T.D - 0.6) / 0.55) - 1, repeatDelay: 0.54 }, 0.5);
+  const f1 = ecrire('#k1', T.kCtx);
+  valider('#k1', Math.max(f1 + 0.25, T.gri - 0.22));
+  cache('#e1', T.com + 0.05); tl.set('#cur', { x: 0 }, T.com + 0.06);
+  const f2 = ecrire('#k2', T.kCompact), e2 = f2 + 0.4;
+  valider('#k2', e2);
+  tl.to('#k2', { opacity: 1, duration: 0.15 }, T.garder - 0.1);
+  const f2b = ecrire('#k2b', T.garder + 0.1, 8, 0.045);
+  tl.set('#cur', { y: 56 }, f2b);
+  ecrire('#k2c', f2b + 0.03, 0, 0.045);
+  cache('#e2', T.cle + 0.05); cache('#e2c', T.cle + 0.05); tl.set('#cur', { x: 0, y: 0 }, T.cle + 0.06);
+  const f3 = ecrire('#k3', T.kClear), e3 = f3 + 0.4;
+  valider('#k3', e3);
+  cache('#e3', T.fin + 0.3); tl.set('#cur', { x: 0 }, T.fin + 0.31);
+
+  // --- La grille du contexte : une case par part de ce que l'agent relit.
+  tl.fromTo('.case', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.7)', stagger: 0.022 }, T.gri + 0.2);
+  tl.to('.case', { backgroundColor: 'rgba(255,255,255,0.42)', duration: 0.11, ease: 'power1.out', yoyo: true, repeat: 1, stagger: 0.024 }, T.relit);
+  montre('#g-nom', T.contexte);
+  const peindre = (sel, couleur, t, pas = 0.05) => tl.to(sel, { backgroundColor: couleur, duration: 0.3, ease: 'power2.out', stagger: pas }, t);
+  peindre(cases(0, 4), C.outils, T.outils); entre('#p-outils', T.outils, 0.45);
+  peindre(cases(5, 7), C.instr, T.fichiers); entre('#p-instr', T.fichiers, 0.45);
+  peindre(cases(8, 19), C.conv, T.conv); entre('#p-conv', T.conv, 0.45);
+  montre('#pct50', T.conv + 0.7);
+  // Chez nous : la conversation prend presque tout.
+  peindre(cases(20, 37), C.conv, T.chezNous + 0.4, 0.06);
+  cache('#pct50', T.chezNous + 1.2); montre('#pct95', T.chezNous + 1.25);
+  // /compact : la conversation se replie en un résumé.
+  peindre(cases(37, 12), VIDE, e2 + 0.15, 0.024);
+  peindre(cases(8, 11), C.resume, e2 + 0.85, 0.06);
+  cache('#p-conv', e2 + 0.9); entre('#p-resume', e2 + 0.9, 0.45);
+  cache('#pct95', e2 + 0.9); montre('#pct30', e2 + 0.95);
+  // /clear : la conversation repart de zéro ; les outils et les instructions restent.
+  peindre(cases(11, 8), VIDE, e3 + 0.15, 0.07);
+  cache('#p-resume', e3 + 0.35); entre('#p-neuf', e3 + 0.35, 0.45);
+  cache('#pct30', e3 + 0.35); montre('#pct20', e3 + 0.4);
+  // Fin : les trois commandes, puis le plateau revient à son départ pour la boucle.
+  cache('#g-bloc', T.fin + 0.3, 0.3); cache('#puces', T.fin + 0.3, 0.3);
+  ['#r1', '#r2', '#r3'].forEach((s, i) => { tl.fromTo(s, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, T.fin + 0.4 + i * 0.28); cache(s, T.reflexe + 0.3 + i * 0.05); });
+
+  // --- La mascotte. Départ : en bas, grande, fatiguée. Elle se réveille quand la commande se tape, puis se perche sur le terminal.
+  const BAS = { x: -373, y: 513, scale: 2.1 }, PERCHE = 1.22;
+  tl.fromTo('#orbe-f', { y: -5 }, { y: 5, duration: 1.7, ease: 'sine.inOut', yoyo: true, repeat: Math.max(0, Math.floor(T.D / 1.7) - 1) }, 0);
+  [1.7, 4.5, 9.2, 13.4, 16.1, 23.4, 28.2, 33.3, 39.0].forEach((t) => tl.to('#orbe-b', { scaleY: 0.1, duration: 0.07, ease: 'power1.inOut', yoyo: true, repeat: 1, transformOrigin: '50% 50%' }, t));
+  const reveil = T.kCtx - 0.25;
+  tl.fromTo('#orbe-y', { scaleY: 0.42, transformOrigin: '50% 50%' }, { scaleY: 1, duration: 0.4, ease: 'back.out(2.2)' }, reveil);
+  tl.fromTo('#orbe-c', { opacity: 0.66 }, { opacity: 1, duration: 0.45, ease: 'power2.out' }, reveil);
+  tl.fromTo('#orbe-r', { x: 0, y: 6 }, { x: 3, y: -7, duration: 0.35, ease: 'power3.out' }, reveil + 0.05);
+  // Le saut vers le perchoir : élan, étirement, réception.
+  tl.to('#orbe-c', { scaleY: 0.84, scaleX: 1.12, duration: 0.2, ease: 'power2.out', transformOrigin: '50% 100%' }, T.gri - 0.2);
+  tl.fromTo('#orbe', BAS, { x: 0, y: 0, scale: PERCHE, duration: 0.95, ease: 'power3.inOut' }, T.gri);
+  tl.to('#orbe-c', { scaleY: 1.1, scaleX: 0.93, duration: 0.3, ease: 'power1.inOut' }, T.gri);
+  tl.to('#orbe-c', { scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1,0.45)' }, T.gri + 0.85);
+  tl.to('#orbe-r', { x: -5, y: 7, duration: 0.4, ease: 'power2.inOut' }, T.gri + 1.0);
+  // La mesure : elle regarde le chiffre, les yeux ronds.
+  tl.to('#orbe-r', { x: -7, y: -5, duration: 0.3, ease: 'power3.out' }, T.nombre + 0.1);
+  tl.to('#orbe-y', { scaleX: 1.32, scaleY: 1.32, duration: 0.3, ease: 'back.out(3)' }, T.nombre + 0.14);
+  tl.to('#orbe-c', { y: -14, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, T.nombre + 0.1);
+  tl.to('#orbe-y', { scaleX: 1, scaleY: 1, duration: 0.35, ease: 'power2.inOut' }, T.com);
+  tl.to('#orbe-r', { x: -6, y: 6, duration: 0.35, ease: 'power2.inOut' }, T.com + 0.1);
+  // Content quand la place revient.
+  const content = (a, b) => { tl.to('#orbe-y', { opacity: 0, duration: 0.1 }, a); tl.fromTo('#orbe-j', { opacity: 0 }, { opacity: 1, duration: 0.12 }, a + 0.04); tl.to('#orbe-j', { opacity: 0, duration: 0.1 }, b); tl.to('#orbe-y', { opacity: 1, duration: 0.12 }, b + 0.04); };
+  content(e2 + 1.0, T.garder - 0.15);
+  tl.to('#orbe-c', { y: -18, duration: 0.2, ease: 'power2.out', yoyo: true, repeat: 1 }, e3 + 0.3);
+  content(e3 + 0.3, T.reflexe - 0.1);
+  // Retour au départ : elle redescend et se rendort, l'image de fin rejoint la première.
+  tl.to('#orbe', { ...BAS, duration: 0.95, ease: 'power3.inOut' }, T.reflexe + 0.1);
+  tl.to('#orbe-r', { x: 0, y: 6, duration: 0.5, ease: 'power2.inOut' }, T.reflexe + 0.9);
+  tl.to('#orbe-y', { scaleY: 0.42, duration: 0.5, ease: 'power2.inOut' }, T.D - 1.15);
+  tl.to('#orbe-c', { opacity: 0.66, duration: 0.5, ease: 'power2.inOut' }, T.D - 1.15);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>
