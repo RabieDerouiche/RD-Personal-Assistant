@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 8/12/2026, 13 h 40, à « Serveur JARVIS 5 » ; main au commit `c45333a`, PR #482) : demande groupée nᵒ 17, JARVIS 0.186.0 (Pilotage se lit vivant, tri sans IA des mails automatiques)**
+- Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; `jarvis-openbot-consignes etat` ; file du courrier par état et nombre d'entrées `auto` (nombres seulement) ; relevé d'usage de l'Assistant d'OpenBot le 8/12, avant et après 9 h 46 (appels, jetons, plus gros « lu en cache ») ; réveils « courrier-lot » et passages d'OpenBot depuis 10 h 41.
+- Modification 1 (étape 0) : `/opt/rd` à main et redémarrage de JARVIS (hors de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), puis `/root/rd` à main. Contrôle : version servie 0.186.0, journal sans exception.
+- Mesure (lecture seule) : `sudo -iu jarvis node /opt/rd/jarvis-os/server/pilotage-vues.mjs mesurer /home/jarvis/.jarvis/pilotage.json` (tableau de nombres, recopié en entier).
+- Modification 2 (après la 0.186.0 servie : la consigne emploie `onglets`) : `sudo jarvis-openbot-consignes appliquer` ; contrôle : l'Assistant « a-jour », OpenBot pas relancé.
+- Contrôles dix minutes après : aucune erreur nouvelle au journal (pilotage_lire, courrier, proactif) ; file du courrier par état et entrées `auto`.
+- Retour arrière : `/opt/rd` et `/root/rd` au commit noté, redémarrage, `jarvis-openbot-consignes appliquer` (l'ancienne consigne marche aussi avec la 0.186.0).
+- Pas de ménage de Pilotage dans cette demande. Compte rendu : à lire par `list_events` et à noter ici.
+
 **FAIT (8/12/2026, 10 h 41, Paris, « Serveur JARVIS 5 », main au commit `6942a67`, PR #483) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
 Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `63a34b6` à `6942a67` ; JARVIS relancé à 10 h 41, sert la 0.185.0, aucune exception ; avant : 5 cartes de côté, `cotePrep` avec 5 entrées, `sujets.json` absent, 7 consignes « a-jour » ; `jarvis-openbot-consignes appliquer` a écrit celles de l'Assistant, Recherche, Voyage, Sorties et Achats (Atelier et Conseiller déjà à jour), OpenBot pas relancé ; après : `cotePrep` disparu, `sujets.json` créé (jarvis, 600, 5 cartes, inventaire « jamais », 0 sujet) ; `GET /api/sujets` sans session : 401 ; dix minutes après : aucune erreur au journal, 0 sujet, 0 revue (aucun mail trié entre-temps). Écart : « Ses sujets » n'a pas pu être cherché dans la consigne posée chez OpenBot (pas de fichier lisible trouvé) ; la preuve est l'état « a-jour », qui compare le texte posé au fichier du kit. Inventaire non lancé.
 (`docs/sujets.md` ; `docs/jarvis-os.md`, 0.185.0.)
@@ -11,7 +20,7 @@ Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `63a34b6`
 - Retour arrière : `Environment=JARVIS_SUJETS=0` dans `jarvis.service.d/` et redémarrage (la fiche, les relances et les cartes reprennent le chemin d'avant, sans préparation des cartes) ; ou `/opt/rd` et `/root/rd` au commit noté, redémarrage, `jarvis-openbot-consignes appliquer` (`sujets.json` est ignoré par la version d'avant).
 - Compte rendu : à lire par `list_events` (`kinds: ["assistant", "result"]`) et à noter ici et dans `docs/jarvis-os.md` (0.185.0).
 
-**ENVOYÉE (8/12/2026, à « Serveur JARVIS 5 », après les PR #479 et #481) : demande groupée nᵒ 15, JARVIS 0.184.0 (courrier « tout »), plafond d'OpenBot à 2500M, lecture SSH**
+**FAIT (8/12/2026, vers 10 h 14, Paris, « Serveur JARVIS 5 », lu dans sa session ; après les PR #479 et #481) : demande groupée nᵒ 15, JARVIS 0.184.0 (courrier « tout »), plafond d'OpenBot à 2500M, lecture SSH**
 - Étape 0 : `/opt/rd` et `/root/rd` à main, redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), version servie 0.184.0.
 - Modification 1 (courrier, par le redémarrage) : contrôles dans `state.json` (nombres seulement) : `courrier.toutQ` = la nouvelle requête, `courrier.toutDepuis` = l'heure du redémarrage, `courrier.erreur` vide. Retour : `JARVIS_COURRIER_TOUT=0` dans `jarvis.service.d/`, ou `/opt/rd` au commit d'avant et redémarrage.
 - Modification 2 : `sudo bash jarvis-os/openbot/install.sh reglages` depuis `/root/rd` (sans redémarrer OpenBot). Lectures d'avant : mémoire du serveur (totale, disponible), `MemoryCurrent`/`MemoryPeak` d'openbot, `memory.events`. Contrôles : `MemoryMax` 2500M (fichier et en cours), OpenBot pas relancé. Retour : `install.sh reglages-retirer` (2000M).
