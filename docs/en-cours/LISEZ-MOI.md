@@ -14,8 +14,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
-**Chantier du 8/12/2026 (Gemini ; branche `gemini/correctifs-espaces-jeux-trafic-hermes`) : 0.191.0 — quatre correctifs/ajouts suite à captures iPhone (Sujets, Jeux, Trafic, Hermes).**
-- **Sujets** : pastille ambre de la tuile Espaces chiffrée (`attend_lui + a_statuer`). **Jeux** : repli sans ponctuation Steam/PSN (ex. Onimusha : PSN 79,99 €, Steam 600×900 hors dossier SHA-1 et repli `header.jpg` 200 px, média `pagePsn`, `steam.images` sur relire), déclenchement Nod à l'ajout/relire + libellé « prévu à 18 h 20 ». **Trafic** : `estDuJour` serveur et client (pannes multi-mois et incidents passés écartés). **Espace Hermes** (`hermes-portail-espace.mjs`, `/api/hermes/portail`, `#hermes`, tuile après Nod) : routines du portail, coffre, outils/limites, feuille et relance CRA. Bancs serveur et maquette verts. (Gemini)
+**Chantier du 8/12/2026 (Gemini ; branche `gemini/correctifs-espaces-jeux-trafic-hermes`) : 0.192.0 — quatre correctifs/ajouts suite à captures iPhone (Sujets, Jeux, Trafic, Hermes ; renuméroté après PR #494 en 0.191.0).**
+- **Sujets** : pastille ambre de la tuile Espaces chiffrée (`attend_lui + a_statuer`). **Jeux** : repli sans ponctuation Steam/PSN (ex. Onimusha : PSN 79,99 €, Steam 600×900 hors dossier SHA-1 et repli `header.jpg` 200 px, média `pagePsn`, `steam.images` sur relire), déclenchement Nod à l'ajout/relire + libellé « prévu à 18 h 20 ». **Trafic** : `estDuJour` serveur et client (pannes multi-mois et incidents passés écartés). **Espace Hermes** (`hermes-portail-espace.mjs`, `/api/hermes/portail`, `#hermes`, tuile après Nod) : routines du portail, coffre, outils/limites, feuille et relance CRA. Bancs serveur et maquette verts (segment `192`). (Gemini)
 
 **Chantier du 8/12/2026 (Claude ; branche `claude/nice-lamport-ykfvnb`) : outils tiers, agents moins chers, `CLAUDE.md` allégé.** Fini, rien pour le serveur.
 - Dix outils tiers examinés (CodeGraph, Graphify, Context7, 21st MCP, Strix, Agent Skills, Agent Reach, Scrapling, ScrapeGraph, Claude Code Setup) : aucun installé. CodeGraph 1.6.7 mesuré sur une copie du dépôt, trois questions posées à Sonnet avec et sans lui : coût équivalent 0,469 $ contre 0,420 $ (+12 %), `index.html` non indexé (202 fichiers sur 440). Ne pas le remesurer tant que le dépôt n’a pas beaucoup grossi.
@@ -46,10 +46,13 @@ envoyée dans la session, rien publié, aucun compte créé, rien sur le serveur
   Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
   Dans main : PR #487 (`ef7cf30`, CI verte sur les quatre tâches au commit `09c3e17`). Sur le serveur : 0.187.0 servie depuis le
   8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
-- **0.188.0, dans main, pas encore servie** (`docs/jarvis-os.md`, 0.188.0) : défaut de la 0.187.0 corrigé (sujets coupés sur le
-  serveur : la page gardait le renvoi et cachait les dossiers) ; `GET /api/sujets` rend `actif`, la page remontre les dossiers.
-  Bancs : `sujets` 101, app segment 187 (3 contrôles). Passe à la prochaine mise à jour du serveur (étape 0 d'une demande groupée) :
-  pas de demande à part pour elle.
+- **0.188.0, servie depuis le 8/12 à 14 h 28** (`docs/jarvis-os.md`, 0.188.0) : sujets coupés sur le serveur, la page remontre
+  les dossiers (`GET /api/sujets` rend `actif`).
+- **0.191.0, écrite et verte ici** (`docs/jarvis-os.md`, 0.191.0 ; journal de la page, 8/12 ; la 0.190.0 est le ménage de Pilotage) : après le premier inventaire, ses
+  retours sur l'iPhone : réponses propres à chaque sujet (`reponses`, « Autre choix » pour les quatre états), liens avec Commandes,
+  Dépenses, l'agenda et les mails dans les deux sens (`ponts`, `signalCommande`, `parCommande`), la carte ouvre le sujet, plus de
+  « null », tutoiement. Bancs : `sujets` 112, `commandes` 84, `server` 423, app segment 191. À faire : fusion après la CI, puis
+  la demande au serveur (ne rien envoyer tant qu'une autre demande y attend son oui).
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
 - Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;

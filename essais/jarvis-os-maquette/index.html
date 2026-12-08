@@ -14015,6 +14015,7 @@ void main(){
         if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
         else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; x.finie = ['livree', 'annulee', 'retournee', 'remboursee'].includes(x.statut); } else { const auj = isoOf(new Date()); x.statut = v; x.main = true; x.finie = true; if (v === 'livree') x.livreLe = auj; x.etapes = (x.etapes || []).concat([{le: auj, heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      if (quoi === 'statut') setTimeout(() => { try { if (window.__SJ185) window.__SJ185.load(true); } catch (e) { /* sans les sujets */ } }, 600);   /* 0.191.0 : le sujet lié à cette commande est relu */
       CMD.busy = '';
       if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
       if (!cmdPrend(r) && api) await cmdLoad(true);
@@ -14070,6 +14071,8 @@ void main(){
           al ? alerte(al) : c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait' + avant) : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
           c.statut === 'livree' && c.retour && c.retour.jusqua && !(al && al.genre === 'retour') ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
           der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
+        /* 0.191.0 : la commande nomme le sujet qui la suit, et y mène */
+        c.sujet && c.sujet.id ? h('button', {type: 'button', class: 'cmd-sujet', 'data-sujet': c.sujet.id, onclick: () => voirUrl('#voir-sujet-' + c.sujet.id)}, h('span', {class: 'ic', html: icon(ICONS.sujets ? 'sujets' : 'bolt', 15)}), h('span', {class: 't'}, 'Suivi dans tes sujets : ', h('b', {text: c.sujet.titre || ''})), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})) : null,
         h('div', {class: 'cmd-acts'},
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
           RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
@@ -15151,6 +15154,10 @@ void main(){
         else if (quoi === 'repondre') { const p = (s.props || []).find((x) => x.id === c.prop); if (!p || p.etat !== 'attend') return {ok: false, error: 'Déjà répondu.'};
           if (c.texte) { p.etat = 'repondu'; p.reponse = c.texte; note(s, 'lui', 'Sa réponse à « ' + p.titre + ' » : « ' + c.texte + ' »'); } else { p.etat = c.choix; if (c.choix === 'plus_tard') s.reports = (s.reports || 0) + 1; note(s, 'lui', (c.choix === 'ok' ? 'Fait, ou d’accord : « ' : c.choix === 'non' ? 'Pas ça : « ' : 'Plus tard : « ') + p.titre + ' »'); }
           if (p.genre === 'fin' && c.choix === 'ok') s.etat = s.genre === 'recurrent' ? 'dormant' : 'traite'; }
+        else if (quoi === 'reponse') { const r = (s.reponses || []).find((x) => x.id === c.rid); if (!r) return {ok: false, error: 'Réponse inconnue.'};
+          s.etat = r.effet === 'traite' && s.genre === 'recurrent' ? 'dormant' : r.effet; delete s.propose; delete s.pourquoi; note(s, 'lui', 'Sa réponse : « ' + r.libelle + ' »'); s.reponses = [];
+          if (/traite|ecarte|dormant/.test(s.etat)) for (const p of s.props || []) if (p.etat === 'attend') p.etat = 'remplacee';
+          if (r.commande && window.__COMMANDES) { const k = (s.ponts || []).find((p) => p.genre === 'commande'), cm = k && window.__COMMANDES.commandes.find((x) => x.id === k.id); if (cm) { cm.statut = r.commande; cm.main = true; cm.finie = true; } } }
         else if (quoi === 'dire') note(s, 'lui', 'Il précise : « ' + c.texte + ' »');
         else if (quoi === 'genre') { s.genre = c.genre === 'recurrent' ? 'recurrent' : 'unique'; note(s, 'lui', 'Il a dit : sujet ' + (s.genre === 'recurrent' ? 'récurrent' : 'unique')); }
         else if (quoi === 'revoir') { s.revue = Object.assign({}, s.revue, {enCours: true}); setTimeout(() => { s.revue = {le: Date.now(), prochaine: Date.now() + 2 * 864e5}; note(s, 'revue', 'Fils relus, rien de neuf depuis hier'); sjLoad(true); if (SJ.id === s.id) sjOuvrir(s.id, true); }, window.__SJ_DELAI || 4000); }
@@ -15198,7 +15205,17 @@ void main(){
     const groupe = (el, titre, sous, l, plie) => { if (!l.length) return;
       const rows = h('div', {class: 'vj-rows'}, l.map(ligne));
       if (plie) el.append(h('details', {class: 'vj-plie', 'data-grp': plie}, h('summary', {text: titre + ' (' + l.length + ')'}), rows));
-      else el.append(h('h3', {class: 'sj-grp', text: titre}), sous ? h('p', {class: 'vj-grp-s', text: sous}) : null, rows); };
+      else el.append(...[h('h3', {class: 'sj-grp', text: titre}), sous ? h('p', {class: 'vj-grp-s', text: sous}) : null, rows].filter(Boolean)); };   /* 0.191.0 : append(null) écrivait « null » sous un groupe sans sous-titre */
+    /* 0.191.0 : ce qui lie un sujet au reste de JARVIS (sa commande, sa dépense, sa date, ses mails), et les réponses propres à ce sujet (écrites
+       par la revue : ses mots à lui, pas les quatre états) */
+    const PONT_IC = {commande: 'tag', agenda: 'cal', depense: 'euro', mail: 'send'};
+    const pontAller = (p) => { const u = String(p.url || ''); if (/^#voir-/.test(u)) voirUrl(u); else if (u[0] === '#' && VIEWS[u.slice(1)]) go(u.slice(1)); };
+    const pont = (p) => { const ic = ICONS[PONT_IC[p.genre]] ? PONT_IC[p.genre] : 'bolt', dedans = [h('span', {class: 'ic', html: icon(ic, 15)}), h('span', {class: 'sj-pont-t'}, h('b', {text: p.titre || ''}), p.sous ? h('small', {text: p.sous}) : null), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})];
+      return /^https:\/\//.test(String(p.url || '')) ? h('a', {class: 'sj-pont', 'data-genre': p.genre, href: p.url, target: '_blank', rel: 'noopener noreferrer', onclick: (e) => e.stopPropagation()}, dedans)
+        : h('button', {type: 'button', class: 'sj-pont', 'data-genre': p.genre, onclick: (e) => { e.stopPropagation(); pontAller(p); }}, dedans); };
+    const ponts = (s, cls) => ((s.ponts || []).length ? h('div', {class: 'sj-ponts' + (cls ? ' ' + cls : '')}, s.ponts.map(pont)) : null);
+    const reps = (s) => { const R = (s.reponses || []).filter((r) => r && r.id && r.libelle); if (!R.length) return null;
+      return h('div', {class: 'sj-reps' + (R.some((r) => r.libelle.length > 20) ? ' col' : ''), 'data-sujet': s.id}, R.map((r, i) => btn(r.libelle, () => agir('reponse', {id: s.id, rid: r.id}, [r.libelle, r.dit || 'Noté.']), i ? '' : 'main'))); };
     const champ = (place, envoi, label, lignes) => { const t = h('textarea', {class: 'sj-champ', rows: String(lignes || 2), placeholder: place, 'aria-label': place});
       return h('div', {class: 'sj-saisie'}, t, btn(label || 'Envoyer', () => { const v = t.value.trim(); if (v.length < 2) { t.focus(); return; } envoi(v); }, 'sm')); };
 
@@ -15231,13 +15248,19 @@ void main(){
       const aS = L.filter((s) => s.etat === 'a_statuer');
       if (aS.length) { if (!(SJ.pi < aS.length)) SJ.pi = 0; const s = aS[SJ.pi], st = (e, dit) => agir('statuer', {id: s.id, etat: e}, dit);
         el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À statuer'}), h('span', {class: 'vj-pile-n', text: String(aS.length)}), h('span', {class: 'vj-pile-pos', text: (SJ.pi + 1) + ' sur ' + aS.length})));
-        el.append(h('div', {class: 'vj-pile'}, aS.length > 2 ? h('i', {class: 'g3'}) : null, aS.length > 1 ? h('i', {class: 'g2'}) : null,
-          h('article', {class: 'vj-carte sj-statuer', 'data-sujet': s.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil', text: s.genre === 'recurrent' ? 'Récurrent' : 'Unique'}), s.propose ? h('span', {class: 'vj-une', text: 'Je dirais : ' + (ETAT[s.propose] || s.propose).toLowerCase()}) : null),
-            h('h3', {class: 'vi-titre', text: s.titre}), s.resume || s.pourquoi ? h('p', {class: 'sj-texte', text: s.resume || s.pourquoi}) : null,
-            s.prochaine && s.prochaine.quoi ? h('p', {class: 'sj-sub', text: 'Prochaine étape : ' + s.prochaine.quoi}) : null, puces(s),
-            h('button', {type: 'button', class: 'sj-voir', onclick: () => sjOuvrir(s.id)}, 'Voir son histoire ›'))));
-        el.append(h('div', {class: 'vj-pile-bar sj-bar4'}, btn('Écarté', () => st('ecarte', ['Écarté', 'Ses mails ne reviendront plus dans tes sujets.']), ''), btn('Traité', () => st('traite', ['Traité', s.genre === 'recurrent' ? 'Ce cycle est rangé ; il reviendra au suivant.' : 'Je le classe.']), ''),
-          btn('Bloqué', () => st('bloque', ['Bloqué', 'Je cherche comment lever le blocage.']), ''), btn('En cours', () => st('en_cours', ['En cours', 'Je le suis et je prépare la suite.']), 'main')));
+        /* 0.191.0 : toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ; ses liens sont dessus */
+        const carte = h('article', {class: 'vj-carte sj-statuer', 'data-sujet': s.id, role: 'button', tabindex: '0', 'aria-label': 'Ouvrir le sujet : ' + s.titre}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil', text: s.genre === 'recurrent' ? 'Récurrent' : 'Unique'}), s.propose ? h('span', {class: 'vj-une', text: 'Je dirais : ' + (ETAT[s.propose] || s.propose).toLowerCase()}) : null, h('span', {class: 'vj-chev sj-chev', 'aria-hidden': 'true', text: '›'})),
+          h('h3', {class: 'vi-titre', text: s.titre}), s.resume || s.pourquoi ? h('p', {class: 'sj-texte', text: s.resume || s.pourquoi}) : null,
+          s.prochaine && s.prochaine.quoi ? h('p', {class: 'sj-sub', text: 'Prochaine étape : ' + s.prochaine.quoi}) : null, puces(s), ponts(s));
+        carte.addEventListener('click', (e) => { if (e.target.closest('a, button')) return; sjOuvrir(s.id); });
+        carte.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === carte) { e.preventDefault(); sjOuvrir(s.id); } });
+        el.append(h('div', {class: 'vj-pile'}, aS.length > 2 ? h('i', {class: 'g3'}) : null, aS.length > 1 ? h('i', {class: 'g2'}) : null, carte));
+        const bar4 = h('div', {class: 'vj-pile-bar sj-bar4'}, btn('Écarté', () => st('ecarte', ['Écarté', 'Ses mails ne reviendront plus dans tes sujets.']), ''), btn('Traité', () => st('traite', ['Traité', s.genre === 'recurrent' ? 'Ce cycle est rangé ; il reviendra au suivant.' : 'Je le classe.']), ''),
+          btn('Bloqué', () => st('bloque', ['Bloqué', 'Je cherche comment lever le blocage.']), ''), btn('En cours', () => st('en_cours', ['En cours', 'Je le suis et je prépare la suite.']), 'main'));
+        const R = reps(s);
+        if (R) { const d = h('details', {class: 'sj-autre'}, h('summary', {text: 'Autre choix'}), bar4); if (SJ.autre === s.id) d.open = true;   /* reste ouvert quand l'écran se redessine */
+          d.addEventListener('toggle', () => { SJ.autre = d.open ? s.id : SJ.autre === s.id ? null : SJ.autre; }); el.append(R, d); }
+        else el.append(bar4);
         if (aS.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { SJ.pi = (SJ.pi + 1) % aS.length; renderView(true); }}, 'Plus tard : le suivant ›')); }
       const ouv = L.filter((s) => ['en_cours', 'attend_lui', 'attend_tiers', 'bloque'].includes(s.etat)), sans = ouv.filter((s) => !s.attend);
       groupe(el, 'Prêt pour toi', 'Ce que j’ai préparé attend ta réponse ou ton geste.', ouv.filter((s) => s.attend));
@@ -15276,6 +15299,8 @@ void main(){
           (s.echeances || []).length ? [h('dt', {text: 'Dates'}), h('dd', {text: s.echeances.map((e) => jourDe(e.date) + ' : ' + e.quoi).join(' · ')})] : null,
           s.montant ? [h('dt', {text: 'À payer'}), h('dd', {text: String(s.montant.valeur).replace('.', ',') + ' € · ' + (s.montant.quoi || '') + (s.montant.du ? ' · pour le ' + jourDe(s.montant.du) : '') + (s.montant.paye ? ' · payé' : '')})] : null,
           s.revue && (s.revue.le || s.revue.prochaine) ? [h('dt', {text: 'Mon suivi'}), h('dd', {text: (s.revue.enCours ? 'Je regarde en ce moment' : s.revue.le ? 'Vu le ' + leDe(s.revue.le) : 'Pas encore revu') + (s.revue.prochaine && !s.revue.enCours ? ' · prochain point le ' + leDe(s.revue.prochaine) : '')})] : null)));
+      { const R = ['traite', 'ecarte', 'dormant'].includes(s.etat) ? null : reps(s); if (R) el.append(h('h3', {class: 'sj-grp', text: 'Où en es-tu ?'}), R);
+        const L = ponts(s, 'sj-lies'); if (L) el.append(h('h3', {class: 'sj-grp', text: 'Lié à ce sujet'}), L); }
       if (att.length) { el.append(h('h3', {class: 'sj-grp', text: 'Prêt pour toi'})); att.forEach((p) => el.append(carteProp(s, p))); }
       else if (s.etat !== 'traite' && s.etat !== 'ecarte') el.append(h('p', {class: 'sj-calme', text: s.revue && s.revue.enCours ? 'Je refais le point : ce que je trouve arrive ici.' : 'Rien n’attend ta réponse sur ce sujet.'}));
       const st = (e, dit) => agir('statuer', {id: s.id, etat: e}, dit);
@@ -15327,6 +15352,16 @@ void main(){
       + '.sj-hist-h{display:flex;align-items:baseline;gap:8px}.sj-hist-h b{font-size:12px;font-weight:700;color:#67e8f9}.sj-hist li[data-g="lui"] .sj-hist-h b{color:#fbbf24}.sj-hist li[data-g="mail"] .sj-hist-h b{color:var(--muted)}.sj-hist-h small{color:var(--dim);font-size:12px}'
       + '.sj-hist-t{color:var(--fg);font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}.sj-hist .link{font-size:13px}'
       + '.sj-pm{margin:0 0 12px}.item-prep[data-sujet]{cursor:pointer}.sj-inv .vj-btns{margin-top:14px}'
+      + '.sj-statuer{cursor:pointer}.sj-statuer .sj-chev{margin-left:auto;font-size:22px;line-height:1;color:var(--muted)}'
+      + '.sj-ponts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-width:0}.sj-ponts.sj-lies{flex-direction:column;margin:0 0 6px}'
+      + '.sj-pont{display:inline-flex;align-items:center;gap:9px;min-height:46px;max-width:100%;min-width:0;padding:7px 12px;border:1px solid rgba(var(--c2),.3);border-radius:14px;background:rgba(var(--c2),.07);color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer;box-sizing:border-box}'
+      + '.sj-pont .ic{flex:none;display:inline-flex;color:rgb(var(--c2))}.sj-pont-t{display:grid;gap:1px;min-width:0}.sj-pont-t b{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.sj-pont-t small{font-size:12.5px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}'
+      + '.sj-pont .vj-chev{flex:none;margin-left:auto;color:var(--muted)}.sj-lies .sj-pont{display:flex;width:100%}'
+      + '.sj-reps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0;min-width:0}.sj-reps.col{grid-template-columns:1fr}.sj-reps .btn{min-height:50px;min-width:0;white-space:normal;line-height:1.25;padding:10px 12px;overflow-wrap:anywhere}'
+      + '.sj-reps .btn:last-child:nth-child(odd){grid-column:1 / -1}.sj-fiche + .sj-grp + .sj-reps{margin-top:0}'
+      + '.sj-autre{margin:12px 0 0}.sj-autre > summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;cursor:pointer}.sj-autre > summary::-webkit-details-marker{display:none}.sj-autre[open] > summary{margin-bottom:6px}'
+      + '.cmd-sujet{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;min-width:0;margin:10px 0 0;padding:7px 12px;border:1px solid rgba(var(--c2),.3);border-radius:14px;background:rgba(var(--c2),.07);color:inherit;font:inherit;font-size:14px;line-height:1.3;text-align:left;cursor:pointer;box-sizing:border-box}'
+      + '.cmd-sujet .ic{flex:none;display:inline-flex;color:rgb(var(--c2))}.cmd-sujet span.t{min-width:0;overflow-wrap:anywhere}.cmd-sujet .vj-chev{flex:none;margin-left:auto;color:var(--muted)}'
       + ''}));
     /* la tuile, en tête de la grille d'Espaces : ce qui est prêt pour lui, ce qu'il reste à statuer */
     { const VE185 = VIEWS.espaces;

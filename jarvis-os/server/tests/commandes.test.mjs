@@ -138,6 +138,9 @@ if (M) try {
     ok('« Rendre la main à mes mails » : le statut redevient celui du dernier mail (en livraison) et revient en cours', auto.statut === 'en_livraison' && auto.finie === false && auto.main === false, JSON.stringify([auto.statut, auto.finie, auto.main]));
     const r2 = await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: c.id, statut: 'explosee'})), r3 = await b.C.traiter('POST', '/api/commandes/statut', async () => ({id: 'inconnue', statut: 'livree'}));
     ok('un statut inconnu ou une commande inconnue sont refusés', r2.status === 400 && r3.status === 404, JSON.stringify([r2.status, r3.status]));
+    { const F = b.C.fils(), f = F.find((x) => x.id === c.id), pub = b.C.etat().commandes[0], m1 = b.C.marquer(c.id, 'livree'), m2 = b.C.marquer('inconnue', 'livree');
+      ok('0.191 pour les sujets : chaque commande est rendue avec les fils Gmail de ses mails, sans prix ; l’écran ne reçoit pas ces fils ; « marquer » note le statut comme le bouton (commande inconnue : refusé)',
+        !!f && f.fils.length >= 1 && f.fils.every((x) => typeof x === 'string' && x) && !('total' in f) && !('prix' in f) && !('_fils' in pub) && !('fils' in pub) && m1.ok === true && b.C.etat().commandes[0].statut === 'livree' && m2.ok === false, JSON.stringify([f, m1, m2])); }
     await b.C.traiter('POST', '/api/commandes/retirer', async () => ({id: c.id})); const vide = b.C.etat().commandes.length; m[3]._cache = false; await b.C.lire();
     ok('« Retirer de la liste » : la commande part et ne revient pas quand un autre de ses mails arrive', vide === 0 && b.C.etat().commandes.length === 0, JSON.stringify([vide, b.C.etat().commandes.length])); }
   /* ---------- la proposition de fermer un suivi de prix ---------- */

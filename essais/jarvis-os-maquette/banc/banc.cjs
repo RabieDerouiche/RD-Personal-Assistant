@@ -3241,6 +3241,42 @@ srv.listen(0, async () => {
           && !K4.h2.some((t) => /^Dossiers en attente/.test(t)) && /sujets/i.test(K4.renvoi) && K4.idx.dos === 0 && K4.idx.suj.length > 0 && errs.length === e0, JSON.stringify([K1, K2, K3, K5, K4, errs.slice(e0)]));
         await q.context().close(); }
     });
+    await seg(191, async () => {
+      /* 0.191.0 (8/12/2026, ses retours sur l'iPhone) : aucun « null » à l'écran ; toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ;
+         les réponses sont celles du sujet, les quatre états passent sous « Autre choix » ; un sujet montre ses liens (commande, agenda, mails) et la
+         commande nomme son sujet ; répondre « C'est retiré » classe le sujet et marque la commande */
+      { const q = await pageWith({registre: true}, '#sujets'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('.sj-statuer'));
+        const A = await q.evaluate(() => { const v = document.getElementById('view'), c = document.querySelector('.sj-statuer');
+          return {nuls: (v.innerText.match(/\bnull\b|\bundefined\b|\bNaN\b/g) || []).length, voir: !!document.querySelector('.sj-voir'), id: c ? c.dataset.sujet : '', role: c ? c.getAttribute('role') : '', bar: [...document.querySelectorAll('.vj-pile-bar .btn')].map((x) => x.textContent.trim()).join()}; });
+        await q.evaluate(() => { const c = document.querySelector('.sj-statuer .vi-titre'); if (c) c.click(); }); await q.waitForTimeout(700);
+        const B = await q.evaluate(() => { const f = document.querySelector('.sj-fiche'), v = document.getElementById('view'); return {id: f ? f.dataset.sujet : '', nuls: (v.innerText.match(/\bnull\b|\bundefined\b|\bNaN\b/g) || []).length}; });
+        ok('0.191 Sujets : aucun « null » dans la liste ni dans la fiche ; la carte à statuer est un bouton, la toucher ouvre le sujet, sans lien « Voir son histoire » ; un sujet sans réponses propres garde les quatre états ; aucune erreur',
+          A.nuls === 0 && B.nuls === 0 && !A.voir && A.role === 'button' && !!A.id && B.id === A.id && A.bar === 'Écarté,Traité,Bloqué,En cours' && errs.length === e0, JSON.stringify([A, B, errs.slice(e0)]));
+        await q.context().close(); }
+      { const q = await pageWith({registre: 'liens', commandes: true}, '#sujets'); await calme(q); const e0 = errs.length;
+        await jusqua(q, () => !!document.querySelector('.sj-statuer'));
+        const mes = (sel) => { const W = document.documentElement.clientWidth, bs = [...document.querySelectorAll(sel)].filter((x) => x.getBoundingClientRect().height > 0 && (!x.checkVisibility || x.checkVisibility()));   /* un bloc replié garde une hauteur : checkVisibility le dit caché */
+          return {t: bs.map((x) => x.textContent.trim().replace(/\s+/g, ' ')), petits: bs.filter((x) => x.getBoundingClientRect().height < 43.5).length, coupes: bs.filter((x) => x.scrollWidth > x.clientWidth + 1).length, dehors: bs.filter((x) => { const r = x.getBoundingClientRect(); return r.right > W + 1 || r.left < -1; }).length}; };
+        const C = await q.evaluate(() => ({id: (document.querySelector('.sj-statuer') || {dataset: {}}).dataset.sujet, autre: !!document.querySelector('details.sj-autre'), ouvert: !!(document.querySelector('details.sj-autre') || {}).open}));
+        const R = await q.evaluate(mes, '.sj-reps .btn'), P = await q.evaluate(mes, '.sj-statuer .sj-pont'), U0 = await q.evaluate(mes, 'details.sj-autre .btn');
+        await q.evaluate(() => { const d = document.querySelector('details.sj-autre summary'); if (d) d.click(); }); await q.waitForTimeout(300);
+        const U = await q.evaluate(mes, 'details.sj-autre .btn');
+        await q.evaluate(() => { const b = document.querySelector('.sj-statuer .sj-pont[data-genre="commande"]'); if (b) b.click(); }); await q.waitForTimeout(1200);
+        const K = await q.evaluate(() => { const c = document.querySelector('.cmd-card[data-cmd="c1"]'), l = c && c.querySelector('.cmd-sujet'), W = document.documentElement.clientWidth, r = l ? l.getBoundingClientRect() : null;
+          return {hash: location.hash, carte: !!c, lien: l ? l.textContent.trim().replace(/\s+/g, ' ') : '', haut: r ? Math.round(r.height) : 0, dehors: r ? (r.right > W + 1 || r.left < -1 ? 1 : 0) : -1}; });
+        await q.evaluate(() => { const l = document.querySelector('.cmd-card[data-cmd="c1"] .cmd-sujet'); if (l) l.click(); }); await q.waitForTimeout(1000);
+        const F = await q.evaluate(() => ({id: (document.querySelector('.sj-fiche') || {dataset: {}}).dataset.sujet || '', sheet: !!document.querySelector('#sheet.open, .sheet.open'), lies: [...document.querySelectorAll('.sj-lies .sj-pont')].map((x) => x.dataset.genre).join()}));
+        const RF = await q.evaluate(mes, '.sj-fiche ~ .sj-reps .btn, .sj-reps .btn'), LF = await q.evaluate(mes, '.sj-lies .sj-pont');
+        await q.evaluate(() => { const b = [...document.querySelectorAll('.sj-reps .btn')].find((x) => /C’est retiré/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(900);
+        const Z = await q.evaluate(() => { const s = (window.__SJ185.etat().sujets || []).find((x) => x.id === 's-0a1b2c3d'), c = window.__COMMANDES.commandes.find((x) => x.id === 'c1'); return {etat: s ? s.etat : '', reps: s ? (s.reponses || []).length : -1, cmd: c ? c.statut : '', toast: (document.querySelector('.toast, #toast') || {}).innerText || ''}; });
+        ok('0.191 Sujets : un sujet avec ses réponses à lui les montre à la place des quatre états (rangés sous « Autre choix », fermé), entières, 44 px, dans l’écran ; ses liens sont sur la carte (commande, agenda, mails) ; le lien de la commande ouvre Achats sur sa carte, qui nomme le sujet et y ramène',
+          C.id === 's-0a1b2c3d' && R.t.join('|') === 'C’est retiré|J’y vais avant samedi|Il est reparti' && !R.petits && !R.coupes && !R.dehors && C.autre && !C.ouvert && U0.t.length === 0 && U.t.join() === 'Écarté,Traité,Bloqué,En cours' && !U.petits && !U.coupes && !U.dehors
+          && P.t.length === 3 && /À retirer/.test(P.t[0]) && !P.petits && !P.coupes && !P.dehors && K.hash === '#achats' && K.carte && /Colis du lecteur audio à retirer/.test(K.lien) && K.haut >= 44 && K.dehors === 0 && F.id === 's-0a1b2c3d' && errs.length === e0, JSON.stringify([C, R, U0, U, P, K, F, errs.slice(e0)]));
+        ok('0.191 Sujets : la fiche montre « Lié à ce sujet » (commande, agenda, mails) et les mêmes réponses, entières et dans l’écran ; « C’est retiré » classe le sujet, vide ses réponses et marque la commande comme livrée ; aucune erreur',
+          F.lies === 'commande,agenda,mail' && RF.t.length === 3 && !RF.petits && !RF.coupes && !RF.dehors && !LF.petits && !LF.coupes && !LF.dehors && Z.etat === 'traite' && Z.reps === 0 && Z.cmd === 'livree' && errs.length === e0, JSON.stringify([F, RF, LF, Z, errs.slice(e0)]));
+        await q.context().close(); }
+    });
     await seg(174, async () => {
       /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé), refait en 0.185.0 :
          à la deuxième mise de côté, la carte rejoint son sujet ; ce qui y est prêt se lit sur la carte, et un toucher ouvre le sujet ; mesuré à
@@ -4359,8 +4395,8 @@ srv.listen(0, async () => {
       ok('non-régression, charte : aucun texte vert dans aucune vue', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
       await q.context().close();
     });
-    await seg(191, async () => {
-      /* 0.191.0 (ses demandes du 8/12/2026) : pastille Sujets chiffrée, Trafic du jour uniquement, nouvel espace « Hermes » après Nod, Jeux « prévu à 18 h 20 » */
+    await seg(192, async () => {
+      /* 0.192.0 (ses demandes du 8/12/2026) : pastille Sujets chiffrée, Trafic du jour uniquement, nouvel espace « Hermes » après Nod, Jeux « prévu à 18 h 20 » */
       {
         const q = await pageWith({registre: true, grokOff: true}, '#espaces');
         await calme(q);
@@ -4376,7 +4412,7 @@ srv.listen(0, async () => {
             hm: hm ? {n: hm.querySelector('.esp-n').textContent, v: hm.querySelector('.esp-v').textContent, s: hm.querySelector('.esp-s').textContent, sig: !!hm.querySelector('.esp-sig')} : null
           };
         });
-        ok('0.191 Espaces : pastille Sujets chiffrée (« 5 ») et tuile « Hermes » posée juste après Nod (avec Sujets en 0, Sorties en 6, Veille IA dernière)',
+        ok('0.192 Espaces : pastille Sujets chiffrée (« 5 ») et tuile « Hermes » posée juste après Nod (avec Sujets en 0, Sorties en 6, Veille IA dernière)',
           R.sjTxt === '5' && R.ordre[0] === 'sujets' && R.ordre.indexOf('hermes') === R.ordre.indexOf('nod') + 1 && R.ordre.indexOf('sorties') === 6 && R.ordre.indexOf('veille-ia') === R.ordre.length - 1
           && R.hm && R.hm.n === 'Hermes' && R.hm.v === '5 routines' && !R.hm.sig, JSON.stringify(R));
 
@@ -4395,13 +4431,13 @@ srv.listen(0, async () => {
             coffre: (document.querySelector('[data-hm="coffre"]') || {}).textContent || '', principal: (document.querySelector('[data-hm="principal"]') || {}).textContent || '',
             verts, minBtn: Math.min(...btns), dehors};
         });
-        ok('0.191 Hermes : vue #hermes ouverte, 5 routines affichées, coffre et Hermes principal visibles, zéro texte vert, boutons >= 42 px, zéro dépassement à 390 px',
+        ok('0.192 Hermes : vue #hermes ouverte, 5 routines affichées, coffre et Hermes principal visibles, zéro texte vert, boutons >= 42 px, zéro dépassement à 390 px',
           V.titre === 'Hermes' && V.hash === '#hermes' && V.nR === 5 && /Ouvert/.test(V.coffre) && /Arrêté/.test(V.principal) && V.verts === 0 && V.minBtn >= 42 && V.dehors === 0, JSON.stringify(V));
 
         await q.evaluate(() => document.querySelector('.hm-seg button[data-f="outils"]').click());
         await jusqua(q, () => document.querySelectorAll('#hm-outils [data-hm-outil]').length === 6);
         const O = await q.evaluate(() => ({outils: document.querySelectorAll('#hm-outils [data-hm-outil]').length, lim: document.querySelectorAll('#hm-outils .nd-lim li').length}));
-        ok('0.191 Hermes : onglet « Outils & limites » montre les 6 outils et les 4 limites du portail', O.outils === 6 && O.lim === 4, JSON.stringify(O));
+        ok('0.192 Hermes : onglet « Outils & limites » montre les 6 outils et les 4 limites du portail', O.outils === 6 && O.lim === 4, JSON.stringify(O));
 
         await q.evaluate(() => document.querySelector('.hm-seg button[data-f="routines"]').click());
         await jusqua(q, () => !!document.querySelector('[data-hm-r="cra-semaine"]'));
@@ -4410,7 +4446,7 @@ srv.listen(0, async () => {
         const shBtn = await q.evaluate(() => !!document.querySelector('[data-hm="ouvrir-travail"]'));
         await q.evaluate(() => document.querySelector('[data-hm="ouvrir-travail"]').click());
         await calme(q);
-        ok('0.191 Hermes : toucher une routine ouvre sa feuille avec le lien « Ouvrir dans Travail › » qui navigue vers #travail',
+        ok('0.192 Hermes : toucher une routine ouvre sa feuille avec le lien « Ouvrir dans Travail › » qui navigue vers #travail',
           shBtn && await q.evaluate(() => location.hash === '#travail'), String(shBtn));
         await q.context().close();
       }
@@ -4435,7 +4471,7 @@ srv.listen(0, async () => {
         const b2 = await hmB.evaluate(() => { const x = document.querySelector('[data-hm="relancer"]'); return x ? x.textContent : ''; });
         await hmB.evaluate(() => document.querySelector('[data-hm="relancer"]').click());
         await jusqua(hmB, () => !document.querySelector('[data-hm="relancer"]') && /Relance demandée/.test((document.querySelector('[data-hm-sheet="cra-semaine"]') || {}).textContent || ''));
-        ok('0.191 Hermes bloqué : ordre par défaut (Sorties en 5, Hermes après Nod, Veille IA dernière), pastille ambre « 1 », aucune injection HTML sur le résumé, relance CRA à double appui sur la feuille',
+        ok('0.192 Hermes bloqué : ordre par défaut (Sorties en 5, Hermes après Nod, Veille IA dernière), pastille ambre « 1 », aucune injection HTML sur le résumé, relance CRA à double appui sur la feuille',
           TB.ordre.indexOf('sorties') === 5 && TB.ordre.indexOf('hermes') === TB.ordre.indexOf('nod') + 1 && TB.ordre.indexOf('veille-ia') === TB.ordre.length - 1
           && TB.v === 'Action requise' && TB.sig === '1' && TB.imgs === 0 && xssV.imgs === 0 && /<img/.test(xssV.txt) && b1 === 'Relancer Hermes' && /Confirmer/.test(b2), JSON.stringify([TB, b1, b2]));
         await hmB.context().close();
@@ -4453,7 +4489,7 @@ srv.listen(0, async () => {
             histTxt: (document.querySelector('#tr-historique') || {}).textContent || ''
           };
         });
-        ok('0.191 Trafic (jour actuel seulement) : RER A affiche uniquement l’incident d’aujourd’hui et masque la panne d’ascenseur d’octobre et les alertes d’il y a 4 jours',
+        ok('0.192 Trafic (jour actuel seulement) : RER A affiche uniquement l’incident d’aujourd’hui et masque la panne d’ascenseur d’octobre et les alertes d’il y a 4 jours',
           TR.nInc === 1 && /Perturbation du jour sur RER A/.test(TR.txt) && !/Ascenseur hors service/.test(TR.txt) && !/il y a 4 jours/.test(TR.txt)
           && TR.histN === 1 && /Perturbation du jour/.test(TR.histTxt) && !/Alerte d’il y a 4 jours/.test(TR.histTxt), JSON.stringify(TR));
         await trP.context().close();
@@ -4463,7 +4499,7 @@ srv.listen(0, async () => {
         await calme(jxP);
         await jusqua(jxP, () => !!document.querySelector('#view .jx-card'));
         const txtJ = await jxP.evaluate(() => (document.querySelector('#view .jx-card') || {}).textContent || '');
-        ok('0.191 Jeux : un état « prevu » affiche « prévu à 18 h 20 » au lieu de « recherche… »',
+        ok('0.192 Jeux : un état « prevu » affiche « prévu à 18 h 20 » au lieu de « recherche… »',
           /prévu à 18[ \u00a0]h[ \u00a0]20/.test(txtJ), txtJ.slice(0, 300));
         await jxP.context().close();
       }
