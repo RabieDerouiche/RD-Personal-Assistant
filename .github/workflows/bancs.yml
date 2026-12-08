@@ -24,9 +24,11 @@ on:
 permissions:
   contents: read
 
+# 8/12/2026 : une poussée sur une branche qui a une demande de fusion ouverte lançait DEUX passages complets (push et pull_request,
+# chacun dans son groupe). Le groupe est maintenant la branche de tête : le second passage annule le premier, un seul va au bout.
 concurrency:
-  group: bancs-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: bancs-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ (github.head_ref || github.ref_name) != 'main' }}
 
 env:
   TZ: Europe/Paris
@@ -92,7 +94,9 @@ jobs:
       - name: Installer Playwright et Chromium
         run: |
           npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
-          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/pw-tools/node_modules/.bin/playwright install chromium
+          # 8/12/2026 : les paquets du système (apt, une minute) seulement si Chromium ne démarre pas sans eux
+          NODE_PATH=/tmp/pw-tools/node_modules node -e "require('playwright').chromium.launch().then((b) => b.close())" || /tmp/pw-tools/node_modules/.bin/playwright install-deps chromium
       - name: Banc de l'app
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
@@ -122,7 +126,9 @@ jobs:
       - name: Installer Playwright et Chromium
         run: |
           npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
-          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/pw-tools/node_modules/.bin/playwright install chromium
+          # 8/12/2026 : les paquets du système (apt, une minute) seulement si Chromium ne démarre pas sans eux
+          NODE_PATH=/tmp/pw-tools/node_modules node -e "require('playwright').chromium.launch().then((b) => b.close())" || /tmp/pw-tools/node_modules/.bin/playwright install-deps chromium
       - name: Bancs navigateur du serveur
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
@@ -152,7 +158,9 @@ jobs:
       - name: Installer Playwright et Chromium
         run: |
           npm --prefix /tmp/pw-tools install --no-save "playwright@${PW_VERSION}"
-          /tmp/pw-tools/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/pw-tools/node_modules/.bin/playwright install chromium
+          # 8/12/2026 : les paquets du système (apt, une minute) seulement si Chromium ne démarre pas sans eux
+          NODE_PATH=/tmp/pw-tools/node_modules node -e "require('playwright').chromium.launch().then((b) => b.close())" || /tmp/pw-tools/node_modules/.bin/playwright install-deps chromium
       - name: Banc de bout en bout
         env:
           NODE_PATH: /tmp/pw-tools/node_modules
