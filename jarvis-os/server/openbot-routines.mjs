@@ -48,7 +48,7 @@ export function avantPassage({nom, hm, google, sait = true, aTraiter = 0, dues =
    d'une base que les agents d'OpenBot écrivent. On n'en garde que des nombres bornés, un jour bien formé, un nom et un modèle assainis.
    Rend {etat: 'ok' | 'vieux' | 'absent' | 'illisible', at, agents: [{agent, modele, appels, tours, lus, sortie, plusGros, moyen, jours}]},
    `lus` = tous les jetons d'entrée (neufs, relus dans le cache, écrits dans le cache), `moyen` = lus par appel. */
-/* 0.184.0 : le bilan compté (bilan()) en texte, pour l'outil assistant_bilan : une ligne par routine, des nombres seulement */
+/* 0.185.0 : le bilan compté (bilan()) en texte, pour l'outil assistant_bilan : une ligne par routine, des nombres seulement */
 export function bilanTexte(b) {
   const l = (Array.isArray(b) ? b : []).filter((r) => r && typeof r === 'object'), n = (x) => (Number.isFinite(+x) && +x > 0 ? Math.floor(+x) : 0);
   if (!l.length) return '';

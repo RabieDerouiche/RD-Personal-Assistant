@@ -349,6 +349,26 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
+## 8/12/2026 : passage à OpenBot 0.86.1 (kit ; demandée par lui dans JARVIS, Équipe)
+
+- 0.86.0 publiée le 7/12, 0.86.1 le 8/12 à 1 h 48 UTC, **en déploiement progressif** (`stagingPercentage: 10`). Raison : la mesure
+  du 8/12 (demande nᵒ 12) montre que le premier poste du forfait est le contexte de l'Assistant, relu à chaque passage ; la 0.86.0
+  compacte une conversation longue à 200 000 jetons et, avant l'expiration du cache d'une conversation inactive, à partir de
+  100 000 (`src/backend/agent/cache-expiry-compaction.ts`).
+- AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512`). `resources/hosting` déplié sans lancer l'AppImage
+  (squashfs à la fin de l'en-tête ELF) : **tout le dossier identique à la 0.85.0** (`diff -r`), `RELUS` inchangé.
+- Code de la 0.86.1 : les tables que lit le garde existent toujours (`projection_*_routines`, leurs déclencheurs, `workflows`,
+  `workflow_triggers`, `projection_agents`, `agent_usage_records` avec les colonnes du relevé d'usage) ; le défaut « une routine
+  créée pour un autre agent » est toujours là (`routineToolAgentId`).
+- Notes de version (titres seulement) : surtout leur service hébergé (bases, Signal, comptes par clé d'API) et l'app iPhone ;
+  rien sur le service systemd ni les scripts lancés en root ; « secrets masqués dans les réponses des agents ».
+- **Fait** (« Serveur JARVIS 5 », 8/12, 9 h 46, Paris ; demande nᵒ 14) : « Installed OpenBot 0.86.1 », contrôles du kit conformes.
+  **Mémoire** : pointe à 2000 Mio (le plafond) dans les 5 minutes, `memory.events max` = 804 (freiné, pas tué) ; même schéma
+  avant (pointe 1986 Mio en 0.85.0). **Décidé le 8/12 : plafond relevé à 2500M** (`MEMOIRE` du kit, retour `MEMOIRE_AVANT=2000M` par
+  `install.sh reglages-retirer`), posé par `install.sh reglages` dans la demande nᵒ 15 (le kit refuse sans 1000 Mo disponibles).
+- Bancs `openbot`, `skills`, `versions` verts (191). Passage : `install.sh installer`. Retour arrière : les deux lignes
+  `OB_VERSION`/`OB_SHA512` d'avant (notées dans le kit), puis `install.sh installer`.
+
 ## 5/12/2026 : passage à OpenBot 0.85.0 (kit, puis fait sur le serveur à 21 h 14)
 
 - 0.85.0 publiée le 5/12 à 18 h 36 UTC, **en déploiement progressif** (`stagingPercentage: 10` dans `latest-linux.yml`) ; 0.84.0 le 4/12.
@@ -428,10 +448,10 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
-## 8/12/2026 : il lit Pilotage en un appel ; le courrier ordinaire lui arrive enfin (JARVIS 0.184.0)
+## 8/12/2026 : il lit Pilotage en un appel ; les mails automatiques ne le réveillent pas (JARVIS 0.185.0)
 
-- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Dossiers, Échéances, À toi, Tâches] et `jours` 7 (avant : cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 14.
-- **Courrier** : la recherche « tout » ne ramenait rien (`category:primary`) ; corrigée, avec un tri sans IA : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller. Attendu après la mise à jour : des réveils « courrier-lot » en plus (un par lot de 15 minutes où un mail écrit par quelqu'un est arrivé) ; à lire dans Équipe › Coût, « Les routines ».
+- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Dossiers, Échéances, À toi, Tâches] et `jours` 7 (avant : cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 16.
+- **Courrier** : tri sans IA au-dessus de la correction de la 0.184.0 : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller ; seul un mail écrit par quelqu'un ouvre un lot de 15 minutes. À lire après la mise à jour dans Équipe › Coût, « Les routines » : le nombre de réveils « courrier-lot » par jour.
 
 ## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
 

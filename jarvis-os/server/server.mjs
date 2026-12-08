@@ -47,7 +47,7 @@ import {createAudio, typeSon, silence} from './audio.mjs';   /* 0.64.0 : le mess
 import {createCoffreLien} from './coffre-lien.mjs';   /* 0.74.0 : le coffre en mémoire, ouvert depuis l'app */
 import {createVerrou} from './verrou.mjs';   /* 0.75.0 : le verrou de l'app par passkey */
 import {createPilotageLocal, createCopieDrive} from './pilotage-local.mjs';
-import {vue as pilVue} from './pilotage-vues.mjs';   /* 0.184.0 : la lecture économe de Pilotage (lignes vivantes par défaut) */   /* 0.88.0 : Pilotage hébergé par JARVIS (son choix du 26/11/2026) */
+import {vue as pilVue} from './pilotage-vues.mjs';   /* 0.185.0 : la lecture économe de Pilotage (lignes vivantes par défaut) */   /* 0.88.0 : Pilotage hébergé par JARVIS (son choix du 26/11/2026) */
 import {cliPilotage} from './pilotage-cli.mjs';
 import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par JARVIS */
 import {texteDePdf} from './pdf.mjs';   /* 0.172.0 : papiers_lire (OpenBot) */
@@ -69,7 +69,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, bilanTexte, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.184.0';
+const VERSION = '0.185.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1632,7 +1632,7 @@ const exeOutil = (o, {google = true} = {}) => ({...o, profils: o.profils || ['ex
 }});
 /* un onglet de Pilotage en texte : « Onglet X : n lignes. Colonnes : … » puis « L<n> | colonne: valeur | … » (pilotage_lire, jarvis_pilotage_lire) */
 const pilOngletLu = (a, lus) => { const o = exeOnglet(a.onglet, lus); if (!o) throw new Error('Onglet inconnu : ' + clip(a.onglet, 30) + '. Onglets lisibles : ' + lus.join(', ') + '.'); return o; };
-/* 0.184.0 : un ou plusieurs onglets en UN appel (chaque appel d'un agent lui fait relire toute sa conversation) ; par défaut les lignes
+/* 0.185.0 : un ou plusieurs onglets en UN appel (chaque appel d'un agent lui fait relire toute sa conversation) ; par défaut les lignes
    encore vivantes seulement (pilotage-vues.mjs) ; chaque onglet passe par le même contrôle d'accès que seul */
 const PIL_OPTIONS = ' Par défaut, seulement ce qui est encore vivant : dans Canal, Dossiers et Échéances les lignes closes (Fait, Clos, Annulé…) sont masquées et comptées, les Échéances sont triées par date et bornées à 60 jours. « onglets » : plusieurs onglets en un seul appel (préfère-le à plusieurs appels). « jours » : les N derniers jours du Journal, ou les N prochains des Échéances (une ligne encore ouverte n’est jamais masquée). « cherche » : les lignes qui contiennent ces mots, closes comprises. « tout: true » : l’historique entier.';
 const PIL_OPTIONS_COURT = ' « onglets » : plusieurs onglets en un seul appel (préfère-le à plusieurs appels). « cherche » : seulement les lignes qui contiennent ces mots. « jours » : les N derniers jours. « tout: true » : l’historique entier.';
@@ -2172,7 +2172,7 @@ const PROACTIF = createProactif({S, save, now, log: (t) => console.log(t), file:
 MCP_OUTILS.push(exeOutil({name: 'assistant_bilan', title: 'Le bilan de l’Assistant', profils: ['courrier'], annotations: MCP_LECTURE, inputSchema: {type: 'object', properties: {}},
   description: 'Ce que l’Assistant a fait de lui-même sur 7 jours, et ses routines de la semaine (lancées, finies, en échec, sautées), comptés par JARVIS : mails entrés en file et traités (délai), relancés, restés sans traitement ; brouillons préparés puis envoyés tels quels, retouchés, jetés ; affaires signalées ; actions faites seul et annulées par lui. Pour le bilan de la semaine.',
   run: async () => PROACTIF.bilan() + routinesComptees()}, {google: false}));
-/* 0.184.0 : les routines de la semaine, comptées par JARVIS (openbot-routines.mjs, bilanTexte) : le Bilan ne relit plus 200 lignes du Journal ni
+/* 0.185.0 : les routines de la semaine, comptées par JARVIS (openbot-routines.mjs, bilanTexte) : le Bilan ne relit plus 200 lignes du Journal ni
    l'onglet Routines (resté à l'époque de Grok Bot) pour deviner si une routine a tourné */
 function routinesComptees() { try { return bilanTexte(OBR.bilan(7)); } catch { return ''; } }
 

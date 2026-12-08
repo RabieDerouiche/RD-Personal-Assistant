@@ -52,18 +52,19 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
 - **Sur le serveur (demande nᵒ 13, faite le 8/12 à 9 h 26 par « Serveur JARVIS 5 »)** : 0.183.0 en service (`1c307cb`), relevé
   d'usage d'OpenBot écrit et lu. Courrier : rien n'entrait dans la file parce que la recherche « tout » exigeait
   `category:primary`, qui ne ramène rien dans sa boîte (0 fil sur 10 jours, une vingtaine par jour sans ce critère).
-- **0.184.0, écrit et vert ici (`docs/jarvis-os.md`)** : Pilotage se lit vivant (`pilotage-vues.mjs` : lignes closes masquées,
+- **0.185.0, écrit et vert ici (`docs/jarvis-os.md`)** : Pilotage se lit vivant (`pilotage-vues.mjs` : lignes closes masquées,
   plusieurs onglets en un appel, `cherche`, `jours`, `tout`, Routines et Textes des routines archivés, commande `mesurer`) ;
-  `assistant_bilan` rend les routines comptées ; consigne d'OpenBot en un appel par routine ; courrier « tout » corrigé, tri
-  sans IA des mails automatiques. CI : un seul passage par poussée (PR #475, dans main `90c61bb`).
-- **Reste** : (1) demande nᵒ 14 au serveur, une seule : étape 0, `mesurer` avant et après, consigne d'OpenBot reposée
-  (`consignes.sh`), ménage de Pilotage s'il est validé ; (2) ménage des lignes mortes de Pilotage (anciens bots dans État,
-  Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté) : outil générique à écrire, contenu à
-  valider par lui, jamais de contenu de Pilotage dans le dépôt ; attention : `courrier.mjs` ne surveille que les lignes
-  d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette colonne sans changer le code ; (3) mise à
-  jour d'OpenBot 0.85.0 → 0.86.1 (compaction à 200 000 jetons), à demander par lui dans JARVIS ; (4) session quotidienne des
-  mises à jour : persistante, à remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu,
-  gain inférieur à 20 %) ; (6) après la mise à jour, lire dans Équipe › Coût le nombre de réveils « courrier-lot » par jour.
+  `assistant_bilan` rend les routines comptées ; consigne d'OpenBot en un appel par routine ; tri sans IA des mails
+  automatiques (au-dessus de la 0.184.0 du courrier, faite par la tâche quotidienne). CI : un seul passage par poussée (PR #475).
+- **Reste** : (1) demande nᵒ 16 au serveur, une seule, quand le compte rendu de la nᵒ 15 est lu : étape 0, `mesurer` avant et
+  après, consigne d'OpenBot reposée (`consignes.sh`), ménage de Pilotage s'il est validé ; (2) ménage des lignes mortes de
+  Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté) :
+  outil générique à écrire, contenu à valider par lui, jamais de contenu de Pilotage dans le dépôt ; attention :
+  `courrier.mjs` ne surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette
+  colonne sans changer le code ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) : lire dans « OpenBot cette semaine » si le
+  contexte relu par appel redescend (compaction à 200 000 jetons) ; (4) session quotidienne des mises à jour : persistante, à
+  remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu, gain inférieur à 20 %) ;
+  (6) après la mise à jour, lire dans Équipe › Coût le nombre de réveils « courrier-lot » par jour.
 
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
@@ -98,8 +99,13 @@ réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à dépose
   l'écran sur son iPhone.
 
 **Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
-- Hermes : relecture de la demande de mise à jour (0.23.3 → 0.23.6, suite « en_cours » depuis le 7/12 à 18 h 35 : alerte au
-  bout de 24 heures sans nouvelle suite) par la tâche quotidienne (9 h 40) ;
+- Mises à jour des agents (tâche quotidienne du 8/12) : **OpenBot 0.85.0 → 0.86.1** : kit relu et changé, bancs verts, branche
+  `claude/maj-openbot-0.86.1`, **en service depuis le 8/12 à 9 h 46** (demande nᵒ 14 faite ; mémoire au plafond de 2000M, freinée : relevé à 2500M dans le kit, posé par la demande nᵒ 15) ; **Hermes
+  0.23.3 → 0.23.6 : reportée** (4 965 changements, seul hermes-portail tourne ; session dédiée avec le banc du portail après le CRA
+  de décembre), suite « reportee » écrite dans JARVIS ;
+- Courrier « tout » (0.184.0, 8/12, sa demande dans la tâche quotidienne) : la requête `category:primary` ne ramenait rien depuis
+  le 26/11 ; remplacée, `toutDepuis` repart au changement ; bancs `courrier` 31 et `server` 419 verts ici, branche
+  `claude/courrier-boite-principale` ; dans main (PR #479, CI verte) ; sur le serveur : demande nᵒ 15 ;
 - non éprouvé en réel : ce que les 0.176.0 et 0.177.0 n'ont pas encore montré (fiche vue, Réveil « Prêt … → Ton geste … », ordre
   fait seul, ligne 📊 du Bilan, `reste`, carte refermée par une réponse partie, alerte à 18 heures) ;
 - notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes » à créer ; pièces jointes

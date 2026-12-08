@@ -25,10 +25,10 @@ export function surveilles(rows) {
   return rows.slice(1).filter((r) => BOTS_SURVEILLES.includes(low(r[iB])) && /^immediat/.test(low(r[iU]))).map((r) => ({qui: clip(r[iQ], 60), bot: low(r[iB]) === 'kairos' ? 'Kairos' : 'Iris', adresses: adressesDe(r[iA])})).filter((x) => x.adresses.length);
 }
 
-/* 0.184.0 : « category:primary » ne ramenait RIEN dans sa boîte (constaté sur le serveur le 8/12/2026 : 0 fil sur 10 jours, alors que la
-   boîte en recevait une vingtaine par jour) : Gmail ne pose cette catégorie que si les onglets de la boîte sont allumés. La requête
-   écarte donc les catégories au lieu d'en exiger une ; et comme une boîte sans onglets n'a pas de catégorie du tout, `automatique` trie
-   aussi par l'expéditeur, sans IA : un mail de machine entre dans la file (il sera lu) mais n'éveille pas l'Assistant à lui seul. */
+/* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés : 0 fil sur 10 jours, 42 sur 2 jours sans ce
+   critère) ; rien n'entrait dans la file depuis le 26/11. La boîte principale = la boîte de réception moins les autres catégories. */
+/* 0.185.0 : une boîte sans onglets n'a pas de catégorie du tout : `automatique` trie aussi par l'expéditeur, sans IA. Un mail de machine
+   entre dans la file (il sera lu) mais n'éveille pas l'Assistant à lui seul. */
 const AUTO_CAT = ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_UPDATES', 'CATEGORY_FORUMS'];
 const AUTO_DE = /(^|[._+-])(no[-_.]?reply|do[-_.]?not[-_.]?reply|ne[-_.]?pas[-_.]?repondre|newsletters?|notifications?|mailer-daemon|postmaster|bounces?)([._+-]|$)/;
 export const automatique = (m) => AUTO_DE.test(low((m && m.sender) || '').split('@')[0]) || (m && Array.isArray(m.labelIds) ? m.labelIds : []).some((e) => AUTO_CAT.includes(e));
@@ -72,7 +72,8 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       /* 0.173.0 (sa demande du 7/12/2026 : « chaque mail reçu, il doit le traiter, préparer une réponse ou une action pour moi ») : avec
          « tout », chaque mail nouveau de la boîte principale (ni promotions, ni réseaux, ni notifications : la catégorie de Gmail) entre
          aussi dans la file, pour l'Assistant d'OpenBot. Rien d'ancien la première fois ; même règle de fil (brouillon ignoré, déjà répondu). */
-      if (large && !c.toutDepuis) c.toutDepuis = t;
+      /* une requête changée repart de maintenant : sinon tout ce qu'elle trouve depuis l'ancien toutDepuis entrerait d'un coup (8/12/2026) */
+      if (large && (!c.toutDepuis || c.toutQ !== COURRIER_TOUT_Q)) { c.toutDepuis = t; c.toutQ = COURRIER_TOUT_Q; }
       if (large && fouille) {
         const surv = (de) => toutes.some((y) => de === y.a || de.endsWith('@' + y.a) || de.endsWith('.' + y.a));
         for (const th of ((await chercher(COURRIER_TOUT_Q)) || {}).threads || []) {
@@ -88,7 +89,7 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
       c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = '';
       /* un « Immédiat » réveille tout de suite (et ce réveil prend aussi ce qui attend) ; les autres, en lot : un réveil au plus quand le plus
          ancien attend depuis lotMs, pour ne pas lancer un tour d'OpenBot (le forfait) par mail */
-      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && !x.auto && x.recu > (c.lotReveil || 0));   /* 0.184.0 : un mail automatique n'ouvre pas un lot */
+      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && !x.auto && x.recu > (c.lotReveil || 0));   /* 0.185.0 : un mail automatique n'ouvre pas un lot */
       if (immediat) { reveiller('courrier'); c.lotReveil = t; }
       else if (lot.length && t - Math.min(...lot.map((x) => x.recu)) >= lotMs) { reveiller('courrier-lot'); c.lotReveil = t; }
       save();

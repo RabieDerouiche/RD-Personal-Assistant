@@ -50,11 +50,11 @@ try {
   /* 0.173.0 : CHAQUE mail reçu (boîte principale) est mis dans la file pour l'Assistant d'OpenBot, pas seulement les expéditeurs « Immédiat ».
      Un « Immédiat » réveille tout de suite ; les autres sont groupés (un réveil au plus par lot, après LOT minutes), pour ménager le forfait. */
   { let t6 = Date.parse('2026-12-07T09:00:00Z'); const S6 = {}, rv6 = [], rq6 = []; let f6 = [];
-    const C6 = createCourrier({S: S6, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push(q); return {threads: /^in:inbox /.test(q) ? f6.filter((x) => x.prim) : f6.filter((x) => !x.prim)}; }, lireExpediteurs: async () => EXP,
+    const C6 = createCourrier({S: S6, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push(q); return {threads: /-category:promotions/.test(q) ? f6.filter((x) => x.prim) : f6.filter((x) => !x.prim)}; }, lireExpediteurs: async () => EXP,
       reveiller: (z) => rv6.push(z), moi: () => 'moi@example.org', tout: () => true, lotMs: 15 * 60e3});
     f6 = [{id: 'fV', prim: true, messages: [msg('v1', 'ami@exemple.net', 'Vieux mail', t6 - 3600e3)]}];
     await C6.tic();
-    ok('0.173 tout : premier passage, rien d’ancien ; la boîte principale est cherchée (ni promotions ni réseaux), sans ses propres mails', C6.aTraiter().length === 0 && rq6.some((q) => q === 'in:inbox -category:promotions -category:social -category:updates -category:forums newer_than:2d -from:me') && !/category:primary/.test(COURRIER_TOUT_Q) && rv6.length === 0, JSON.stringify(rq6));
+    ok('0.173 tout : premier passage, rien d’ancien ; la boîte principale est cherchée (ni promotions ni réseaux), sans ses propres mails', C6.aTraiter().length === 0 && rq6.some((q) => /^in:inbox -category:promotions -category:social -category:updates -category:forums newer_than:2d -from:me$/.test(q)) && !rq6.some((q) => /category:primary/.test(q)) && rv6.length === 0, JSON.stringify(rq6));
     t6 += 300e3;
     f6 = [{id: 'fN', prim: true, messages: [msg('n1', 'Ami <ami@exemple.net>'.replace(/^.*</, '').replace('>', ''), 'Dîner samedi ?', t6 - 60e3)]},
       {id: 'fR', prim: true, messages: [msg('r1', 'ami@exemple.net', 'Déjà répondu', t6 - 90e3), msg('r2', 'moi@example.org', 'Re: Déjà répondu', t6 - 30e3, ['SENT'])]},
@@ -68,9 +68,9 @@ try {
     ok('0.173 tout : un mail ordinaire ne réveille pas tout de suite : il attend le lot (le réveil immédiat d’avant avait déjà pris ce qui attendait)', JSON.stringify(rv6) === '["courrier"]' && C6.aTraiter().some((x) => x.id === 'm1'), JSON.stringify(rv6));
     t6 += 16 * 60e3; await C6.tic(); const apres = rv6.length; t6 += 300e3; await C6.tic();
     ok('0.173 tout : passé le délai du lot, UN réveil pour tout ce qui attend ; pas un second tant que rien de neuf n’arrive', apres === 2 && rv6[1] === 'courrier-lot' && rv6.length === 2, JSON.stringify(rv6));
-    { /* 0.184.0 : le tri sans IA. Un mail automatique (expéditeur « noreply », lettre d'information, catégorie de Gmail) entre dans la file
+    { /* 0.185.0 : le tri sans IA. Un mail automatique (expéditeur « noreply », lettre d'information, catégorie de Gmail) entre dans la file
          mais n'éveille pas l'Assistant à lui seul : il est pris au réveil suivant. Un mail écrit par quelqu'un garde son lot. */
-      ok('0.184 automatique : « noreply », « no-reply », « ne-pas-repondre », « newsletter », « notifications », « mailer-daemon », ou une catégorie Gmail (promotions, réseaux, notifications, forums) ; une personne, « info@ », « contact@ » : non',
+      ok('0.185 automatique : « noreply », « no-reply », « ne-pas-repondre », « newsletter », « notifications », « mailer-daemon », ou une catégorie Gmail (promotions, réseaux, notifications, forums) ; une personne, « info@ », « contact@ » : non',
         ['noreply@boutique-exemple.com', 'no-reply@exemple.fr', 'ne-pas-repondre@exemple.fr', 'newsletter@exemple.org', 'notifications@exemple.io', 'mailer-daemon@exemple.net', 'commande.noreply@exemple.com'].every((de) => automatique({sender: de}))
         && automatique({sender: 'ami@exemple.net', labelIds: ['INBOX', 'CATEGORY_UPDATES']}) && ![{sender: 'ami@exemple.net', labelIds: ['INBOX', 'CATEGORY_PERSONAL']}, {sender: 'info@exemple.fr'}, {sender: 'contact@agence-exemple.fr'}, {sender: 'renoir.reply@exemple.fr'}, {}].some(automatique));
       let t8 = Date.parse('2026-12-08T09:00:00Z'); const S8 = {}, rv8 = []; let f8 = [];
@@ -79,13 +79,25 @@ try {
       f8 = [{id: 'fA1', messages: [msg('au1', 'noreply@boutique-exemple.com', 'Votre commande est expédiée', t8 - 60e3)]}, {id: 'fA2', messages: [msg('au2', 'lettre@exemple.org', 'Les nouveautés', t8 - 50e3, ['INBOX', 'CATEGORY_PROMOTIONS'])]}];
       await C8.tic(); t8 += 20 * 60e3; await C8.tic(); t8 += 60 * 60e3; await C8.tic();
       const l8 = C8.aTraiter();
-      ok('0.184 tri : deux mails automatiques entrent dans la file, marqués « auto », et n’éveillent personne, même une heure après', l8.length === 2 && l8.every((x) => x.auto === true && x.importance === 'normal') && rv8.length === 0, JSON.stringify([l8, rv8]));
+      ok('0.185 tri : deux mails automatiques entrent dans la file, marqués « auto », et n’éveillent personne, même une heure après', l8.length === 2 && l8.every((x) => x.auto === true && x.importance === 'normal') && rv8.length === 0, JSON.stringify([l8, rv8]));
       f8 = f8.concat([{id: 'fP', messages: [msg('p1', 'ami@exemple.net', 'On se voit samedi ?', t8 - 30e3)]}]); await C8.tic(); t8 += 16 * 60e3; await C8.tic();
-      ok('0.184 tri : un mail écrit par quelqu’un garde son lot (un réveil après 15 minutes), qui prend aussi les automatiques en attente', C8.aTraiter().length === 3 && !C8.aTraiter().find((x) => x.id === 'p1').auto && JSON.stringify(rv8) === '["courrier-lot"]', JSON.stringify(rv8));
+      ok('0.185 tri : un mail écrit par quelqu’un garde son lot (un réveil après 15 minutes), qui prend aussi les automatiques en attente', C8.aTraiter().length === 3 && !C8.aTraiter().find((x) => x.id === 'p1').auto && JSON.stringify(rv8) === '["courrier-lot"]', JSON.stringify(rv8));
     }
     const C7 = createCourrier({S: {}, save: () => {}, now: () => t6, chercher: async (q) => { rq6.push('C7 ' + q); return {threads: []}; }, lireExpediteurs: async () => EXP});
     await C7.tic();
-    ok('0.173 sans « tout » : seuls les expéditeurs « Immédiat » sont cherchés, comme avant', !rq6.some((q) => /^C7 in:inbox/.test(q)) && rq6.some((q) => /^C7 newer_than:2d \{from:/.test(q)), JSON.stringify(rq6.filter((q) => /^C7/.test(q)))); }
+    ok('0.173 sans « tout » : seuls les expéditeurs « Immédiat » sont cherchés, comme avant', !rq6.some((q) => /^C7 .*category:/.test(q)) && rq6.some((q) => /^C7 newer_than:2d \{from:/.test(q)), JSON.stringify(rq6.filter((q) => /^C7/.test(q)))); }
+  /* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés) : rien n'entrait dans la file depuis le 26/11.
+     La requête change ; un état écrit avec l'ancienne ne doit pas faire entrer d'un coup tout ce qui est arrivé depuis son « toutDepuis ». */
+  { let t8 = Date.parse('2026-12-08T10:00:00Z'); const S8 = {courrier: {depuis: Date.parse('2026-11-26T09:42:00Z'), toutDepuis: Date.parse('2026-12-07T09:25:00Z'), file: [], vus: [], lu: 0, lignes: [], erreur: ''}}, rv8 = [];
+    const f8 = [{id: 'fA', messages: [msg('a1', 'ami@exemple.net', 'Arrivé hier', t8 - 20 * 3600e3)]}];
+    const C8 = createCourrier({S: S8, save: () => {}, now: () => t8, chercher: async (q) => ({threads: /^in:inbox -category:promotions/.test(q) ? f8 : []}), lireExpediteurs: async () => EXP,
+      reveiller: (z) => rv8.push(z), moi: () => 'moi@example.org', tout: () => true, lotMs: 15 * 60e3});
+    await C8.tic();
+    ok('8/12 tout : la requête a changé, rien d’arrivé avant le changement n’entre dans la file (toutDepuis repart de maintenant)', C8.aTraiter().length === 0 && S8.courrier.toutDepuis === t8 && rv8.length === 0, JSON.stringify(S8.courrier));
+    t8 += 300e3; f8.push({id: 'fB', messages: [msg('b1', 'ami@exemple.net', 'Nouveau', t8 - 60e3)]}); await C8.tic();
+    ok('8/12 tout : un mail arrivé après le changement entre dans la file', C8.aTraiter().some((x) => x.id === 'b1') && !C8.aTraiter().some((x) => x.id === 'a1'), JSON.stringify(C8.aTraiter()));
+    const t9 = S8.courrier.toutDepuis; t8 += 300e3; await C8.tic();
+    ok('8/12 tout : la même requête ensuite ne remet pas toutDepuis à zéro', S8.courrier.toutDepuis === t9, String(S8.courrier.toutDepuis)); }
   /* le réveil : un fichier touché, une fois par minute au plus, sans consigne */
   const F = path.join(DIR, 'sonnette'); let tr = 1000; const notes = [];
   const R = createReveil({fichier: F, fs, now: () => tr, log: (m) => notes.push(m)});
