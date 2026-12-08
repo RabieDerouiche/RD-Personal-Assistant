@@ -1,13 +1,14 @@
 ---
 name: shorts
-description: Fabriquer une maquette de Short YouTube vertical en motion design (HyperFrames, HTML et GSAP) à partir d'un script — voix d'essai, minutage, trois styles, une mascotte unique, boucle de fin, contrôle automatique et planche d'images. Utiliser pour « Short », « Reel », « motion design », « maquette vidéo », « HyperFrames », un nouveau script d'astuce, un nouveau style visuel, ou pour reprendre l'essai de chaîne. Rien n'est publié : aucune chaîne, aucun envoi.
+description: Fabriquer une maquette de Short YouTube vertical en motion design (HyperFrames, HTML et GSAP) à partir d'un script — voix d'essai, minutage calé sur la voix, trois styles, une mascotte unique, sujets tout public, boucle de fin, contrôle automatique et planche d'images. Utiliser pour « Short », « Reel », « motion design », « maquette vidéo », « HyperFrames », un nouveau script d'astuce, un nouveau style visuel, ou pour reprendre l'essai de chaîne. Rien n'est publié : aucune chaîne, aucun envoi.
 ---
 
 # Shorts (maquettes en motion design)
 
 **État (8/12/2026)** : essai, rien de publié, aucun compte créé. Le moteur est **HyperFrames** (paquet npm `hyperframes`,
-0.10.25, licence Apache 2.0) depuis le 8/12/2026 : cinq films de 37 à 46 secondes dans `essais/shorts/hyper/`. Le premier
-moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
+0.10.25, licence Apache 2.0) depuis le 8/12/2026 : dix films de 37 à 46 secondes dans `essais/shorts/hyper/`, en deux
+séries (la première : plan 1, trois styles, mascotte `orbe`, sujets d'outil ; la seconde, du 9/12 : plan 2, style `verre`,
+mascotte `follet`, sujets tout public). Le premier moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
 La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pas de musique.
 
 ## Avant d'agir
@@ -22,19 +23,24 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 |---|---|
 | Un script (phrases, scène de chacune, style, voix, texte dit et texte affiché) | `essais/shorts/hyper/scripts/` |
 | Script → bande son et minutage (`DEST=<dossier>` choisit où écrire) | `essais/shorts/motion/voix.mjs` |
+| Minutage calé sur la voix réelle, mot par mot (faster-whisper) | `essais/shorts/hyper/caler.py` |
 | Un film : le plateau d'un script, en HTML, avec ses repères pris dans le minutage | `essais/shorts/hyper/films/` |
 | Monteur : styles, polices, mascotte, gestes d'animation, sous-titres, effets sonores, boucle | `essais/shorts/hyper/monter.mjs` |
-| Montage, contrôle, images fixes, rendu | `essais/shorts/hyper/film.sh` |
+| Voix et calage, montage, contrôle, images fixes, rendu | `essais/shorts/hyper/film.sh` |
 | Lecture du contrôle (une ligne par défaut, vert ou rouge) | `essais/shorts/hyper/lire-controle.mjs` |
 
 ## La méthode qui coûte le moins
 
 1. **Le script d'abord**, une phrase par ligne, chaque phrase rattachée à une scène. `dit` est ce que la voix prononce
    (« slash contexte », « queurle »), `sous` ce qui s'affiche (`/context`, `curl`). La voix se régénère seulement quand le
-   texte change.
+   texte change : `./film.sh <id> voix` (Piper, puis `caler.py` si `CALER` désigne un python qui a faster-whisper). **Sans
+   calage, les mots sont répartis au nombre de lettres : 0,13 à 0,24 s d'écart en moyenne, jusqu'à 1,1 s (mesuré)**, donc
+   des sous-titres et des animations décalés.
 2. **Les animations se calent sur les mots**, jamais sur des durées écrites à la main : dans un film, `mot('texte')` et
    `apres('texte')` rendent l'instant où un mot du sous-titre commence et finit, `S.<scène>` et `F.<scène>` le début et la
-   fin d'une scène. Un mot introuvable arrête le montage.
+   fin d'une scène, `P[n]` le début de la phrase n. Un mot introuvable arrête le montage. **`mot()` prend le premier mot
+   qui *contient* le texte** (« si » trouve « assistant », « voir » trouve « avoir ») : pour un mot court, passer par
+   `P[n]` ou un mot voisin plus long, et relire chaque ancre avec `MOTS=1 node monter.mjs <id>`.
 3. **Le contrôle avant les images** : `./film.sh <id>` monte et passe `hyperframes check` (syntaxe, exécution, débordements,
    contraste, zone sûre, son) en une dizaine de secondes. Un rouge se corrige avant de regarder quoi que ce soit.
 4. **Des images fixes aux instants qui comptent** : `./film.sh <id> vues 0,4.5,12,…` range ces instants sur une planche
@@ -46,20 +52,30 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Règles du format (vérifiées par le contrôle ou sur planche)
 
-- **Concret** : chaque Short donne au moins une commande, un fichier ou un réglage que le spectateur peut refaire, écrit à
-  l'écran tel qu'il se tape. Pas de Short fait seulement de principes.
+- **Concret** : chaque Short donne au moins un geste que le spectateur peut refaire (une phrase à écrire dans ses
+  instructions, une demande à poser, un réglage, une commande), écrit à l'écran tel qu'il se tape. Pas de Short fait
+  seulement de principes.
+- **Tout public** : le sujet vaut pour n'importe quel assistant et pour quelqu'un qui ne code pas ; un Short qui ne parle
+  qu'aux développeurs (paquets, tests de code, options d'un outil en ligne de commande) se réécrit ou s'écarte. Quand
+  l'astuce vaut pour plusieurs fournisseurs, on dit « un modèle léger, peu coûteux », « un grand modèle » ; un nom de produit
+  ne vient qu'en exemple, s'il a été relu sur la page du fournisseur. Ce qui distingue la chaîne est le retour d'expérience,
+  pas la technicité.
 - **Chaque commande, option ou chiffre d'un outil se relit dans sa documentation officielle le jour de l'écriture** (la page
   est notée dans `essais/shorts/README.md`), jamais de mémoire. Ce qui n'y est pas ne se cite pas.
 - **Nommer un outil ou sa commande n'est pas en faire la promotion** : le nom se dit quand il faut pour refaire le geste ;
   aucun éloge, aucun classement, aucun lien d'affiliation.
 - **Un problème réellement rencontré**, tiré d'une note du dépôt ; un chiffre mesuré chez nous s'affiche avec « environ »,
-  « ≈ » ou une fourchette, et chaque Short porte la mention « Retour d'expérience · chiffres approximatifs » à l'écran en
-  permanence, et la dit à la fin. Rien de promis.
+  « ≈ » ou une fourchette, et chaque Short porte en permanence à l'écran une mention qui commence par « Retour
+  d'expérience · » (« chiffres approximatifs » dès qu'un chiffre est montré ; sinon la limite du conseil : « aucune règle
+  n'arrête tout », « aucune méthode parfaite »). Rien de promis : la dernière phrase dit ce que le geste ne règle pas.
 - **Rien sur notre sécurité ni notre installation** : pas de nom de serveur, d'adresse, de chemin réel, de nom d'agent.
 - **Un terme technique est expliqué à l'écran** au moment où il est dit.
-- **Une seule mascotte** : l'Orbe violet à deux yeux (`orbe()` dans `monter.mjs`), la même dans tous les films ; seule sa
-  matière suit le style (lueur sur fond sombre, papier avec ombre, aplat). Elle réagit au propos (regard, surprise,
-  sourire), elle ne fait pas de gag.
+- **Une seule mascotte par série** : dessinée par `orbe()` dans `monter.mjs`, sa forme vient du champ `mascotte` du script
+  (`orbe` : la boule violette de la première série ; `follet` : une goutte de lumière à deux braises, seconde série ;
+  `puce` et `lutin` : deux autres formes proposées, planche `films/mascottes.html`). Les groupes ont les mêmes noms dans
+  toutes les formes, donc les mêmes gestes (`O.vie`, `O.regard`, `O.yeux`, `O.surpris`, `O.content`, `O.va`). Seule sa
+  matière suit le style. Elle réagit au propos (regard, surprise, sourire), elle ne fait pas de gag. La forme définitive
+  n'est pas arrêtée.
 - **Trois styles** : `verre` (sombre), `papier` (clair, découpé), `editorial` (clair, typographie). Un style se choisit par
   le champ `style` du script.
 - **Une mise en scène par Short** : le plateau (ce qui est montré et comment) change à chaque film ; ce qui reste fixe est la
@@ -68,10 +84,18 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 - **Rythme posé** : une chose bouge à la fois, une entrée met 0,5 à 1 seconde à se poser ; un texte reste à l'écran au
   moins 0,5 s plus 0,3 s par mot (le contrôle le signale : `line_unread`).
 - **Zone sûre** (mesurée avec le contrôle, pour Shorts, Reels et TikTok) : tout texte entre 288 et 1 248 px de haut et
-  entre 120 et 888 px de large. Mention à 292, titre à 348, plateau de 560 à 1 140, sous-titres à 1 156.
+  entre 120 et 888 px de large. Plan 1 : mention à 292, titre à 348, plateau de 560 à 1 140, sous-titres à 1 156.
+- **Plan 2 (champ `plan: 2` du script) : l'image est remplie.** Mention à 292 (30 px), titre à 346 (82 px, 14 caractères
+  par ligne au plus), plateau de 566 à 1 128 fait de cartes pleine largeur (`.verre.plein`, de 96 à 984, texte arrêté à
+  888), sous-titres à 1 150 (66 px), mascotte chez elle en bas à gauche (230 px), décor animé de 1 260 à 1 920 (champ
+  `decor` : `barres`, `vagues`, `points`, `anneaux`, `grille`). Un tableau ne reste jamais à moitié vide : ce qui viendra
+  est déjà là, pâle, et s'allume à son mot.
+- **Identifiants déjà pris par le montage**, à ne pas réutiliser dans un film : `l0` à `l2`, `fond`, `film`, `sous`, `voix`,
+  `effetN`, `boucle`, `decor`, `dkN` (un `#l1` dans un film a pris le style d'une lueur du fond).
 - **La première image est complète** : c'est l'accroche, la vignette et le point de retour de la boucle.
-- **Boucle** : le plateau revient à son état de départ avant la fin, la première image revient en fondu sur les 0,4
-  dernières secondes, et la dernière phrase du script se termine par la première.
+- **Fin** : la dernière phrase est complète (jamais coupée pour enchaîner sur la première), suivie de 0,9 s
+  (`pauses.fin`). **Boucle** : après le dernier mot, le plateau revient à son état de départ et la première image revient
+  en fondu sur les 0,4 dernières secondes.
 - **Une image seulement quand le sujet la demande**, licence lue sur la page de la source avant usage.
 
 ## HyperFrames : ce qui est sûr, ce qui ne se lance pas
@@ -94,10 +118,13 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 - Rien n'est publié, aucun compte n'est créé, aucune clé n'est demandée sans sa demande explicite.
 - Le son, la voix et l'animation ne sont jamais dits « bons » : Claude ne voit que des images fixes et une transcription.
 - Un fait cité dans un script vient d'une note du dépôt, d'une mesure refaite ou d'une documentation officielle relue.
+- **La monétisation ne se garantit pas** : ce qui se vérifie est dans l'aide de YouTube (seuils, contenu fait en série non
+  rémunéré) ; une série au même gabarit avec une voix de synthèse est le cas que cette règle vise. Le dire, et varier la
+  mise en scène.
 - Le choix d'un sujet s'appuie sur une source citée ; il n'existe pas de statistiques publiques vérifiées sur les Shorts
   les plus vus d'une niche, et Claude n'a pas accès aux chiffres de YouTube : le dire, ne pas en inventer.
 
 ## Tenir cette skill
 
 À mettre à jour dans le même commit que tout changement du moteur (`voix.mjs`, `monter.mjs`, `film.sh`), d'un style, de la
-mascotte, des règles du format ou de l'état de l'essai (voix choisie, chaîne créée, arrêt).
+`caler.py`, mascotte, des règles du format ou de l'état de l'essai (voix choisie, chaîne créée, arrêt).
