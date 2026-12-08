@@ -26,6 +26,7 @@ import {createProactif, lier as lierPilotage, motsDe, etiquetteDe, echeanceSuivi
 import {createVeilleIA, lireOutils} from './veille-ia.mjs';   /* 0.141.0 : « Lancer maintenant » réveille la routine de Nod */
 import {createNod} from './nod.mjs';   /* 0.140.0 : la Veille IA rendue structurée par Nod, affichée par l'app */   /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) */
 import {createNodEspace, lireRoutinesNod} from './nod-espace.mjs';   /* 0.145.0 : espace Nod (routines web, tâches, activité) */
+import {alertesJournal, canalEnRetard, tableauTexte, joursFenetre} from './bilan-semaine.mjs';   /* 0.193.0 : le tableau du Bilan, sans IA */
 import {createTrafic} from './trafic.mjs';   /* 0.150.0 : alertes trafic Île-de-France (T13 + RER A, PRIM IDFM, zéro IA) */
 import {BOT_IDS, BOT_NOMS, BOT_LISTE} from './bots.mjs';
 import {createEcoute, createTour, wavOk, intention, quand, meteoPhrase, meteoUrl, heurePhrase, datePhrase, nrm, diction} from './voix.mjs';
@@ -67,10 +68,10 @@ import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau r�
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mjs';
-import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, bilanTexte, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
+import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.192.0';
+const VERSION = '0.193.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1993,12 +1994,7 @@ MCP_OUTILS.push(...[
     }},
   {name: 'hermes_usage', title: 'Son forfait Claude, lu par le garde', description: 'L’usage de son forfait Claude tel que le garde d’Hermes l’a lu la dernière fois (pourcentage, fenêtre, remise à zéro, Hermes arrêté ou non par le garde). Pour le bilan de la semaine.',
     inputSchema: {type: 'object', properties: {}}, annotations: MCP_LECTURE,
-    run: async () => {
-      let u = null; try { const st = fs.lstatSync(USAGE_HERMES); if (st.isFile() && st.size < 65536) u = JSON.parse(fs.readFileSync(USAGE_HERMES, 'utf8')); } catch { /* pas encore lu */ }
-      if (!u || typeof u !== 'object') return 'Usage du forfait pas encore lu par le garde d’Hermes.';
-      const pct = Math.max(0, Math.min(100, Math.round(+u.pct || 0)));
-      return 'Forfait Claude à ' + pct + ' %' + (u.fenetre ? ' (' + clip(u.fenetre, 40) + ')' : '') + (u.remise ? ', remise à zéro ' + clip(u.remise, 40) : '') + ', lu le ' + exeQuand((+u.at || 0) * 1000) + (u.arret ? ' ; Hermes est arrêté par le garde' : '') + '.';
-    }},
+    run: async () => forfaitTexte()},
   /* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : la recherche « ailleurs » des jeux. Le veilleur (Nod Web) lit la liste
      des jeux suivis et rend ses offres ; JARVIS les relit avec la même méfiance que la réponse de son Claude (lireAilleurs) ; rien d'autre
      des jeux n'est ouvert (ni achats, ni prix payé). Seulement si JARVIS est réglé ainsi (JARVIS_JEUX_AILLEURS=nod). */
@@ -2185,11 +2181,26 @@ const PROACTIF = createProactif({S, save, now, log: (t) => console.log(t), file:
   cartes: (fil) => { try { return INITIATIVES.duFil(fil); } catch { return []; } },   /* 0.177.0 : ce que JARVIS lui propose déjà sur ce fil dans « Pour moi » */
   push: (m) => (S.push && S.push.subs.length ? PUSH.send(m, {urgency: 'normal'}) : Promise.resolve([])), periode: +process.env.JARVIS_PROACTIF_MS || undefined});
 MCP_OUTILS.push(exeOutil({name: 'assistant_bilan', title: 'Le bilan de l’Assistant', profils: ['courrier'], annotations: MCP_LECTURE, inputSchema: {type: 'object', properties: {}},
-  description: 'Ce que l’Assistant a fait de lui-même sur 7 jours, et ses routines de la semaine (lancées, finies, en échec, sautées), comptés par JARVIS : mails entrés en file et traités (délai), relancés, restés sans traitement ; brouillons préparés puis envoyés tels quels, retouchés, jetés ; affaires signalées ; actions faites seul et annulées par lui. Pour le bilan de la semaine.',
-  run: async () => PROACTIF.bilan() + routinesComptees()}, {google: false}));
-/* 0.186.0 : les routines de la semaine, comptées par JARVIS (openbot-routines.mjs, bilanTexte) : le Bilan ne relit plus 200 lignes du Journal ni
-   l'onglet Routines (resté à l'époque de Grok Bot) pour deviner si une routine a tourné */
-function routinesComptees() { try { return bilanTexte(OBR.bilan(7)); } catch { return ''; } }
+  description: 'Le Bilan de la semaine déjà calculé par JARVIS, sans IA : une ligne par routine (OpenBot et Nod : passages attendus d’après les horaires réels et hors pause, tenus, manqués, en échec, sans compte rendu), les alertes du Journal, les lignes du Canal en attente depuis plus de 3 jours, le forfait ; puis ce que l’Assistant a fait de lui-même sur 7 jours (mails traités et délai, relances, brouillons envoyés tels quels, retouchés, jetés, actions faites seul et annulées). Pour le bilan de la semaine : reprends ces lignes telles quelles.',
+  run: async () => (await tableauSemaine()) + '\n\n' + PROACTIF.bilan()}, {google: false}));
+/* 0.193.0 : le tableau du Bilan, calculé ici (bilan-semaine.mjs) : passages attendus d'après les horaires réels (OpenBot : forme fermée ;
+   Nod : cron), hors pause, sur les jours observés en entier ; l'Assistant n'écrit plus que ses propositions. Remplace le compte en nombres
+   de la 0.186.0 et la liste des routines de Nod écrite dans sa consigne (fausse : Veille IA « le lundi », Jeux absente). */
+async function tableauSemaine() {
+  const ob = (() => { try { return OBR.verdicts(7); } catch { return {lignes: [{ok: null, pause: false, texte: 'Routines d’OpenBot : compte illisible.'}], depuis: null}; } })();
+  const nd = await NOD_ESPACE.bilan(7).catch(() => ({lignes: [{ok: null, pause: false, texte: 'Routines de Nod : bilan illisible.'}], depuis: null}));
+  const jours = joursFenetre(now(), 7), lire = async (o) => { if (!pilLie()) return null; try { return await sheetRead(exePlage(o, 'A1:Z' + (EXE_LIGNES[o] || 1000))); } catch { return null; } };
+  const [jou, can] = await Promise.all([lire('Journal'), lire('Canal')]);
+  const depuis = [ob.depuis, nd.depuis].filter(Boolean).sort().pop() || null;   /* le plus tardif des deux : avant lui, un des deux ne juge pas */
+  return tableauTexte({routines: [...ob.lignes, ...nd.lignes], alertes: jou ? alertesJournal(jou, jours) : null, canal: can ? canalEnRetard(can, ['OpenBot', 'Hermes'], jours[jours.length - 1]) : null, depuis})
+    + '\n🔋 ' + forfaitTexte();
+}
+function forfaitTexte() {
+  let u = null; try { const st = fs.lstatSync(USAGE_HERMES); if (st.isFile() && st.size < 65536) u = JSON.parse(fs.readFileSync(USAGE_HERMES, 'utf8')); } catch { /* pas encore lu */ }
+  if (!u || typeof u !== 'object') return 'Usage du forfait pas encore lu par le garde d’Hermes.';
+  const pct = Math.max(0, Math.min(100, Math.round(+u.pct || 0)));
+  return 'Forfait Claude à ' + pct + ' %' + (u.fenetre ? ' (' + clip(u.fenetre, 40) + ')' : '') + (u.remise ? ', remise à zéro ' + clip(u.remise, 40) : '') + ', lu le ' + exeQuand((+u.at || 0) * 1000) + (u.arret ? ' ; Hermes est arrêté par le garde' : '') + '.';
+}
 
 /* ---------- 0.185.0 (8/12/2026) : LES SUJETS (sujets.mjs). Chaque entrée, quel que soit le canal (un mail de la file, ce qu'il dit à
    JARVIS, à la voix, par Siri, à OpenBot ou à un de ses bots, une mission qu'il lance, une ligne de Dossiers), est rangée par Claude :
@@ -2581,7 +2592,8 @@ const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, no
       if (iP < 0 || iS < 0) return null; return g.slice(1).some((r) => String(r[iP] ?? '').trim() && exeCle(r[iS]) === 'suivi'); },
     ...(process.env.JARVIS_JEUX_AILLEURS === 'nod' ? {'jeux-ailleurs': async () => JEUX.aRelever().length > 0} : {})
   }});
-{ const t = setTimeout(() => { NOD_ESPACE.garderAVide(); setInterval(() => NOD_ESPACE.garderAVide(), 10 * 60e3).unref(); }, 2 * 60e3); if (t.unref) t.unref(); }
+{ const garder = () => { NOD_ESPACE.garderAVide(); NOD_ESPACE.observer().catch(() => {}); };   /* 0.193.0 : et l'histoire des routines, pour le Bilan */
+  const t = setTimeout(() => { garder(); setInterval(garder, 10 * 60e3).unref(); }, 2 * 60e3); if (t.unref) t.unref(); }
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
   lancerNod: async (nom) => { const r = await NOD_ESPACE.lancer(nom); const b = r && r.body; return {ok: !!(b && b.ok), cooldown: !!(b && /Déjà lancée/i.test(String(b.error || '')))}; },
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined, ggCle: process.env.JARVIS_GGDEALS_CLE || ''}),   /* 0.170.0 : sa clé GG.deals (jarvis-os/ggdeals/cle.sh) */

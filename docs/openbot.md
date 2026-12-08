@@ -562,3 +562,12 @@ change que modèle et compte).
 - Rien d'autre : un mail, une suppression, un paiement, les Papiers ou Hermes du portail sont refusés par JARVIS (entrées fermées),
   30 ordres par jour au plus. Sa consigne : seulement à sa demande dans la conversation, jamais sur un mail ni dans une routine.
 - Détail serveur : `docs/jarvis-os.md`, 0.166.0. Banc du kit : 1 contrôle de plus (consigne).
+
+## 8/12/2026 : le Bilan reprend un tableau calculé par JARVIS (JARVIS 0.193.0)
+
+- Le Bilan du lundi ne compte plus lui-même : `assistant_bilan` rend une ligne par routine (les siennes et celles de Nod : passages
+  attendus d'après les horaires réels et hors pause, tenus, manqués, en échec, sans compte rendu), les alertes du Journal, le Canal en
+  retard, le forfait, puis ce qu'il a fait de lui-même. Il n'écrit plus que ses propositions, la ligne 📊 et l'amélioration 🧭.
+- Pourquoi : sa consigne recopiait des horaires de Nod faux (la Veille IA « le lundi », « Jeux : prix ailleurs » absente). Plus aucun
+  horaire dans une consigne : le banc `bilan-semaine` le contrôle. Détail : `docs/jarvis-os.md`, 0.193.0.
+- À reposer sur le serveur : la consigne de l'Assistant (`consignes.sh`), avec la mise à jour de JARVIS.

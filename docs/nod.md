@@ -202,3 +202,7 @@ vide) : à comprendre ; **Prix suivis** 26 s, rien à suivre (aucun produit « S
 17 h 22 → 17 h 30, 40 appels, 3 idées écrites dans Sorties, prix et horaires non vérifiés ; il note que la recherche web de JARVIS
 refuse faute de SearXNG installé. Les routines d'Hermes sont restées en mode « double », en pause : à remettre en réel (retour
 arrière déjà accordé). 55 appels à Claude de Nod en 2 h, l'alerte du forfait sur presque chacun.
+
+**8/12/2026 (JARVIS 0.193.0)** : JARVIS relève toutes les 10 minutes l'état de chaque routine de Nod (pause, reprise, horaire) et
+lit son historique (`/api/schedule-runs`) pour le tableau du Bilan de la semaine d'OpenBot : passages attendus, tenus, manqués, en
+échec, « réussis » sans rien reçu. Lecture seule, rien ne change chez Nod. Détail : `docs/jarvis-os.md`, 0.193.0.

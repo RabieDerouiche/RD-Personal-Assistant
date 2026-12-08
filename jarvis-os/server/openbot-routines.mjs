@@ -7,8 +7,9 @@
    JARVIS n'envoie à OpenBot que le nom de la routine et la raison du passage : jamais un mail, jamais une consigne. */
 import {formeHoraire, momentDe, JOURS_CODES} from './hermes-routines.mjs';
 import {heureParis} from './limite.mjs';
+import {attendus, joursFenetre, valeurA, debutJour, jourDit, MINUTE} from './bilan-semaine.mjs';
 
-export const SANS_COMPTE_RENDU = 60 * 60000, ECART_LANCER_OB = 5 * 60000, LANCERS_JOUR_OB = 12, REVEIL_ECART = 60e3, PASSAGES_MAX = 30;
+export const SANS_COMPTE_RENDU = 60 * 60000, ECART_LANCER_OB = 5 * 60000, LANCERS_JOUR_OB = 12, REVEIL_ECART = 60e3, PASSAGES_MAX = 30, HISTOIRE_MAX = 40;
 const ACTIONS = ['lancer', 'pause', 'reprendre', 'horaire'];
 const fmt = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Paris', hourCycle: 'h23', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
 const SEM = {Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'jeu', Fri: 'ven', Sat: 'sam', Sun: 'dim'};
@@ -48,13 +49,6 @@ export function avantPassage({nom, hm, google, sait = true, aTraiter = 0, dues =
    d'une base que les agents d'OpenBot écrivent. On n'en garde que des nombres bornés, un jour bien formé, un nom et un modèle assainis.
    Rend {etat: 'ok' | 'vieux' | 'absent' | 'illisible', at, agents: [{agent, modele, appels, tours, lus, sortie, plusGros, moyen, jours}]},
    `lus` = tous les jetons d'entrée (neufs, relus dans le cache, écrits dans le cache), `moyen` = lus par appel. */
-/* 0.186.0 : le bilan compté (bilan()) en texte, pour l'outil assistant_bilan : une ligne par routine, des nombres seulement */
-export function bilanTexte(b) {
-  const l = (Array.isArray(b) ? b : []).filter((r) => r && typeof r === 'object'), n = (x) => (Number.isFinite(+x) && +x > 0 ? Math.floor(+x) : 0);
-  if (!l.length) return '';
-  return '\nRoutines sur 7 jours, comptées par JARVIS :' + l.map((r) => '\n- ' + String(r.libelle || r.nom || '').slice(0, 60) + ' : ' + (n(r.horaire) + n(r.evenement) + n(r.main)) + ' lancées (' + n(r.horaire) + ' à l’heure, ' + n(r.evenement) + ' par événement, ' + n(r.main) + ' à la main), '
-    + n(r.finis) + ' finies, ' + n(r.echecs) + ' en échec, ' + n(r.sautes) + ' sautées' + (n(r.duree) ? ', ' + Math.max(1, Math.round(n(r.duree) / 60e3)) + ' min en tout' : '') + '.').join('');
-}
 export const USAGE_VIEUX_MS = 2 * 3600e3, USAGE_OCTETS = 1e6, USAGE_LIGNES = 5000;
 const nomSain = (x, n) => String(x ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n).trim();
 export function lireUsage(texte, {auj, maintenant = Date.now(), jours = 7} = {}) {
@@ -107,6 +101,10 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     K[j][nom][k] = (Number(K[j][nom][k]) || 0) + n;
     Object.keys(K).sort().slice(0, -COMPTE_JOURS).forEach((d) => delete K[d]);
   };
+  /* 0.193.0 : l'histoire des pauses et des horaires (pour le tableau du Bilan : jamais « manqué » pendant une pause) ; l'heure est sûre
+     (de = a) : tout passe par poser(). JARVIS juge les passages manqués à partir du premier jour entier observé. */
+  if (!Number.isFinite(S.openbotObserve)) { S.openbotObserve = now(); save(); }
+  const histoire = (nom, cle, avant, apres) => { const x = R(nom), t = now(); x.histoire = [...(Array.isArray(x.histoire) ? x.histoire : []), {de: t, a: t, cle, avant, apres}].slice(-HISTOIRE_MAX); };
   const enCours = (nom) => R(nom).passages.find((p) => !p.fin && !p.echec && now() - p.at < SANS_COMPTE_RENDU) || null;
 
   /* un passage part : le webhook de la routine ; le passage est gardé, fermé par son compte rendu */
@@ -156,9 +154,10 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
     if (rf) return {status: 409, body: {error: 'Refusé : ' + rf.texte + '.', code: rf.code}};
     let texte;
     if (action === 'lancer') { partir(nom, 'jarvis'); texte = 'Lancée ' + h(now()) + ' — OpenBot s’en occupe, tu seras prévenu à la fin.'; }
-    else if (action === 'pause') { x.pause = {depuis: now()}; texte = 'Mise en pause ' + h(now()) + '.'; }
-    else if (action === 'reprendre') { x.pause = null; texte = 'Reprise ' + h(now()) + '.'; }
+    else if (action === 'pause') { histoire(nom, 'pause', !!x.pause, true); x.pause = {depuis: now()}; texte = 'Mise en pause ' + h(now()) + '.'; }
+    else if (action === 'reprendre') { histoire(nom, 'pause', !!x.pause, false); x.pause = null; texte = 'Reprise ' + h(now()) + '.'; }
     else {
+      const avant = forme(nom);
       if (b.cron !== undefined || b.expr !== undefined || b.schedule !== undefined) return {status: 400, body: {error: 'Refusé : expression libre refusée : des jours et des heures seulement.', code: 'libre'}};
       if (b.origine === true) { delete x.forme; texte = 'Horaire d’origine remis : ' + momentDe(forme(nom)) + '.'; }
       else {
@@ -166,6 +165,7 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
         if (!f.ok) return {status: 400, body: {error: 'Refusé : horaire invalide (' + f.code + ').', code: f.code}};
         x.forme = {jours: f.jours, heures: f.heures}; texte = 'Nouvel horaire : ' + momentDe(f) + '.';
       }
+      histoire(nom, 'forme', avant, forme(nom));
     }
     const o = {action, etat: action === 'lancer' ? 'en cours' : 'fait', fini: action !== 'lancer', texte};
     garderOrdre(nom, o); save(); log('[openbot] ' + action + ' ' + nom);
@@ -230,5 +230,41 @@ export function createOpenBotRoutines({S, save, now = () => Date.now(), conf = (
       return r;
     });
   }
-  return {poser, etat, fin, reveil, tick, passages, sautes, connue, refus, bilan};
+  /* 0.193.0 : le verdict de la semaine, une ligne par routine, sans IA (bilan-semaine.mjs) : passages attendus d'après l'horaire en
+     vigueur et hors pause, comparés aux passages de l'horaire comptés (partis ou pas lancés exprès) ; échecs ; passages sans compte
+     rendu au bout d'une heure ; passages pas lancés faute de Google. {lignes: [{ok, pause, texte}], depuis} */
+  function verdicts(n = 7) {
+    const t = now(), jours = joursFenetre(t, n), K = S.openbotCompte && typeof S.openbotCompte === 'object' && !Array.isArray(S.openbotCompte) ? S.openbotCompte : {};
+    const v = (y) => (Number.isFinite(Number(y)) && Number(y) > 0 ? Math.floor(Number(y)) : 0), debut = debutJour(jours[0]);
+    let depuis = null;
+    const lignes = Object.keys(C()).map((nom) => {
+      const x = R(nom), hist = Array.isArray(x.histoire) ? x.histoire : [];
+      const att = attendus({jours, observe: S.openbotObserve, jusqua: t - 2 * MINUTE, tombe: (u) => {
+        const p = valeurA(hist, 'pause', u, !!x.pause); if (p === undefined) return undefined; if (p) return false;
+        const f = valeurA(hist, 'forme', u, forme(nom)); return f === undefined ? undefined : tombe(f, u); }});
+      if (att.depuis && (!depuis || att.depuis < depuis)) depuis = att.depuis;
+      const c = (j) => (K[j] && K[j][nom] && typeof K[j][nom] === 'object' ? K[j][nom] : {});
+      let attenduN = 0, vusN = 0; const manques = [];
+      for (const j of Object.keys(att.jours)) { const a = att.jours[j].length, vu = v(c(j).h) + v(c(j).s); attenduN += a; vusN += Math.min(a, vu); if (vu < a) manques.push(jourDit(j) + (a - vu > 1 ? ' (' + (a - vu) + ')' : '')); }
+      let h = 0, e = 0, m = 0, f = 0, ech = 0, sr = 0;
+      for (const j of jours) { const k = c(j); h += v(k.h); e += v(k.e); m += v(k.m); f += v(k.f); ech += v(k.x); sr += v(k.s); }
+      const ouverts = x.passages.filter((p) => p && p.at >= debut && !p.fin && !p.echec && t - p.at < SANS_COMPTE_RENDU).length;
+      const sansCR = Math.max(0, h + e + m - f - ech - ouverts);
+      const google = (Array.isArray(x.sautes) ? x.sautes : []).filter((s) => s && s.at >= debut && s.code === 'google').length;
+      const fo = forme(nom), moment = fo ? momentDe(fo) : '';
+      const morceaux = [libelle(nom) + (moment ? ' (' + moment + ')' : '') + ' : '
+        + (att.depuis ? attenduN + ' passage' + (attenduN > 1 ? 's' : '') + ' de l’horaire attendu' + (attenduN > 1 ? 's' : '') + ', ' + vusN + ' tenu' + (vusN > 1 ? 's' : '') : 'passages manqués pas encore jugés')
+        + ' ; ' + (h + e + m) + ' lancé' + (h + e + m > 1 ? 's' : '') + ' (' + h + ' à l’heure, ' + e + ' par événement, ' + m + ' à la main), ' + f + ' fini' + (f > 1 ? 's' : '')
+        + (sr > google ? ', ' + (sr - google) + ' pas lancé' + (sr - google > 1 ? 's' : '') + ' (rien n’attendait)' : '')];
+      if (manques.length) morceaux.push('manqué : ' + manques.join(', '));
+      if (ech) morceaux.push(ech + ' parti' + (ech > 1 ? 's' : '') + ' en échec (webhook d’OpenBot)');
+      if (sansCR) morceaux.push(sansCR + ' sans compte rendu au bout d’une heure');
+      if (google) morceaux.push(google + ' pas lancé' + (google > 1 ? 's' : '') + ' : Google non relié');
+      if (ouverts) morceaux.push(ouverts + ' en cours');
+      if (x.pause) morceaux.push('en pause depuis le ' + jourDit(paris(x.pause.depuis).ymd));
+      return {ok: !manques.length && !ech && !sansCR && !google, pause: !!x.pause, texte: morceaux.join(' ; ') + '.'};
+    });
+    return {lignes, depuis};
+  }
+  return {poser, etat, fin, reveil, tick, passages, sautes, connue, refus, bilan, verdicts};
 }

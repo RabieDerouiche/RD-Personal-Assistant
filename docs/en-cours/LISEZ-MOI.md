@@ -14,6 +14,17 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
+**Chantier du 8/12/2026 (Claude ; branche `claude/jolly-albattani-9w45q9`) : passe sur les routines, script ou IA (0.193.0).** Verdict : détection, horaires, filtres et calculs sont déjà du code ;
+l'IA reste là où il faut lire un texte libre, juger, rédiger ou naviguer (tri des sujets : un filtre des mails automatiques perdrait les
+factures ; Prix et Jeux : le prix lu dans la page n'a pas la livraison ; CRA du portail : marche depuis le 23/11, un script casserait au
+premier changement du portail). Seul le Bilan du lundi passe, en partie : son tableau est calculé par JARVIS (`docs/jarvis-os.md`, 0.193.0).
+Les chemins « bot » et « tâche Claude » de `server.mjs` restent (retour arrière de Pilotage, bouton de l'app).
+- Écrit et vert ici : `bilan-semaine.mjs`, `openbot-routines.mjs` (`verdicts`, histoire des pauses), `nod-espace.mjs` (`observer`, `bilan`),
+  `assistant_bilan`, consigne du Bilan, `pilotage-vues.mjs` (`LECTURES`). Banc `bilan-semaine` 24 (contrôle de la consigne vu rouge avant).
+- Reste : fusion dans main, puis une demande au serveur (mise à jour, emporte la 0.192.0 de Gemini, et consigne d'OpenBot reposée) ;
+  le premier Bilan après la mise à jour dit « pas encore jugés » pour les manqués (jours observés en entier seulement) ; le premier
+  Bilan qui juge une semaine entière : le lundi d'après.
+
 **Chantier du 8/12/2026 (Gemini ; branche `gemini/correctifs-espaces-jeux-trafic-hermes`) : 0.192.0 — quatre correctifs/ajouts suite à captures iPhone (Sujets, Jeux, Trafic, Hermes ; renuméroté après PR #494 en 0.191.0).**
 - **Sujets** : pastille ambre de la tuile Espaces chiffrée (`attend_lui + a_statuer`). **Jeux** : repli sans ponctuation Steam/PSN (ex. Onimusha : PSN 79,99 €, Steam 600×900 hors dossier SHA-1 et repli `header.jpg` 200 px, média `pagePsn`, `steam.images` sur relire), déclenchement Nod à l'ajout/relire + libellé « prévu à 18 h 20 ». **Trafic** : `estDuJour` serveur et client (pannes multi-mois et incidents passés écartés). **Espace Hermes** (`hermes-portail-espace.mjs`, `/api/hermes/portail`, `#hermes`, tuile après Nod) : routines du portail, coffre, outils/limites, feuille et relance CRA. Bancs serveur et maquette verts (segment `192`). (Gemini)
 
