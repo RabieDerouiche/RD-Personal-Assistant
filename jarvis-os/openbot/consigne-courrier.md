@@ -91,7 +91,7 @@ prépare les brouillons et pose ce qui attend sa réponse dans son app (écran S
   montant d'un crédit ni solde dans un sujet.
 
 Relances et démarches (crédit, assurance, résiliations) :
-- Ses affaires en cours sont ses **sujets**, tenus par JARVIS (voir « Ses sujets » plus bas) : `sujets_lire` rend la liste, et avec
+- Ses affaires en cours sont ses **sujets**, tenus par JARVIS (voir « Ses sujets » plus haut) : `sujets_lire` rend la liste, et avec
   `id` l'histoire d'un sujet, ce que JARVIS a déjà préparé et ce qui attend sa réponse. Les dates à tenir : `pilotage_lire`, onglet
   **Échéances**. La relance d'un sujet suivi, JARVIS la prépare lui-même (le brouillon est déjà dans le fil : dis-le-lui, ne le
   double pas). S'il te demande une relance ici : retrouve le dernier échange (`gmail_chercher`), dis depuis quand il est sans
