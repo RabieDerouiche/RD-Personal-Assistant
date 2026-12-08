@@ -4,7 +4,9 @@
 #   vues   : en plus, des images fixes aux instants donnés, rangées sur des planches ($SORTIE/<id>-vues/) ;
 #   rendre : capture la première image, la pose en fondu à la fin (boucle), contrôle, puis rend $SORTIE/<id>.mp4 ;
 #   niveau : ramène le son de $SORTIE/<id>.mp4 à -16 LUFS sans dépasser -1 dB en crête (fait aussi à la fin de « rendre »).
-# Demande : SORTIE (dossier hors du dépôt), et la voix déjà passée : DEST=$SORTIE/<id>/assets node ../motion/voix.mjs scripts/<id>.json
+#   voix   : dit le script (Piper : PIPER, VOIX) puis cale chaque mot sur la voix réelle (CALER = un python qui a faster-whisper) ;
+#            sans CALER, les mots restent répartis au nombre de lettres (0,2 s d'écart en moyenne, jusqu'à 1 s : mesuré).
+# Demande : SORTIE (dossier hors du dépôt), et la voix passée avant le montage (« voix »).
 # Rien ne part chez HeyGen : télémétrie coupée, jamais `share`, `publish`, `cloud`, `feedback` ni `events`.
 set -e
 cd "$(dirname "$0")"
@@ -20,6 +22,11 @@ niveau() {
   echo "$id : son à $i LUFS, crête $p dB, gain $g dB"
 }
 [ "$quoi" = niveau ] && { niveau; exit 0; }
+if [ "$quoi" = voix ]; then
+  (cd ../motion && DEST="$SORTIE/$id/assets" node voix.mjs "$ICI/scripts/$id.json")
+  if [ -n "$CALER" ]; then "$CALER" "$ICI/caler.py" "$SORTIE/$id/assets"; else echo "$id : mots non calés sur la voix (CALER absent)"; fi
+  exit 0
+fi
 node monter.mjs "$id"
 case "$quoi" in
   vues) controle || true; rm -rf "$SORTIE/$id-vues"; (cd "$SORTIE/$id" && "$HF" snapshot --at "$3" --no-end -o "$SORTIE/$id-vues" >/dev/null 2>&1); ls "$SORTIE/$id-vues" | grep contact ;;

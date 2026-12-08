@@ -1,0 +1,152 @@
+<!-- « L'IA qui oublie le début ». Plan 2, style verre. Cinq tableaux : la longue conversation dont le haut s'efface ;
+     « deux ou trois romans » relus ; l'ancienne conversation et la neuve ; la note de passation ; la note collée au début
+     de la conversation neuve, et l'assistant qui reprend. -->
+<template>
+<style>
+{{ base() }}
+#conv{top:566px;height:480px;overflow:hidden}
+.msg{position:absolute;height:72px;border-radius:36px;font-size:34px;font-weight:700;line-height:72px;white-space:nowrap;padding:0 30px}
+.moi{background:rgba(123,92,255,.6)}
+.lui{background:rgba(255,255,255,.13)}
+#tete{position:absolute;left:0;top:0;width:888px;height:8px;background:#19D3C5;box-shadow:0 0 26px 6px rgba(25,211,197,.55)}
+.gros{left:120px;font-size:190px;line-height:200px;color:#FF5CA8}
+.livre{position:absolute;top:1000px;width:150px;height:118px;border-radius:14px 22px 22px 14px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);border-left:16px solid #FF5CA8}
+.col{position:absolute;top:566px;width:424px;height:562px;border-radius:40px}
+.col .etq{position:absolute;left:34px;top:28px}
+.col .msg{height:56px;border-radius:28px;padding:0}
+#note{top:566px;height:470px;border-color:#FFD166}
+#note .ligne{left:44px;font-size:56px;line-height:70px}
+#note .ligne b{color:#FFD166;margin-right:18px}
+#neuve2{top:566px;height:562px;border-color:#19D3C5}
+#mini{position:absolute;left:44px;top:92px;width:520px;height:176px;border-radius:28px;border:3px solid #FFD166;background:rgba(255,209,102,.1)}
+#mini i{position:absolute;left:28px;height:18px;border-radius:9px;background:#FFD166}
+#mini b{position:absolute;left:28px;top:18px;font-size:30px;font-weight:700;color:#FFD166;white-space:nowrap}
+#rep{left:44px;top:300px;height:88px;border-radius:44px;line-height:88px;font-size:40px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · chiffres approximatifs</div>
+
+  <div id="t0" class="titre">Il oublie<br><em>le début ?</em></div>
+  <div id="t1" class="titre">Il relit tout,<br><em style="color:#FFD166">à chaque fois</em></div>
+  <div id="t1b" class="titre">Sa fenêtre<br>de <em>contexte</em></div>
+  <div id="t2" class="titre">Chez nous,<br><em style="color:#FF5CA8">c'était long</em></div>
+  <div id="t3" class="titre">On repart<br><em>à neuf</em></div>
+  <div id="t4" class="titre">La note de<br><em style="color:#FFD166">passation</em></div>
+  <div id="t5" class="titre">Pour tous les<br><em>assistants</em></div>
+  <div id="t6" class="titre">Il oublie<br><em>le début ?</em></div>
+
+  <div id="tabA">
+    <div id="conv" class="verre plein">
+      <div id="m0" class="msg moi" style="left:344px;top:30px;width:500px">ta consigne du début</div>
+      <div id="m1" class="msg lui" style="left:44px;top:118px;width:600px"></div>
+      <div id="m2" class="msg moi" style="left:424px;top:206px;width:420px"></div>
+      <div id="m3" class="msg lui" style="left:44px;top:294px;width:660px"></div>
+      <div id="m4" class="msg moi" style="left:464px;top:382px;width:380px"></div>
+      <div id="tete" data-layout-ignore></div>
+    </div>
+    <div id="p-moins" class="puce r" style="left:120px;top:1058px">moins précis</div>
+    <div id="p-mem" class="puce j" style="left:120px;top:1058px">= sa mémoire de travail</div>
+  </div>
+
+  <div id="tabB">
+    <div id="deux" class="t h gros" style="top:556px">2 à 3</div>
+    <div id="rom" class="t h" style="left:120px;top:752px;font-size:96px;line-height:110px">romans relus</div>
+    <div id="p-env" class="puce j" style="left:120px;top:888px">environ · à chaque message</div>
+    <div id="v1" class="livre" style="left:120px"></div><div id="v2" class="livre" style="left:296px"></div><div id="v3" class="livre" style="left:472px;opacity:.45"></div>
+  </div>
+
+  <div id="tabC">
+    <div id="vieille" class="col verre" style="left:96px"><div class="etq">trop longue</div>
+      {{ Array.from({ length: 7 }, (_, i) => `<div class="msg ${i % 2 ? 'lui' : 'moi'}" style="left:${i % 2 ? 34 : 150}px;top:${92 + i * 66}px;width:${[240, 300, 200, 330, 180, 290, 220][i]}px"></div>`).join('') }}
+    </div>
+    <div id="neuve" class="col verre" style="left:560px;border-color:#19D3C5"><div class="etq" style="color:#19D3C5">neuve</div>
+      <div id="vide" class="t" style="left:34px;top:250px;font-size:40px;font-weight:700;color:#A9A6CC">légère,<br>précise</div>
+    </div>
+  </div>
+
+  <div id="tabD">
+    <div id="note" class="verre plein"><div class="barre"><i style="left:30px;background:#FFD166"></i><b style="left:66px">note de passation</b></div>
+      <div id="n1" class="t h ligne" style="top:108px"><b>1</b>les décisions prises</div>
+      <div id="n2" class="t h ligne" style="top:218px"><b>2</b>où on en est</div>
+      <div id="n3" class="t h ligne" style="top:328px"><b>3</b>la prochaine étape</div>
+    </div>
+    <div id="p-demande" class="puce" style="left:120px;top:1050px">demandée avant de partir</div>
+  </div>
+
+  <div id="tabE">
+    <div id="neuve2" class="verre plein"><div class="barre"><i style="left:30px;background:#19D3C5"></i><b style="left:66px">nouvelle conversation</b></div>
+      <div id="mini"><b>note de passation</b><i style="top:72px;width:380px"></i><i style="top:104px;width:260px"></i><i style="top:136px;width:330px"></i></div>
+      <div id="rep" class="msg lui">Compris. On reprend à l'étape 3.</div>
+      <div id="p-tous" class="puce v" style="left:44px;top:420px">tous les assistants</div>
+      <div id="p-evite" class="puce j" style="left:44px;top:420px">rien à réexpliquer</div>
+    </div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('romans') + 0.05, 0.5, 0.26) }}{{ son('pop', mot('neuve') + 0.05, 0.5, 0.24) }}{{ son('pop', mot('colles') + 0.25, 0.5, 0.26) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, oublie: {{mot('oublie')}}, debut: {{mot('début')}}, cau: {{S.cause}}, relit: {{mot('relit')}}, message: {{mot('message.')}}, plus: {{mot('plus')}}, moins: {{mot('moins')}}, fenetre: {{mot('fenêtre')}}, memoire: {{mot('mémoire')}},
+    chez: {{mot('Chez')}}, romans: {{mot('romans')}}, environ: {{mot('environ')}}, ges: {{S.geste}}, insister: {{mot('insister')}}, repart: {{mot('repart')}}, neuve: {{mot('neuve')}}, note: {{S.note}}, passation: {{mot('passation')}},
+    decisions: {{mot('décisions')}}, ou: {{mot('où')}}, prochaine: {{mot('prochaine')}}, colles: {{mot('colles')}}, nouvelle: {{mot('nouvelle')}}, fin: {{S.fin}}, tous: {{mot('tous')}}, evite: {{mot('évite')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.cau); entre('#t1', T.cau + 0.12); sort('#t1', T.fenetre - 0.2); entre('#t1b', T.fenetre - 0.1); sort('#t1b', T.chez - 0.1); entre('#t2', T.chez);
+  sort('#t2', T.ges); entre('#t3', T.ges + 0.12); sort('#t3', T.note); entre('#t4', T.note + 0.12); sort('#t4', T.fin); entre('#t5', T.fin + 0.12); sort('#t5', T.dernier + 0.1); entre('#t6', T.dernier + 0.15, 0.45);
+
+  // A : la conversation. Le début pâlit dès l'accroche ; la tête de lecture repasse sur tout ; plus c'est long, plus le haut s'efface.
+  tl.set('#tete', { opacity: 0 }, 0);
+  tl.fromTo('#m0', { opacity: 1 }, { opacity: 0.38, duration: 0.6, ease: 'power2.out' }, T.oublie);
+  const lecture = (t) => { tl.set('#tete', { opacity: 1, y: 0 }, t); tl.to('#tete', { y: 472, duration: 1.1, ease: 'power1.inOut' }, t); tl.to('#tete', { opacity: 0, duration: 0.15 }, t + 1.05); };
+  lecture(T.relit - 0.2); lecture(T.message - 0.9);
+  tl.to('#m0', { opacity: 0.16, duration: 0.5 }, T.plus); tl.to('#m1', { opacity: 0.3, duration: 0.5 }, T.plus + 0.25); tl.to('#m2', { opacity: 0.5, duration: 0.5 }, T.plus + 0.5);
+  pose('#p-moins', T.moins, 0.5); cache('#p-moins', T.memoire - 0.1); pose('#p-mem', T.memoire, 0.5);
+  cache('#tabA', T.chez + 0.05, 0.3);
+
+  // B : ce que ça représentait chez nous.
+  montre('#tabB', T.chez + 0.1, 0.01);
+  entre('#deux', T.romans - 0.75, 0.6); entre('#rom', T.romans - 0.15, 0.6); pose('#p-env', T.environ, 0.5);
+  ['#v1', '#v2', '#v3'].forEach((s, i) => tl.fromTo(s, { opacity: 0, y: 40 }, { opacity: i === 2 ? 0.45 : 1, y: 0, duration: 0.5, ease: 'back.out(1.8)' }, T.romans + 0.2 + i * 0.22));
+  cache('#tabB', T.ges + 0.05, 0.3);
+
+  // C : ne pas insister ; repartir sur une conversation neuve.
+  montre('#tabC', T.ges + 0.2, 0.01);
+  tl.fromTo('#vieille', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ges + 0.2);
+  tl.to('#vieille', { opacity: 0.4, duration: 0.5 }, T.insister + 0.3);
+  tl.fromTo('#neuve', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.7, ease: E }, T.repart);
+  pose('#vide', T.neuve, 0.5);
+  cache('#tabC', T.note + 0.05, 0.3);
+
+  // D : la note de passation, trois lignes dites une à une.
+  tl.fromTo('#tabD', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.note + 0.2);
+  tl.set('#p-demande', { opacity: 0 }, 0); pose('#p-demande', T.passation + 0.4, 0.5);
+  [['#n1', T.decisions], ['#n2', T.ou], ['#n3', T.prochaine]].forEach(([s, t]) => { tl.set(s, { opacity: 0.22 }, 0); tl.to(s, { opacity: 1, duration: 0.35, ease: 'power2.out' }, t - 0.15); });
+  cache('#tabD', T.colles + 0.1, 0.3);
+
+  // E : collée au début de la conversation neuve, l'assistant reprend où on en était.
+  montre('#tabE', T.colles + 0.1, 0.01);
+  tl.fromTo('#neuve2', { opacity: 0 }, { opacity: 1, duration: 0.4 }, T.colles + 0.1);
+  tl.fromTo('#mini', { opacity: 0, scale: 1.5, y: -60 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: 'back.out(1.6)' }, T.colles + 0.3);
+  tl.fromTo('#rep', { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, T.nouvelle + 0.5);
+  pose('#p-tous', T.tous - 0.1, 0.5); cache('#p-tous', T.evite - 0.1); pose('#p-evite', T.evite, 0.5);
+  cache('#tabE', T.dernier + 0.25, 0.3);
+
+  // Retour à la première image.
+  tl.set('#p-moins,#p-mem', { opacity: 0 }, T.dernier + 0.2); tl.set('#m0,#m1,#m2', { opacity: 1 }, T.dernier + 0.2); tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte : elle cherche le début, s'étonne des romans, monte se poser sur la note, approuve la reprise.
+  O.vie(T.D, [1.9, 7.2, 12.6, 18.4, 24.1, 30.3, 35.8, 41.9]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.yeux(0.62, T.oublie, 0.35); O.yeux(1, T.cau, 0.3); O.regard(7, -4, T.relit); O.regard(6, -8, T.plus);
+  O.surpris(T.romans); O.yeux(1, T.ges - 0.2, 0.3); O.regard(7, -5, T.repart); O.content(T.neuve + 0.1, T.note);
+  O.va(640, -830, 0.66, T.note + 0.25); O.regard(-7, 6, T.note + 1.1);
+  O.va(0, 0, 1.3, T.colles); O.regard(6, -7, T.colles + 0.9); O.content(T.nouvelle + 0.7, T.fin + 0.2); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>

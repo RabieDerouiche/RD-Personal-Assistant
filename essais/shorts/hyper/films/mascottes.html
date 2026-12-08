@@ -1,0 +1,33 @@
+<!-- Planche des formes de la mascotte : trois candidates, chacune au repos, surprise et contente. Une image fixe suffit :
+     ./film.sh mascottes vues 1 -->
+<template>
+<style>
+{{ base() }}
+.nom{position:absolute;left:120px;font-family:'Rubik';font-weight:800;font-size:52px;white-space:nowrap}
+.nom small{font-family:'RD Texte';font-weight:500;font-size:30px;color:var(--doux);margin-left:18px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Planche d'essai · une seule sera gardée</div>
+  <div id="t0" class="titre">Trois formes,<br><em>une mascotte</em></div>
+  <div class="nom" style="top:560px">A · Follet<small>goutte de lumière et ses braises</small></div>
+  {{ orbe('a1', 'left:120px;top:640px', 'follet') }}{{ orbe('a2', 'left:420px;top:640px', 'follet') }}{{ orbe('a3', 'left:720px;top:640px', 'follet') }}
+  <div class="nom" style="top:930px">B · Puce<small>carré arrondi, antenne, pieds</small></div>
+  {{ orbe('b1', 'left:120px;top:1010px', 'puce') }}{{ orbe('b2', 'left:420px;top:1010px', 'puce') }}{{ orbe('b3', 'left:720px;top:1010px', 'puce') }}
+  <div class="nom" style="top:1300px">C · Lutin<small>boule à deux oreilles</small></div>
+  {{ orbe('c1', 'left:120px;top:1380px', 'lutin') }}{{ orbe('c2', 'left:420px;top:1380px', 'lutin') }}{{ orbe('c3', 'left:720px;top:1380px', 'lutin') }}
+</div>
+</div>
+<script>
+(() => {
+  {{ gestes() }}
+  ['a', 'b', 'c'].forEach((k) => {
+    tl.set('#' + k + '1-r', { x: 7, y: 2 }, 0);
+    tl.set('#' + k + '2-y', { scaleX: 1.32, scaleY: 1.32, transformOrigin: '50% 50%' }, 0); tl.set('#' + k + '2-r', { x: -5, y: -6 }, 0);
+    tl.set('#' + k + '3-y', { opacity: 0 }, 0); tl.set('#' + k + '3-j', { opacity: 1 }, 0);
+  });
+  tl.to('#t0', { opacity: 1, duration: {{D}} }, 0);
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>

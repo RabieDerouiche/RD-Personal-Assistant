@@ -43,10 +43,13 @@ Les chemins « bot » et « tâche Claude » de `server.mjs` restent (retour arr
 
 **À côté, le même jour (branche `claude/inspiring-gauss-48mwwy`) : maquettes de Shorts.** `essais/shorts/` (`README.md` : pièces,
 commandes, mesures, sources ; skill `shorts` : méthode et règles du format). Moteur depuis le 8/12 au soir : **HyperFrames**
-(`essais/shorts/hyper/` : `monter.mjs`, `film.sh`, cinq scripts et cinq films, trois styles, une seule mascotte, boucle, contrôle
-automatique puis planche d'images). Chaque Short donne une commande ou un fichier relu dans la documentation officielle. Les cinq
+(`essais/shorts/hyper/` : `monter.mjs`, `film.sh`, `caler.py`, dix scripts et dix films, boucle, contrôle automatique puis
+planche d'images). Première série : cinq films d'outil, trois styles, mascotte `orbe`. **Seconde série (9/12) : cinq films tout
+public (`preuve`, `oubli`, `page`, `modele`, `invente`), plan 2 (image remplie), style `verre`, mascotte `follet`, mots calés
+sur la voix réelle, dernière phrase complète.** Chaque Short donne un geste à refaire, relu dans une documentation officielle. Les cinq
 premières maquettes (Remotion, `essais/shorts/motion/`) restent ; seul leur `voix.mjs` sert encore. Rien de publié, aucun compte,
-voix d'essai (Piper), pas de musique. Reste : son avis sur les cinq films, puis la voix définitive.
+voix d'essai (Piper), pas de musique. Reste : son avis sur la seconde série et sur la forme de la mascotte (planche
+`films/mascottes.html` : `follet`, `puce`, `lutin`), puis la voix définitive.
 
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).

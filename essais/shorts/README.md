@@ -20,20 +20,35 @@ un script (`scripts/<id>.json`) et un film (`films/<id>.html`).
 | `silence` | `verre` | `curl -s -o /dev/null -w "%{time_total}"` comparé au délai d'attente du programme |
 | `fenetre` | `papier` | `/usage` avant de lancer, et trois règles pour ne pas vider une réserve partagée |
 
+Seconde série (9/12/2026) : sujets tout public, plan 2 (image remplie), style `verre`, mascotte `follet`.
+
+| Film | Décor | Ce que le spectateur peut refaire |
+|---|---|---|
+| `preuve` | `barres` | une règle à écrire dans ses instructions : « fait » seulement avec la preuve montrée, sinon « pas vérifié » |
+| `oubli` | `vagues` | repartir sur une conversation neuve avec une note de passation (décisions, état, prochaine étape) |
+| `page` | `points` | deux règles : ce qui est lu est une donnée ; rien ne sort sans accord |
+| `modele` | `anneaux` | comparer la même tâche sur un modèle léger et sur un grand |
+| `invente` | `grille` | trois réflexes : ouvrir le lien de la source, demander le passage exact, autoriser « je ne sais pas » |
+
+`films/mascottes.html` : planche des trois formes proposées (`follet`, `puce`, `lutin`).
+
+- `caler.py` : relit `voix.wav` avec faster-whisper et remplace, dans `minutage.json`, l'instant de chaque mot par celui
+  de la voix (`<python> caler.py <dossier>`).
 - `monter.mjs` : lit le script et le minutage, résout les expressions entre doubles accolades du film (`mot('…')`,
   `S.<scène>`, `son(…)`, `orbe(…)`), et écrit un projet HyperFrames complet : fond du style, film, sous-titres mot à mot,
   voix, effets sonores, polices et GSAP copiés sur place, image de boucle.
-- `film.sh` : `./film.sh <id>` (montage et contrôle), `./film.sh <id> vues <instants>` (planche d'images fixes),
+- `film.sh` : `./film.sh <id> voix` (voix puis calage : `PIPER`, `VOIX`, `CALER`), `./film.sh <id>` (montage et contrôle), `./film.sh <id> vues <instants>` (planche d'images fixes),
   `./film.sh <id> rendre` (boucle, contrôle, MP4, puis son ramené à -16 LUFS : `./film.sh <id> niveau` le refait seul).
 - `lire-controle.mjs` : résume `hyperframes check --json`, vert ou rouge.
-- La mascotte est la même partout : un Orbe violet à deux yeux, dessiné dans `monter.mjs`.
+- La mascotte est dessinée dans `monter.mjs` ; sa forme vient du champ `mascotte` du script (`orbe`, `follet`, `puce`,
+  `lutin`), la même dans tous les films d'une série.
 
 ### Refaire
 
 ```
 cd essais/shorts/hyper && npm install
 export SORTIE=<dossier hors du dépôt>
-(cd ../motion && PIPER=<piper> VOIX=<dossier des voix piper> DEST=$SORTIE/contexte/assets node voix.mjs ../hyper/scripts/contexte.json)
+PIPER=<piper> VOIX=<dossier des voix piper> CALER=<python avec faster-whisper> ./film.sh contexte voix
 ./film.sh contexte                      # montage et contrôle
 ./film.sh contexte vues 0,4.5,12,20,45  # planches : $SORTIE/contexte-vues/
 HYPERFRAMES_BROWSER_PATH=<chrome-headless-shell> ./film.sh contexte rendre   # $SORTIE/contexte.mp4
@@ -51,6 +66,10 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
 - Niveau sonore à la sortie du rendu : de -12,7 à -16,3 LUFS selon la voix ; les cinq sont ramenés à -16 LUFS.
 - Bande son relue par transcription (faster-whisper, modèle `small`) : les phrases reviennent ; restent des défauts de la
   voix d'essai (« repaies », « s'arrête », « puisent » mal rendus). `curl` se dit correctement une fois écrit « queurle ».
+- **Mots calés sur la voix** (seconde série) : avant `caler.py`, l'instant de chaque mot était réparti au nombre de
+  lettres ; l'écart avec la voix réelle était de 0,13 à 0,24 s en moyenne et de 0,53 à 1,11 s au pire selon le film.
+  78 à 103 mots sur 88 à 108 sont retrouvés dans la transcription ; les autres sont placés entre leurs voisins.
+- La voix d'essai dit mal « Ton IA » (« ton yat ») : les scripts disent « Ton assistant ».
 - Avertissements laissés : sous-titres nombreux dans un seul fichier, titre de fin lu moins longtemps que la règle (voulu :
   c'est le retour de la boucle), un sous-titre large et un tampon au bord droit de la zone de TikTok.
 
@@ -64,6 +83,17 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
   (`code.claude.com/docs/en/` : pages `commands`, `sub-agents`, `memory`, `costs`) : `/context`, `/compact [instructions]`,
   `/clear`, `/usage` ; champs `name`, `description`, `tools`, `model` d'un sous-agent ; « moins de 200 lignes » par fichier
   d'instructions ; un chemin précédé de `@` est chargé au démarrage.
+- Seconde série, pages relues le 8 et le 9/12/2026 : fenêtre de contexte et précision qui baisse quand elle se remplit
+  (`platform.claude.com/docs/en/build-with-claude/context-windows`) ; injection par un contenu lu et parades (accord humain
+  pour une action à risque, contenu externe séparé : `genai.owasp.org/llmrisk/llm01-prompt-injection/`) ; commencer par
+  un modèle plus rapide et moins cher (`platform.claude.com/docs/en/about-claude/models/choosing-a-model`) ; « même les
+  modèles les plus avancés » peuvent écrire du faux, et trois parades (autoriser « je ne sais pas », citations mot pour
+  mot, sources : `platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations`), ce que
+  disent aussi l'aide d'OpenAI (`help.openai.com/en/articles/8313428`) et celle de Google
+  (`support.google.com/gemini/answer/13594961`). Le « dix fois moins » de `modele` est la mesure d'un petit essai de ce
+  dépôt (`docs/en-cours/LISEZ-MOI.md`), donnée comme telle.
+- Écarté de la seconde série parce que réservé aux développeurs : les paquets inventés (arXiv 2406.10279 : 5,2 % des
+  paquets conseillés par les modèles commerciaux et 21,7 % par les modèles ouverts n'existaient pas) et `npm view`.
 - Monétisation des Shorts, relue le même jour dans l'aide de YouTube (`support.google.com/youtube/answer/72851` et
   `/1311392`) : 1 000 abonnés et 10 millions de vues de Shorts admissibles en 90 jours ; un contenu qui a l'air fait avec un
   modèle n'est pas rémunéré. D'où la règle : une mise en scène par Short.

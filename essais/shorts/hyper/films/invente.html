@@ -1,0 +1,116 @@
+<!-- « La source qui n'existe pas ». Plan 2, style verre. Quatre tableaux : la source citée et la recherche qui ne
+     trouve rien ; ce que les fabricants écrivent eux-mêmes ; les trois réflexes, une carte chacune, la mascotte descendant de l'une à
+     l'autre ; trente secondes. -->
+<template>
+<style>
+{{ base() }}
+#conseil{top:566px;height:170px}
+#conseil .t{left:44px;top:26px;font-size:40px;font-weight:700;color:var(--doux)}
+#conseil .code{position:absolute;left:44px;top:80px;font-size:50px;color:#FFD166}
+#terminal{top:760px;height:280px}
+#terminal .code{position:absolute;left:44px}
+.enorme{left:120px;font-size:186px;line-height:200px;color:#FF5CA8}
+.verif{height:178px;border-width:3px}
+.verif .n{position:absolute;left:34px;top:40px;width:98px;height:98px;border-radius:49px;background:#19D3C5;font-family:'Rubik';font-weight:800;font-size:58px;line-height:98px;text-align:center;color:#0D0A2A}
+.verif .quoi{left:164px;top:26px;font-size:54px;line-height:66px}
+.verif .code{position:absolute;left:164px;top:30px;font-size:40px;line-height:66px;color:#19D3C5}
+.verif .sous{left:166px;top:104px;font-size:34px;font-weight:700;color:var(--doux)}
+.trente{left:120px;font-size:240px;line-height:250px;color:#19D3C5}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · aucune méthode parfaite</div>
+
+  <div id="t0" class="titre">Une source<br><em style="color:#FF5CA8">inventée ?</em></div>
+  <div id="t1" class="titre">Plausible,<br><em style="color:#FF5CA8">mais faux</em></div>
+  <div id="t2" class="titre">Écrit noir<br><em style="color:#FFD166">sur blanc</em></div>
+  <div id="t3" class="titre">Trois<br><em>réflexes</em></div>
+  <div id="t4" class="titre">Et rien<br><em>d'inventé</em></div>
+  <div id="t6" class="titre">Une source<br><em style="color:#FF5CA8">inventée ?</em></div>
+
+  <div id="tabA">
+    <div id="conseil" class="verre plein"><div class="t">ton assistant cite :</div><div class="code">« Étude de 2021, p. 12 »</div></div>
+    <div id="terminal" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>ta recherche</b></div>
+      <div class="code" style="top:92px;color:#A9A6CC">tu cherches cette étude…</div>
+      <div id="err" class="code" style="top:170px;color:#FF5CA8">introuvable : n'existe pas</div></div>
+    <div id="p-plausible" class="puce j" style="left:120px;top:1052px">plausible ≠ vrai</div>
+    <div id="p-hallu" class="puce r" style="left:120px;top:1052px">une hallucination</div>
+  </div>
+
+  <div id="tabB">
+    <div id="src" class="t etq" style="left:120px;top:566px">écrit par leurs fabricants</div>
+    <div id="pct" class="t h" style="left:120px;top:626px;font-size:92px;line-height:106px">Même les<br>plus avancés</div>
+    <div id="des" class="t h" style="left:120px;top:850px;font-size:92px;line-height:106px;color:#FF5CA8">se trompent</div>
+    <div id="p-env" class="puce j" style="left:120px;top:990px">parfois · pas toujours</div>
+  </div>
+
+  <div id="tabC">
+    <div id="v1" class="verre plein verif" style="top:566px"><div class="n">1</div><div class="t h quoi">le lien de la source</div><div class="t sous">et tu l'ouvres</div></div>
+    <div id="v2" class="verre plein verif" style="top:758px"><div class="n">2</div><div class="code">{{ tape('k2', 'Cite le passage exact.') }}</div><div id="s2" class="t sous">puis cherche-le dans la page</div></div>
+    <div id="v3" class="verre plein verif" style="top:950px"><div class="n">3</div><div class="code">{{ tape('k3', 'Pas sûr ? Dis-le.') }}</div><div id="s3" class="t sous">à écrire dans ta demande</div></div>
+  </div>
+
+  <div id="tabD">
+    <div id="tr" class="t h trente" style="top:546px">30 s</div>
+    <div id="dv" class="t h" style="left:120px;top:806px;font-size:76px;line-height:88px">de vérification</div>
+    <div id="p-rien" class="puce v" style="left:120px;top:920px">ça réduit, sans tout éliminer</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot("n'existe") + 0.05, 0.5, 0.28) }}{{ son('pop', mot('avancés') + 0.05, 0.5, 0.26) }}{{ son('typing', mot('passage') - 0.05, 1.0, 0.22) }}{{ son('typing', mot('autorise-le') - 0.05, 1.0, 0.22) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, existe: {{mot("n'existe")}}, pou: {{S.pourquoi}}, plausible: {{mot('plausible')}}, hallu: {{mot('hallucination')}}, etude: {{P[2]}}, vingt: {{mot('avancés')}}, environ: {{mot('parfois.')}},
+    ver: {{S.verifs}}, un: {{P[4]}}, aid: {{S.citation}}, ajoute: {{mot('passage')}}, repond: {{mot('cherche-le')}}, regi: {{S.doute}}, npm: {{mot('autorise-le')}},
+    fin: {{S.fin}}, trente: {{mot('Trente')}}, verification: {{mot('vérification,')}}, invente: {{mot('inventée.')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.pou); entre('#t1', T.pou + 0.12); sort('#t1', T.etude - 0.1); entre('#t2', T.etude); sort('#t2', T.ver); entre('#t3', T.ver + 0.12);
+  sort('#t3', T.fin); entre('#t4', T.fin + 0.12); sort('#t4', T.dernier + 0.1); entre('#t6', T.dernier + 0.15, 0.45);
+
+  // A : la source citée ; la recherche ne la trouve pas.
+  tl.set('#err,#p-plausible,#p-hallu', { opacity: 0 }, 0);
+  tl.fromTo('#err', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.35, ease: 'back.out(2)' }, T.existe);
+  tl.to('#terminal', { borderColor: '#FF5CA8', duration: 0.3 }, T.existe);
+  pose('#p-plausible', T.plausible - 0.1, 0.5); cache('#p-plausible', T.hallu - 0.1); pose('#p-hallu', T.hallu, 0.5);
+  cache('#tabA', T.etude + 0.05, 0.3);
+
+  // B : ce que les fabricants écrivent eux-mêmes.
+  montre('#tabB', T.etude + 0.1, 0.01);
+  tl.set('#pct,#des', { opacity: 0 }, 0);
+  montre('#src', T.etude + 0.2);
+  tl.fromTo('#pct', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.8)' }, T.etude + 0.15); entre('#des', T.vingt + 0.35, 0.5); pose('#p-env', T.environ, 0.5);
+  cache('#tabB', T.ver + 0.05, 0.3);
+
+  // C : les trois vérifications. Les cartes sont là, pâles ; chacune s'allume quand son tour vient.
+  montre('#tabC', T.ver + 0.2, 0.01);
+  ['#v1', '#v2', '#v3'].forEach((s, i) => tl.fromTo(s, { opacity: 0, x: -40 }, { opacity: 0.4, x: 0, duration: 0.5, ease: E }, T.ver + 0.3 + i * 0.25));
+  const allume = (s, t) => { tl.to(s, { opacity: 1, borderColor: '#19D3C5', duration: 0.35 }, t); };
+  const eteint = (s, t) => { tl.to(s, { opacity: 0.5, borderColor: 'rgba(255,255,255,.18)', duration: 0.35 }, t); };
+  allume('#v1', T.un - 0.1); eteint('#v1', T.aid); allume('#v2', T.aid + 0.05); ecrire('#k2', T.ajoute - 0.05, 0.055);
+  eteint('#v2', T.regi); allume('#v3', T.regi + 0.05); ecrire('#k3', T.npm - 0.05, 0.055);
+  cache('#tabC', T.fin + 0.05, 0.3);
+
+  // D : trente secondes ; puis retour à la première image.
+  montre('#tabD', T.fin + 0.2, 0.01);
+  tl.set('#tr,#dv', { opacity: 0 }, 0);
+  tl.fromTo('#tr', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.8)' }, T.trente); entre('#dv', T.verification - 0.3, 0.5); pose('#p-rien', T.invente - 0.9, 0.5);
+  cache('#tabD', T.dernier + 0.25, 0.3);
+  tl.set('#err,#p-plausible,#p-hallu', { opacity: 0 }, T.dernier + 0.2); tl.set('#terminal', { borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte : elle sursaute à l'erreur, puis monte et descend d'une vérification à l'autre.
+  O.vie(T.D, [1.5, 7.1, 12.8, 19.2, 25.4, 30.6, 36.1, 41.3]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.surpris(T.existe + 0.05); O.yeux(1, T.pou + 0.2, 0.3); O.yeux(0.62, T.plausible, 0.35); O.yeux(1, T.etude - 0.2, 0.3); O.surpris(T.vingt);
+  O.yeux(1, T.ver - 0.2, 0.3); O.va(640, -760, 0.6, T.un - 0.5); O.regard(-7, 4, T.un + 0.4);
+  O.va(640, -568, 0.6, T.aid + 0.05, 0.7); O.content(T.repond, T.regi - 0.1); O.va(640, -376, 0.6, T.regi + 0.05, 0.7); O.content(T.npm + 1.2, T.fin - 0.1);
+  O.va(0, 0, 1.3, T.fin + 0.1); O.regard(6, -7, T.fin + 1.0); O.content(T.invente - 0.6, T.dernier + 0.1); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>
