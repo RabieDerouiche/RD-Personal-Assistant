@@ -27,6 +27,11 @@ export function surveilles(rows) {
 
 /* 8/12/2026 : « category:primary » ne ramenait rien dans sa boîte (onglets de Gmail coupés : 0 fil sur 10 jours, 42 sur 2 jours sans ce
    critère) ; rien n'entrait dans la file depuis le 26/11. La boîte principale = la boîte de réception moins les autres catégories. */
+/* 0.186.0 : une boîte sans onglets n'a pas de catégorie du tout : `automatique` trie aussi par l'expéditeur, sans IA. Un mail de machine
+   entre dans la file (il sera lu) mais n'éveille pas l'Assistant à lui seul. */
+const AUTO_CAT = ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_UPDATES', 'CATEGORY_FORUMS'];
+const AUTO_DE = /(^|[._+-])(no[-_.]?reply|do[-_.]?not[-_.]?reply|ne[-_.]?pas[-_.]?repondre|newsletters?|notifications?|mailer-daemon|postmaster|bounces?)([._+-]|$)/;
+export const automatique = (m) => AUTO_DE.test(low((m && m.sender) || '').split('@')[0]) || (m && Array.isArray(m.labelIds) ? m.labelIds : []).some((e) => AUTO_CAT.includes(e));
 export const COURRIER_TOUT_Q = 'in:inbox -category:promotions -category:social -category:updates -category:forums newer_than:2d -from:me', COURRIER_LOT_MS = 15 * 60e3, COURRIER_FILET_MS = 30 * 60e3;
 /* 0.182.0 : `guet` branche le courrier sur le guetteur des mails (guetteur.mjs, une recherche d'identifiants toutes les 5 minutes) : il
    rend le compte de ses réveils (il monte dès qu'un fil est nouveau ou a bougé), ou null quand il ne sait pas (pas démarré, en erreur,
@@ -77,14 +82,14 @@ export function createCourrier({S, save, now = Date.now, chercher, lireExpediteu
           if (!k || vus.has(k.id) || k.at < c.toutDepuis || k.at < c.depuis || surv(low(k.m.sender || ''))) continue;
           for (const o of cands) if (o.at >= c.toutDepuis) vus.add(o.id);
           if (ms.some((m) => deLui(m) && quand(m) > k.at)) continue;
-          nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: '', bot: 'OpenBot', etat: 'a_traiter', recu: t, importance: 'normal'});
+          nouveaux.push({id: k.id, fil: String(th.id || k.m.threadId || ''), at: k.at, de: clip(k.m.sender, 80), objet: clip(k.m.subject, 140), qui: '', bot: 'OpenBot', etat: 'a_traiter', recu: t, importance: 'normal', ...(automatique(k.m) ? {auto: true} : {})});
         }
       }
       if (fouille) { jetonVu = jeton; cherche = t; c.cherche = t; }   /* après les deux recherches : une erreur n'use pas le signal */
       c.vus = [...vus].slice(-600); c.file = c.file.concat(nouveaux).slice(-200); c.erreur = '';
       /* un « Immédiat » réveille tout de suite (et ce réveil prend aussi ce qui attend) ; les autres, en lot : un réveil au plus quand le plus
          ancien attend depuis lotMs, pour ne pas lancer un tour d'OpenBot (le forfait) par mail */
-      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && x.recu > (c.lotReveil || 0));
+      const immediat = nouveaux.some((x) => x.importance === 'immediat'), lot = C().file.filter((x) => x.etat === 'a_traiter' && x.importance === 'normal' && !x.auto && x.recu > (c.lotReveil || 0));   /* 0.186.0 : un mail automatique n'ouvre pas un lot */
       if (immediat) { reveiller('courrier'); c.lotReveil = t; }
       else if (lot.length && t - Math.min(...lot.map((x) => x.recu)) >= lotMs) { reveiller('courrier-lot'); c.lotReveil = t; }
       save();

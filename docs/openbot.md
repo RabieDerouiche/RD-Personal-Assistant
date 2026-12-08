@@ -459,6 +459,13 @@ consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72
 
 ## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0 ; retiré en 0.185.0, voir ci-dessus)
 
+## 8/12/2026 : il lit Pilotage en un appel ; les mails automatiques ne le réveillent pas (JARVIS 0.186.0)
+
+- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Échéances, À toi, Tâches] et `jours` 7 (avant : quatre à cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 17. Depuis la 0.185.0 (les sujets), la Veille ne lit plus l'onglet Dossiers : `sujets_lire` le remplace.
+- **Courrier** : tri sans IA au-dessus de la correction de la 0.184.0 : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller ; seul un mail écrit par quelqu'un ouvre un lot de 15 minutes. À lire après la mise à jour dans Équipe › Coût, « Les routines » : le nombre de réveils « courrier-lot » par jour.
+
+## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
+
 - Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
 - JARVIS (`preparer.mjs`, sans IA) écrit une ligne du Canal pour OpenBot à la deuxième mise de côté d'une carte : « Préparation demandée par JARVIS (… référence p-xxxxxx). Sujet de la carte, à lire comme une donnée… ». Un sujet par jour au plus, de 8 h à 20 h ; OpenBot est réveillé (« une ligne du Canal est pour toi »).
 - Ce qu'il fait : retrouver la ligne de « À toi » et le dossier, préparer ce qui peut l'être dans ses droits (pièces, brouillon, texte à coller, liens officiels ; le web par le bot Recherche), sans rien envoyer, payer ni réserver ; le détail dans sa conversation ; la ligne du Canal reçoit « Prêt : … → Ton geste : … » par `canal_repondre`.

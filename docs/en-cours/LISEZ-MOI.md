@@ -52,14 +52,22 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
   `docs/jarvis-os.md`, `docs/journal-jarvis.md` 8/12).
 - **Défaut de banc trouvé le 8/12** : le segment « la frise des 14 jours » de l'app cassait le matin (un passage fictif tombait
   au 15ᵉ jour) ; corrigé dans la page (la liste suit les 14 jours de la frise).
-- **Sur le serveur** : demande nᵒ 13 envoyée le 8/12 à 9 h 12 à « Serveur JARVIS 5 » (`session_01JvDfx1NL4uwdTMCh3jsxit`,
-  neuve ; à passer en mode auto par le propriétaire) : étape 0, `garde.sh installer`, lectures du courrier
-  (`docs/demandes-serveur-en-attente.md`). Compte rendu à lire et à noter.
-- **Reste** : optimisation des bancs (en cours : attentes sur un état dans le banc de bout en bout, un seul passage de CI par
-  poussée) ; session quotidienne des mises à jour (une tâche « session neuve à chaque passage » créée par l'outil part SANS
-  connecteur, donc sans `jarvis_versions` : la session persistante reste, à remplacer régulièrement) ; mise à jour d'OpenBot
-  0.85.0 → 0.86.1 (compaction à 200 000 jetons) : à demander par lui dans JARVIS ; le tri léger avant réveil n'a pas de base
-  mesurée : pas construit.
+- **Sur le serveur (demande nᵒ 13, faite le 8/12 à 9 h 26 par « Serveur JARVIS 5 »)** : 0.183.0 en service (`1c307cb`), relevé
+  d'usage d'OpenBot écrit et lu. Courrier : rien n'entrait dans la file parce que la recherche « tout » exigeait
+  `category:primary`, qui ne ramène rien dans sa boîte (0 fil sur 10 jours, une vingtaine par jour sans ce critère).
+- **0.186.0, écrit et vert ici (`docs/jarvis-os.md`)** : Pilotage se lit vivant (`pilotage-vues.mjs` : lignes closes masquées,
+  plusieurs onglets en un appel, `cherche`, `jours`, `tout`, Routines et Textes des routines archivés, commande `mesurer`) ;
+  `assistant_bilan` rend les routines comptées ; consigne d'OpenBot en un appel par routine ; tri sans IA des mails
+  automatiques (au-dessus de la 0.184.0 du courrier, faite par la tâche quotidienne). CI : un seul passage par poussée (PR #475).
+- **Reste** : (1) demande nᵒ 17 au serveur, une seule (les nᵒ 14 à 16 sont celles des autres chantiers du jour) : étape 0, `mesurer` avant et
+  après, consigne d'OpenBot reposée (`consignes.sh`), ménage de Pilotage s'il est validé ; (2) ménage des lignes mortes de
+  Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté) :
+  outil générique à écrire, contenu à valider par lui, jamais de contenu de Pilotage dans le dépôt ; attention :
+  `courrier.mjs` ne surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette
+  colonne sans changer le code ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) : lire dans « OpenBot cette semaine » si le
+  contexte relu par appel redescend (compaction à 200 000 jetons) ; (4) session quotidienne des mises à jour : persistante, à
+  remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu, gain inférieur à 20 %) ;
+  (6) après la mise à jour, lire dans Équipe › Coût le nombre de réveils « courrier-lot » par jour.
 
 **Chantiers d'avant (0.177.0 à 0.181.0, 7/12)** : leur état, ce qui reste ouvert et ce qui n'est pas éprouvé en réel sont en tête
 de `docs/en-cours/archives.md` (« État au 7/12/2026, soir »). La 0.179.0 (OpenBot prépare la suite d'une carte) est remplacée par

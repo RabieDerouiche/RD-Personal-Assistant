@@ -210,7 +210,7 @@ export function createProactif({S, save = () => {}, now = Date.now, file = () =>
 
   /* ---------- 4. les mails de la file restés sans traitement ---------- */
   async function nonTraites(t) {
-    const enAttente = file().filter((x) => x && x.etat === 'a_traiter');
+    const enAttente = file().filter((x) => x && x.etat === 'a_traiter' && !x.auto);   /* 0.186.0 : un mail automatique attend le réveil suivant, sans relance ni alerte */
     const aRelancer = enAttente.filter((x) => !x.relance && t - (x.recu || t) >= NON_TRAITE_MS);
     if (aRelancer.length && reveiller('courrier-rappel')) { for (const x of aRelancer) x.relance = t; save(); }
     const oublies = enAttente.filter((x) => x.relance && !x.alerte && t - x.relance >= NON_TRAITE_MS);
