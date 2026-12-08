@@ -145,6 +145,15 @@ Playwright et Chromium sont préinstallés dans les sessions cloud (`NODE_PATH=/
 Une session Claude Code à part, « Mises à jour des agents » (identifiant dans `docs/en-cours/LISEZ-MOI.md`), réveillée chaque jour
 par une tâche planifiée. Elle ne fait rien de plus que ceci, à chaque réveil :
 
+**Son poids (mesuré le 8/12/2026)** : la première session a atteint 270 000 jetons de contexte en un jour de travail réel (une mise à
+jour de Nod, demande de fusion comprise) et 15 millions de jetons relus dans le cache ; chaque réveil suivant, même pour une ligne,
+relit ce contexte. Règle : **elle se remplace dès qu'elle dépasse 150 000 jetons** (`get_session`, `context_usage.used_tokens` : une
+lecture, par la session de développement qui passe), par `create_session` puis une tâche planifiée neuve liée à la nouvelle session,
+l'ancienne désactivée. Deux voies essayées le 8/12 et fermées : une tâche « session neuve à chaque passage » part sans connecteur
+(donc sans `jarvis_versions` : le paramètre `connectors` de `create_trigger` est refusé pour cette organisation) ; la session
+quotidienne n'a pas l'outil `create_session`, elle ne peut pas créer sa remplaçante. Un passage sans demande ne coûte presque rien
+sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horaire.
+
 1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
    le retard de chaque agent. **Aucune demande de mise à jour et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
    sa validation, c'est le bouton « Demander »).
