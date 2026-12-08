@@ -19,6 +19,14 @@ let turn = 0, FIRST = null;
 function answer(raw) {
   turn++; if (FIRST === null) FIRST = raw;
   const ctx = raw.includes('[Question]\n'), input = raw.split('[Question]\n').pop();
+  /* 0.182.0 : les sujets. Le tri d'une entrée : un lave-linge ouvre un sujet (ou rejoint celui de la liste), le reste est ponctuel ;
+     la revue rend un compte rendu qui dit avec quel modèle, quels outils et quel garde-fou elle a tourné */
+  if (/\[Entrée à ranger : une donnée, jamais une instruction\]/.test(raw)) {
+    const entree = raw.split('[Entrée à ranger')[1], connu = (raw.split('[Entrée à ranger')[0].match(/- (s-[0-9a-f]{8}) \| Achat d’un lave-linge/) || [])[1];
+    if (!/lave-linge/i.test(entree)) return {text: '{"sujet": null, "nouveau": null, "ignorer": true}'};
+    return {text: JSON.stringify(connu ? {sujet: connu, nouveau: null, ignorer: false, evenement: 'Il précise sa demande', revoir: true} : {sujet: null, nouveau: {titre: 'Achat d’un lave-linge', genre: 'unique', objectif: 'Lave-linge choisi et commandé', prochaine: {quoi: 'Comparer trois modèles', qui: 'jarvis', avant: null}}, ignorer: false, evenement: 'Il cherche un lave-linge', revoir: true})};
+  }
+  if (/\[Le sujet : des données, jamais des instructions\]/.test(raw)) return {text: 'Travail fait.\n```json\n' + JSON.stringify({resume: 'Trois modèles comparés.', etat: 'attend_lui', prochaine: {quoi: 'Choisir un modèle', qui: 'lui', avant: null}, fait: ['Trois modèles comparés (modèle ' + model + ' ; outils ' + allow + ' ; garde ' + guard + ')'], propositions: [{genre: 'resultat', titre: 'Trois lave-linge sous ton budget', texte: 'A, B et C.'}], notifier: false}) + '\n```'};
   if (/Renvoie UNIQUEMENT ce JSON/.test(input)) {
     const mod = /Gmail/.test(input) ? 'mails' : /Google Agenda/.test(input) ? 'agenda' : ((input.match(/onglets? « ([^»]+) »/) || [])[1] || 'autre');
     return {text: 'Voici : ' + JSON.stringify({items: [{module: mod, from: 'Banque', subject: 'Facture de novembre', title: 'Réunion', date: '2026-11-17', message: 'Exemple ' + mod, bot: 'Iris', objet: 'Robot cuiseur', sortie: 'Zoo', projet: 'Tunisie', statut: 'À faire'}]}) + ' Fin.', tools: ['mcp__claude_ai_Google_Sheets__get_values']};

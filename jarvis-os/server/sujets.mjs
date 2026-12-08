@@ -218,6 +218,12 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     noter(s, 'assistant', 'Son Assistant a traité le mail : ' + LIGNE(resume, 400) + (reste === 'lui' ? ' (il lui reste un geste)' : ''), {msg: String(id)}); sauver(); return s;
   }
 
+  /* un fil réglé avec lui dans la conversation de son Assistant (courrier_traite avec « fil ») */
+  function filTraite(fil, resume, reste) {
+    const s = D.sujets.find((y) => y.liens.fils.includes(String(fil || '')) && y.etat !== 'ecarte'); if (!s) return null;
+    noter(s, 'assistant', 'Réglé avec lui dans la conversation de son Assistant : ' + LIGNE(resume, 400) + (reste === 'lui' ? ' (il lui reste un geste)' : ''), {fil: String(fil)}); aRevoir(s, 'son Assistant a réglé un point avec lui', apresMail); sauver(); return s;
+  }
+
   /* ---------- 2. la revue d'un sujet ---------- */
   const histoire = (s, n = 40) => s.journal.slice(-n).map((e) => '- ' + jourDit(e.at) + ' [' + e.g + '] ' + e.t + (e.ref && e.ref.fil ? ' (fil ' + e.ref.fil + ')' : '') + (e.ref && e.ref.brouillon ? ' (brouillon ' + e.ref.brouillon + ')' : '')).join('\n');
   async function dossier(s, raison) {
@@ -498,9 +504,13 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     if (p === '/api/sujets/ajouter') { const r = ajouter({titre: x.titre, note: x.note, genre: x.genre}); return rep(r, () => ({sujet: un(r.id)})); }
     if (p === '/api/sujets/fusionner') return rep(fusionner(id, String(x.dans || '')), () => ({sujet: un(String(x.dans || ''))}));
     if (p === '/api/sujets/genre') { const s = S(id); if (!s) return rep({ok: false, error: 'Sujet inconnu.'}); s.genre = x.genre === 'recurrent' ? 'recurrent' : 'unique'; noter(s, 'lui', 'Il a dit : sujet ' + (s.genre === 'recurrent' ? 'récurrent' : 'unique')); sauver(); return rep({ok: true}, () => ({sujet: un(id)})); }
-    if (p === '/api/sujets/revoir') { const s = S(id); if (!s) return rep({ok: false, error: 'Sujet inconnu.'}); s.revue.prochaine = now(); s.revue.raison = 'demande de sa part : refais le point maintenant'; s.revue.le = 0; sauver(); tic(); return rep({ok: true}, () => ({sujet: un(id)})); }
+    /* « refais le point maintenant » : sa demande part tout de suite, hors heures calmes et hors plafond (une revue déjà en cours : celle-ci suit) */
+    if (p === '/api/sujets/revoir') { const s = S(id); if (!s) return rep({ok: false, error: 'Sujet inconnu.'}); if (D.limite && D.limite > now()) return rep({ok: false, error: 'Limite du forfait Claude : la revue partira après ' + hmParis(D.limite) + '.'});
+      s.revue.prochaine = now(); s.revue.raison = 'demande de sa part : refais le point maintenant'; sauver();
+      if (!revueEnCours) { const q = revoir(s, s.revue.raison).catch(() => {}); if (!occupe) occupe = q.finally(() => { occupe = null; }); }
+      return rep({ok: true}, () => ({sujet: un(id)})); }
     if (p === '/api/sujets/inventaire') { const r = amorcer({jours: Math.max(7, Math.min(180, +x.jours || AMORCE_JOURS))}); if (r.ok) tic(); return rep(r); }
     return null;
   }
-  return {tic, rattacher, entendre, pourFiche, mailTraite, revoir, amorcer, statuer, repondre, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
+  return {tic, rattacher, entendre, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
 }

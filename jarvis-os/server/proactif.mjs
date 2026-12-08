@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import {datesDans} from './commandes.mjs';
 import {sansCitation} from './courrier-agent.mjs';
 
-export const RELANCE_JOURS = 5, ATTENTES_OUVERTES = 8, ATTENTES_GARDEES = 150, NON_TRAITE_MS = 45 * 60e3, BROUILLON_ATTEND_MS = 24 * 3600e3, BROUILLONS_SUIVIS = 80, PROACTIF_PERIODE = 30 * 60e3, FICHE_MAX = 1400;
+export const RELANCE_JOURS = 5, ATTENTES_OUVERTES = 8, ATTENTES_GARDEES = 150, NON_TRAITE_MS = 45 * 60e3, BROUILLON_ATTEND_MS = 24 * 3600e3, BROUILLONS_SUIVIS = 80, PROACTIF_PERIODE = 30 * 60e3, FICHE_MAX = 2200;
 const JOUR = 864e5, FILS_PAR_TIC = 8;
 const plat = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘ʼ´`]/g, "'").replace(/[  ]/g, ' ').toLowerCase();
 const TXT = (s, n) => { const t = String(s ?? '').replace(/[<>\u0000-\u001f\u007f‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -82,7 +82,7 @@ const AUTO = /no-?reply|noreply|ne-?pas-?repondre|donotreply|do-not-reply|notifi
 const FAIT = /^(fait|clos|termine|annule|paye|regle|ok$)/;
 
 export function createProactif({S, save = () => {}, now = Date.now, file = () => [], gmail, pilotage, agenda, moi = () => '', actif = () => true, reveiller = () => false,
-  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE, cartes = () => []}) {
+  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE, cartes = () => [], sujet = async () => ''}) {
   const E = () => { if (!S.proactif || typeof S.proactif !== 'object' || Array.isArray(S.proactif)) S.proactif = {}; const e = S.proactif;
     if (!Array.isArray(e.attentes)) e.attentes = []; if (!Array.isArray(e.brouillons)) e.brouillons = []; if (!e.relVus || typeof e.relVus !== 'object') e.relVus = {}; return e; };
   const quand = (m) => +m.internalDate || Date.parse(m.date || '') || 0, etiq = (m) => (Array.isArray(m.labelIds) ? m.labelIds : []);
@@ -128,6 +128,8 @@ export function createProactif({S, save = () => {}, now = Date.now, file = () =>
     { let cs = []; try { cs = cartes(x.fil) || []; } catch { cs = []; }
       if (cs.length) { const dit = {reponse: 'la réponse arrivée', date: 'une date à mettre à son agenda', document: 'une pièce demandée, à mettre en tâche'};
         L.push('JARVIS lui propose déjà dans « Pour moi » : ' + [...new Set(cs.map((c) => (dit[c.genre] || c.genre) + (c.date ? ' (' + c.date.slice(8) + '/' + c.date.slice(5, 7) + ')' : '')))].join(', ') + '. Ne le lui redemande pas ; si tu règles le sujet, courrier_traite avec reste « rien », et sa carte se referme.'); } }
+    /* 0.182.0 : le sujet suivi auquel ce mail se rapporte (rangé par JARVIS : sujets.mjs), en tête : son histoire, sa prochaine étape */
+    await essai('sujet', async () => { const t = await sujet(x); if (t) L.unshift(TXT(t, 900)); });
     x.fiche = TXT(L.join('\n').replace(/\n/g, ' ¶ '), FICHE_MAX).replace(/ ?¶ ?/g, '\n'); x.ficheLe = now(); save();
     return x.fiche;
   }
