@@ -3,13 +3,15 @@
 **FAIT (8/12/2026, 18 h 35, Paris, « Serveur JARVIS 5 » ; main au commit `ddf68ef`, PR #494) : demande groupée nᵒ 22, JARVIS 0.191.0, les sujets répondent avec ses mots et sont liés au reste de JARVIS**
 Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `1c9835c` (0.190.0) à `ddf68ef` ; redémarrage à 18 h 35 min 32 s, sans mission, routine ni revue en cours ; version servie 0.191.0, aucune exception ; `GET /api/sujets` et `GET /api/commandes` sans session : 401. Avant : 34 sujets dont 13 ouverts, aucun avec `reponses` ni `repVu`, inventaire « fini » ; 6 sujets liés à une commande. Quinze minutes après : les 13 sujets ouverts ont `reponses` et `repVu`, 0 erreur au journal. Écart : aucune ligne « sujet-reponses » au journal (le rattrapage n'écrit rien quand il réussit : attendu, il n'a pas de ligne à lui). Retour arrière : `/opt/rd` et `/root/rd` à `1c9835c`, redémarrage.
 
-**ENVOYÉE (Claude, 8/12/2026, 15 h 44, à « Serveur JARVIS 5 » ; main au commit `49bed3e`, PR #493) : demande groupée nᵒ 21, JARVIS 0.190.0 et le ménage de Pilotage**
-- Lectures : commits, version servie ; état de la clé PRIM (`trafic/cle.sh etat`, jamais la clé) ; `/opt/rd` à main sans redémarrer ; le plan à blanc (attendu : Canal 8 lignes à fermer, Échéances 3, Autonomie une vingtaine à archiver, aucun refus ; sinon arrêt) ; `mesurer` avant.
-- Le plan est dans le message (fichier 600 à `jarvis` sur le serveur, jamais dans le dépôt).
-- Modification (une question), hors de 17 h 15 à 18 h 20, rien en cours : `systemctl stop jarvis` ; `pilotage menage <plan> --appliquer` ; `systemctl start jarvis` (0.190.0 servie).
-- Contrôles : version 0.190.0, journal sans exception ; `pilotage etat` ; le plan rejoué à blanc (0 et 0) ; `mesurer` après ; la copie `pilotage.json.avant-…` (600, `jarvis`) ; cinq minutes après, aucune erreur.
-- Retour arrière : arrêt, `pilotage.json.avant-…` recopié sur `pilotage.json`, démarrage.
-- Compte rendu : à lire par `list_events` (`kinds: ["result"]`) et à noter ici, dans `docs/jarvis-os.md` (0.190.0) et dans `docs/en-cours/LISEZ-MOI.md`.
+**FAIT (8/12/2026, 15 h 44, Paris, « Serveur JARVIS 5 » ; main au commit `49bed3e`, PR #493) : demande groupée nᵒ 21, JARVIS 0.190.0 et le ménage de Pilotage**
+Résultat (lu dans la session du serveur ; compte rendu écrit à 18 h 15, la session ayant été coupée par la limite de 5 heures juste après l'application) : `/opt/rd` et `/root/rd` de `45235cb` (0.189.0) à `1c9835c` (code de `49bed3e`, le reste n'est que des docs) ; `/opt/rd` mis à jour sans redémarrage pour l'essai à blanc ; plan posé sur le serveur (`/home/jarvis/.jarvis/menage-2026-12-08.json`, 600 `jarvis`, jamais dans le dépôt).
+- Essai à blanc conforme : Canal 8 lignes à fermer, Échéances 3, Autonomie 20 à archiver, aucun refus.
+- Application : rien en cours ; JARVIS arrêté environ une seconde (15 h 44 min 45 s) ; état d'avant gardé (`pilotage.json.avant-20261208T1444`, 600 `jarvis`) ; version servie 0.190.0, aucune exception ; cinq minutes après, 0 erreur.
+- Contrôles : onglet « Archives » créé (20 lignes et l'en-tête), Autonomie réduit à son en-tête ; plan rejoué à blanc : 0 à fermer (8 et 3 déjà closes), 0 à archiver.
+- Mesure (`mesurer`), avant → après le ménage : Réveil, Canal rendu 17 → 9 lignes sur 126 ; Réveil 15 852 → 9 147 caractères ; un passage de chaque routine 70 825 → 56 897 ; par semaine 630 265 → 432 194 caractères (environ 180 076 → 123 484 jetons). Depuis l'état d'avant la 0.186.0 : 1 133 065 → 432 194 caractères par semaine (−62 %).
+- Clé PRIM : posée (600 `jarvis`), `JARVIS_PRIM_CLE_FICHIER` dans l'environnement du service ; dernier contrôle de l'alerte trafic le 4/12 à 20 h, sans erreur ; pas de preuve plus récente (elle ne contrôle que les jours sur site ; les 7 et 8/12 non vérifiés).
+- Retour arrière : arrêt, `pilotage.json.avant-20261208T1444` recopié sur `pilotage.json` (sous `jarvis`, 600), démarrage.
+- Réveil de 18 h 15 : parti (ligne du Journal de Pilotage) ; le nombre d'essais du webhook n'a pas été lu au journal du service.
 
 **FAIT (8/12/2026, 15 h 18, Paris, « Serveur JARVIS 5 » ; main au commit `4dc313d`, PR #486) : demande groupée nᵒ 20, JARVIS 0.189.0 (un webhook d'OpenBot coupé se réessaie) ; elle emporte la 0.188.0 des sujets**
 Résultat (lu dans la session du serveur) : `/opt/rd` était déjà à `c0c556c` (0.188.0, mis à jour à 14 h 28, sans doute par « Mettre à jour ») ; une mission tournait, la session a attendu sa fin (15 h 18) ; redémarrage à 15 h 18 min 58 s ; `/opt/rd` et `/root/rd` à `45235cb` (le commit de docs qui suit `4dc313d`) ; version servie 0.189.0, aucune exception ; `GET /api/sujets` sans session : 401 ; les 7 consignes « a-jour » ; cinq minutes après : 0 erreur ; sondes de la nᵒ 18 supprimées (aucune adresse ni secret dedans). Aucune routine déclenchée : la preuve en réel vient du Réveil suivant.
@@ -270,7 +272,7 @@ c'est son chantier du soir, la partie B d'OpenBot est finie (22 h 29) et aucune 
 - Retour arrière : `sudo bash /root/rd/jarvis-os/openbot/install.sh retirer --oui`.
 - Lui ensuite (Termius et l'app, jamais par le canal) : `sudo openbot login`, l'app, Claude, statistiques coupées, jeton Courrier, agent « Ask first ».
 
-**EN ATTENTE (Gemini, 3/12/2026 — à grouper avec la demande de Claude, NE PAS ENVOYER SEULE) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
+**CLÉ POSÉE (état lu le 8/12/2026, demande nᵒ 21 : fichier 600 `jarvis`, variable dans l'environnement du service ; dernier contrôle de l'alerte le 4/12, sans erreur) ; le bloc reste la référence des contrôles et du retour arrière.** Demande d'origine (Gemini, 3/12/2026) : mise en place de la clé PRIM IDFM pour l'alerte trafic T13 et RER A (0.150.0).**
 - **Prérequis côté propriétaire** (hors conversation, jamais dans un mail ni dans le dépôt) :
   1. Créer ou ouvrir un compte gratuit sur `prim.iledefrance-mobilites.fr` (quota gratuit 1 000 req/jour, largement suffisant pour deux lignes sur les créneaux trajet).
   2. Menu personnel › *Mes jetons d'authentification* › onglet *API* › *Générer un jeton* (vérifier l'accès à l'API *Messages Info Trafic* / `idfm-navitia-line_reports-v2`).
