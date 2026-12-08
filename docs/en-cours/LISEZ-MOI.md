@@ -14,6 +14,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
+**À côté, le même jour (branche `claude/inspiring-gauss-48mwwy`) : maquette de Shorts d'actualité IA.** `essais/shorts/`
+(script JSON → voix → images → vidéo ; `README.md` : pièces, commande, mesures). Trois vidéos d'essai rendues et envoyées dans la
+session, rien publié, aucun compte créé, rien sur le serveur. Étude de faisabilité rendue dans la session (pas dans le dépôt).
+La suite attend sa décision.
+
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).
 - Écrit et vert ici : `sujets.mjs` (registre `sujets.json`, tri de toute entrée par une seule porte, revue par Opus, questions de

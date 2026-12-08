@@ -1,0 +1,31 @@
+{
+  "id": "dots-france",
+  "rubrique": "Sortie en France",
+  "date": "8 déc. 2026",
+  "mention": "MAQUETTE · NON PUBLIÉE",
+  "couleur": "#7cf0c8",
+  "verifie": ["https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/ (2/12/2026)", "https://www.blogdumoderateur.com/chatgpt-dots-agents-ia-autonomes-openai-disponibles-france/ (2/12/2026)", "https://siecledigital.fr/2026/12/03/openai-deploie-ses-dots-en-france-une-nouvelle-generation-dagents-ia-capables-daccomplir-des-taches-en-toute-autonomie/ (3/12/2026)"],
+  "scenes": [
+    { "type": "titre", "sur": "OpenAI", "titre": "Les Dots arrivent en France",
+      "phrases": [ { "dit": "Les Dotss d'Opène A I arrivent en France.", "sous": "Les Dots d'OpenAI arrivent en France." },
+                   { "dit": "Voilà ce qu'ils font, et ce qu'ils ne font pas encore.", "sous": "Voilà ce qu'ils font, et ce qu'ils ne font pas encore." } ] },
+    { "type": "fait", "n": 1, "titre": "Un agent qui travaille sans vous", "detail": "Il surveille, compare et prépare, en arrière-plan.",
+      "phrases": [ { "dit": "Un Dott, c'est un agent qui travaille en arrière-plan.", "sous": "Un Dot, c'est un agent qui travaille en arrière-plan." },
+                   { "dit": "L'exemple d'Opène A I : repérer une augmentation de votre facture internet, et chercher une meilleure offre.", "sous": "L'exemple d'OpenAI : repérer une augmentation de votre facture internet, et chercher une meilleure offre." } ] },
+    { "type": "fait", "n": 2, "titre": "Annoncé le 2 décembre", "detail": "Espace économique européen, Royaume-Uni, Suisse.", "puce": "ChatGPT Plus, Pro, Business",
+      "phrases": [ { "dit": "Annoncé le deux décembre : c'est ouvert à tout l'Espace économique européen, donc à la France.", "sous": "Annoncé le 2 décembre : c'est ouvert à tout l'Espace économique européen, donc à la France." },
+                   { "dit": "Il faut un abonnement Tchat G P T Pluss, Pro, ou Bizness.", "sous": "Il faut un abonnement ChatGPT Plus, Pro ou Business." } ] },
+    { "type": "liste", "titre": "En France, aujourd'hui",
+      "items": [ { "ok": true, "t": "Surveiller une annonce, un prix", "quand": 0 },
+                 { "ok": true, "t": "Préparer, puis attendre votre accord", "quand": 1 },
+                 { "ok": false, "t": "Payer à votre place : États-Unis seulement", "quand": 2 } ],
+      "phrases": [ { "dit": "Il peut surveiller une annonce, ou un prix.", "sous": "Il peut surveiller une annonce, ou un prix." },
+                   { "dit": "Pour les actions importantes, il prépare, puis il attend votre accord.", "sous": "Pour les actions importantes, il prépare, puis il attend votre accord." },
+                   { "dit": "Mais payer à votre place, c'est réservé aux États-Unis.", "sous": "Mais payer à votre place, c'est réservé aux États-Unis." } ] },
+    { "type": "avis", "sur": "Ce que j'en pense", "texte": "Sans le paiement, il prépare. Il ne fait pas encore à votre place.",
+      "phrases": [ { "dit": "Mon avis : sans le paiement, il prépare. Il ne fait pas encore à votre place.", "sous": "Mon avis : sans le paiement, il prépare. Il ne fait pas encore à votre place." },
+                   { "dit": "À essayer sur une seule tâche, avant de lui ouvrir votre messagerie.", "sous": "À essayer sur une seule tâche, avant de lui ouvrir votre messagerie." } ] },
+    { "type": "fin", "sur": "Sources", "sources": ["openai.com · 2 déc. 2026", "blogdumoderateur.com · 2 déc. 2026"],
+      "phrases": [ { "dit": "Les sources sont à l'écran.", "sous": "Les sources sont à l'écran." } ] }
+  ]
+}

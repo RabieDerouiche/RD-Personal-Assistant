@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Short — gabarit</title>
+<style>
+  :root { --accent: #7cf0c8; --fond: #0a0c11; --texte: #f4f6fb; --gris: #9aa3b5; --ok: #5fe0a0; --non: #ff8a6b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--fond); color: var(--texte);
+    font-family: "Inter", "Liberation Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  #fond { position: absolute; inset: 0; }
+  .halo { position: absolute; width: 1500px; height: 1500px; border-radius: 50%; left: 0; top: 0; will-change: transform; }
+  #halo1 { background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 42%, transparent), transparent 100%); }
+  #halo2 { background: radial-gradient(closest-side, rgba(92, 120, 255, .34), transparent 100%); }
+  #grille { position: absolute; inset: 0; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.085) 2px, transparent 2.5px); background-size: 54px 54px; }
+  #voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,17,.15) 0%, rgba(10,12,17,0) 30%, rgba(10,12,17,.78) 100%); }
+
+  /* Bandeau du haut */
+  #haut { position: absolute; left: 70px; right: 70px; top: 96px; }
+  #segments { display: flex; gap: 10px; }
+  .seg { flex: 1; height: 8px; border-radius: 8px; background: rgba(255,255,255,.16); overflow: hidden; }
+  .seg i { display: block; height: 100%; width: 100%; background: var(--texte); transform-origin: left center; transform: scaleX(0); border-radius: 8px; }
+  #ligne { display: flex; align-items: center; justify-content: space-between; margin-top: 30px; }
+  #rubrique { font: 800 34px/1 "Inter Display", "Inter", sans-serif; letter-spacing: .12em; text-transform: uppercase;
+    color: #0a0c11; background: var(--accent); padding: 16px 26px 15px; border-radius: 14px; }
+  #date { font: 500 32px/1 "JetBrains Mono", monospace; color: var(--gris); }
+  #maquette { margin-top: 18px; font: 500 24px/1 "JetBrains Mono", monospace; color: rgba(255,255,255,.34); letter-spacing: .06em; }
+
+  /* Zone des scènes : y 330 → 1230, x 70 → 1010 */
+  #scenes { position: absolute; left: 70px; right: 70px; top: 330px; height: 900px; }
+  .scene { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; }
+  .sur { font: 800 40px/1.1 "Inter Display", "Inter", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 34px; }
+  .grand { font: 800 128px/1.0 "Inter Display", "Inter", sans-serif; letter-spacing: -.035em; text-wrap: balance; }
+  .grand .mot { display: inline-block; white-space: pre; }
+  .trait { height: 12px; width: 260px; background: var(--accent); border-radius: 12px; margin-top: 48px; transform-origin: left center; }
+
+  .num { font: 700 44px/1 "JetBrains Mono", monospace; color: var(--accent); margin-bottom: 30px; }
+  .titre { font: 800 92px/1.04 "Inter Display", "Inter", sans-serif; letter-spacing: -.03em; text-wrap: balance; }
+  .detail { font: 500 50px/1.28 "Inter", sans-serif; color: var(--gris); margin-top: 36px; text-wrap: pretty; }
+  .puce { display: inline-flex; align-items: center; gap: 18px; align-self: flex-start; margin-top: 46px; padding: 22px 34px;
+    border-radius: 999px; border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+    font: 600 42px/1 "JetBrains Mono", monospace; color: var(--texte); }
+  .puce::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); }
+
+  .chiffre { font: 800 300px/0.9 "Inter Display", "Inter", sans-serif; letter-spacing: -.05em; color: var(--accent); }
+  .chiffre small { font-size: 110px; letter-spacing: -.02em; margin-left: 14px; color: var(--texte); }
+  .legende { font: 700 62px/1.15 "Inter Display", "Inter", sans-serif; margin-top: 34px; text-wrap: balance; }
+
+  .ltitre { font: 800 72px/1.06 "Inter Display", "Inter", sans-serif; letter-spacing: -.025em; margin-bottom: 44px; text-wrap: balance; }
+  .rang { display: flex; align-items: center; gap: 30px; padding: 30px 34px; margin-bottom: 22px; border-radius: 30px;
+    background: rgba(255,255,255,.065); border: 2px solid rgba(255,255,255,.09); }
+  .rang b { flex: none; width: 76px; height: 76px; border-radius: 50%; position: relative; }
+  .rang.ok b { background: color-mix(in srgb, var(--ok) 22%, transparent); border: 4px solid var(--ok); }
+  .rang.non b { background: color-mix(in srgb, var(--non) 22%, transparent); border: 4px solid var(--non); }
+  .rang.ok b::after { content: ""; position: absolute; left: 22px; top: 12px; width: 20px; height: 36px; border: solid var(--ok); border-width: 0 7px 7px 0; transform: rotate(42deg); }
+  .rang.non b::before, .rang.non b::after { content: ""; position: absolute; left: 31px; top: 13px; width: 7px; height: 42px; background: var(--non); border-radius: 4px; }
+  .rang.non b::before { transform: rotate(45deg); } .rang.non b::after { transform: rotate(-45deg); }
+  .rang span { font: 600 48px/1.2 "Inter", sans-serif; }
+
+  .avis { border-left: 12px solid var(--accent); padding: 8px 0 8px 46px; }
+  .avis .sur { margin-bottom: 30px; }
+  .avis p { font: 700 74px/1.14 "Inter Display", "Inter", sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+
+  .s-fin .sur { margin-bottom: 40px; }
+  .src { font: 500 40px/1.5 "JetBrains Mono", monospace; color: var(--texte); padding: 26px 34px; border-radius: 26px;
+    background: rgba(255,255,255,.065); border: 2px solid rgba(255,255,255,.09); margin-bottom: 20px; }
+  .s-fin .detail { margin-top: 26px; }
+
+  /* Sous-titres : y 1290 → 1500, à l'écart des boutons de Shorts (droite, bas) */
+  #sous { position: absolute; left: 70px; right: 190px; top: 1290px; height: 210px; display: flex; align-items: center; justify-content: center; }
+  #sousboite { display: inline-block; text-align: center; padding: 24px 40px 26px; border-radius: 30px; background: rgba(6,8,12,.72);
+    border: 2px solid rgba(255,255,255,.1); font: 800 68px/1.12 "Inter Display", "Inter", sans-serif; letter-spacing: -.015em; max-width: 820px; }
+  #sousboite span { display: inline-block; white-space: pre; color: rgba(255,255,255,.62); }
+  #sousboite span.dit { color: var(--texte); }
+  #sousboite span.actif { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="fond"><div class="halo" id="halo1"></div><div class="halo" id="halo2"></div><div id="grille"></div><div id="voile"></div></div>
+<div id="haut">
+  <div id="segments"></div>
+  <div id="ligne"><div id="rubrique"></div><div id="date"></div></div>
+  <div id="maquette"></div>
+</div>
+<div id="scenes"></div>
+<div id="sous"><div id="sousboite"></div></div>
+<script>
+// Tout l'affichage est une fonction du temps : dessiner(t) donne toujours la même image pour le même t.
+let D = null, sousCourant = -1;
+const $ = (s, r = document) => r.querySelector(s);
+const borne = (x) => Math.max(0, Math.min(1, x));
+const doux = (x) => 1 - Math.pow(1 - borne(x), 3);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mots = (s, pas, t0 = 0.05) => String(s).split(/\s+/).map((m, i, a) =>
+  `<span class="mot" data-a data-t0="${(t0 + i * pas).toFixed(3)}">${esc(m)}${i < a.length - 1 ? ' ' : ''}</span>`).join('');
+
+function corps(s) {
+  const a = (t0, html, cls = '', tag = 'div', plus = '') => `<${tag} class="${cls}" data-a data-t0="${t0}" ${plus}>${html}</${tag}>`;
+  // Le moment où un élément apparaît peut suivre une phrase dite : quand = numéro de la phrase.
+  const debutPhrase = (i) => (s.phrases[i] ? s.phrases[i].t0 - s.t0 : 0);
+  if (s.type === 'titre') return (s.sur ? a(0, esc(s.sur), 'sur') : '') + `<div class="grand">${mots(s.titre, 0.085, 0.12)}</div><div class="trait" data-barre data-t0="0.55"></div>`;
+  if (s.type === 'fait') return (s.n ? a(0, String(s.n).padStart(2, '0'), 'num') : '') + a(0.1, esc(s.titre), 'titre')
+    + (s.detail ? a(0.45, esc(s.detail), 'detail') : '') + (s.puce ? a(0.8, esc(s.puce), 'puce') : '');
+  if (s.type === 'chiffre') return (s.sur ? a(0, esc(s.sur), 'sur') : '')
+    + `<div class="chiffre" data-a data-t0="0.1"><span data-compte="${s.valeur}" data-t0="0.1">${s.valeur}</span><small>${esc(s.unite || '')}</small></div>`
+    + a(0.6, esc(s.legende), 'legende') + (s.detail ? a(0.9, esc(s.detail), 'detail') : '');
+  if (s.type === 'liste') return a(0, esc(s.titre), 'ltitre') + s.items.map((it, i) => {
+    const t0 = it.quand != null ? debutPhrase(it.quand) + 0.1 : 0.5 + i * (Math.max(1.2, s.t1 - s.t0 - 1.4) / s.items.length);
+    return a(t0.toFixed(3), `<b></b><span>${esc(it.t)}</span>`, 'rang ' + (it.ok ? 'ok' : 'non'));
+  }).join('');
+  if (s.type === 'avis') return `<div class="avis">${a(0, esc(s.sur || 'Ce que j’en pense'), 'sur')}<p>${mots(s.texte, 0.06, 0.2)}</p></div>`;
+  if (s.type === 'fin') return a(0, esc(s.sur || 'Sources'), 'sur') + s.sources.map((x, i) => a((0.2 + i * 0.25).toFixed(2), esc(x), 'src')).join('')
+    + (s.detail ? a(0.9, esc(s.detail), 'detail') : '');
+  return '';
+}
+
+window.preparer = (data) => {
+  D = data;
+  document.documentElement.style.setProperty('--accent', data.couleur || '#7cf0c8');
+  $('#rubrique').textContent = data.rubrique || 'Actu IA';
+  $('#date').textContent = data.date || '';
+  $('#maquette').textContent = data.mention || '';
+  $('#segments').innerHTML = data.scenes.map(() => '<div class="seg"><i></i></div>').join('');
+  $('#scenes').innerHTML = data.scenes.map((s) => `<section class="scene s-${s.type}">${corps(s)}</section>`).join('');
+  return document.fonts.ready.then(() => true);
+};
+
+window.dessiner = (t) => {
+  // Fond : deux halos qui dérivent lentement.
+  $('#halo1').style.transform = `translate(${-520 + 190 * Math.sin(t * 0.21)}px, ${-380 + 150 * Math.cos(t * 0.17)}px)`;
+  $('#halo2').style.transform = `translate(${220 + 210 * Math.cos(t * 0.16 + 1)}px, ${860 + 170 * Math.sin(t * 0.19 + 2)}px)`;
+  const scenes = document.querySelectorAll('.scene'), segs = document.querySelectorAll('.seg i');
+  D.scenes.forEach((s, i) => {
+    const el = scenes[i], actif = t >= s.t0 && t < s.t1;
+    segs[i].style.transform = `scaleX(${borne((t - s.t0) / (s.t1 - s.t0))})`;
+    el.style.display = actif ? 'flex' : 'none';
+    if (!actif) return;
+    const tau = t - s.t0, dernier = i === D.scenes.length - 1;
+    const sortie = dernier ? 1 : 1 - doux((tau - (s.t1 - s.t0 - 0.22)) / 0.22);
+    el.style.opacity = sortie;
+    el.style.transform = `translateY(${(1 - sortie) * -26}px)`;
+    el.querySelectorAll('[data-a]').forEach((e) => {
+      const p = doux((tau - parseFloat(e.dataset.t0)) / 0.38);
+      e.style.opacity = p;
+      e.style.transform = `translateY(${(1 - p) * 38}px)`;
+    });
+    el.querySelectorAll('[data-barre]').forEach((e) => { e.style.transform = `scaleX(${doux((tau - parseFloat(e.dataset.t0)) / 0.5)})`; });
+    el.querySelectorAll('[data-compte]').forEach((e) => {
+      const v = parseFloat(e.dataset.compte), p = doux((tau - parseFloat(e.dataset.t0)) / 0.9);
+      e.textContent = String(Math.round(v * p));
+    });
+  });
+  // Sous-titres : le groupe de mots en cours, le mot dit en couleur.
+  const k = D.sous.findIndex((g) => t >= g.t0 && t < g.t1), boite = $('#sousboite');
+  if (k < 0) { boite.style.opacity = 0; sousCourant = -1; return; }
+  const g = D.sous[k];
+  if (k !== sousCourant) { boite.innerHTML = g.mots.map((m, i) => `<span>${esc(m.m)}${i < g.mots.length - 1 ? ' ' : ''}</span>`).join(''); sousCourant = k; }
+  const p = doux((t - g.t0) / 0.12);
+  boite.style.opacity = p; boite.style.transform = `scale(${0.94 + 0.06 * p})`;
+  boite.querySelectorAll('span').forEach((sp, i) => {
+    const m = g.mots[i];
+    sp.className = t >= m.t1 ? 'dit' : (t >= m.t0 ? 'actif' : '');
+  });
+};
+
+// Contrôle de mise en page : tout ce qui sort de sa zone, scène par scène (à la fin de chaque scène, tout est affiché).
+window.depassements = () => {
+  const soucis = [], zone = $('#scenes').getBoundingClientRect();
+  D.scenes.forEach((s, i) => {
+    window.dessiner(s.t1 - 0.3);
+    const el = document.querySelectorAll('.scene')[i];
+    el.querySelectorAll('[data-a], .avis, .trait').forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width === 0) return;
+      if (r.left < zone.left - 1 || r.right > zone.right + 1 || r.top < zone.top - 1 || r.bottom > zone.bottom + 1)
+        soucis.push(`scène ${i + 1} (${s.type}) : « ${e.textContent.trim().slice(0, 40)} » sort de la zone (${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)})`);
+    });
+  });
+  const zs = $('#sous').getBoundingClientRect();
+  D.sous.forEach((g, k) => {
+    window.dessiner((g.t0 + g.t1) / 2);
+    // La boîte, et chaque mot : un mot trop long déborde de la boîte sans l'agrandir.
+    const rs = [$('#sousboite'), ...$('#sousboite').querySelectorAll('span')].map((e) => e.getBoundingClientRect());
+    const r = { left: Math.min(...rs.map((x) => x.left)), right: Math.max(...rs.map((x) => x.right)), top: Math.min(...rs.map((x) => x.top)), bottom: Math.max(...rs.map((x) => x.bottom)) };
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
+    if (r.left < zs.left - 1 || r.right > zs.right + 1 || r.top < zs.top - 1 || r.bottom > zs.bottom + 1)
+      soucis.push(`sous-titre ${k + 1} : « ${g.mots.map((m) => m.m).join(' ')} » sort de sa zone (${Math.round(r.width)} × ${Math.round(r.height)})`);
+  });
+  return soucis;
+};
+</script>
+</body>
+</html>
