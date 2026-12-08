@@ -72,19 +72,28 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
 - **Sur le serveur (demande nᵒ 13, faite le 8/12 à 9 h 26 par « Serveur JARVIS 5 »)** : 0.183.0 en service (`1c307cb`), relevé
   d'usage d'OpenBot écrit et lu. Courrier : rien n'entrait dans la file parce que la recherche « tout » exigeait
   `category:primary`, qui ne ramène rien dans sa boîte (0 fil sur 10 jours, une vingtaine par jour sans ce critère).
-- **0.186.0, écrit et vert ici (`docs/jarvis-os.md`)** : Pilotage se lit vivant (`pilotage-vues.mjs` : lignes closes masquées,
+- **0.186.0, dans main (PR #482, `c45333a`, CI verte sur les quatre tâches ; le banc `ecran` y a été rouge deux fois pour un clic expiré, sans rapport avec le changement : vert à la relance et ici ; `docs/jarvis-os.md`)** : Pilotage se lit vivant (`pilotage-vues.mjs` : lignes closes masquées,
   plusieurs onglets en un appel, `cherche`, `jours`, `tout`, Routines et Textes des routines archivés, commande `mesurer`) ;
   `assistant_bilan` rend les routines comptées ; consigne d'OpenBot en un appel par routine ; tri sans IA des mails
   automatiques (au-dessus de la 0.184.0 du courrier, faite par la tâche quotidienne). CI : un seul passage par poussée (PR #475).
-- **Reste** : (1) demande nᵒ 17 au serveur, une seule (les nᵒ 14 à 16 sont celles des autres chantiers du jour) : étape 0, `mesurer` avant et
-  après, consigne d'OpenBot reposée (`consignes.sh`), ménage de Pilotage s'il est validé ; (2) ménage des lignes mortes de
-  Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté) :
+- **Sur le serveur (demande nᵒ 17, faite le 8/12 à 13 h 38)** : 0.186.0 en service (`c45333a`), consigne de l'Assistant reposée.
+  Mesure sur son magasin (`mesurer`) : par semaine, 1 133 065 → 630 265 caractères lus dans Pilotage par les routines d'OpenBot
+  (environ 324 000 → 180 000 jetons) ; chiffres par onglet : `docs/demandes-serveur-en-attente.md`.
+- **Défaut trouvé le 8/12 (demande nᵒ 18, lecture seule)** : le Réveil de 13 h 15 n'est pas parti ; cause probable : l'hôte des
+  webhooks d'OpenBot coupe la poignée de main TLS une fois sur deux, JARVIS n'essayait qu'une fois. **0.189.0** (PR #486 ; les 0.187.0 et 0.188.0 sont celles des sujets) : une
+  erreur du réseau se réessaie (même envoi), le journal dit le code. À mettre sur le serveur par la demande nᵒ 20.
+- **Reste** : (1) demande nᵒ 20 : 0.189.0 (et la 0.188.0 des sujets, qui attend la prochaine mise à jour) sur le serveur avant un Réveil, puis lire au journal « parti au Nᵉ essai » (santé du
+  relais) ; enlever `/tmp/sonde-ob*.js` et `/root/sonde/` ; (2) ménage des lignes mortes de
+  Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté : le
+  Canal rend encore 15 852 caractères pour 17 lignes ouvertes, dont 8 confiées à Hermes, arrêté) :
   outil générique à écrire, contenu à valider par lui, jamais de contenu de Pilotage dans le dépôt ; attention :
   `courrier.mjs` ne surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette
-  colonne sans changer le code ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) : lire dans « OpenBot cette semaine » si le
-  contexte relu par appel redescend (compaction à 200 000 jetons) ; (4) session quotidienne des mises à jour : persistante, à
-  remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu, gain inférieur à 20 %) ;
-  (6) après la mise à jour, lire dans Équipe › Coût le nombre de réveils « courrier-lot » par jour.
+  colonne sans changer le code ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) mais aucun passage n'a eu lieu depuis : lire
+  dans « OpenBot cette semaine » si le contexte relu par appel redescend (compaction à 200 000 jetons) ; (4) session quotidienne
+  des mises à jour : persistante, à remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu,
+  gain inférieur à 20 %) ; (6) pas encore vu en réel : un mail entré dans la file avec `auto`, un réveil « courrier-lot » (la
+  file n'a reçu aucun mail depuis la 0.184.0 : à lire dans Équipe › Coût et dans `state.json`, nombres seulement) ; (7) signaler
+  à OpenBot les coupures TLS de l'hôte de ses webhooks (pas prouvé qu'elles viennent de la 0.86.1).
 
 **Chantiers d'avant (0.177.0 à 0.181.0, 7/12)** : leur état, ce qui reste ouvert et ce qui n'est pas éprouvé en réel sont en tête
 de `docs/en-cours/archives.md` (« État au 7/12/2026, soir »). La 0.179.0 (OpenBot prépare la suite d'une carte) est remplacée par
