@@ -77,14 +77,18 @@ await bloc(async () => { const appels = [], R = (o, type = 'application/json', s
   const ST = 'https://store.steampowered.com', PS = 'https://store.playstation.com', HEADER = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg?t=1790290043';
   const ITEM = (o) => ({id: o.id, name: o.name, playable_platform: o.pf || ['PS5'], game_contentType: o.type || 'Jeu complet', top_category: 'downloadable_game', url: PS + '/store/api/chihiro/00_09_000/container/FR/fr/999/' + o.id + '/1793898055',
     default_sku: {price: o.prix, display_price: '€' + (o.prix / 100).toFixed(2).replace('.', ','), rewards: o.rewards || []}, images: [{type: 12, url: 'https://image.api.playstation.com/' + o.id + '/fond.png'}, {type: 10, url: 'https://image.api.playstation.com/' + o.id + '/jaquette.png'}]});
-  const ER = 'EP0700-PPSA04609_00-ELDENRING0000000', PB = 'UB2134-PPSA34579_00-0622032276386943', PB2 = 'UB2134-PPSA34579_00-0679049422108833';
+  const ER = 'EP0700-PPSA04609_00-ELDENRING0000000', PB = 'UB2134-PPSA34579_00-0622032276386943', PB2 = 'UB2134-PPSA34579_00-0679049422108833', ONI_PSN = 'UP0102-PPSA27836_00-0000000000000001';
+  const HASH40 = 'ce31174fea86d0bafa21b26e853dcd0b7326e36f';
+  const ONI_HEADER = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/' + HASH40 + '/header.jpg?t=1794985748';
   /* la page publique d'un produit, à la forme de celle du 2/12/2026 : le cache de la page (JSON) donne ses boutons d'achat, chacun avec son prix */
-  const PAGE = (id, nom, ctas) => { const cache = {['Product:' + id]: {id, name: nom, webctas: ctas.map((c, i) => ({__ref: 'GameCTA:ADD_TO_CART:' + id + '-E00' + i + (c.plus ? ':PS_PLUS' : ':OUTRIGHT')}))}};
+  const PAGE = (id, nom, ctas, media = []) => { const cache = {['Product:' + id]: {id, name: nom, ...(media.length ? {media} : {}), webctas: ctas.map((c, i) => ({__ref: 'GameCTA:ADD_TO_CART:' + id + '-E00' + i + (c.plus ? ':PS_PLUS' : ':OUTRIGHT')}))}};
     ctas.forEach((c, i) => { cache['GameCTA:ADD_TO_CART:' + id + '-E00' + i + (c.plus ? ':PS_PLUS' : ':OUTRIGHT')] = {price: {basePrice: '€x', discountedPrice: '€y', basePriceValue: c.b, discountedValue: c.v, currencyCode: 'EUR', isFree: false, discountText: c.t || null, serviceBranding: [c.plus ? 'PS_PLUS' : 'NONE'], isTiedToSubscription: !!c.plus}}; });
     return '<html><head><script id="env:1" type="application/json">' + J_({cache: {'Concept:1': {name: nom}}}) + '</script><script id="env:2" type="application/json">' + J_({cache}) + '</script></head><body></body></html>'; };
   const fake = async (u) => { appels.push(u); const x = new URL(u);
     if (x.host === 'store.steampowered.com' && x.pathname === '/api/storesearch/') {
       if (x.searchParams.get('term') === 'Elden Ring') return R({total: 3, items: [{type: 'app', name: 'ELDEN RING NIGHTREIGN', id: 2622380}, {type: 'app', name: 'ELDEN RING', id: 1245620}, {type: 'app', name: 'ELDEN RING Shadow of the Erdtree', id: 2778580}]});
+      if (x.searchParams.get('term') === 'Onimusha: Way of the Sword' || x.searchParams.get('term') === 'Onimusha Way of the Sword') return R({total: 1, items: [{type: 'app', name: 'Onimusha: Way of the Sword', id: 2638890}]});
+      if (x.searchParams.get('term') === 'Header Only') return R({total: 1, items: [{type: 'app', name: 'Header Only', id: 2638891}]});
       if (x.searchParams.get('term') === 'Piege') return R({items: [{type: 'app', name: 'Piege', id: '12/../x'}]});
       if (x.searchParams.get('term') === 'Dollar') return R({items: [{type: 'app', name: 'Dollar', id: 77}]});
       return R({total: 0, items: []}); }
@@ -92,12 +96,16 @@ await bloc(async () => { const appels = [], R = (o, type = 'application/json', s
       const ids = x.searchParams.get('appids'), f = x.searchParams.get('filters');
       if (f === 'price_overview') return R(Object.fromEntries(ids.split(',').map((id) => [id, id === '1245620' ? {success: true, data: {price_overview: {currency: 'EUR', initial: 5999, final: 4199, discount_percent: 30}}} : {success: true, data: []}])));
       if (ids === '1245620') return R({1245620: {success: true, data: {name: 'ELDEN RING', is_free: false, price_overview: {currency: 'EUR', initial: 5999, final: 2999, discount_percent: 50, final_formatted: '29,99€'}, header_image: HEADER}}});
+      if (ids === '2638890') return R({2638890: {success: true, data: {name: 'Onimusha: Way of the Sword', is_free: false, header_image: ONI_HEADER}}});
+      if (ids === '2638891') return R({2638891: {success: true, data: {name: 'Header Only', is_free: false, header_image: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638891/' + HASH40 + '/header.jpg'}}});
       if (ids === '77') return R({77: {success: true, data: {name: 'Dollar', is_free: false, price_overview: {currency: 'USD', initial: 999, final: 999}, header_image: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/77/header.jpg'}}});
       return R({}); }
     if (x.host === 'store.playstation.com' && x.pathname.startsWith('/store/api/chihiro/00_09_000/tumbler/FR/fr/999/')) {
       if (/Elden%20Ring$/.test(x.pathname)) return R({links: [ITEM({id: 'EP0700-PPSA04609_00-ELDENRINGSOTEE00', name: 'ELDEN RING Shadow of the Erdtree Edition PS4 & PS5', type: 'Offre groupée', prix: 7999}),
         ITEM({id: 'EP0700-PPSA25381_00-ERSL000000000000', name: 'ELDEN RING NIGHTREIGN', prix: 3999}), ITEM({id: 'EP0700-CUSA18723_00-ELDENRING0000000', name: 'ELDEN RING', pf: ['PS4'], prix: 4999}),
         ITEM({id: ER, name: 'ELDEN RING PS4 & PS5', prix: 5999, rewards: [{isPlus: true, price: 2999, display_price: '€29,99', discount: 50}, {isPlus: false, price: 3599, display_price: '€35,99', discount: 40}]})]});
+      if (/Onimusha%3A%20Way%20of%20the%20Sword$/.test(x.pathname)) return R({links: []});   /* deux-points bloque Chihiro */
+      if (/Onimusha%20Way%20of%20the%20Sword$/.test(x.pathname)) return R({links: [{...ITEM({id: ONI_PSN, name: 'Onimusha: Way of the Sword', prix: 0}), default_sku: {}, images: []}]});
       if (/Phantom%20Blade%20Zero$/.test(x.pathname)) return R({links: [{...ITEM({id: PB, name: 'Phantom Blade Zero', prix: 0}), default_sku: {}}, {...ITEM({id: PB2, name: 'Phantom Blade Zero Digital Deluxe Edition', type: 'Offre groupée', prix: 0}), default_sku: {}}]});
       if (/Bizarre$/.test(x.pathname)) return R({links: [ITEM({id: 'EP0700-<script>', name: 'Bizarre', prix: 1999})]});
       return R({links: []}); }
@@ -105,8 +113,11 @@ await bloc(async () => { const appels = [], R = (o, type = 'application/json', s
     if (x.host === 'store.playstation.com' && x.pathname === '/fr-fr/product/' + ER) return R(PAGE(ER, 'ELDEN RING PS4 & PS5', [{v: 3599, b: 5999, t: '-40 %'}, {v: 2999, b: 5999, plus: true}]), 'text/html');
     if (x.host === 'store.playstation.com' && x.pathname === '/fr-fr/product/' + PB) return R(PAGE(PB, 'Phantom Blade Zero', [{v: 6999, b: 6999}]), 'text/html');
     if (x.host === 'store.playstation.com' && x.pathname === '/fr-fr/product/' + PB2) return R(PAGE(PB2, 'Phantom Blade Zero Digital Deluxe Edition', [{v: 7999, b: 7999}]), 'text/html');
+    if (x.host === 'store.playstation.com' && x.pathname === '/fr-fr/product/' + ONI_PSN) return R(PAGE(ONI_PSN, 'Onimusha: Way of the Sword', [{v: 7999, b: 7999}], [{type: 'IMAGE', role: 'GAMEHUB_COVER_ART', url: 'https://image.api.playstation.com/' + ONI_PSN + '/jaquette.png'}]), 'text/html');
     if (x.host === 'image.api.playstation.com' && /jaquette\.png$/.test(x.pathname)) return R(png(1024, 1024), 'image/png');
-    if (x.host === 'shared.akamai.steamstatic.com' && /library_600x900_2x\.jpg$/.test(x.pathname)) return R(png(600, 900), 'image/png');
+    if (x.host === 'shared.akamai.steamstatic.com' && x.pathname === '/store_item_assets/steam/apps/2638890/' + HASH40 + '/library_600x900_2x.jpg') return R('not found', 'text/plain', 404);
+    if (x.host === 'shared.akamai.steamstatic.com' && /library_600x900_2x\.jpg$/.test(x.pathname) && !/2638891/.test(x.pathname)) return R(png(600, 900), 'image/png');
+    if (x.host === 'shared.akamai.steamstatic.com' && /\/header\.jpg$/.test(x.pathname)) return R(png(460, 215), 'image/png');
     if (x.host === 'img.example' && x.pathname === '/petite.png') return R(png(120, 120), 'image/png');
     if (x.host === 'img.example' && x.pathname === '/page.html') return R('<html>pas une image</html>', 'text/html');
     if (x.host === 'img.example' && x.pathname === '/redir.png') return new Response(null, {status: 302, headers: {location: 'http://10.0.0.9/x.png'}});
@@ -130,6 +141,21 @@ await bloc(async () => { const appels = [], R = (o, type = 'application/json', s
   ok('PlayStation Store (2/12/2026 : la recherche ne donne plus aucun prix) : le prix est lu sur la page publique du jeu complet (69,99 €, pas l’édition Deluxe à 79,99)', !!pb && pb.id === PB && pb.prix === 69.99 && pb.prixBase === 69.99 && pb.remise === 0 && appels.some((u) => u === PS + '/fr-fr/product/' + PB), J_(pb));
   const biz = await S.psn.chercher('Bizarre');
   ok('PlayStation Store : un identifiant de forme inattendue ne fait pas de lien', !!biz && biz.lien === '' && biz.prix === 19.99, J_(biz));
+  const oniPsn = await S.psn.chercher('Onimusha: Way of the Sword');
+  const oniRel = await S.psn.relire(ONI_PSN);
+  ok('0.191 PSN : un titre avec « : » (« Onimusha: Way of the Sword ») se retrouve sans ponctuation, lit son prix (79,99 €) et récupère sa jaquette dans la fiche produit (y compris sur relire)',
+    !!oniPsn && oniPsn.id === ONI_PSN && oniPsn.prix === 79.99 && Array.isArray(oniPsn.images) && oniPsn.images[0] === 'https://image.api.playstation.com/' + ONI_PSN + '/jaquette.png'
+    && !!oniRel && Array.isArray(oniRel.images) && oniRel.images[0] === 'https://image.api.playstation.com/' + ONI_PSN + '/jaquette.png', J_([oniPsn, oniRel]));
+  const oniSt = await S.steam.chercher('Onimusha: Way of the Sword');
+  const oniImgs = await S.steam.images(2638890);
+  const imHdrNon = await S.image(ONI_HEADER), imHdrOk = await S.image(ONI_HEADER, {minH: 200});
+  ok('0.191 Steam : un header_image dans un sous-dossier SHA-1 place library_600x900_2x.jpg à la racine avant le sous-dossier ; steam.images(id) rend ces images ; header.jpg 460×215 refusé à 300 px mais accepté avec minH=200',
+    !!oniSt && oniSt.images[0] === 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/library_600x900_2x.jpg'
+    && oniSt.images[1] === 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/library_600x900.jpg'
+    && oniSt.images.includes('https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/' + HASH40 + '/library_600x900_2x.jpg')
+    && oniSt.images[oniSt.images.length - 1] === ONI_HEADER
+    && Array.isArray(oniImgs) && oniImgs[0] === oniSt.images[0]
+    && imHdrNon === null && !!imHdrOk && imHdrOk.w === 460 && imHdrOk.h === 215, J_([oniSt && oniSt.images, oniImgs, imHdrOk]));
   const i1 = await S.image('https://image.api.playstation.com/' + ER + '/jaquette.png'), i2 = await S.image('https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900_2x.jpg');
   ok('images : une jaquette carrée (PSN) et une verticale (Steam) sont lues avec leur taille', !!i1 && i1.w === 1024 && i1.h === 1024 && i1.ext === '.png' && Buffer.isBuffer(i1.buf) && !!i2 && i2.w === 600 && i2.h === 900, J_([i1 && [i1.w, i1.h], i2 && [i2.w, i2.h]]));
   const n1 = appels.length, refus = [await S.image('https://img.example/petite.png'), await S.image('https://img.example/page.html'), await S.image('http://10.0.0.5/x.png'), await S.image('https://interne.example/x.png'), await S.image('file:///etc/passwd'), await S.image('https://img.example/redir.png')];
@@ -392,6 +418,68 @@ await bloc(async () => {
   gg.on = false; const nA = gg.appels.length; h.t = Date.parse('2026-12-14T17:30:00Z'); await JG.veille(); await JG.attendre();
   ok('0.170 sans clé GG.deals : rien n’est demandé, le reste de la veille continue', gg.appels.length === nA && JG.etat().veille.statut === 'ok', J_(JG.etat().veille));
   fs.rmSync(DIRG, {recursive: true, force: true}); h.t = t0; });
+
+/* 0.191.0 : reprise de jaquette sur Steam existant (steam.images), header.jpg en repli (460x215), et déclenchement de Nod (lancerNod) + état « prévu » */
+await bloc(async () => {
+  const DIR2 = fs.mkdtempSync(path.join(os.tmpdir(), 'jeux-191-')), F2 = path.join(DIR2, 'jeux.json'), IM2 = path.join(DIR2, 'img');
+  let t2 = Date.parse('2026-12-08T10:00:00Z'), imgSte = [];
+  const nodAppels = []; let nodRet = {ok: true};
+  const src2 = {
+    steam: {
+      chercher: async (nom) => (/Header/i.test(nom)
+        ? {appid: 902, nom: 'Header Only', prix: 29.99, prixBase: 29.99, remise: 0, lien: 'https://store.steampowered.com/app/902/', images: ['https://img.example/header.jpg']}
+        : {appid: 901, nom: 'Onimusha: Way of the Sword', prix: null, prixBase: null, remise: 0, lien: 'https://store.steampowered.com/app/901/', images: imgSte}),
+      images: async (id) => (Number(id) === 901 ? ['https://img.example/oni-cover.jpg'] : ['https://img.example/header.jpg']),
+      prix: async (ids) => Object.fromEntries(ids.map((id) => [id, {prix: id === 902 ? 29.99 : null, prixBase: id === 902 ? 29.99 : null, remise: 0}]))
+    },
+    psn: {
+      chercher: async () => ({id: 'UP0102-PPSA27836_00-0000000000000001', nom: 'Onimusha: Way of the Sword', url: '', prix: 79.99, prixBase: 79.99, remise: 0, lien: 'https://store.playstation.com/fr-fr/product/UP0102-PPSA27836_00-0000000000000001', images: []}),
+      relire: async (id) => ({id, nom: 'Onimusha: Way of the Sword', url: '', prix: 79.99, prixBase: 79.99, remise: 0, lien: 'https://store.playstation.com/fr-fr/product/' + id, images: []})
+    },
+    image: async (u, o = {}) => {
+      if (u === 'https://img.example/oni-cover.jpg') return {buf: png(600, 900), w: 600, h: 900, ext: '.jpg'};
+      if (u === 'https://img.example/header.jpg' && (!o.minH || o.minH <= 215) && o.minH < 300) return {buf: png(460, 215), w: 460, h: 215, ext: '.jpg'};
+      return null;
+    }
+  };
+  const J2 = createJeux({file: F2, images: IM2, now: () => t2, sources: src2, claude, push: async () => [], prix, log: () => {}, ailleurs: 'nod',
+    lancerNod: async (nom) => { nodAppels.push({nom, t: t2}); return nodRet; }});
+  await J2.traiter('POST', '/api/jeux/ajouter', {nom: 'Onimusha: Way of the Sword', plateforme: 'les2'}); await J2.attendre();
+  const oni1 = J2.etat().jeux[0];
+  ok('0.191 à l’ajout (jaquette absente puis retrouvée) et Nod déclenché tout de suite : ailleursEtat = "pas encore cherché" (« recherche… »), psn lu (79,99 €)',
+    !!oni1 && !!oni1.jaquette && oni1.jaquette.h === 900 && nodAppels.length === 1 && nodAppels[0].nom === 'jeux-ailleurs'
+    && oni1.cases.find((c) => c.plateforme === 'ps5').officiel.prix === 79.99
+    && oni1.cases.find((c) => c.plateforme === 'ps5').ailleursEtat === 'pas encore cherché', J_([oni1, nodAppels]));
+
+  /* Sans jaquette préalable mais avec steam appid déjà enregistré : « Relire les prix » réutilise steam.images(appid) + force lancerNod */
+  await J2.traiter('POST', '/api/jeux/ajouter', {nom: 'Header Only', plateforme: 'pc'}); await J2.attendre();
+  const hdr = J2.etat().jeux.find((x) => x.nom === 'Header Only');
+  ok('0.191 repli header.jpg 460×215 : une jaquette est gardée plutôt que rien',
+    !!hdr && !!hdr.jaquette && hdr.jaquette.w === 460 && hdr.jaquette.h === 215, J_(hdr));
+
+  /* Simulation : Onimusha sans jaquette + Nod injoignable puis délai dépassé (> 45 min) -> état 'prevu' (pas de « recherche… » infini) */
+  t2 += 2000; const nAvantTh = nodAppels.length;
+  await J2.traiter('POST', '/api/jeux/relire', {id: oni1.id}); await J2.attendre();
+  ok('0.191 Relire les prix force lancerNod même dans la fenêtre de 10 min', nodAppels.length === nAvantTh + 1, J_([nAvantTh, nodAppels.length]));
+  t2 += 50 * 60e3;
+  const oniApres50 = J2.etat().jeux.find((x) => x.id === oni1.id);
+  ok('0.191 passé 45 min sans réponse de Nod : ailleursEtat devient "prevu" (« prévu à 18 h 20 »)',
+    oniApres50.cases.find((c) => c.plateforme === 'ps5').ailleursEtat === 'prevu', J_(oniApres50.cases));
+
+  /* Sans lancerNod (ou si lancerNod échoue) : ailleursEtat = "prevu" dès l'ajout */
+  const DIR3 = fs.mkdtempSync(path.join(os.tmpdir(), 'jeux-191b-'));
+  const J3 = createJeux({file: path.join(DIR3, 'jeux.json'), images: path.join(DIR3, 'img'), now: () => t2, sources: src2, claude, push: async () => [], prix, log: () => {}, ailleurs: 'nod', lancerNod: async () => ({ok: false})});
+  await J3.traiter('POST', '/api/jeux/ajouter', {nom: 'Onimusha: Way of the Sword', plateforme: 'ps5'}); await J3.attendre();
+  /* retire manuellement la jaquette du JSON et recharge via createJeux pour tester la récupération via steam.images(901) sur /relire */
+  const raw3 = JSON.parse(fs.readFileSync(path.join(DIR3, 'jeux.json'), 'utf8'));
+  raw3.jeux[0].jaquette = null; raw3.jeux[0].steam = {appid: 901, nom: 'Onimusha: Way of the Sword', lien: 'https://store.steampowered.com/app/901/'}; fs.writeFileSync(path.join(DIR3, 'jeux.json'), JSON.stringify(raw3));
+  const J3b = createJeux({file: path.join(DIR3, 'jeux.json'), images: path.join(DIR3, 'img'), now: () => t2, sources: src2, claude, push: async () => [], prix, log: () => {}, ailleurs: 'nod', lancerNod: async () => ({ok: false})});
+  ok('0.191 quand lancerNod échoue : ailleursEtat passe tout de suite à "prevu"', J3b.etat().jeux[0].cases[0].ailleursEtat === 'prevu', J_(J3b.etat().jeux[0].cases));
+  await J3b.traiter('POST', '/api/jeux/relire', {id: J3b.etat().jeux[0].id}); await J3b.attendre();
+  ok('0.191 /api/jeux/relire avec steam existant et !jaquette : réutilise steam.images(steam) et retrouve la jaquette',
+    !!J3b.etat().jeux[0].jaquette && J3b.etat().jeux[0].jaquette.h === 900, J_(J3b.etat().jeux[0]));
+  fs.rmSync(DIR2, {recursive: true, force: true}); fs.rmSync(DIR3, {recursive: true, force: true});
+});
 
 /* garde-fous : le fichier, les images, aucun outil MCP */
 await bloc(async () => { ok('image : un nom inattendu (chemin, autre extension) → rien', J.image('../jeux.json') === null && J.image('abc.svg') === null && J.image('0'.repeat(24) + '.png') === null);

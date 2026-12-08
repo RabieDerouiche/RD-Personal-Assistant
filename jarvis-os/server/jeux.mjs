@@ -208,16 +208,35 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
   const prixSteam = (d) => { if (d && d.is_free === true) return {prix: 0, prixBase: 0, remise: 0}; const po = d && d.price_overview;
     if (!po || po.currency !== 'EUR') return {prix: null, prixBase: null, remise: 0};
     const f = centimes(po.final), i = centimes(po.initial); return {prix: f, prixBase: i != null && i > 0 ? i : f, remise: Number.isInteger(po.discount_percent) ? po.discount_percent : 0}; };
+  const requetesDe = (nom) => { const t = String(nom || '').trim().slice(0, 80), s = t.replace(/[:\u2014\u2013\-–—/]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length >= 2 && s !== t ? [t, s] : [t]; };
+  const imagesSteamDe = (id, hd = '') => {
+    const out = [], appId = Number(id), racine = Number.isInteger(appId) && appId > 0 ? 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + appId : '';
+    const clean = typeof hd === 'string' && /^https?:\/\//.test(hd) ? hd.split('?')[0].replace(/\/[^/]+$/, '') : '';
+    const sansHash = clean ? clean.replace(/\/[0-9a-f]{40}$/i, '') : '';
+    for (const b of [...new Set([sansHash, clean, racine].filter(Boolean))]) out.push(b + '/library_600x900_2x.jpg', b + '/library_600x900.jpg');
+    if (typeof hd === 'string' && /^https?:\/\//.test(hd)) out.push(hd);
+    else if (racine) out.push(racine + '/header.jpg');
+    return [...new Set(out)];
+  };
   const steam = {
     async chercher(nom) {
       const t = String(nom || '').trim().slice(0, 80); if (t.length < 2) return null;
-      const s = await json(steamBase + '/api/storesearch/?term=' + encodeURIComponent(t) + '&l=french&cc=FR');
-      const items = ((s && s.items) || []).filter((x) => x && x.type === 'app' && Number.isInteger(x.id) && x.id > 0 && typeof x.name === 'string');
-      const best = items.map((x) => [x, note(t, x.name)]).filter((x) => x[1] >= 2).sort((a, b) => b[1] - a[1])[0]; if (!best) return null;
+      let best = null;
+      for (const q of requetesDe(t)) {
+        const s = await json(steamBase + '/api/storesearch/?term=' + encodeURIComponent(q) + '&l=french&cc=FR');
+        const items = ((s && s.items) || []).filter((x) => x && x.type === 'app' && Number.isInteger(x.id) && x.id > 0 && typeof x.name === 'string');
+        best = items.map((x) => [x, note(t, x.name)]).filter((x) => x[1] >= 2).sort((a, b) => b[1] - a[1])[0] || null;
+        if (best) break;
+      }
+      if (!best) return null;
       const id = best[0].id, d = await json(steamBase + '/api/appdetails?appids=' + id + '&cc=fr&l=french'), data = d && d[id] && d[id].success && d[id].data; if (!data) return null;
-      const images = [], hd = typeof data.header_image === 'string' && /^https?:\/\//.test(data.header_image) ? data.header_image : '';
-      if (hd) { const dossier = hd.split('?')[0].replace(/\/[^/]+$/, ''); images.push(dossier + '/library_600x900_2x.jpg', dossier + '/library_600x900.jpg', hd); }
+      const images = imagesSteamDe(id, data.header_image);
       return {appid: id, nom: TXT(data.name || best[0].name, 120), gratuit: data.is_free === true, ...prixSteam(data), lien: 'https://store.steampowered.com/app/' + id + '/', images};
+    },
+    async images(id) {
+      const appId = Number(id); if (!Number.isInteger(appId) || appId <= 0) return [];
+      const d = await json(steamBase + '/api/appdetails?appids=' + appId + '&cc=fr&l=french'), data = d && d[appId] && d[appId].success && d[appId].data;
+      return imagesSteamDe(appId, data && typeof data.header_image === 'string' ? data.header_image : '');
     },
     /* la veille : tous les jeux PC en UNE demande */
     async prix(ids) {
@@ -246,11 +265,20 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
     const b = await lireCorps(r, 4e6); if (!b) return null;
     const html = b.toString('utf8'), re = /<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/g;
     let m, nom = '', meilleur = null;
+    const prio = [], autres = [];
     while ((m = re.exec(html))) {
       if (m[1].indexOf(id) < 0) continue;
       let d; try { d = JSON.parse(m[1]); } catch { continue; }
       const cache = d && typeof d === 'object' && d.cache && typeof d.cache === 'object' ? d.cache : null, prod = cache && cache['Product:' + id]; if (!prod || typeof prod !== 'object') continue;
       if (typeof prod.name === 'string' && !nom) nom = TXT(prod.name, 120);
+      for (const ref of Array.isArray(prod.media) ? prod.media : []) {
+        const med = ref && typeof ref.__ref === 'string' ? cache[ref.__ref] : ref;
+        if (!med || typeof med !== 'object' || typeof med.url !== 'string' || !/^https:\/\//.test(med.url)) continue;
+        if (med.type && String(med.type).toUpperCase() !== 'IMAGE') continue;
+        const role = String(med.role || '').toUpperCase();
+        if (/COVER|KEY_ART|MASTER|BOX/.test(role)) prio.push(med.url);
+        else if (!/LOGO|SCREENSHOT|BACKGROUND|HERO_CHARACTER/.test(role)) autres.push(med.url);
+      }
       for (const ref of Array.isArray(prod.webctas) ? prod.webctas : []) {
         const cta = ref && typeof ref.__ref === 'string' ? cache[ref.__ref] : null, p = cta && cta.price; if (!p || typeof p !== 'object') continue;
         const marques = Array.isArray(p.serviceBranding) ? p.serviceBranding.map(String) : [];
@@ -260,32 +288,44 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
         if (!meilleur || v < meilleur.prix) meilleur = {prix: v, prixBase: base != null && base > 0 ? base : v, remise};
       }
     }
-    return {nom, ...(meilleur || {prix: null, prixBase: null, remise: 0})};
+    const images = [...new Set(prio.concat(autres))].slice(0, 6);
+    return {nom, images, ...(meilleur || {prix: null, prixBase: null, remise: 0})};
   };
   const psn = {
     async chercher(nom) {
       const t = String(nom || '').trim().slice(0, 80); if (t.length < 2) return null;
-      const j = await json(psnBase + '/store/api/chihiro/00_09_000/tumbler/FR/fr/999/' + encodeURIComponent(t) + '?suggested_size=10&mode=game');
-      const l = ((j && j.links) || []).map(produitPsn).filter(Boolean), auPs5 = l.some((x) => x.plateformes.includes('PS5') && note(t, x.nom) >= 2);
-      const sc = (x) => note(t, x.nom) + (x.complet ? 0.5 : -0.5) + (x.plateformes.includes('PS5') ? 0.3 : auPs5 ? -2 : 0);
-      const best = l.filter((x) => note(t, x.nom) >= 1).sort((a, b) => sc(b) - sc(a) || a.nom.length - b.nom.length)[0];
+      let best = null;
+      for (const q of requetesDe(t)) {
+        const j = await json(psnBase + '/store/api/chihiro/00_09_000/tumbler/FR/fr/999/' + encodeURIComponent(q) + '?suggested_size=10&mode=game');
+        const l = ((j && j.links) || []).map(produitPsn).filter(Boolean), auPs5 = l.some((x) => x.plateformes.includes('PS5') && note(t, x.nom) >= 2);
+        const sc = (x) => note(t, x.nom) + (x.complet ? 0.5 : -0.5) + (x.plateformes.includes('PS5') ? 0.3 : auPs5 ? -2 : 0);
+        best = l.filter((x) => note(t, x.nom) >= 1).sort((a, b) => sc(b) - sc(a) || a.nom.length - b.nom.length)[0] || null;
+        if (best) break;
+      }
       if (!best) return null; delete best.plateformes; delete best.complet;
-      if (best.prix == null && ID_PSN.test(best.id)) { let pg = null; try { pg = await pagePsn(best.id); } catch { pg = null; } if (pg && pg.prix != null) Object.assign(best, {prix: pg.prix, prixBase: pg.prixBase, remise: pg.remise}); }
+      if ((best.prix == null || !best.images.length) && ID_PSN.test(best.id)) {
+        let pg = null; try { pg = await pagePsn(best.id); } catch { pg = null; }
+        if (pg) {
+          if (best.prix == null && pg.prix != null) Object.assign(best, {prix: pg.prix, prixBase: pg.prixBase, remise: pg.remise});
+          if (Array.isArray(pg.images) && pg.images.length) best.images = [...new Set(best.images.concat(pg.images))].slice(0, 6);
+        }
+      }
       return best;
     },
     /* la veille : la page du jeu, par son identifiant (jamais une adresse libre) */
     async relire(id) {
       if (!ID_PSN.test(String(id || ''))) return null;
       const pg = await pagePsn(id); if (!pg) return null;
-      return {id, nom: pg.nom, url: '', prix: pg.prix, prixBase: pg.prixBase, remise: pg.remise, lien: 'https://store.playstation.com/fr-fr/product/' + id, images: []};
+      return {id, nom: pg.nom, url: '', prix: pg.prix, prixBase: pg.prixBase, remise: pg.remise, lien: 'https://store.playstation.com/fr-fr/product/' + id, images: Array.isArray(pg.images) ? pg.images : []};
     }};
-  /* une image : adresse publique, 6 Mo au plus, 300 px au moins de chaque côté, ni bandeau ni bande */
-  async function image(u) {
+  /* une image : adresse publique, 6 Mo au plus, 300 px au moins de chaque côté (ou minH=200 en repli header Steam), ni bandeau ni bande */
+  async function image(u, {minH = 300} = {}) {
     try {
       if (!/^https?:\/\//i.test(String(u || ''))) return null;
       const r = await get(u); if (!r.ok) { try { await r.body?.cancel(); } catch { /* rien */ } return null; }
       const b = await lireCorps(r, 6e6); if (!b || b.length < 2000) return null;
-      const d = dims(b); if (!d || d.w < 300 || d.h < 300 || d.w / d.h > 2.3 || d.h / d.w > 2.3) return null;
+      const d = dims(b); const mh = Number.isFinite(minH) && minH > 0 ? Math.min(300, minH) : 300;
+      if (!d || d.w < 300 || d.h < mh || d.w / d.h > 2.3 || d.h / d.w > 2.3) return null;
       return {buf: b, w: d.w, h: d.h, ext: d.ext};
     } catch { return null; }
   }
@@ -313,7 +353,7 @@ export function sourcesJeux({fetchImpl = fetch, steamBase = 'https://store.steam
 }
 
 /* ---------- le module ---------- */
-export function createJeux({file, images, now = Date.now, log = () => {}, sources, claude = async () => ({ok: false, error: 'pas de Claude', text: ''}), push = async () => [], prix = {suivis: async () => [], retirer: async () => ({ok: false, error: 'Pilotage absent.'})}, heure = 18, ailleurs: modeAilleurs = 'claude'}) {
+export function createJeux({file, images, now = Date.now, log = () => {}, sources, claude = async () => ({ok: false, error: 'pas de Claude', text: ''}), push = async () => [], prix = {suivis: async () => [], retirer: async () => ({ok: false, error: 'Pilotage absent.'})}, heure = 18, ailleurs: modeAilleurs = 'claude', lancerNod = null}) {
   /* 0.139.0 (verdict du 2/12/2026 : les recherches web vont à Nod) : « nod » = JARVIS ne lance plus Claude pour « ailleurs » ; Nod lit
      aRelever() et rend ses offres par recevoirAilleurs() (outils jeux_a_relever et jeux_ailleurs du serveur MCP, profil veilleur) */
   const parNod = modeAilleurs === 'nod';
@@ -332,10 +372,10 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   const offreOff = (source, pf, r, t) => ({source, plateforme: pf, boutique: source === 'psn' ? 'PlayStation Store' : 'Steam', prix: r && typeof r.prix === 'number' ? r.prix : null, prixBase: r && typeof r.prixBase === 'number' ? r.prixBase : null,
     remise: r && Number.isInteger(r.remise) ? r.remise : 0, lien: lienOk(r && r.lien), sorte: 'officiel', le: t});
   const garderOff = (j, o) => { j.offres = (j.offres || []).filter((x) => x.source !== o.source).concat([o]); };
-  async function jaquette(j, cand) {
+  async function jaquette(j, cand, opts) {
     for (const u of cand) {
       if (!u) continue;
-      let im = null; try { im = await sources.image(u); } catch { im = null; }
+      let im = null; try { im = opts ? await sources.image(u, opts) : await sources.image(u); } catch { im = null; }
       if (!im || !Buffer.isBuffer(im.buf)) continue;
       const f = hash(im.buf).slice(0, 24) + (['.png', '.jpg', '.webp'].includes(im.ext) ? im.ext : '.jpg');
       try { fs.writeFileSync(path.join(images, f), im.buf, {mode: 0o600}); } catch { continue; }
@@ -369,10 +409,13 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       let st = imgs.steam;
       const ps5 = j.plateforme === 'ps5', essai = (l) => jaquette(j, l.filter((u) => !/header\.jpg/.test(u)));
       if (ps5 && await essai(imgs.psn)) return;
-      if (!st.length && !j.steam) { try { const r = await sources.steam.chercher(j.nom); st = (r && r.images) || []; } catch { st = []; } }
+      if (!st.length) {
+        if (j.steam && j.steam.appid && typeof sources.steam.images === 'function') { try { st = (await sources.steam.images(j.steam.appid)) || []; } catch { st = []; } }
+        else if (!j.steam) { try { const r = await sources.steam.chercher(j.nom); st = (r && r.images) || []; } catch { st = []; } }
+      }
       if (await essai(st)) return;
       if (!ps5 && await essai(imgs.psn)) return;
-      await jaquette(j, st.concat(imgs.psn).filter((u) => /header\.jpg/.test(u)));   /* en dernier, l'image d'en-tête de Steam (horizontale) */
+      await jaquette(j, st.concat(imgs.psn).filter((u) => /header\.jpg/.test(u)), {minH: 200});   /* en dernier, l'image d'en-tête de Steam (horizontale 460×215) */
     }
   }
   /* ---------- ailleurs : un passage de Claude pour un lot de jeux ---------- */
@@ -415,7 +458,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   function appliquerAilleurs(j, offres, t) {
     j.erreurs = j.erreurs || {};
     j.offres = (j.offres || []).filter((o) => o.source !== 'ailleurs' || o.gg).concat(offres.map((o) => ({...o, le: t})));   /* 0.170.0 : celles de GG.deals restent */
-    j.maj = {...j.maj, ailleurs: t, ailleursEssai: t}; j.erreurs.ailleurs = offres.length ? '' : 'rien trouvé';
+    j.maj = {...j.maj, ailleurs: t, ailleursEssai: t}; delete j.maj.nodDemande; j.erreurs.ailleurs = offres.length ? '' : 'rien trouvé';
     /* 0.138.0 : « rien trouvé » aussi par plateforme (avant : une PS5 vide à côté d'un PC trouvé passait pour un succès) */
     for (const pf of plateformesDe(j.plateforme)) j.erreurs['ailleurs_' + pf] = offres.some((o) => o.plateforme === pf) ? '' : 'rien trouvé';
   }
@@ -507,7 +550,18 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   const jourDe = (t) => jourDeVeille(t, {heure}) || parisDe(t).ymd;
 
   /* un jeu seul (ajout, déplacement, « Relire ») : les officiels ; ailleurs si rien depuis 6 heures (une heure s'il manque une plateforme) */
-  function relireJeu(id, {ailleurs = true} = {}) {
+  let dernierNodAppel = 0;
+  async function demanderNod(j, {force = false} = {}) {
+    if (!parNod || typeof lancerNod !== 'function' || !j) return;
+    const t = now();
+    if (!force && j.maj && j.maj.nodDemande && t - j.maj.nodDemande < 10 * 60e3) return;
+    try {
+      const r = await lancerNod('jeux-ailleurs');
+      if (r && r.ok) { dernierNodAppel = t; j.maj = {...(j.maj || {}), nodDemande: t}; }
+      else if (r && r.cooldown && dernierNodAppel && t - dernierNodAppel < 60e3) { j.maj = {...(j.maj || {}), nodDemande: dernierNodAppel}; }
+    } catch { /* rien */ }
+  }
+  function relireJeu(id, {ailleurs = true, forceNod = false} = {}) {
     return enFile(async () => {
       const j = trouve(id); if (!j) return;
       await relireOfficiels(j); await relireGG([j]);
@@ -515,7 +569,8 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
       bilan(j, jourDe(now())); sauver();   /* 0.137.0 : la jaquette et les prix officiels se voient tout de suite, sans attendre Claude (plusieurs minutes) */
       /* 0.138.0 : une plateforme sans offre ailleurs se recherche de nouveau après une heure (6 heures sinon) */
       const manque = plateformesDe(j.plateforme).some((pf) => !(j.offres || []).some((o) => o.source === 'ailleurs' && !o.gg && o.plateforme === pf && typeof o.prix === 'number'));
-      if (ailleurs && !parNod && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
+      if (ailleurs && parNod && manque) await demanderNod(j, {force: forceNod});
+      else if (ailleurs && !parNod && !(j.maj && j.maj.ailleursEssai && now() - j.maj.ailleursEssai < (manque ? 1 : 6) * 3600e3)) await relireAilleurs([j]);
       if (!trouve(id)) return;
       bilan(j, jourDe(now())); sauver();
     });
@@ -572,12 +627,13 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
   const offreVue = (o) => ({source: o.source, plateforme: o.plateforme, boutique: o.boutique, prix: o.prix, prixBase: o.prixBase ?? null, remise: o.remise || 0, lien: o.lien || '', sorte: o.sorte, vu: o.vu || '', via: o.via || '', ...(o.gg ? {gg: true} : {}), edition: o.edition || '', note: o.note || '', le: o.le || 0});
   function vueJeu(j) {
     const pfs = plateformesDe(j.plateforme), offres = pfs.flatMap((pf) => (j.offres || []).filter((o) => o.plateforme === pf).sort(tri)).map(offreVue);
+    const enAttenteNod = parNod && j.maj && j.maj.nodDemande && now() - j.maj.nodDemande < 45 * 60e3;
     const cases = pfs.map((pf) => {
       const src = pf === 'ps5' ? 'psn' : 'steam', off = offres.find((o) => o.plateforme === pf && o.source === src), ail = offres.filter((o) => o.plateforme === pf && o.source === 'ailleurs' && typeof o.prix === 'number')[0] || null;
       return {plateforme: pf, officiel: off ? {...off, etat: off.prix != null ? 'ok' : (j.erreurs && j.erreurs[src]) || 'introuvable'} : {source: src, plateforme: pf, boutique: src === 'psn' ? 'PlayStation Store' : 'Steam', prix: null, lien: '', sorte: 'officiel', etat: 'pas encore relu', le: 0},
         ailleurs: ail,
-        /* 0.138.0 : l'état d'« ailleurs » pour cette plateforme : ok, rien trouvé, l'erreur de Claude, ou pas encore cherché */
-        ailleursEtat: ail ? 'ok' : (j.erreurs && (j.erreurs['ailleurs_' + pf] || j.erreurs.ailleurs)) || (j.maj && j.maj.ailleurs ? 'rien trouvé' : 'pas encore cherché')};
+        /* 0.138.0 / 0.191.0 : ok, rien trouvé, erreur de Claude, en attente de Nod (< 45 min), ou prévu à 18 h 20 */
+        ailleursEtat: ail ? 'ok' : (j.erreurs && (j.erreurs['ailleurs_' + pf] || j.erreurs.ailleurs)) || (j.maj && j.maj.ailleurs ? 'rien trouvé' : (!parNod || enAttenteNod ? 'pas encore cherché' : 'prevu'))};
     });
     return {id: j.id, nom: j.nom, plateforme: j.plateforme, statut: j.statut, ajoute: j.ajoute, depuis: j.depuis || '', achat: j.achat || null, jaquette: j.jaquette || null, cases, offres, meilleur: j.meilleur || null,
       historique: (j.historique || []).slice(-30), histo: Object.fromEntries(Object.entries(j.histo || {}).filter(([k]) => plateformesDe(j.plateforme).includes(k === 'psn' || k === 'ps5' ? 'ps5' : 'pc')).map(([k, l]) => [k, l.slice(-365)])), maj: j.maj || {}, erreurs: j.erreurs || {}};
@@ -632,7 +688,7 @@ export function createJeux({file, images, now = Date.now, log = () => {}, source
     if (p === '/api/jeux/retirer') { const x = await b(), j = trouve(String(x.id || '')); if (!j) return {status: 404, body: {ok: false, error: 'Jeu introuvable.'}};
       J.jeux = J.jeux.filter((y) => y !== j); sauver(); return {status: 200, body: {ok: true, ...etat()}}; }
     if (p === '/api/jeux/relire') { const x = await b(), j = trouve(String(x.id || '')); if (!j) return {status: 404, body: {ok: false, error: 'Jeu introuvable.'}};
-      relireJeu(j.id); return {status: 202, body: {ok: true}}; }
+      relireJeu(j.id, {forceNod: true}); return {status: 202, body: {ok: true}}; }
     if (p === '/api/jeux/deplacer') return deplacer(await b());
     return null;
   }

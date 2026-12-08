@@ -13707,6 +13707,7 @@ void main(){
       ((v && v.disponible && v.routines) || []).forEach((r) => add('routine-' + r.nom, r.libelle, 'Routine d’Hermes : lancer, pause, horaire, historique', 'bolt', () => voirUrl('#voir-routine-' + r.nom), 'hermes routine lancer relancer maintenant pause reprendre horaire historique erreur ' + r.nom));
       if (VIEWS.equipe) add('hermes', 'OpenBot et ses routines', 'Mails, relances, recherches, veille, réveil, bilan', 'bot', () => go('equipe'), 'equipe routines automatisations courrier mails relances recherches openbot');
       if (VIEWS.nod) add('nod', 'Nod et ses routines', 'Veille IA, jeux, prix, sorties', 'nod', () => go('nod'), 'nod web routines veille jeux prix sorties taches');
+      if (VIEWS.hermes) add('hermes-portail', 'Hermes et ses routines', 'CRA, notes de frais, télétravail et coffre', 'hermes', () => go('hermes'), 'hermes portail cra semaine mois notes frais teletravail coffre routines');
       { let nd = null; try { nd = window.__ND145 && window.__ND145.vue ? window.__ND145.vue() : null; } catch (e) { nd = null; }
         ((nd && Array.isArray(nd.routines) && nd.routines) || []).forEach((r) => add('nod-' + r.nom, r.libelle, 'Routine Nod : lancer, pause, résultat', 'nod', () => voirUrl('#voir-nod-' + r.nom), 'nod routine web lancer maintenant pause reprendre historique ' + r.nom)); }
       add('tache', 'Nouvelle tâche', 'Pour toi, avec ou sans date', 'plus', () => openSheet({bot: 'hydra', title: 'Nouvelle tâche', say: 'Une tâche pour toi, avec ou sans date.', extra: newTaskForm, actions: []}), 'ajouter todo rappel');
@@ -14593,7 +14594,7 @@ void main(){
     /* une case de prix : l'officiel, puis le meilleur d'ailleurs ; une case vide le dit */
     /* 0.137.0 : une partie par plateforme (sa pastille en tête), le libellé entier ; sans prix, la colonne du prix dit pourquoi */
     /* 0.138.0 : l'état d'« ailleurs » donné par le serveur pour CETTE plateforme (avant : « aucune offre » dès qu'une autre plateforme avait été relue) */
-    const etatAil = (c, ailLu) => (c.ailleursEtat === 'rien trouvé' ? 'rien trouvé' : c.ailleursEtat === 'pas encore cherché' ? 'recherche…' : c.ailleursEtat && c.ailleursEtat !== 'ok' ? 'à relire' : ailLu ? 'aucune offre' : 'recherche…');
+    const etatAil = (c, ailLu) => (c.ailleursEtat === 'rien trouvé' ? 'rien trouvé' : c.ailleursEtat === 'prevu' ? 'prévu à 18\u00A0h\u00A020' : c.ailleursEtat === 'pas encore cherché' ? 'recherche…' : c.ailleursEtat && c.ailleursEtat !== 'ok' ? 'à relire' : ailLu ? 'aucune offre' : 'recherche…');
     const etatOff = (o) => (o.etat === 'introuvable' || o.etat === 'sans prix' ? o.etat : o.etat === 'pas encore relu' || !o.etat ? 'recherche…' : 'à relire');
     const lignesPrix = (j) => h('div', {class: 'jx-grps'}, (j.cases || []).map((c) => {
       const o = c.officiel || {}, a = c.ailleurs, ailLu = !!(j.maj && j.maj.ailleurs);
@@ -15371,7 +15372,7 @@ void main(){
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'sujets', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'esp-ic', html: icon('sujets', 18)}), h('span', {class: 'esp-n', text: 'Sujets'}),
           h('b', {class: 'esp-v', text: !SJ.data ? 'Sujets' : c.attend_lui ? c.attend_lui + (c.attend_lui > 1 ? ' prêts pour toi' : ' prêt pour toi') : c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours'}),
           h('span', {class: 'esp-s hr-clip', text: !SJ.data ? 'Tes affaires, de A à Z' : inv.etat === 'en_cours' ? 'Inventaire en cours…' : inv.etat === 'jamais' ? 'Inventaire à lancer' : c.attend_lui && c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours' + (c.bloques ? ' · ' + c.bloques + ' bloqué' + (c.bloques > 1 ? 's' : '') : '')}));
-        if (n) b.append(h('span', {class: 'esp-sig lui', role: 'img', 'aria-label': 'attend ta réponse'}));
+        if (n) b.append(h('span', {class: 'esp-sig lui', text: String(n), role: 'img', 'aria-label': 'attend ta réponse'}));
         g.prepend(b);
         const rw = el.querySelector('.esp-row[data-go="equipe"] b'); if (rw && /dossiers/.test(rw.textContent)) rw.textContent = 'Équipe et routines';   /* 0.187.0 : plus d'écran Dossiers */
       }; }
@@ -16064,7 +16065,31 @@ void main(){
       if (b) return 'Jusqu’à ' + (memeJour(b, n) ? trHm(b) : trQuand(b));
       return 'Depuis ' + (memeJour(a, n) ? trHm(a) : trQuand(a));
     };
-    const trMajCount = (l) => (l ? (+l.majeures || (Array.isArray(l.incidents) ? l.incidents.filter((x) => x && x.majeure).length : 0)) : 0);
+    const trYmd = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    const trEstDuJour = (inc) => {
+      if (!inc || typeof inc !== 'object') return false;
+      const auj = trYmd(new Date()), a = trParseDate(inc.debut), b = trParseDate(inc.fin);
+      if (a) {
+        const yA = trYmd(a);
+        if (yA === auj) return true;
+        if (yA > auj) return false;
+        if (b && +b - +a <= 24 * 3600e3 && trYmd(b) === auj && Date.now() <= +b) return true;
+        return false;
+      }
+      if (b) return trYmd(b) === auj;
+      const u = trParseDate(inc.updatedAt || inc.updated_at || inc.notifieA);
+      return u ? trYmd(u) === auj : false;
+    };
+    const trIncsJour = (l) => (l && Array.isArray(l.incidents) ? l.incidents.filter(trEstDuJour) : []);
+    const trLigneEtat = (l) => {
+      if (!l) return 'inconnu';
+      if (l.etat === 'erreur' || l.etat === 'inconnu') return l.etat;
+      if (!Array.isArray(l.incidents)) return l.etat || 'normal';
+      const incs = trIncsJour(l);
+      return incs.some((x) => x && x.majeure) ? 'majeure' : incs.length ? 'mineure' : 'normal';
+    };
+    const trMajCount = (l) => (l ? (Array.isArray(l.incidents) ? trIncsJour(l).filter((x) => x && x.majeure).length : (+l.majeures || 0)) : 0);
+    const trMinCount = (l) => (l ? (Array.isArray(l.incidents) ? trIncsJour(l).filter((x) => x && !x.majeure).length : (+l.mineures || 0)) : 0);
     const trTotalMaj = (d) => ((d && Array.isArray(d.lignes)) ? d.lignes.reduce((s, l) => s + trMajCount(l), 0) : 0);
     const trCodeLbl = (code) => (String(code || '').toUpperCase() === 'RERA' ? 'RER A' : String(code || ''));
     const trCleMsg = (cleEtat) => {
@@ -16130,10 +16155,10 @@ void main(){
       if (!d.configure && !d.cleEtat) return ['Indisponible', 'warn'];
       if (!d.configure) return [d.cleEtat === 'absente' ? 'Clé PRIM à poser' : 'Clé à revoir', 'warn'];
       if (maj > 0) return [maj === 1 ? '1 perturbation majeure' : maj + ' perturbations majeures', 'maj'];
-      if (d.erreur || (d.lignes || []).some((l) => l.etat === 'erreur')) return ['Indisponible', 'warn'];
+      if (d.erreur || (d.lignes || []).some((l) => trLigneEtat(l) === 'erreur')) return ['Indisponible', 'warn'];
       if (d.jour && d.jour.surSite === false) return ['En veille', 'veille'];
-      if ((d.lignes || []).some((l) => l.etat === 'mineure' || (+l.mineures || 0) > 0)) return ['Info trafic', 'min'];
-      if ((d.lignes || []).some((l) => l.etat === 'normal')) return ['Fluide', 'ok'];
+      if ((d.lignes || []).some((l) => trLigneEtat(l) === 'mineure' || trMinCount(l) > 0)) return ['Info trafic', 'min'];
+      if ((d.lignes || []).some((l) => trLigneEtat(l) === 'normal')) return ['Fluide', 'ok'];
       return ['En attente', 'inc'];
     }
 
@@ -16154,8 +16179,9 @@ void main(){
 
     function trLigneCard(l, d) {
       const code = String(l.code || '').toUpperCase();
-      const [etatTxt, etatCls] = trEtatPill(l.etat);
-      const incs = Array.isArray(l.incidents) ? l.incidents : [];
+      const etatEff = trLigneEtat(l);
+      const [etatTxt, etatCls] = trEtatPill(etatEff);
+      const incs = trIncsJour(l);
       const majeurs = incs.filter((x) => x && x.majeure);
       const mineurs = incs.filter((x) => x && !x.majeure);
       return h('article', {class: 'card tr-line is-' + etatCls, 'data-tr-ligne': code},
@@ -16163,12 +16189,12 @@ void main(){
           h('div', {class: 'tr-lid'},
             h('span', {class: 'tr-code', 'data-code': code, text: trCodeLbl(code)}),
             h('h3', {class: 'tr-nom', text: String(l.nom || trCodeLbl(code))})),
-          h('span', {class: 'tr-etat is-' + etatCls, 'data-tr-etat': String(l.etat || 'inconnu'), text: etatTxt})),
+          h('span', {class: 'tr-etat is-' + etatCls, 'data-tr-etat': String(etatEff || 'inconnu'), text: etatTxt})),
         l.erreur ? h('p', {class: 'tr-lerr', text: String(l.erreur)}) : null,
         majeurs.length ? h('ul', {class: 'tr-incs'}, majeurs.map((inc) => trIncidentEl(inc, true))) : null,
         mineurs.length ? h('ul', {class: 'tr-incs tr-mins'}, mineurs.map((inc) => trIncidentEl(inc, false))) : null,
         !l.erreur && !majeurs.length && !mineurs.length
-          ? h('p', {class: 'tr-vide', text: l.etat === 'normal' ? 'Trafic normal, aucune perturbation signalée.' : !d.configure ? (d.cleEtat ? 'Clé PRIM requise pour consulter cette ligne.' : 'Serveur JARVIS indisponible.') : 'En attente du prochain contrôle PRIM.'})
+          ? h('p', {class: 'tr-vide', text: etatEff === 'normal' ? 'Trafic normal, aucune perturbation signalée.' : !d.configure ? (d.cleEtat ? 'Clé PRIM requise pour consulter cette ligne.' : 'Serveur JARVIS indisponible.') : 'En attente du prochain contrôle PRIM.'})
           : null);
     }
 
@@ -16212,7 +16238,8 @@ void main(){
       const lignes = Array.isArray(d.lignes) && d.lignes.length ? d.lignes : TR_DEF_LIGNES;
       el.append(h('section', {class: 'tr-lines', id: 'tr-lignes', 'aria-label': 'Lignes surveillées'}, lignes.map((l) => trLigneCard(l, d))));
 
-      const hist = Array.isArray(d.historique) ? d.historique : [];
+      const aujY = trYmd(new Date());
+      const hist = (Array.isArray(d.historique) ? d.historique : []).filter((x) => { const dt = x && trParseDate(x.notifieA); return dt && trYmd(dt) === aujY; });
       if (hist.length) {
         el.append(h('section', {class: 'panel tr-hist', id: 'tr-historique'},
           h('header', {class: 'panel-h'},
@@ -16292,7 +16319,7 @@ void main(){
         VE150(el); trLoad();
         const g = el.querySelector('.esp-grid'); if (!g || !trOn()) return;
         const d = TR.data, maj = trTotalMaj(d), ls = (d && d.lignes) || [];
-        const errL = ls.some((l) => l.etat === 'erreur');
+        const errL = ls.some((l) => trLigneEtat(l) === 'erreur');
         const cleAbs = !!(d && !d.configure && d.cleEtat === 'absente');
         const cleErr = !!(d && !d.configure && d.cleEtat && d.cleEtat !== 'absente' && d.cleEtat !== 'ok');
         const srvIndispo = !!(d && !d.configure && !d.cleEtat);
@@ -16303,7 +16330,7 @@ void main(){
           : maj > 0 ? (maj === 1 ? '1 alerte' : maj + ' alertes')
           : (d.erreur || errL) ? 'Indisponible'
           : (d.jour && d.jour.surSite === false) ? 'En veille'
-          : ls.some((l) => l.etat === 'mineure' || (+l.mineures || 0) > 0) ? 'Info trafic'
+          : ls.some((l) => trLigneEtat(l) === 'mineure' || trMinCount(l) > 0) ? 'Info trafic'
           : 'Fluide';
         const sTxt = !d ? 'T13 & RER A'
           : srvIndispo ? 'Serveur indisponible'
@@ -16326,9 +16353,8 @@ void main(){
         } catch (e) { /* rien */ }
       }; }
     (SEL.signaux = SEL.signaux || {}).trafic = () => {
-      const d = TR.data, maj = trTotalMaj(d);
-      const ms = (x) => { const dt = trParseDate(x); return dt ? +dt : 0; };
-      const neuf = Math.max(0, ...((d && d.historique) || []).map((x) => ms(x.notifieA)));
+      const d = TR.data, maj = trTotalMaj(d), aujY = trYmd(new Date());
+      const neuf = Math.max(0, ...((d && d.historique) || []).map((x) => { const dt = trParseDate(x && x.notifieA); return dt && trYmd(dt) === aujY ? +dt : 0; }));
       return {toi: maj, neuf};
     };
     const VU150 = voirUrl;
@@ -16372,7 +16398,7 @@ void main(){
        par agent (son rôle, sa version, ses nouveautés), « Ouvrir son espace » et « Demander la mise à jour » (gardée par le serveur, lue par
        Claude Code avec l'outil jarvis_versions). La page OpenBot n'a plus qu'un lien vers elle. */
     const AG_ROLE = {openbot: ['Ton assistant : mails, relances, Veille du matin, Réveil, Bilan ; ses bots spécialisés (voyage, sorties, achats, recherche).', 'equipe'],
-      nod: ['Les routines du web : prix suivis, jeux, sorties, veille IA.', 'nod'], hermes: ['Hermes du portail : CRA et notes de frais sur le portail.', 'travail']};
+      nod: ['Les routines du web : prix suivis, jeux, sorties, veille IA.', 'nod'], hermes: ['Hermes du portail : CRA et notes de frais sur le portail.', 'hermes']};
     const vrDemander = (id, annuler, btn) => {
       if (btn) { btn.disabled = true; btn.textContent = annuler ? 'Annulation…' : 'Envoi…'; }
       const api = vrApi();
@@ -16536,6 +16562,262 @@ void main(){
   { const SD178 = SHEETCFG.demande;
     SHEETCFG.demande = (d) => { const c = SD178(d), pr = c && d && d.live ? prepOf(d) : null; if (!pr) return c;
       const T = c.extraTop; c.extraTop = () => h('div', {class: 'stack'}, prepLigne(d), T ? T() : null); return c; }; }
+
+  /* ===== JARVIS OS 0.191.0 : espace « Hermes » (hermes-portail et ses routines) ===== */
+  {
+    TITLES.hermes = 'Hermes'; NAVLBL.hermes = 'Hermes';
+    ICONS.hermes = '<rect x="5" y="4" width="14" height="16" rx="3"/><path d="M9 9h6M9 13h6M9 17h4"/>';
+    const HM = {data: null, at: 0, loading: null, f: 'routines'};
+    const HM_SANS = {ok: false, coffre: {disponible: false, existe: false, ouvert: false, depuis: null, secrets: 0, bloque: 0}, principal: {actif: false, passerelle: 'arrêtée', routines: 0}, routines: [], outils: [], limites: []};
+    const hmSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.hermesPortail ? window.JarvisServeur.hermesPortail : null);
+    const hmApi = () => (SRV_OS ? hmSrv() : (window.__HERMES_PORTAIL_ADMIN || (window.__HERMES_PORTAIL ? {lire: () => Promise.resolve(window.__HERMES_PORTAIL)} : null)));
+    const hmOn = () => (SRV_OS ? !!hmSrv() : !!(window.__HERMES_PORTAIL_ADMIN || window.__HERMES_PORTAIL));
+    const hmStatut = (st) => (st === 'bloque' ? ['Action requise', 'bloque'] : st === 'en_cours' ? ['En cours', 'cours'] : st === 'ok' ? ['À jour', 'ok'] : ['En attente', 'attente']);
+    const hmQuand = (v) => {
+      if (!v) return '';
+      const t = typeof v === 'number' ? v : Date.parse(v);
+      if (!t || isNaN(t)) return String(v);
+      const d = new Date(t), n = new Date();
+      const k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+      const hh = d.getHours() + '\u00A0h\u00A0' + pad2(d.getMinutes());
+      return (k === 0 ? 'aujourd’hui' : k === -1 ? 'hier' : fmt(d, {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '')) + ' à ' + hh;
+    };
+
+    function hmLoad(force) {
+      const api = hmApi();
+      if (!hmOn() || !api || HM.loading || (!force && HM.data && Date.now() - HM.at < 30000)) return HM.loading;
+      const avant = JSON.stringify(HM.data);
+      HM.loading = Promise.resolve(api.lire())
+        .then((d) => { HM.data = d && typeof d === 'object' && Array.isArray(d.routines) ? d : HM_SANS; })
+        .catch(() => { HM.data = HM_SANS; })
+        .finally(() => {
+          HM.at = Date.now(); HM.loading = null;
+          try { window.__SIG120 && window.__SIG120.porte(); } catch (e) { /* rien */ }
+          const a = document.activeElement;
+          if (JSON.stringify(HM.data) !== avant && (TAB === 'hermes' || TAB === 'espaces') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderView(true);
+        });
+      return HM.loading;
+    }
+    setInterval(() => { if (!document.hidden && hmOn() && (TAB === 'hermes' || TAB === 'espaces')) hmLoad(); }, 60000);
+
+    function hmRelancerSemaine(r) {
+      if (SRV_OS && window.JarvisServeur && window.JarvisServeur.jours) {
+        const jApi = window.JarvisServeur.jours;
+        return Promise.resolve(jApi.semaine(r.lundi)).then((s) => {
+          if (s && s.empreinte && !s.bloque && typeof jApi.semaineConfirmer === 'function') {
+            return Promise.resolve(jApi.semaineConfirmer(s.lundi || r.lundi, s.empreinte)).then((res) => {
+              if (res && res.ok) return {ok: true};
+              return {ok: false, goTravail: true};
+            });
+          }
+          return {ok: false, goTravail: true};
+        }).catch(() => ({ok: false, goTravail: true}));
+      }
+      if (!SRV_OS && window.__HERMES_PORTAIL_ADMIN && typeof window.__HERMES_PORTAIL_ADMIN.relancer === 'function') {
+        return Promise.resolve(window.__HERMES_PORTAIL_ADMIN.relancer(r.id));
+      }
+      return Promise.resolve({ok: false, goTravail: true});
+    }
+
+    function hmOuvrir(id) {
+      const rs = (HM.data && HM.data.routines) || [], r = rs.find((x) => x.id === id);
+      if (!r) return;
+      let confirme = false, busy = false, noteMsg = '', noteErr = false;
+      const boite = h('div', {class: 'hm-sheet', 'data-hm-sheet': r.id});
+      const peindre = () => {
+        const [stTxt, stCls] = hmStatut(r.statut);
+        const faits = [
+          ['Fréquence', r.frequence || 'Automatique'],
+          ['Dernier passage', r.derniere ? [r.derniere.quand ? hmQuand(r.derniere.quand) : '', r.derniere.quoi || ''].filter(Boolean).join(' · ') : 'Aucun pour le moment'],
+          ['Prochain passage', r.prochaine || 'Selon la fenêtre']
+        ];
+        if (r.signe && r.signe.dit) faits.push(['CRA signé', r.signe.dit]);
+        const acts = [
+          h('button', {type: 'button', class: 'btn main', 'data-hm': 'ouvrir-travail', onclick: () => { closeSheet(); go(r.lienTravail || 'travail'); }}, 'Ouvrir dans Travail ›')
+        ];
+        if (r.id === 'cra-semaine' && r.peutRelancer) {
+          const btnRel = h('button', {
+            type: 'button',
+            class: 'btn' + (confirme ? ' main' : ''),
+            'data-hm': 'relancer',
+            disabled: busy ? '' : null,
+            onclick: () => {
+              if (busy) return;
+              if (!confirme) { confirme = true; peindre(); return; }
+              busy = true; confirme = false; peindre();
+              hmRelancerSemaine(r).then((res) => {
+                busy = false;
+                if (res && res.goTravail) { closeSheet(); go('travail'); return; }
+                if (res && res.ok) {
+                  noteMsg = 'Relance demandée pour Hermes.'; noteErr = false;
+                  r.peutRelancer = false; r.statut = 'en_cours'; r.toi = null;
+                  Promise.resolve(hmLoad(true)).then(() => peindre());
+                } else {
+                  noteMsg = (res && res.error) || 'Relance impossible pour le moment.'; noteErr = true;
+                  peindre();
+                }
+              });
+            }
+          }, busy ? 'Relance…' : confirme ? 'Confirmer : relancer Hermes' : 'Relancer Hermes');
+          acts.push(btnRel);
+        }
+        const etapes = Array.isArray(r.etapes) ? r.etapes : [];
+        boite.replaceChildren(
+          h('div', {class: 'hm-sh-tete'},
+            h('span', {class: 'hm-pill is-' + stCls, 'data-hm': 'sheet-etat', text: stTxt}),
+            r.resume ? h('p', {class: 'hm-sh-res', text: String(r.resume)}) : null),
+          r.toi ? h('p', {class: 'hm-sh-toi', text: String(r.toi)}) : null,
+          h('dl', {class: 'sheet-facts'}, faits.map(([k, v]) => h('div', {}, h('dt', {text: k}), h('dd', {text: String(v)})))),
+          etapes.length ? h('div', {class: 'hm-sh-et'}, h('h3', {text: 'Étapes'}),
+            h('div', {class: 'hmp-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')})))) : null,
+          noteMsg ? h('p', {class: 'ra-ordre ' + (noteErr ? 'ko' : 'ok'), role: noteErr ? 'alert' : 'status', text: noteMsg}) : null,
+          h('div', {class: 'hm-sh-acts'}, acts)
+        );
+      };
+      peindre();
+      openSheet({title: r.titre, kicker: 'Hermes · portail', say: '', actions: [], extra: () => boite});
+    }
+
+    function hmTabRoutines(el, d) {
+      const rs = Array.isArray(d.routines) ? d.routines : [];
+      const cf = d.coffre || {};
+      const pr = d.principal || {};
+      const bl = rs.filter((r) => r.statut === 'bloque');
+      const heroCls = !d.ok ? 'warn' : bl.length || (cf.disponible && !cf.ouvert) ? 'bloque' : 'ok';
+      const heroTxt = !d.ok ? 'Indisponible' : bl.length ? (bl.length === 1 ? '1 action requise' : bl.length + ' actions requises') : (cf.disponible && !cf.ouvert) ? 'Coffre fermé' : 'Actif';
+      const coffreTxt = !cf.disponible ? 'Non installé' : cf.ouvert ? 'Ouvert (' + (cf.secrets || 0) + ' secrets)' : 'Fermé (à déverrouiller)';
+      const prinTxt = pr.actif ? 'Actif (' + (pr.routines || 0) + ' routines)' : 'Arrêté (remplacé par OpenBot et Nod)';
+      el.append(h('section', {class: 'card hm-hero is-' + heroCls, 'data-hm': 'hero'},
+        h('div', {class: 'hm-hh'},
+          h('div', {class: 'hm-ht'},
+            h('b', {text: 'Hermes du portail'}),
+            h('small', {text: 'CRA et notes de frais sur le portail'})),
+          h('span', {class: 'hm-pill is-' + heroCls, 'data-hm': 'hero-etat', text: heroTxt})),
+        h('dl', {class: 'hm-dl'},
+          h('div', {}, h('dt', {text: 'Routines'}), h('dd', {text: rs.length ? rs.length + (rs.length > 1 ? ' routines suivies' : ' routine suivie') : 'Aucune'})),
+          h('div', {}, h('dt', {text: 'Coffre'}), h('dd', {'data-hm': 'coffre', text: coffreTxt})),
+          h('div', {}, h('dt', {text: 'Hermes principal'}), h('dd', {'data-hm': 'principal', text: prinTxt}))),
+        h('div', {class: 'hm-acts'},
+          h('button', {type: 'button', class: 'btn sm', 'data-hm': 'travail', onclick: () => go('travail')}, 'Ouvrir Travail ›'))));
+
+      if (!d.ok) el.append(h('p', {class: 'tr-banner is-warn', 'data-hm': 'indispo', text: 'Hermes du portail est indisponible pour le moment.'}));
+
+      const pn = h('section', {class: 'panel', id: 'hm-routines'},
+        h('header', {class: 'panel-h'},
+          h('h2', {text: 'Routines du portail'}),
+          h('span', {class: 'aside', text: rs.length + (rs.length > 1 ? ' routines' : ' routine')})));
+      if (!rs.length) {
+        pn.append(h('p', {class: 'empty', text: 'Aucune routine du portail signalée.'}));
+      } else {
+        pn.append(h('ul', {class: 'hm-list'}, rs.map((r) => {
+          const [stTxt, stCls] = hmStatut(r.statut);
+          const etapes = Array.isArray(r.etapes) ? r.etapes : [];
+          return h('li', {},
+            h('button', {type: 'button', class: 'hm-r is-' + stCls, 'data-hm-r': r.id, onclick: () => hmOuvrir(r.id)},
+              h('div', {class: 'hm-rt'},
+                h('b', {text: String(r.titre || '')}),
+                h('span', {class: 'hm-pill is-' + stCls, text: stTxt})),
+              r.frequence ? h('small', {class: 'hm-rf', text: String(r.frequence)}) : null,
+              r.resume ? h('p', {class: 'hm-rr', text: String(r.resume)}) : null,
+              etapes.length ? h('div', {class: 'hmp-etapes'}, etapes.map((e) => h('span', {class: 'hm-etape' + (e[1] ? ' is-' + e[1] : ''), text: String(e[0] || '')}))) : null));
+        })));
+      }
+      el.append(pn);
+    }
+
+    function hmTabOutils(el, d) {
+      const outils = Array.isArray(d.outils) ? d.outils : [], lims = Array.isArray(d.limites) ? d.limites : [];
+      el.append(h('section', {class: 'panel', id: 'hm-outils'},
+        h('header', {class: 'panel-h'}, h('h2', {text: 'Ses outils et ses limites'}), h('span', {class: 'aside', text: outils.length ? outils.length + ' outils' : ''})),
+        outils.length ? h('p', {class: 'hr9-intro', text: 'Ce que hermes-portail utilise uniquement pour le portail :'}) : null,
+        outils.length ? h('ul', {class: 'nd-outils'}, outils.map((o) => h('li', {'data-hm-outil': o.nom}, h('code', {text: String(o.nom || '')}), h('small', {text: String(o.role || '')})))) : h('p', {class: 'empty', text: 'Aucun outil déclaré.'}),
+        lims.length ? h('h3', {class: 'nd-lim-t', text: 'Ce qu’il ne fait jamais'}) : null,
+        lims.length ? h('ul', {class: 'nd-lim'}, lims.map((x) => h('li', {text: String(x)}))) : null));
+    }
+
+    VIEWS.hermes = (el) => {
+      hmLoad();
+      if (!hmOn()) { el.append(emptyState('L’espace Hermes arrive avec la mise à jour de ton serveur.')); return; }
+      if (!HM.data) { el.append(emptyState('Lecture des routines d’Hermes…')); return; }
+      const d = HM.data;
+      el.append(h('div', {class: 'seg ux-seg hm-seg', role: 'group', 'aria-label': 'Filtre Hermes'},
+        [['routines', 'Routines'], ['outils', 'Outils & limites']].map(([k, lbl]) =>
+          h('button', {type: 'button', 'aria-pressed': String(HM.f === k), 'data-f': k, onclick: () => { HM.f = k; const sc = $('scroller'); renderView(true); if (sc) sc.scrollTop = 0; }}, lbl))));
+      if (HM.f === 'outils') hmTabOutils(el, d);
+      else hmTabRoutines(el, d);
+    };
+
+    document.head.append(h('style', {id: 'hermes-191', text: ''
+      + 'html.theme-holo :is(.esp-tile,.esp-row)[data-go="hermes"]{--tint:#a78bfa}'
+      + '.hm-hero,.hm-hero *,.hm-r,.hm-r *,.hm-sheet,.hm-sheet *{box-sizing:border-box}'
+      + '.seg.ux-seg.hm-seg button{min-height:42px}'
+      + '.hm-hero{width:100%;margin:0 0 12px;padding:16px;display:grid;gap:12px;min-width:0;overflow:hidden}'
+      + '.hm-hero.is-bloque,.hm-hero.is-warn{border-color:rgba(var(--warn),.45)}'
+      + '.hm-hh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}'
+      + '.hm-ht{display:grid;gap:3px;min-width:0;flex:1 1 160px}.hm-ht b{font-size:17px;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}'
+      + '.hm-ht small{font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
+      + '.hm-dl{margin:0;display:grid;gap:8px;min-width:0}'
+      + '.hm-dl > div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0;padding-top:7px;border-top:1px solid rgba(var(--c1),.14)}'
+      + '.hm-dl dt{font-size:12.5px;color:var(--muted);flex:0 0 auto}.hm-dl dd{margin:0;font-size:13.5px;font-weight:500;color:var(--fg);text-align:right;flex:1 1 170px;min-width:0;overflow-wrap:anywhere}'
+      + '.hm-acts,.hm-sh-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.hm-acts .btn,.hm-acts .btn.sm,.hm-sh-acts .btn,.hm-sh-acts .btn.sm{min-height:44px}'
+      + '.hm-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:600 12px/1.25 var(--sans);white-space:nowrap;border:1px solid rgba(var(--c1),.3)}'
+      + '.hm-pill.is-ok{color:rgb(var(--c2));background:rgba(var(--c2),.10);border-color:rgba(var(--c2),.45)}'
+      + '.hm-pill.is-cours{color:#bae6fd;background:rgba(var(--c1),.10);border-color:rgba(var(--c1),.36)}'
+      + '.hm-pill.is-bloque,.hm-pill.is-warn{color:#fde68a;background:rgba(var(--warn),.12);border-color:rgba(var(--warn),.45)}'
+      + '.hm-pill.is-attente{color:var(--muted);background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}'
+      + '.hm-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0}'
+      + '.hm-r{width:100%;min-height:44px;display:grid;gap:6px;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid rgba(var(--c1),.24);background:rgba(var(--k1),.62);color:var(--fg);font:inherit;cursor:pointer;min-width:0;overflow:hidden}'
+      + '.hm-r.is-bloque{border-color:rgba(var(--warn),.48)}'
+      + '.hm-rt{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}.hm-rt b{font-size:15px;font-weight:700;line-height:1.3;min-width:0;flex:1 1 150px;overflow-wrap:anywhere}'
+      + '.hm-rf{font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
+      + '.hm-rr{margin:0;font-size:13.5px;line-height:1.4;color:var(--fg);opacity:.92;overflow-wrap:anywhere}'
+      + '.hmp-etapes{display:flex;flex-wrap:wrap;gap:6px;min-width:0}'
+      + '.hm-etape{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font:500 11.5px/1.25 var(--sans);border:1px solid rgba(var(--c1),.22);color:var(--muted)}'
+      + '.hm-etape.is-fait{color:rgb(var(--c2));border-color:rgba(var(--c2),.4);background:rgba(var(--c2),.08)}'
+      + '.hm-etape.is-encours{color:#bae6fd;border-color:rgba(var(--c1),.42);background:rgba(var(--c1),.10)}'
+      + '.hm-etape.is-bloque{color:#fde68a;border-color:rgba(var(--warn),.45);background:rgba(var(--warn),.10)}'
+      + '.hm-sheet{display:grid;gap:12px;min-width:0}.hm-sh-tete{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.hm-sh-res{margin:0;font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}'
+      + '.hm-sh-toi{margin:0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.4;color:#fde68a;background:rgba(var(--warn),.10);border:1px solid rgba(var(--warn),.38);overflow-wrap:anywhere}'
+      + '.hm-sh-et{display:grid;gap:6px}.hm-sh-et h3{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}'}));
+
+    /* Tuile Espaces : juste après Nod (pour préserver sorties=5, nod=equipe+1, hermes=nod+1, pages=trafic-1, trafic=veille-ia-1) */
+    { const VE191 = VIEWS.espaces;
+      VIEWS.espaces = (el) => {
+        VE191(el); hmLoad();
+        const g = el.querySelector('.esp-grid'); if (!g || !hmOn()) return;
+        const d = HM.data, rs = (d && Array.isArray(d.routines)) ? d.routines : [], bl = rs.filter((r) => r.statut === 'bloque');
+        const cfFerme = !!(d && d.coffre && d.coffre.disponible && !d.coffre.ouvert), indispo = !!(d && !d.ok);
+        const vTxt = !d ? 'Hermes' : indispo ? 'Indisponible' : bl.length ? 'Action requise' : rs.length + (rs.length > 1 ? ' routines' : ' routine');
+        const sTxt = !d ? 'CRA et notes de frais' : indispo ? 'Serveur indisponible' : bl.length ? (bl[0].titre || 'Portail') + ' bloqué' : cfFerme ? 'Coffre fermé sur le serveur' : 'CRA, frais et télétravail';
+        const b = h('button', {type: 'button', class: 'esp-tile' + (bl.length || indispo ? ' amb' : ''), 'data-go': 'hermes', onclick: () => go('hermes')},
+          h('span', {class: 'esp-ic', html: icon('hermes', 18)}), h('span', {class: 'esp-n', text: 'Hermes'}),
+          h('b', {class: 'esp-v', text: vTxt}), h('span', {class: 'esp-s hr-clip', text: sTxt}));
+        const nd = g.querySelector('[data-go="nod"]');
+        if (nd) nd.after(b); else g.append(b);
+        try {
+          const sg = window.__SIG120 && window.__SIG120.lire('hermes');
+          if (sg && sg.toi) b.append(h('span', {class: 'esp-sig lui', 'aria-label': sg.toi + ' à voir', text: String(sg.toi)}));
+        } catch (e) { /* rien */ }
+      }; }
+    (SEL.signaux = SEL.signaux || {}).hermes = () => {
+      const d = HM.data, rs = (d && Array.isArray(d.routines)) ? d.routines : [];
+      return {toi: rs.filter((r) => r.statut === 'bloque').length, neuf: 0};
+    };
+    const GO191 = go;
+    go = function (id, keep) { if (id === 'hermes' && TAB !== 'hermes') HM.f = 'routines'; return GO191(id, keep); };
+    const VU191 = voirUrl;
+    voirUrl = function (hash) {
+      const s = String(hash || '');
+      if (s === '#hermes') { hmLoad(true); return VU191(hash); }
+      const m = s.match(/^#voir-hermes-([a-z0-9-]{2,40})$/);
+      if (!m) return VU191(hash);
+      try { history.replaceState(null, '', '#hermes'); } catch (e) { /* rien */ }
+      HM.f = 'routines'; go('hermes'); Promise.resolve(hmLoad(true)).then(() => setTimeout(() => hmOuvrir(m[1]), 250));
+      return true;
+    };
+    window.__HM191 = {load: hmLoad, vue: () => HM.data, ouvrir: hmOuvrir};
+    if (hmOn()) setTimeout(() => hmLoad(true), 2500);
+  }
 
   boot();
 })();

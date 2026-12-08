@@ -59,6 +59,7 @@ import {catalogue as catalogueAgents} from './relier.mjs';   /* 0.171.0 : « Rel
 import {createPages} from './pages.mjs';   /* 0.152.0 : les pages surveillées (changedetection.io du serveur) */   /* 0.149.0 : la recherche web privée (SearXNG du serveur) */
 import {limiteDe, estLimite, heureParis, ecritureFaite, createAvisRelance} from './limite.mjs';   /* 0.89.0 : la relance automatique après la limite du forfait */
 import {createHermesAdmin, remiseDe} from './hermes-admin.mjs';
+import {createHermesPortailEspace} from './hermes-portail-espace.mjs';   /* 0.191.0 : espace Hermes du portail (routines, coffre, outils, limites) */
 import {createCommandes} from './commandes.mjs';
 import {createInitiatives} from './initiatives.mjs';
 import {createVersions} from './versions.mjs';   /* 0.164.0 : les nouvelles versions d'OpenBot, Nod et Hermes, notifiées avec leurs nouveautés */
@@ -69,7 +70,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, bilanTexte, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.191.0';
+const VERSION = '0.192.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2582,6 +2583,7 @@ const NOD_ESPACE = createNodEspace({nod: NOD, confFile: NOD_ROUTINES_CONF, S, no
   }});
 { const t = setTimeout(() => { NOD_ESPACE.garderAVide(); setInterval(() => NOD_ESPACE.garderAVide(), 10 * 60e3).unref(); }, 2 * 60e3); if (t.unref) t.unref(); }
 const JEUX = createJeux({file: path.join(DATA, 'jeux.json'), images: path.join(DATA, 'jeux-images'), now, log: (t) => console.log(t), ailleurs: process.env.JARVIS_JEUX_AILLEURS === 'nod' ? 'nod' : 'claude',
+  lancerNod: async (nom) => { const r = await NOD_ESPACE.lancer(nom); const b = r && r.body; return {ok: !!(b && b.ok), cooldown: !!(b && /Déjà lancée/i.test(String(b.error || '')))}; },
   sources: sourcesJeux({steamBase: process.env.JARVIS_STEAM_URL || undefined, psnBase: process.env.JARVIS_PSN_URL || undefined, ggCle: process.env.JARVIS_GGDEALS_CLE || ''}),   /* 0.170.0 : sa clé GG.deals (jarvis-os/ggdeals/cle.sh) */
   claude: (o) => { const box = path.join(DATA, 'jeux-claude'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
     return runClaude({kind: 'jeux', titre: 'Jeux : les prix ailleurs', ...o, model: MODELS.equilibre, cwd: box, settings: guardSettings('chat')}); },
@@ -2617,6 +2619,8 @@ const TRAFIC = createTrafic({
   },
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'high'}) : Promise.resolve([]))
 });
+/* 0.191.0 : espace Hermes (routines hermes-portail, coffre, outils et limites, derrière authed uniquement, aucun outil MCP) */
+const HERMES_PORTAIL_ESPACE = createHermesPortailEspace({travail: TRAVAIL, jours: JOURS, coffre: COFFRE, hermesAdmin: HERMES_ADMIN, now});
 function installEcoute() {
   if (ECOUTE_INSTALL.state === 'running') return ECOUTE_INSTALL;
   const log = path.join(DATA, 'ecoute-install.log');
@@ -3302,6 +3306,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/versions/demander' && req.method === 'POST') { const b = await readBody(req); const r = VERSIONS.demander(String((b && b.id) || ''), {annuler: !!(b && b.annuler)}); return json(res, r.ok ? 200 : r.status, r.ok ? r.etat : {ok: false, error: r.error}); }   /* 0.165.0 */
       if (p === '/api/versions/verifier' && req.method === 'POST') { const e = VERSIONS.etat(); return json(res, 200, now() - (e.verifieLe || 0) < 10 * 60e3 ? e : await VERSIONS.verifier()); }   /* 0.164.0 : « Vérifier maintenant », 10 min d'écart au moins */
       if (p === '/api/hermes/routines' && req.method === 'GET') return json(res, 200, HERMES_ADMIN.liste());   /* 0.92.0 : les routines d'Hermes en direct, ou « indisponible » et pourquoi */
+      if (p === '/api/hermes/portail') { const r = await HERMES_PORTAIL_ESPACE.traiter(req, p, url, {readBody}); if (r) return json(res, r.status, r.body); }
       if (p === '/api/routines' && req.method === 'GET') return json(res, 200, {routines: ROUT.liste(), brief: S.brief || null});
       if (p === '/api/routines/lire' && req.method === 'POST') { const b = await readBody(req), l = lirePhrase(b.phrase); return json(res, 200, {lu: l, quand: l.erreur ? '' : quandDit(l)}); }
       if (p === '/api/routines' && req.method === 'POST') { const r = ROUT.ajouter(await readBody(req)); return json(res, r.ok ? 200 : 400, {...r, routines: ROUT.liste()}); }
