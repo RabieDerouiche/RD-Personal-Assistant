@@ -45,16 +45,19 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
   et la file n'a qu'une entrée, du 26/11 : à éclaircir dans la demande suivante ; (3) la consommation de JARVIS lui-même est
   négligeable ; (4) « Serveur JARVIS 4 » relit 358 000 jetons par étape : à remplacer à la prochaine demande ; (5) le tri léger
   avant réveil n'a aucune base mesurée : pas construit.
-- **Fait, vert ici (0.183.0, `docs/jarvis-os.md`, `docs/journal-jarvis.md` 8/12)** : relevé d'usage chiffré écrit par le garde
-  d'OpenBot, compte des passages par routine, `/api/conso` étendue, panneau « OpenBot cette semaine » (Équipe › Coût). Pas encore
-  sur le serveur : il faut `garde.sh installer` (demande nᵒ 13).
+- **Dans main (PR #474, `1c307cb`, CI verte sur les quatre tâches)** : 0.182.0 et 0.183.0 (relevé d'usage chiffré écrit par le
+  garde d'OpenBot, compte des passages par routine, `/api/conso` étendue, panneau « OpenBot cette semaine » dans Équipe › Coût :
+  `docs/jarvis-os.md`, `docs/journal-jarvis.md` 8/12).
 - **Défaut de banc trouvé le 8/12** : le segment « la frise des 14 jours » de l'app cassait le matin (un passage fictif tombait
-  au 15ᵉ jour) ; corrigé dans la page (la liste suit les 14 jours de la frise). C'est ce qui a rougi la CI de la 0.182.0.
-- **Reste du chantier, dans l'ordre** : fusion (CI verte) puis demande nᵒ 13 à une session du serveur neuve (étape 0, contrôles
-  de la 0.182.0, `garde.sh installer`, lectures du courrier : pourquoi aucun réveil n'est venu du courrier) ; optimisation des
-  bancs (bout en bout : attentes fixes à remplacer par des attentes sur un état) ; session quotidienne des mises à jour (une tâche
-  « session neuve à chaque passage » créée par l'outil part SANS connecteur, donc sans `jarvis_versions` : la session persistante
-  reste, à remplacer régulièrement).
+  au 15ᵉ jour) ; corrigé dans la page (la liste suit les 14 jours de la frise).
+- **Sur le serveur** : demande nᵒ 13 envoyée le 8/12 à 9 h 12 à « Serveur JARVIS 5 » (`session_01JvDfx1NL4uwdTMCh3jsxit`,
+  neuve ; à passer en mode auto par le propriétaire) : étape 0, `garde.sh installer`, lectures du courrier
+  (`docs/demandes-serveur-en-attente.md`). Compte rendu à lire et à noter.
+- **Reste** : optimisation des bancs (en cours : attentes sur un état dans le banc de bout en bout, un seul passage de CI par
+  poussée) ; session quotidienne des mises à jour (une tâche « session neuve à chaque passage » créée par l'outil part SANS
+  connecteur, donc sans `jarvis_versions` : la session persistante reste, à remplacer régulièrement) ; mise à jour d'OpenBot
+  0.85.0 → 0.86.1 (compaction à 200 000 jetons) : à demander par lui dans JARVIS ; le tri léger avant réveil n'a pas de base
+  mesurée : pas construit.
 
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :

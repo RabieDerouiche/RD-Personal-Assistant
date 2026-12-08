@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 8/12/2026, 9 h 12, à « Serveur JARVIS 5 », session neuve ; main au commit `1c307cb`, PR #474) : demande groupée nᵒ 13, JARVIS 0.183.0, relevé d'usage d'OpenBot, lectures du courrier**
+- Étape 0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, `git -C /root/rd pull --ff-only`, version servie 0.183.0 (pas entre 12 h 15 et 13 h 20 ; aucune mission ni routine en cours).
+- Étape 1 : `sudo bash jarvis-os/openbot/garde.sh installer` depuis `/root/rd` ; contrôles : dossier et fichier du relevé (root:jarvis 750 et 640), lisible par jarvis, minuterie active, passage du service sous l'unité durcie (`Result=success`), `garde.sh usage` (le tableau), `garde.sh etat` (3 routines, rien de changé).
+- Étape 2, lectures seules : état du courrier (dates, erreur, nombres, jamais un objet ni un expéditeur), Google relié, nombre de jetons `courrier` et `executant`, interrupteurs de l'unité, lignes du journal, nombre de lignes de l'onglet Expéditeurs par niveau, un tour du guetteur après la mise à jour ; conclusion attendue : le courrier tourne-t-il, depuis quand ne met-il plus rien en file, cause probable.
+- Retour arrière : `git reset --hard` au commit noté puis redémarrage ; sans revenir en arrière, `JARVIS_OPENBOT_SAUTS=0` et `JARVIS_COURRIER_GUETTEUR=0` ; garde : réinstallé depuis `891617c`.
+- Compte rendu : à lire par `list_events` et à noter ici.
+
 **FAIT (8/12/2026, 8 h 05, « Serveur JARVIS 4 ») : demande groupée nᵒ 12, MESURE en lecture seule**
 Résultat (lu dans la session du serveur ; rien écrit hors de `/tmp/mesure`, effacé ; base d'OpenBot en lecture seule) :
 - Repères : `/opt/rd` et `/root/rd` à `891617c`, 0.181.0 servie. Demande nᵒ 11 : faite le 7/12 à 23 h 42.
