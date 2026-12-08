@@ -65,10 +65,10 @@ import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau r�
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mjs';
-import {createOpenBotRoutines, avantPassage, canalEnAttente, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
+import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.182.0';
+const VERSION = '0.183.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1301,6 +1301,17 @@ async function avantPassageOpenBot(nom, t) {
   if (!avantPassage(d)) return null;   /* déjà décidé sans lire le Canal */
   if (google && nom === 'reveil') { try { d.canal = canalEnAttente(await sheetRead('Canal!A1:H3000'), ['openbot', 'hermes', ...BOT_IDS]); } catch { d.canal = -1; } }
   return avantPassage(d);
+}
+/* 0.183.0 : ce que les agents d'OpenBot ont consommé (écran « Consommation ») : le relevé chiffré que le garde d'OpenBot écrit toutes les
+   10 minutes (root:jarvis 640), relu sans confiance (lireUsage : des nombres, un nom assaini). JARVIS ne lit jamais la base d'OpenBot. */
+const OPENBOT_USAGE = process.env.JARVIS_OPENBOT_USAGE || '/var/lib/openbot-usage/usage.json';
+let usageVu = {cle: '', r: null};
+function usageOpenBot() {
+  let st; try { st = fs.statSync(OPENBOT_USAGE); } catch { return lireUsage(null); }
+  if (!st.isFile() || st.size > USAGE_OCTETS) return lireUsage({});
+  const cle = st.mtimeMs + ':' + st.size + ':' + parisOB(now()).ymd + ':' + Math.floor(now() / 600e3);
+  if (usageVu.cle !== cle) { let t; try { t = fs.readFileSync(OPENBOT_USAGE, 'utf8'); } catch { t = {}; } usageVu = {cle, r: lireUsage(t, {maintenant: now()})}; }
+  return usageVu.r;
 }
 const OBR = createOpenBotRoutines({S, save, now, push: PUSH, log: (t) => console.log(t), conf: () => routinesOpenBot(),
   avant: avantPassageOpenBot,
@@ -3345,7 +3356,7 @@ const server = http.createServer(async (req, res) => {
         const days = Object.keys(S.conso || {}).sort().slice(-7), t = {};
         days.forEach((d) => Object.entries(S.conso[d]).forEach(([k, c]) => { const x = (t[k] = t[k] || {type: k, appels: 0, entree: 0, sortie: 0, cacheLu: 0, cacheCree: 0}); x.appels += c.n; x.entree += c.e; x.sortie += c.s; x.cacheLu += c.cl; x.cacheCree += c.cc; }));
         const types = Object.values(t).map((x) => ({...x, total: x.entree + x.sortie + x.cacheLu + x.cacheCree})).sort((a, b) => b.total - a.total), tot = types.reduce((a, x) => a + x.total, 0);
-        return json(res, 200, {jours: days, types: types.map((x) => ({...x, part: tot ? Math.round(1000 * x.total / tot) / 10 : 0, partCache: x.entree + x.cacheLu + x.cacheCree ? Math.round(100 * x.cacheLu / (x.entree + x.cacheLu + x.cacheCree)) : 0})), total: tot, toursSautes: S.usage.toursSautes || 0});
+        return json(res, 200, {jours: days, types: types.map((x) => ({...x, part: tot ? Math.round(1000 * x.total / tot) / 10 : 0, partCache: x.entree + x.cacheLu + x.cacheCree ? Math.round(100 * x.cacheLu / (x.entree + x.cacheLu + x.cacheCree)) : 0})), total: tot, toursSautes: S.usage.toursSautes || 0, openbot: usageOpenBot(), routines: (() => { try { return OBR.bilan(7); } catch { return []; } })()});
       }
       if (p === '/api/sante/maintenant' && req.method === 'POST') { await SANTE.tick(); return json(res, 200, SANTE.status()); }
       if (p === '/api/snap') { refreshStale(); return json(res, 200, {modules: snapView()}); }
