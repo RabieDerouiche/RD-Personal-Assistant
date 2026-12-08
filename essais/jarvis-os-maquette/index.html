@@ -15129,14 +15129,17 @@ void main(){
     const SJ = {data: null, at: 0, loading: null, err: false, pi: 0, id: null, un: null, unErr: false, form: false, occupe: false, suivi: 0};
     const sjSrv = () => (SRV_OS && window.JarvisServeur && window.JarvisServeur.sujets ? window.JarvisServeur.sujets : null);
     const sjOn = () => (SRV_OS ? !!sjSrv() : !!window.__SUJETS);
-    const sjMontre = () => (SRV_OS ? !!sjSrv() : !!window.__SUJETS_MONTRE);   /* la maquette ne pose la tuile et la ligne de « Pour moi » que dans son scénario « registre » */
+    /* 0.188.0 : le serveur dit quand les sujets sont coupés (JARVIS_SUJETS=0, Google non relié) : la tuile, le renvoi d'Équipe et la recherche
+       des sujets se retirent, et l'écran des dossiers revient */
+    const sjCoupe = () => !!(SJ.data && SJ.data.actif === false);
+    const sjMontre = () => !sjCoupe() && (SRV_OS ? !!sjSrv() : !!window.__SUJETS_MONTRE);   /* la maquette ne pose la tuile et la ligne de « Pour moi » que dans son scénario « registre » */
     /* la maquette : le registre fictif de donnees-fictives.js, tenu comme le serveur le tient (états, réponses, histoire) */
     const MQS = (() => {
       const D = () => window.__SUJETS, T = (id) => D().sujets.find((s) => s.id === id), copie = (x) => JSON.parse(JSON.stringify(x));
       const court = (s) => { const c = copie(s); delete c.journal; delete c.props; delete c.liens; c.attend = (s.props || []).filter((p) => p.etat === 'attend').length; return c; };
       const RANG = {a_statuer: 0, attend_lui: 1, bloque: 2, en_cours: 3, attend_tiers: 4, dormant: 5, traite: 6, ecarte: 7};
       const etat = () => { const l = D().sujets.map(court).sort((a, b) => RANG[a.etat] - RANG[b.etat] || b.attend - a.attend || b.maj - a.maj), n = (e) => l.filter((s) => s.etat === e).length, ouv = l.filter((s) => RANG[s.etat] >= 1 && RANG[s.etat] <= 4);
-        return {sujets: l, compte: {a_statuer: n('a_statuer'), attend_lui: ouv.filter((s) => s.attend > 0).length, ouverts: ouv.length, bloques: n('bloque'), dormants: n('dormant'), traites: n('traite')}, inventaire: copie(D().inventaire), revues: {jour: 3, max: 12}}; };
+        return {actif: D().actif !== false, sujets: l, compte: {a_statuer: n('a_statuer'), attend_lui: ouv.filter((s) => s.attend > 0).length, ouverts: ouv.length, bloques: n('bloque'), dormants: n('dormant'), traites: n('traite')}, inventaire: copie(D().inventaire), revues: {jour: 3, max: 12}}; };
       const un = (id) => { const s = T(id); if (!s) return null; const c = court(s); c.journal = copie(s.journal || []).reverse(); c.props = copie(s.props || []).filter((p) => p.etat !== 'remplacee').reverse(); c.liens = copie(s.liens || {fils: [], adresses: []}); c.echeances = c.echeances || []; return c; };
       const note = (s, g, t) => { (s.journal = s.journal || []).push({at: Date.now(), g, t}); s.maj = Date.now(); };
       const agir = (quoi, c) => { c = c || {}; const s = T(c.id); let id = c.id;
@@ -15157,8 +15160,9 @@ void main(){
     const occupee = (d) => !!d && ((d.inventaire && d.inventaire.etat === 'en_cours') || (d.revues && d.revues.enCours) || (d.sujets || []).some((s) => s.revue && s.revue.enCours));
     function sjLoad(force) {
       if (!sjOn() || SJ.loading || (!force && (SJ.data || SJ.err) && Date.now() - SJ.at < 60000)) return SJ.loading;
+      const av = sjCoupe();
       SJ.loading = Promise.resolve(api().lire()).then((d) => { if (d && Array.isArray(d.sujets)) { SJ.data = d; SJ.err = false; } else SJ.err = true; }).catch(() => { SJ.err = true; })
-        .finally(() => { SJ.at = Date.now(); SJ.loading = null; if (TAB === 'sujets' || TAB === 'espaces' || TAB === 'demandes') renderView(true);
+        .finally(() => { SJ.at = Date.now(); SJ.loading = null; if (TAB === 'sujets' || TAB === 'espaces' || TAB === 'demandes' || (TAB === 'equipe' && sjCoupe() !== av)) renderView(true);
           /* un inventaire ou une revue en cours : la page relit seule, toutes les 15 secondes, tant qu'il regarde l'écran */
           clearTimeout(SJ.suivi); if (occupee(SJ.data)) SJ.suivi = setTimeout(() => { if (TAB === 'sujets' && !document.hidden) { sjLoad(true); if (SJ.id) sjOuvrir(SJ.id, true); } }, window.__SJ_SUIVI || 15000); });
       return SJ.loading;
@@ -15287,6 +15291,8 @@ void main(){
     VIEWS.sujets = (el) => {
       sjLoad();
       if (!sjOn()) { el.append(emptyState('Les sujets arrivent avec la mise à jour de ton serveur.')); return; }
+      if (sjCoupe()) { el.append(h('div', {class: 'vj-rien', 'data-sj': 'coupe'}, h('b', {text: 'Tes sujets sont à l’arrêt'}), h('p', {text: 'Ils sont coupés sur ton serveur, ou Google n’y est plus relié. Rien n’est perdu : ils y sont gardés. En attendant, tes dossiers sont dans Équipe › Demandes.'}),
+        h('div', {class: 'vj-btns un'}, btn('Voir mes dossiers', () => go('suivi'), 'main')))); return; }
       if (SJ.id) { fiche(el); return; }
       if (!SJ.data) { if (!SJ.err) { el.append(emptyState('Lecture de tes sujets…')); return; }
         el.append(h('div', {class: 'vj-rien vj-panne'}, h('b', {text: 'Tes sujets ne s’affichent pas'}), h('p', {text: 'Ton serveur ne les a pas rendus. Rien n’est perdu : ils sont gardés sur ton serveur.'}), h('div', {class: 'vj-btns un'}, btn('Réessayer', () => { SJ.err = false; sjLoad(true); renderView(true); }, 'main')))); return; }
@@ -15324,7 +15330,7 @@ void main(){
     /* la tuile, en tête de la grille d'Espaces : ce qui est prêt pour lui, ce qu'il reste à statuer */
     { const VE185 = VIEWS.espaces;
       VIEWS.espaces = (el) => {
-        VE185(el); if (!sjMontre()) return; sjLoad();
+        VE185(el); if (sjCoupe()) sjLoad(); if (!sjMontre()) return; sjLoad();
         const g = el.querySelector('.esp-grid'); if (!g) return;
         const c = (SJ.data && SJ.data.compte) || {}, inv = (SJ.data && SJ.data.inventaire) || {}, n = (c.attend_lui || 0) + (c.a_statuer || 0);
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'sujets', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'esp-ic', html: icon('sujets', 18)}), h('span', {class: 'esp-n', text: 'Sujets'}),
@@ -15342,7 +15348,7 @@ void main(){
         el.prepend(h('button', {type: 'button', class: 'vj-suivi sj-pm', id: 'sj-pm', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'ic', html: icon('sujets', 18)}),
           h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Tes sujets'}), ' · ' + [a ? a + (a > 1 ? ' ont' : ' a') + ' quelque chose de prêt pour toi' : '', st ? st + ' à statuer' : ''].filter(Boolean).join(', ')), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
       }; }
-    (SEL.signaux = SEL.signaux || {}).sujets = () => { const c = (SJ.data && SJ.data.compte) || {}; return {toi: (c.attend_lui || 0) + (c.a_statuer || 0), neuf: 0}; };
+    (SEL.signaux = SEL.signaux || {}).sujets = () => { const c = (!sjCoupe() && SJ.data && SJ.data.compte) || {}; return {toi: (c.attend_lui || 0) + (c.a_statuer || 0), neuf: 0}; };
     const VU185 = voirUrl;
     voirUrl = function (hash) {
       const x = String(hash || ''), m = x.match(/^#voir-sujet-(s-[A-Za-z0-9]{1,24})$/);
@@ -15356,7 +15362,7 @@ void main(){
        maquette hors de son scénario), l'écran d'avant reste : c'est le retour arrière. */
     { const VQ187 = VIEWS.equipe, DOSP = /^(Dossiers en attente|Réponses reçues sur tes dossiers)/;
       VIEWS.equipe = (el) => {
-        VQ187(el); if (!sjMontre()) return; sjLoad();
+        VQ187(el); if (sjCoupe()) sjLoad(); if (!sjMontre()) return; sjLoad();
         const ps = [...el.querySelectorAll('.panel')].filter((x) => DOSP.test(((x.querySelector('h2') || {}).textContent || '').trim())); if (!ps.length) return;
         ps[0].replaceWith(h('button', {type: 'button', class: 'vj-suivi sj-pm', id: 'sj-renvoi', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'ic', html: icon('sujets', 18)}),
           h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Tes dossiers sont devenus tes sujets'}), ' · où en est chaque affaire, ce qui t’attend, toute son histoire'), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
