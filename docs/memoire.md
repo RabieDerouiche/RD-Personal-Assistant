@@ -63,8 +63,8 @@ Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 
 
 ## Ce qui reste
 
-1. Sa décision sur l'avertissement de Hindsight (garder l'abonnement, passer à une clé d'API, revenir à « sans IA »).
-2. Reverser les 47 notes du coffre avec l'IA (ci-dessus), s'il le veut.
+1. ~~L'avertissement de Hindsight~~ : tranché le 8/12/2026, le fournisseur `claude-code` (abonnement) reste.
+2. Relire les 47 notes du coffre avec l'IA : `install.sh relire-coffre` (8/12/2026, ci-dessous) ; demande groupée nᵒ 23.
 3. Mes sessions : employer `memoire_rappeler` au début d'une tâche, à côté de `cerveau_index` (le connecteur les offre depuis sa 0.125.0) ; mettre à jour le paragraphe de `CLAUDE.md` et les deux notes du coffre sur la règle en deux étages, avec son oui.
 4. Suivre quelques jours l'échange et la pression mémoire ; si ça gêne : l'offre au-dessus (VPS-2), pas un réglage.
 5. Hermes (`local_external`, `retain_cron` reste faux) : seulement s'il le demande.
@@ -74,3 +74,24 @@ Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 
 - **Étiquette et `context` par assistant** (`server.mjs`, `hindsight.mjs`, `index.html`) : `memoire_retenir` note `claude`, `gemini` (Antigravity / Gemini) ou `assistant:<nom>` avec le contexte correspondant et un horodatage ISO garanti sur chaque appel `retenir`. Réglages › Mémoire affiche « Retenu par Gemini le … » / « Retenu par Claude le … » / « Retenu par <nom> le … ».
 - **Modèle mental « Profil »** (`jarvis-os/memoire/install.sh`) : sous-commandes `profil` (crée ou rafraîchit le modèle mental `id: "profil"`, `name: "Profil"`, sur la banque `proprio`, `mode: "full"`, `refresh_after_consolidation: false`, `refresh_cron: null` — aucun appel IA en tâche de fond) et `profil-retirer` (suppression propre en retour arrière). `hindsight.mjs` ajoute `modeleMental('profil')` (lecture directe sans appel IA), joignable par `memoire_rappeler` avec `avec_profil: true`.
 - **Rappel automatique pour Claude dans T3 Code** (`jarvis-os/agents/install.sh`) : hook `UserPromptSubmit` (`~/.claude/hooks/memoire-rappel.py`, 700) qui appelle `memoire_rappeler` (`avec_profil: true`) sur `http://127.0.0.1:8787/mcp` au **premier message seulement** de chaque session (jamais de hook `Stop`/`SessionEnd`, jamais de retenue automatique). Jeton fixe « lecture » posé au clavier par `claude-rappel-jeton` dans `~/.config/jarvis/rappel-jeton` (600, interdit en lecture aux agents).
+
+## Mesurer, et relire le coffre par l'IA (8/12/2026)
+
+- **Pourquoi** : aucune mesure de la mémoire depuis le VPS-2 (le réglage 3 Go et 4 fils n'a pas de compte rendu dans le dépôt), aucun
+  décompte des extractions par jour, et les 47 notes de l'ancien coffre sont toujours des blocs entiers (versées avant l'IA). Relevé
+  « avant », par `memoire_rappeler` sur cinq questions : le bon souvenir arrive en tête 3 fois sur 5, il manque une fois (« ce qu'il a
+  décidé pour la page Jarvis » : la note sur la refonte complète n'est pas rendue) ; des faits sans rapport passent à 0,90-0,99 à côté
+  du bon. Les mêmes cinq questions se reposent après la relecture.
+- **`install.sh mesurer`** (lecture seule, `outils.py`) : mémoire vive, pic, échange et processeur du service ; mémoire disponible du
+  serveur ; banque (documents, souvenirs par type, opérations en attente ou en échec) ; documents par étiquette, avec ceux restés en un
+  seul bloc ; documents nouveaux et extractions par l'IA (opérations « retain ») par jour sur 7 jours ; durée et nombre au-dessus du
+  seuil de six rappels (le sixième hors sujet). Des chiffres seulement, jamais un contenu ni la clé.
+- **`install.sh relire-coffre [max]`** : route `POST …/documents/{id}/reprocess` de Hindsight 1.3.0 (relit le texte gardé du document
+  avec les réglages d'aujourd'hui, `force_reextract`, mêmes étiquettes ; le texte du document n'est jamais effacé). Un document à la fois,
+  attend la fin de chacun (5 min au plus), s'arrête au premier échec ; la liste des documents relus est dans
+  `/etc/memoire/relire-coffre.fait` (600), un nouveau passage reprend où le précédent s'est arrêté. Refus si l'IA est coupée. Coût
+  attendu : 47 appels à Sonnet, environ 0,60 $ d'équivalent (calcul de la partie « Coût » ci-dessus, pas mesuré).
+- **Ce que la relecture ne règle pas** : une note périmée (par exemple « Système/Vue d'ensemble », qui décrit encore Hermes et le second
+  cerveau d'avant le 1/12) devient des faits périmés. Les retirer se fait dans Réglages › Mémoire.
+- Banc : `essais/memoire/install.test.sh` (33, dont 5 nouveaux vus rouges sur le kit d'avant), contre un faux service
+  (`essais/memoire/faux-hindsight.py`).
