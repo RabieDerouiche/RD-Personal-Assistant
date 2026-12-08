@@ -50,6 +50,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 | Kit (installer, etat, retirer ; version figée, empreintes des scripts root relus) | `jarvis-os/openbot/install.sh`, banc `node essais/bancs.mjs openbot` |
 | Consigne de l'agent (à coller dans l'app) | `jarvis-os/openbot/consigne-courrier.md` |
 | Textes des routines, horaires d'origine | `jarvis-os/openbot/routines.md`, `jarvis-os/openbot/routines.conf` |
+| Passage de l'horaire pas lancé (Google non relié ; Réveil du matin sans rien à traiter ; 0.182.0) | `jarvis-os/server/openbot-routines.mjs` (`avantPassage`), `docs/openbot.md` (« Les routines ») |
 | Webhook signé d'une routine (posé par lui dans Termius) | `jarvis-os/openbot/webhook.sh` |
 | Planificateur côté JARVIS (Lancer, Pause, Horaire) | `jarvis-os/server/openbot-routines.mjs` |
 | Fiche d'un mail, registre de ce qui attend, suivi des brouillons, mails sans traitement, bilan (0.176.0, sans IA) ; ordres faits seul en routine | `jarvis-os/server/proactif.mjs`, `jarvis-os/server/ordres-ob.mjs` ; bancs `node essais/bancs.mjs proactif ordres-ob` |
@@ -61,6 +62,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 | Canal « Demandes » (les 4 bots, sans l'Assistant) ; « près de moi » de Sorties (`request_location`, hors canal) (6/12/2026) | `docs/openbot.md`, « 6/12/2026 : canal « Demandes » » |
 | Consignes écrites sans rien coller (7/12/2026, 0.171.0) : `AGENTS.md` de chaque agent réécrit chaque heure sous l'utilisateur openbot, état lu par JARVIS (Équipe, notification) ; « Relier un agent » dans Réglages › Assistants reliés | `jarvis-os/openbot/consignes.sh`, banc `node essais/bancs.mjs consignes` ; `jarvis-os/server/consignes-ob.mjs`, `relier.mjs` ; `docs/openbot.md`, « 7/12/2026 » |
 | Garde des routines (root, lecture seule de la base, avis par JARVIS) | `jarvis-os/openbot/garde.sh`, `jarvis-os/openbot/garde.py` |
+| Relevé d'usage (0.183.0) : des nombres par jour et par agent (appels, tours, jetons, plus gros appel), écrits par le garde dans `/var/lib/openbot-usage/usage.json` (root:jarvis 640), lus par JARVIS pour l'écran « Consommation » ; jamais un message ni une consigne | `jarvis-os/openbot/garde.py` (`usage`), `garde.sh usage` ; `docs/jarvis-os.md`, 0.183.0 |
 
 ## Comment on change quelque chose
 

@@ -33,20 +33,28 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
 
 
-**Audit des déclencheurs du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp` ; lecture du code, rien de modifié, rien mesuré sur le serveur).**
-- Déjà par événement, détection sans IA : le courrier (`courrier.mjs` : « Immédiat » tout de suite, le reste en lot de 15 minutes,
-  réveil d'OpenBot par webhook), le guetteur (`guetteur.mjs` : une recherche d'identifiants toutes les 5 minutes, modules relus
-  seulement si un fil bouge), les pages (`pages.mjs`, changedetection, 15 minutes), une ligne du Canal, une échéance sous 2 jours.
-  Les minuteries d'hermes-portail (5 et 15 minutes) ne lisent qu'un fichier local : aucun appel d'IA à vide.
-- IA lancée à heure fixe, qu'il y ait du travail ou non : Réveil d'OpenBot à 9 h 15, 13 h 15 et 18 h 15 (`openbot-routines.mjs`,
-  `tick` : aucune condition, pas même « Google relié ») ; Veille 7 h 40 ; Bilan du lundi ; les quatre routines de Nod ; la veille des
-  jeux vers 18 h ; la tâche quotidienne « Mises à jour des agents » (9 h 40, session persistante, qui grossit).
-- Pistes, non décidées, non mesurées : ne pas lancer le Réveil de 9 h 15 quand rien n'attend (file du courrier, affaires, Canal) ;
-  sauter un passage d'OpenBot et le dire une fois quand Google n'est pas relié ; brancher `courrier.mjs` sur le guetteur (deux
-  recherches Gmail en moins toutes les 5 minutes, aucun jeton gagné) ; remplacer la session quotidienne chaque semaine.
-- Manque pour chiffrer : sur le serveur, le nombre de passages d'OpenBot par jour et par raison, la part rendue `[SILENT]`, les
-  jetons par passage (rapport d'usage d'OpenBot), la consommation de JARVIS par type (mesurée depuis la 0.18.0).
-- Nouveautés de Grok Bot relevées le même jour : `docs/grok-plateforme.md` (8/12).
+**Chantier du 8/12/2026 (Claude ; branche `claude/sharp-ride-17pbfp`) : déclencheurs et consommation.** Audit du code : la détection
+est déjà sans IA et par événement (courrier, guetteur, pages, Canal, échéances ; minuteries d'hermes-portail sur un fichier local).
+Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
+- **Fait, vert ici (0.182.0, `docs/jarvis-os.md`)** : passage de l'horaire d'OpenBot pas lancé sans Google (dit une fois) ; Réveil
+  hors de 13 h 15 et d'avant 18 h pas lancé quand rien n'attend ; courrier branché sur le guetteur. Pas encore sur le serveur.
+- **Mesure du serveur faite le 8/12 à 8 h 05** (demande nᵒ 12, chiffres : `docs/demandes-serveur-en-attente.md`). Ce qu'elle dit :
+  (1) le premier poste est le contexte de l'Assistant d'OpenBot (Opus 5.5), relu à chaque passage : 428 000 jetons lus en cache
+  par appel le 8/12, en hausse chaque jour ; OpenBot 0.86.0 compacte à 200 000 puis 100 000 : **mise à jour 0.85.0 → 0.86.1 à
+  demander par lui dans JARVIS** (Équipe), traitée par la tâche quotidienne ; (2) aucun réveil d'OpenBot n'est venu du courrier
+  et la file n'a qu'une entrée, du 26/11 : à éclaircir dans la demande suivante ; (3) la consommation de JARVIS lui-même est
+  négligeable ; (4) « Serveur JARVIS 4 » relit 358 000 jetons par étape : à remplacer à la prochaine demande ; (5) le tri léger
+  avant réveil n'a aucune base mesurée : pas construit.
+- **Fait, vert ici (0.183.0, `docs/jarvis-os.md`, `docs/journal-jarvis.md` 8/12)** : relevé d'usage chiffré écrit par le garde
+  d'OpenBot, compte des passages par routine, `/api/conso` étendue, panneau « OpenBot cette semaine » (Équipe › Coût). Pas encore
+  sur le serveur : il faut `garde.sh installer` (demande nᵒ 13).
+- **Défaut de banc trouvé le 8/12** : le segment « la frise des 14 jours » de l'app cassait le matin (un passage fictif tombait
+  au 15ᵉ jour) ; corrigé dans la page (la liste suit les 14 jours de la frise). C'est ce qui a rougi la CI de la 0.182.0.
+- **Reste du chantier, dans l'ordre** : fusion (CI verte) puis demande nᵒ 13 à une session du serveur neuve (étape 0, contrôles
+  de la 0.182.0, `garde.sh installer`, lectures du courrier : pourquoi aucun réveil n'est venu du courrier) ; optimisation des
+  bancs (bout en bout : attentes fixes à remplacer par des attentes sur un état) ; session quotidienne des mises à jour (une tâche
+  « session neuve à chaque passage » créée par l'outil part SANS connecteur, donc sans `jarvis_versions` : la session persistante
+  reste, à remplacer régulièrement).
 
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :

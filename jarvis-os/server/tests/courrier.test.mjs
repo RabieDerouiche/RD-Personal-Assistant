@@ -104,6 +104,27 @@ try {
   ecrire({url: 'https://relais.exemple/h', secret: 'pas-un-secret'}); const g3 = lireReglageOpenBot(fs, FR);
   ecrire({url: 'https://moi:mdp@relais.exemple/h', secret: SECRET}); const g4 = lireReglageOpenBot(fs, FR);
   ok('0.158 réglage du réveil d’OpenBot : https et secret « whsec_… » seulement ; http, autre secret, identifiants dans l’adresse ou fichier absent : rien', g1 && g1.url === 'https://relais.exemple/h' && g2 === null && g3 === null && g4 === null && lireReglageOpenBot(fs, path.join(DIR, 'absent.json')) === null);
+  /* 0.182.0 : le courrier branché sur le guetteur (`guet` : le compte de ses réveils, ou null quand il ne sait pas). Sans fil qui bouge,
+     Gmail n'est pas interrogé ; le réveil en lot, lui, tombe quand même à son heure ; un filet de 30 minutes ; dans le doute, comme avant. */
+  {
+    let t3 = Date.parse('2026-12-08T09:00:00Z'), jeton = 1, panne = false; const S3 = {}, q3 = [], rev3 = []; let fils3 = [];
+    const m3 = (id, de, at) => ({id, threadId: 'f' + id, sender: de, subject: 'Objet inventé', internalDate: String(at), labelIds: ['INBOX']});
+    const C3 = createCourrier({S: S3, save: () => {}, now: () => t3, chercher: async (q) => { q3.push(q); if (panne) throw new Error('Quota exceeded'); return {threads: fils3}; }, lireExpediteurs: async () => EXP, reveiller: (r) => rev3.push(r), tout: () => true, guet: () => jeton});
+    await C3.tic();
+    ok('guetteur : premier passage, Gmail est interrogé (expéditeurs surveillés, puis la boîte principale)', q3.length === 2, JSON.stringify(q3));
+    t3 += 300e3; await C3.tic(); t3 += 300e3; await C3.tic();
+    ok('guetteur : aucun fil n’a bougé, deux passages sans une seule recherche Gmail', q3.length === 2, String(q3.length));
+    fils3 = [{id: 'fN', messages: [m3('n1', 'quelquun@exemple.net', t3 - 30e3)]}]; jeton = 2; t3 += 60e3; await C3.tic();
+    ok('guetteur : un fil a bougé, la recherche repart et le mail entre dans la file (lot : pas de réveil tout de suite)', q3.length === 4 && C3.aTraiter().length === 1 && rev3.length === 0, JSON.stringify([q3.length, C3.aTraiter().length, rev3]));
+    t3 += 16 * 60e3; await C3.tic();
+    ok('guetteur : le réveil en lot tombe à 15 minutes sans nouvelle recherche Gmail', rev3.join() === 'courrier-lot' && q3.length === 4, JSON.stringify([rev3, q3.length]));
+    t3 += 15 * 60e3; await C3.tic();
+    ok('guetteur : filet, 30 minutes sans recherche → une recherche même si rien n’a bougé', q3.length === 6, String(q3.length));
+    jeton = 3; panne = true; t3 += 300e3; await C3.tic(); const apres = q3.length; panne = false; t3 += 300e3; await C3.tic();
+    ok('guetteur : une recherche en erreur n’use pas le signal, le passage suivant recommence', apres === 7 && q3.length === 9 && !S3.courrier.erreur, JSON.stringify([apres, q3.length, S3.courrier.erreur]));
+    jeton = null; t3 += 300e3; await C3.tic(); t3 += 300e3; await C3.tic();
+    ok('guetteur muet (en panne, pas démarré) : comme avant, une recherche à chaque passage', q3.length === 13, String(q3.length));
+  }
 } catch (err) { ok('exception', false, (err && err.stack) || String(err)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n'));

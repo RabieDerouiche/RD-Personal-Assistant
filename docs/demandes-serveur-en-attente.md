@@ -1,6 +1,36 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (7/12/2026, vers 23 h 30, à « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; compte rendu à lire par `list_events`, `kinds: ["assistant", "result"]`, puis à noter ici et dans `docs/jarvis-os.md`) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
+**FAIT (8/12/2026, 8 h 05, « Serveur JARVIS 4 ») : demande groupée nᵒ 12, MESURE en lecture seule**
+Résultat (lu dans la session du serveur ; rien écrit hors de `/tmp/mesure`, effacé ; base d'OpenBot en lecture seule) :
+- Repères : `/opt/rd` et `/root/rd` à `891617c`, 0.181.0 servie. Demande nᵒ 11 : faite le 7/12 à 23 h 42.
+- Routines d'OpenBot, du 4 au 8/12 : 23 passages gardés, 0 échec, 0 sans compte rendu ; raisons : `horaire` 16, `canal` 6,
+  `jarvis` 1, **aucun `courrier` ni `courrier-lot`** ; Réveil de l'horaire : 4 à 9 h 15, 4 à 13 h 15, 4 à 18 h 15, durée médiane
+  0,2 à 0,3 minute (ils ne trouvent rien à faire) ; Veille 0,6 à 0,9 minute.
+- File du courrier : **une seule entrée, du 26/11** ; aucun « rien à faire ». À éclaircir (demande suivante) : le courrier
+  tourne-t-il (`depuis`, `lu`, `toutDepuis`, `erreur`, nombre de lignes surveillées, jeton `courrier` actif) ?
+- Consommation de JARVIS lui-même (`conso`) : un à deux appels par jour (radar, jeux, commandes, préparation, mission), de
+  l'ordre de 20 000 à 200 000 jetons par jour, cache compris : négligeable.
+- **OpenBot 0.85.0, Assistant (Opus 5.5, effort moyen)** : jetons lus en cache par appel, médiane par jour : 33 000 (3/12),
+  49 000 (4/12), 182 000 (5/12), 241 000 (6/12), 278 000 (7/12), **428 000 (8/12)** ; maximum d'un appel : 1 032 000 (7/12) ;
+  le 7/12 : 16 tours, 5,65 millions de jetons lus en cache et 1,0 million écrits ; le 8/12 avant 8 h : 2 tours, 857 000 lus et
+  131 000 écrits. La conversation de l'Assistant grossit chaque jour et chaque passage de routine la relit. Aucune réponse
+  exactement `[SILENT]` dans la base.
+- Nod (pont OCP) : 18 à 154 appels par jour, au plus 297 000 jetons écrits en cache par jour ; passages et jetons par routine non
+  mesurables (l'API de Nod rend 404 sur l'historique, le pont journalise des appels).
+- Forfait : aucun pourcentage sur le disque ; `hermes-garde-forfait` ne mesure rien tant qu'Hermes est arrêté (0,2 s, aucun
+  réseau) ; dernier relevé « forfait » de la santé de JARVIS : 30/11.
+- La session du serveur elle-même relit 358 000 jetons à chaque étape (4,9 millions lus pour cette seule mesure) : à remplacer.
+- **Ce que ça change** : le premier poste est le contexte de l'Assistant d'OpenBot. OpenBot 0.86.0 (7/12 ; notes de version
+  lues le 8/12) compacte une conversation Claude à 200 000 jetons par défaut (400 000 avant), et à 100 000 avant l'expiration du
+  cache d'une conversation inactive : la mise à jour 0.85.0 → 0.86.1 est le premier gain. Le « tri léger avant réveil » n'a
+  aucune base : aucun réveil n'est encore venu du courrier.
+(aucune modification, aucun redémarrage, des nombres seulement). Sur 7 jours : passages des routines d'OpenBot par jour et par
+raison (`openbotRoutines` de `state.json`), file du courrier (entrées par jour, part « rien à faire », délai de traitement),
+consommation de JARVIS par type (`conso`), réveils du guetteur et erreurs au journal, tours et jetons de l'Assistant d'OpenBot
+(sa base ouverte en lecture seule, sans contenu de message ; part de `[SILENT]`), passages de Nod, dernier relevé du forfait
+déjà sur le disque, minuteries. Sert à chiffrer avant de construire le tri léger avant réveil et l'écran de consommation.
+
+**FAIT (7/12/2026, 23 h 42, « Serveur JARVIS 4 », main au commit `0ce26da`, PR #471 ; 0.181.0 servie, routine « Veille IA » reposée : dit par la session du serveur le 8/12) : demande groupée nᵒ 11, JARVIS 0.181.0, la « sortie majeure » de la Veille IA**
 (`docs/jarvis-os.md`, 0.181.0 ; `docs/nod.md`). Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ;
 `nod/routines.sh --liste`. Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de l'heure qui précède une routine), puis
 `/root/rd` à main. Modification (une question) : `nod/routines.sh` (repose la routine « Veille IA » avec la nouvelle consigne ;

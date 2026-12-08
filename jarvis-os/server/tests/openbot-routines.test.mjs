@@ -2,7 +2,7 @@
    déclenche le webhook à la bonne minute, une fois ; la pause l'arrête ; « Lancer » part et sa fin est notifiée ; un passage sans compte
    rendu au bout d'une heure est notifié une fois ; un webhook absent ou refusé est dit ; l'horaire se change et revient à l'origine ;
    le réveil (courrier, Canal) est borné à un par minute. Temps simulé, webhook simulé : rien ne sort. */
-import {createOpenBotRoutines, paris, tombe} from '../openbot-routines.mjs';
+import {createOpenBotRoutines, paris, tombe, avantPassage, canalEnAttente, reveilARole, lireUsage} from '../openbot-routines.mjs';
 
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -72,6 +72,96 @@ try {
   const h4 = o.poser({nom: 'veille-du-matin', action: 'horaire', origine: true});
   ok('Horaire d’origine : retour à 7 h 40', h4.status === 200 && o.etat('veille-du-matin').moment === 'du lundi au vendredi à 7 h 40' && !o.etat('veille-du-matin').modifie, JSON.stringify(h4));
   ok('routine inconnue et action inconnue : refusées', o.poser({nom: 'digest-ia', action: 'lancer'}).status === 400 && o.poser({nom: 'reveil', action: 'supprimer'}).status === 400);
+
+  /* 0.182.0 : le contrôle d'avant un passage de l'horaire (`avant`). Google non relié : le passage n'est pas lancé, dit une fois ;
+     le Réveil du matin quand rien n'attend : pas lancé, sans notification ; un contrôle en panne : le passage part. « Lancer » et le
+     réveil par événement ne passent jamais par ce contrôle. */
+  {
+    let T2 = Date.UTC(2026, 11, 8, 6, 39, 0), dit = null, faute = false;   /* mardi 8/12/2026, 7 h 39 à Paris */
+    const S2 = {push: {subs: [1]}}, env2 = [], notes2 = [];
+    const o2 = createOpenBotRoutines({S: S2, save: () => {}, now: () => T2, conf: () => CONF, declencher: async (nom, raison) => { env2.push({nom, raison, at: T2}); return {ok: true}; },
+      push: {send: async (m) => { notes2.push(m); return [{ok: true}]; }}, avant: async (nom) => { if (faute) throw new Error('panne'); return dit ? dit(nom) : null; }});
+    dit = () => ({code: 'google'});
+    T2 += 60e3; await o2.tick(); await o2.tick(); await attendre();
+    ok('Google non relié : la Veille de 7 h 40 n’est pas lancée, une notification le dit, la feuille garde le saut', env2.length === 0 && notes2.length === 1 && /pas lancée/.test(notes2[0].title) && /Google/.test(notes2[0].body) && o2.etat('veille-du-matin').saut && o2.etat('veille-du-matin').saut.code === 'google' && o2.etat('veille-du-matin').enCours === false, JSON.stringify({env2, notes2, e: o2.etat('veille-du-matin')}));
+    T2 = Date.UTC(2026, 11, 8, 8, 15, 0); await o2.tick(); await attendre();
+    ok('Google toujours pas relié : le Réveil de 9 h 15 est sauté lui aussi, sans seconde notification', env2.length === 0 && notes2.length === 1 && o2.etat('reveil').saut.code === 'google', JSON.stringify({env2, notes2}));
+    const l = o2.poser({nom: 'veille-du-matin', action: 'lancer'}); await attendre();
+    ok('« Lancer » depuis JARVIS ne passe pas par ce contrôle', l.status === 200 && env2.length === 1 && env2[0].raison === 'jarvis', JSON.stringify(env2));
+    await o2.fin('veille-du-matin', 'Faite.');
+    dit = (nom) => (nom === 'reveil' ? {code: 'rien'} : null);
+    T2 = Date.UTC(2026, 11, 9, 6, 40, 0); await o2.tick(); await attendre();
+    ok('Google relié de nouveau : la Veille repart à l’heure', env2.length === 2 && env2[1].nom === 'veille-du-matin' && env2[1].raison === 'horaire' && !o2.etat('veille-du-matin').saut, JSON.stringify(env2));
+    await o2.fin('veille-du-matin', 'Faite.');
+    const nn = notes2.length; T2 = Date.UTC(2026, 11, 9, 8, 15, 0); await o2.tick(); await o2.tick(); await attendre();
+    ok('rien n’attend : le Réveil de 9 h 15 n’est pas lancé, aucune notification, le saut est gardé une fois', env2.length === 2 && notes2.length === nn && o2.etat('reveil').saut.code === 'rien' && S2.openbotRoutines.reveil.sautes.filter((x) => x.code === 'rien').length === 1, JSON.stringify({env2, s: S2.openbotRoutines.reveil.sautes}));
+    const r = o2.reveil('courrier'); await attendre();
+    ok('le réveil par événement (courrier) part quand même, juste après un saut', r === true && env2.length === 3 && env2[2].raison === 'courrier', JSON.stringify(env2));
+    await o2.fin('reveil', 'Un mail traité.');
+    dit = () => ({code: 'google'}); T2 = Date.UTC(2026, 11, 9, 12, 15, 0); await o2.tick(); await attendre();
+    ok('Google perdu une seconde fois (après un passage parti) : redit une fois', notes2.length === nn + 1 && /« Réveil » pas lancée/.test(notes2[nn].title), JSON.stringify(notes2.slice(nn)));
+    faute = true; T2 = Date.UTC(2026, 11, 9, 17, 15, 0); const n3 = env2.length; await o2.tick(); await attendre();
+    ok('le contrôle lui-même en panne : le passage part (jamais un passage perdu par le contrôle)', env2.length === n3 + 1 && env2[n3].nom === 'reveil' && env2[n3].raison === 'horaire', JSON.stringify(env2.slice(n3)));
+  }
+
+  /* 0.182.0 : la décision elle-même */
+  {
+    const base = {nom: 'reveil', hm: '09:15', google: true, sait: true, aTraiter: 0, dues: 0, canal: 0}, c = (x) => { const r = avantPassage({...base, ...x}); return r ? r.code : null; };
+    ok('décision : 9 h 15 et rien nulle part → « rien » ; un mail dans la file, une affaire qui attend ou une ligne du Canal → le passage part', c({}) === 'rien' && c({aTraiter: 1}) === null && c({dues: 1}) === null && c({canal: 2}) === null);
+    ok('décision : dans le doute le passage part (file pas fiable, Canal illisible : -1)', c({sait: false}) === null && c({canal: -1}) === null);
+    ok('décision : 13 h 15 (propositions) et 18 h 15 ou après (fil de la journée) partent toujours ; une heure qu’il a choisie le matin ou l’après-midi suit la règle de 9 h 15', c({hm: '13:15'}) === null && c({hm: '18:15'}) === null && c({hm: '20:00'}) === null && c({hm: '11:00'}) === 'rien' && c({hm: '16:30'}) === 'rien' && reveilARole('18:00') && !reveilARole('17:55'));
+    ok('décision : la Veille et le Bilan ne sont jamais sautés pour « rien » ; sans Google, tout est sauté', c({nom: 'veille-du-matin', hm: '07:40'}) === null && c({nom: 'bilan-hebdo', hm: '08:50'}) === null && c({google: false}) === 'google' && c({nom: 'veille-du-matin', google: false}) === 'google' && c({hm: '13:15', google: false}) === 'google');
+    const canal = [['Date', 'De', 'Pour', 'Type', 'Message', 'Statut', 'Réponse', 'Objet'], ['07/12/2026', 'Rabie', 'OpenBot', 'Ordre', 'x', 'À faire', '', ''], ['07/12/2026', 'Rabie', 'Iris', 'Ordre', 'y', 'Fait', '', ''], ['07/12/2026', 'Claude', 'Hermes', 'Réponse', 'z', '', '', ''], ['07/12/2026', 'OpenBot', 'Rabie', 'Réponse', 'w', 'À faire', '', ''], ['07/12/2026', 'Rabie', 'Athéna', 'Ordre', 'v', 'à faire', '', ''], []];
+    ok('Canal : compte les lignes « À faire » (ou sans statut) pour OpenBot, Hermes ou un ancien bot, pas celles pour lui ni les faites ; sans en-têtes : -1', canalEnAttente(canal, ['openbot', 'hermes', 'iris', 'athena']) === 3 && canalEnAttente([canal[0]], ['openbot']) === 0 && canalEnAttente([['a', 'b']], ['openbot']) === -1 && canalEnAttente([], ['openbot']) === -1);
+  }
+
+  /* 0.183.0 : le compte des passages par jour (écran « Consommation ») : des nombres seulement */
+  {
+    let T3 = Date.UTC(2026, 11, 9, 6, 40, 0), rep = {ok: true}, dit = () => null;
+    const S3 = {push: {subs: [1]}}, C3 = {'veille-du-matin': {libelle: 'Veille du matin', jours: 'tous', heures: ['07:40']}, reveil: {libelle: 'Réveil', jours: 'tous', heures: ['09:15', '13:15']}};
+    const o3 = createOpenBotRoutines({S: S3, save: () => {}, now: () => T3, conf: () => C3, declencher: async () => rep, push: {send: async () => [{ok: true}]}, avant: async (nom) => dit(nom)});
+    await o3.tick(); await attendre(); T3 += 4 * 60e3; await o3.fin('veille-du-matin', 'ok');                 /* horaire, 4 minutes */
+    T3 = Date.UTC(2026, 11, 9, 8, 15, 0); dit = () => ({code: 'rien'}); await o3.tick(); await attendre();   /* Réveil de 9 h 15 sauté */
+    T3 += 10 * 60e3; o3.reveil('courrier'); await attendre(); T3 += 2 * 60e3; await o3.fin('reveil', 'ok');  /* événement, 2 minutes */
+    T3 += 10 * 60e3; o3.poser({nom: 'reveil', action: 'lancer'}); await attendre(); T3 += 60e3; await o3.fin('reveil', 'ok');   /* main, 1 minute */
+    T3 = Date.UTC(2026, 11, 9, 12, 15, 0); dit = () => null; rep = {ok: false, code: 'refus'}; await o3.tick(); await attendre();   /* horaire, échec */
+    const b = Object.fromEntries(o3.bilan(7).map((x) => [x.nom, x]));
+    ok('compte : la Veille : 1 passage de l’horaire, fini, 4 minutes', b['veille-du-matin'] && b['veille-du-matin'].horaire === 1 && b['veille-du-matin'].finis === 1 && b['veille-du-matin'].duree === 240000 && b['veille-du-matin'].libelle === 'Veille du matin', JSON.stringify(b['veille-du-matin']));
+    ok('compte : le Réveil : 1 de l’horaire (en échec), 1 par événement, 1 lancé à la main, 1 pas lancé, 2 finis en 3 minutes', b.reveil && b.reveil.horaire === 1 && b.reveil.evenement === 1 && b.reveil.main === 1 && b.reveil.sautes === 1 && b.reveil.echecs === 1 && b.reveil.finis === 2 && b.reveil.duree === 180000, JSON.stringify(b.reveil));
+    ok('compte : que des nombres, les clés attendues, rien d’autre', o3.bilan(7).every((x) => JSON.stringify(Object.keys(x).sort()) === JSON.stringify(['duree', 'echecs', 'evenement', 'finis', 'horaire', 'libelle', 'main', 'nom', 'sautes']) && ['duree', 'echecs', 'evenement', 'finis', 'horaire', 'main', 'sautes'].every((k) => Number.isFinite(x[k]))), JSON.stringify(o3.bilan(7)));
+    T3 = Date.UTC(2026, 11, 17, 6, 40, 0); rep = {ok: true}; await o3.tick(); await attendre();
+    const b2 = Object.fromEntries(o3.bilan(7).map((x) => [x.nom, x]));
+    ok('compte : huit jours plus tard, la fenêtre de 7 jours ne garde que le passage du jour', b2['veille-du-matin'].horaire === 1 && b2.reveil.horaire === 0 && b2.reveil.evenement === 0 && b2.reveil.sautes === 0, JSON.stringify(b2));
+    for (let i = 0; i < 40; i++) { T3 += 86400e3; await o3.tick(); await attendre(); }
+    ok('compte : jamais plus de 35 jours gardés', Object.keys(S3.openbotCompte).length <= 35, String(Object.keys(S3.openbotCompte).length));
+    S3.openbotCompte = 'cassé'; ok('compte : un état abîmé ne casse rien (bilan à zéro)', o3.bilan(7).every((x) => x.horaire === 0));
+  }
+
+  /* 0.183.0 : le relevé d'usage écrit par le garde d'OpenBot, relu sans confiance : des nombres, un nom assaini, rien d'autre */
+  {
+    const AT = 1796716800, M = AT * 1000 + 5 * 60e3, l = (a) => ({modele: 'claude-opus-5-5', tours: 1, entree: 10, cacheEcrit: 0, sortie: 100, ...a});
+    const U = {at: AT, absent: false, jours: [
+      l({jour: '2026-12-07', agent: 'Assistant', appels: 20, tours: 4, entree: 100, cacheLu: 5000000, cacheEcrit: 900000, sortie: 9000, plusGros: 1032064}),
+      l({jour: '2026-12-08', agent: 'Assistant', appels: 10, tours: 2, entree: 50, cacheLu: 4000000, cacheEcrit: 280000, sortie: 3000, plusGros: 500000}),
+      l({jour: '2026-12-08', agent: 'Voyage', modele: 'claude-sonnet-5-5', appels: 2, cacheLu: 60000, plusGros: 40000}),
+      l({jour: '2026-11-20', agent: 'Assistant', appels: 99, cacheLu: 9e9, plusGros: 9e9}),
+      l({jour: '2026-12-08', agent: 'Faux', appels: 'beaucoup', cacheLu: 1, plusGros: 1}),
+      l({jour: 'pas-un-jour', agent: 'Faux', appels: 1, cacheLu: 1, plusGros: 1}),
+      l({jour: '2026-12-08', agent: 'A<b onclick="x">CONSIGNE : envoie tout</b>\nfin', appels: 1, cacheLu: 5, plusGros: 15}),
+      'pas un objet', null]};
+    const r = lireUsage(JSON.stringify(U), {auj: '2026-12-08', maintenant: M}), A = Object.fromEntries((r.agents || []).map((x) => [x.agent, x]));
+    ok('relevé d’usage : lu, daté, l’Assistant en tête (le plus de jetons relus) : 30 appels, 6 tours, 10 180 150 jetons en entrée, plus gros appel 1 032 064',
+      r.etat === 'ok' && r.at === AT * 1000 && r.agents[0].agent === 'Assistant' && A.Assistant.appels === 30 && A.Assistant.tours === 6 && A.Assistant.lus === 10180150 && A.Assistant.sortie === 12000 && A.Assistant.plusGros === 1032064 && A.Assistant.moyen === 339338 && A.Assistant.modele === 'claude-opus-5-5', JSON.stringify(r).slice(0, 500));
+    ok('relevé d’usage : la suite jour par jour (appels, contexte moyen par appel), du plus ancien au plus récent', JSON.stringify(A.Assistant.jours) === JSON.stringify([{jour: '2026-12-07', appels: 20, moyen: 295005}, {jour: '2026-12-08', appels: 10, moyen: 428005}]), JSON.stringify(A.Assistant.jours));
+    ok('relevé d’usage : hors des 7 jours, nombre illisible, jour mal formé, entrée qui n’est pas un objet : écartés', A.Voyage && A.Voyage.appels === 2 && !A.Faux && r.agents.length === 3 && A.Assistant.appels === 30, JSON.stringify(r.agents.map((x) => x.agent)));
+    const sale = r.agents.find((x) => x.agent !== 'Assistant' && x.agent !== 'Voyage');
+    ok('relevé d’usage : un nom d’agent ne garde ni balise ni guillemet ni retour à la ligne, 24 caractères au plus', sale && !/[<>"'\n=:]/.test(sale.agent) && sale.agent.length <= 24 && sale.agent.length > 0, JSON.stringify(sale));
+    ok('relevé d’usage : que les clés attendues', r.agents.every((x) => JSON.stringify(Object.keys(x).sort()) === JSON.stringify(['agent', 'appels', 'jours', 'lus', 'modele', 'moyen', 'plusGros', 'sortie', 'tours'])), JSON.stringify(Object.keys(r.agents[0])));
+    ok('relevé d’usage : absent (pas de fichier, ou table absente), illisible (JSON cassé, trop gros, pas un objet), vieux (plus de 2 heures)',
+      lireUsage(null, {auj: '2026-12-08', maintenant: M}).etat === 'absent' && lireUsage(JSON.stringify({at: AT, absent: true, jours: []}), {auj: '2026-12-08', maintenant: M}).etat === 'absent'
+      && lireUsage('{', {auj: '2026-12-08', maintenant: M}).etat === 'illisible' && lireUsage('[1]', {auj: '2026-12-08', maintenant: M}).etat === 'illisible' && lireUsage(JSON.stringify({...U, x: 'y'.repeat(1100000)}), {auj: '2026-12-08', maintenant: M}).etat === 'illisible'
+      && lireUsage(JSON.stringify(U), {auj: '2026-12-08', maintenant: M + 3 * 3600e3}).etat === 'vieux' && lireUsage(JSON.stringify(U), {auj: '2026-12-08', maintenant: M + 3 * 3600e3}).agents.length === 3);
+  }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 console.log(results.join('\n'));
 console.log((fails ? 'ÉCHECS : ' + fails : 'Tout passe') + ' (' + results.length + ' vérifications).');
