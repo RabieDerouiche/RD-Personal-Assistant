@@ -14014,6 +14014,7 @@ void main(){
         if (api) r = quoi === 'retirer' ? await api.retirer(c.id) : await api.statut(c.id, v);
         else { const d = CMD.data; if (quoi === 'retirer') d.commandes = d.commandes.filter((x) => x.id !== c.id); else { const x = d.commandes.find((y) => y.id === c.id); if (v === 'auto') { x.main = false; x.finie = ['livree', 'annulee', 'retournee', 'remboursee'].includes(x.statut); } else { const auj = isoOf(new Date()); x.statut = v; x.main = true; x.finie = true; if (v === 'livree') x.livreLe = auj; x.etapes = (x.etapes || []).concat([{le: auj, heure: new Date().toTimeString().slice(0, 5), statut: v, texte: ST[v] + ' (dit par toi)', de: 'Toi', mail: ''}]); if (v === 'livree' && !x.retour) x.retour = {jusqua: isoOf(new Date(Date.now() + 14 * 864e5)), estime: true}; } } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
+      if (quoi === 'statut') setTimeout(() => { try { if (window.__SJ185) window.__SJ185.load(true); } catch (e) { /* sans les sujets */ } }, 600);   /* 0.190.0 : le sujet lié à cette commande est relu */
       CMD.busy = '';
       if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
       if (!cmdPrend(r) && api) await cmdLoad(true);

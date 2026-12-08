@@ -43,10 +43,13 @@ envoyée dans la session, rien publié, aucun compte créé, rien sur le serveur
   Demandes laisse place à un renvoi vers Sujets (recherche et commande vocale comprises). Bancs : `sujets` 100, app segment 187.
   Dans main : PR #487 (`ef7cf30`, CI verte sur les quatre tâches au commit `09c3e17`). Sur le serveur : 0.187.0 servie depuis le
   8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
-- **0.188.0, dans main, pas encore servie** (`docs/jarvis-os.md`, 0.188.0) : défaut de la 0.187.0 corrigé (sujets coupés sur le
-  serveur : la page gardait le renvoi et cachait les dossiers) ; `GET /api/sujets` rend `actif`, la page remontre les dossiers.
-  Bancs : `sujets` 101, app segment 187 (3 contrôles). Passe à la prochaine mise à jour du serveur (étape 0 d'une demande groupée) :
-  pas de demande à part pour elle.
+- **0.188.0, servie depuis le 8/12 à 14 h 28** (`docs/jarvis-os.md`, 0.188.0) : sujets coupés sur le serveur, la page remontre
+  les dossiers (`GET /api/sujets` rend `actif`).
+- **0.190.0, écrite et verte ici** (`docs/jarvis-os.md`, 0.190.0 ; journal de la page, 8/12) : après le premier inventaire, ses
+  retours sur l'iPhone : réponses propres à chaque sujet (`reponses`, « Autre choix » pour les quatre états), liens avec Commandes,
+  Dépenses, l'agenda et les mails dans les deux sens (`ponts`, `signalCommande`, `parCommande`), la carte ouvre le sujet, plus de
+  « null », tutoiement. Bancs : `sujets` 112, `commandes` 84, `server` 423, app segment 190. À faire : fusion après la CI, puis
+  la demande au serveur (ne rien envoyer tant que la demande nᵒ 20 y attend son oui).
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
 - Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;
