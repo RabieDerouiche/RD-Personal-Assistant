@@ -28,8 +28,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Constaté le 7/12 : les deux réveils (`send_later`) programmés dans cette session après la carte « appareil de confiance »
   n'ont pas été remis (dernier passage : `ACCESS_DENIED`, « Exécuter maintenant » compris). Tant que la cause n'est pas connue,
   une session qui a écrit à la session du serveur ne compte pas sur un réveil pour relire un compte rendu.
-- Trois ordres pour OpenBot proposés le 7/12 attendent son accord dans JARVIS (deux préparations de démarches ; les lignes de
-  « À toi » à reprendre à son nom) ; une mission du 30/11 aussi.
+- Les trois ordres pour OpenBot proposés le 7/12 sont passés (`jarvis_missions`, 8/12 : terminés) ; plus aucune proposition en attente.
 - Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
 
 
@@ -71,8 +70,8 @@ majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-j
 `veille-ia.mjs` (`genre: "sortie"`, marque `majeure`, une au plus par passage en plus des deux nouveaux outils), consigne
 `jarvis-os/nod/routines/digest-ia.md`, app (étiquette « Sortie majeure », en-tête), bancs `veille-ia` 63 et segment 178 de
 l'app ; passage complet des bancs vert (`verrou` et `ecran` rouges à 8 de front, verts repassés seuls). Dans main : PR #471
-(`0ce26da`). Sur le serveur : demande nᵒ 11 envoyée le 7/12 vers 23 h 30 (`docs/demandes-serveur-en-attente.md` : étape 0 puis
-`nod/routines.sh`) ; compte rendu à lire et à noter. Non éprouvé en réel : un passage de Nod qui rend une sortie majeure.
+(`0ce26da`). Sur le serveur : demande nᵒ 11 faite le 7/12 à 23 h 42 (0.181.0 servie, routine Veille IA reposée ; lu le 8/12 dans le
+compte rendu de la demande nᵒ 12). Non éprouvé en réel : un passage de Nod qui rend une sortie majeure.
 
 **Petit chantier du 7/12 au soir (Claude ; branche `claude/exciting-faraday-jq1hyq`) : colis à retirer, rappels répétés et alerte
 près d'un point de retrait (0.180.0).** Détail : `docs/jarvis-os.md` (0.180.0). Écrit et vert : `commandes.mjs` (`_rappel`,
