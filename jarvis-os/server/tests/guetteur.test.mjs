@@ -26,6 +26,10 @@ const monter = ({lie = true} = {}) => {
   ok('Gmail refuse (quota) : pas d’erreur levée, rien relu, l’erreur est gardée pour la santé ; le tour suivant repart', x.lus.length === 9 && /Quota/.test(x.G.etat().erreur), JSON.stringify(x.G.etat()));
   await x.tour();
   ok('après la panne, sans mail nouveau : rien relu, erreur effacée', x.lus.length === 9 && x.G.etat().erreur === '', JSON.stringify(x.G.etat())); }
+{ const lus = [], h = {t: 1e12}, mod = (nom) => ({nom, lire: async () => { lus.push(nom); }});
+  const G = createGuetteur({gmail: {lie: () => true, chercher: async () => ({threads: [{id: 'a', historyId: '1'}]})}, premiers: [mod('courrier')], modules: [mod('radar'), mod('commandes')], now: () => h.t, periode: 300e3});
+  h.t += 300e3; G.tic(); await G.attendre();
+  ok('0.182 : les modules « premiers » (le courrier) sont relus avant les autres', lus.join() === 'courrier,radar,commandes', lus.join()); }
 { const x = monter({lie: false}); await x.tour();
   ok('Google pas relié : aucune recherche, aucun module relu', x.h.qs.length === 0 && x.lus.length === 0); }
 { const fs = await import('node:fs'), src = fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');

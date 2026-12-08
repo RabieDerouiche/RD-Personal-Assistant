@@ -2274,8 +2274,9 @@ const INITIATIVES = createInitiatives({file: path.join(DATA, 'initiatives.json')
    (sa lecture légère des 3 derniers jours ; avant : une fois par jour), les commandes et les initiatives (avant : toutes les 15 minutes) */
 const GUETTEUR = createGuetteur({now, log: (t) => console.log(t),
   gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true})},
-  modules: [...(process.env.JARVIS_COURRIER !== '0' && process.env.JARVIS_COURRIER_GUETTEUR !== '0' ? [{nom: 'courrier', lire: () => COURRIER.tic()}] : []),   /* 0.182.0 : en premier, un « Immédiat » n'attend pas la lecture du Radar */
-    {nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
+  /* 0.182.0 : le courrier d'abord (un « Immédiat » n'attend pas la lecture du Radar) */
+  premiers: process.env.JARVIS_COURRIER !== '0' && process.env.JARVIS_COURRIER_GUETTEUR !== '0' ? [{nom: 'courrier', lire: () => COURRIER.tic()}] : [],
+  modules: [{nom: 'Radar', lire: () => RADAR.lireMaintenant()}, {nom: 'commandes', lire: () => COMMANDES.lire()}, {nom: 'initiatives', lire: () => INITIATIVES.lire()}]});
 /* 0.164.0 : les nouvelles versions des agents IA (versions.mjs) : toutes les 6 heures, jamais entre 6 h 40 et 7 h 50 (heure de la Veille) ;
    la version de référence est celle figée dans chaque kit de ce dépôt ; une notification par version nouvelle ; rien n'est installé.
    JARVIS_VERSIONS=0 coupe la vérification automatique ; JARVIS_GITHUB_API : l'adresse de l'API (banc) */
