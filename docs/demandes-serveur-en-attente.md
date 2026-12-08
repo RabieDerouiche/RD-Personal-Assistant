@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (tâche quotidienne, 8/12/2026, après la fusion de `claude/maj-openbot-0.86.1`) : demande groupée nᵒ 14, OpenBot 0.85.0 → 0.86.1**
+- Étape 0 : `git -C /root/rd pull --ff-only` (et `/opt/rd` + redémarrage de JARVIS seulement s'il est en retard sur main ; hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucun passage d'OpenBot en cours).
+- Lecture d'avant : `bash jarvis-os/openbot/install.sh etat` (version, plafond, droits) et `garde.sh etat`.
+- Modification (une question) : `sudo bash jarvis-os/openbot/install.sh installer` depuis `/root/rd` (télécharge, vérifie SHA-512 et les 4 scripts root relus, relance OpenBot, garde ses données).
+- Contrôles : « Installed OpenBot 0.86.1 », service actif, plafond 2000M, droits d'openbot inchangés, `garde.sh passer` (3 routines, rien de changé), webhooks posés, `managed-settings.json` présent, journal d'OpenBot sans erreur cinq minutes après, mémoire d'OpenBot (pointe) par rapport au plafond.
+- Retour arrière : dans `/root/rd`, `OB_VERSION`/`OB_SHA512` de la 0.85.0 (notés dans le kit) puis `install.sh installer`.
+
 **ENVOYÉE (Claude, 8/12/2026, 9 h 12, à « Serveur JARVIS 5 », session neuve ; main au commit `1c307cb`, PR #474) : demande groupée nᵒ 13, JARVIS 0.183.0, relevé d'usage d'OpenBot, lectures du courrier**
 - Étape 0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`, `git -C /root/rd pull --ff-only`, version servie 0.183.0 (pas entre 12 h 15 et 13 h 20 ; aucune mission ni routine en cours).
 - Étape 1 : `sudo bash jarvis-os/openbot/garde.sh installer` depuis `/root/rd` ; contrôles : dossier et fichier du relevé (root:jarvis 750 et 640), lisible par jarvis, minuterie active, passage du service sous l'unité durcie (`Result=success`), `garde.sh usage` (le tableau), `garde.sh etat` (3 routines, rien de changé).

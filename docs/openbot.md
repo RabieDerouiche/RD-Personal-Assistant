@@ -349,6 +349,22 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
+## 8/12/2026 : passage à OpenBot 0.86.1 (kit ; demandée par lui dans JARVIS, Équipe)
+
+- 0.86.0 publiée le 7/12, 0.86.1 le 8/12 à 1 h 48 UTC, **en déploiement progressif** (`stagingPercentage: 10`). Raison : la mesure
+  du 8/12 (demande nᵒ 12) montre que le premier poste du forfait est le contexte de l'Assistant, relu à chaque passage ; la 0.86.0
+  compacte une conversation longue à 200 000 jetons et, avant l'expiration du cache d'une conversation inactive, à partir de
+  100 000 (`src/backend/agent/cache-expiry-compaction.ts`).
+- AppImage téléchargée, SHA-512 recalculé = celui du manifeste (`OB_SHA512`). `resources/hosting` déplié sans lancer l'AppImage
+  (squashfs à la fin de l'en-tête ELF) : **tout le dossier identique à la 0.85.0** (`diff -r`), `RELUS` inchangé.
+- Code de la 0.86.1 : les tables que lit le garde existent toujours (`projection_*_routines`, leurs déclencheurs, `workflows`,
+  `workflow_triggers`, `projection_agents`, `agent_usage_records` avec les colonnes du relevé d'usage) ; le défaut « une routine
+  créée pour un autre agent » est toujours là (`routineToolAgentId`).
+- Notes de version (titres seulement) : surtout leur service hébergé (bases, Signal, comptes par clé d'API) et l'app iPhone ;
+  rien sur le service systemd ni les scripts lancés en root ; « secrets masqués dans les réponses des agents ».
+- Bancs `openbot`, `skills`, `versions` verts (191). Passage : `install.sh installer`. Retour arrière : les deux lignes
+  `OB_VERSION`/`OB_SHA512` d'avant (notées dans le kit), puis `install.sh installer`.
+
 ## 5/12/2026 : passage à OpenBot 0.85.0 (kit, puis fait sur le serveur à 21 h 14)
 
 - 0.85.0 publiée le 5/12 à 18 h 36 UTC, **en déploiement progressif** (`stagingPercentage: 10` dans `latest-linux.yml`) ; 0.84.0 le 4/12.

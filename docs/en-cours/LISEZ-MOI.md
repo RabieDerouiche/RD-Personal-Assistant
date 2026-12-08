@@ -92,8 +92,10 @@ réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à dépose
   l'écran sur son iPhone.
 
 **Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
-- Hermes : relecture de la demande de mise à jour (0.23.3 → 0.23.6, suite « en_cours » depuis le 7/12 à 18 h 35 : alerte au
-  bout de 24 heures sans nouvelle suite) par la tâche quotidienne (9 h 40) ;
+- Mises à jour des agents (tâche quotidienne du 8/12) : **OpenBot 0.85.0 → 0.86.1** : kit relu et changé, bancs verts, branche
+  `claude/maj-openbot-0.86.1`, demande nᵒ 14 au serveur (`docs/demandes-serveur-en-attente.md`), suite « prete » ; **Hermes
+  0.23.3 → 0.23.6 : reportée** (4 965 changements, seul hermes-portail tourne ; session dédiée avec le banc du portail après le CRA
+  de décembre), suite « reportee » écrite dans JARVIS ;
 - non éprouvé en réel : ce que les 0.176.0 et 0.177.0 n'ont pas encore montré (fiche vue, Réveil « Prêt … → Ton geste … », ordre
   fait seul, ligne 📊 du Bilan, `reste`, carte refermée par une réponse partie, alerte à 18 heures) ;
 - notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes » à créer ; pièces jointes
