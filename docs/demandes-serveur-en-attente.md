@@ -1,6 +1,7 @@
 # Demandes au serveur en attente
 
-**PRÊTE (8/12/2026, à envoyer à « Serveur JARVIS 5 » après la fusion ; elle s'accorde avec la nᵒ 15 : si celle-ci n'est pas passée, une seule mise à jour et un seul redémarrage pour les deux) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
+**FAIT (8/12/2026, 10 h 41, Paris, « Serveur JARVIS 5 », main au commit `6942a67`, PR #483) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
+Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `63a34b6` à `6942a67` ; JARVIS relancé à 10 h 41, sert la 0.185.0, aucune exception ; avant : 5 cartes de côté, `cotePrep` avec 5 entrées, `sujets.json` absent, 7 consignes « a-jour » ; `jarvis-openbot-consignes appliquer` a écrit celles de l'Assistant, Recherche, Voyage, Sorties et Achats (Atelier et Conseiller déjà à jour), OpenBot pas relancé ; après : `cotePrep` disparu, `sujets.json` créé (jarvis, 600, 5 cartes, inventaire « jamais », 0 sujet) ; `GET /api/sujets` sans session : 401 ; dix minutes après : aucune erreur au journal, 0 sujet, 0 revue (aucun mail trié entre-temps). Écart : « Ses sujets » n'a pas pu être cherché dans la consigne posée chez OpenBot (pas de fichier lisible trouvé) ; la preuve est l'état « a-jour », qui compare le texte posé au fichier du kit. Inventaire non lancé.
 (`docs/sujets.md` ; `docs/jarvis-os.md`, 0.185.0.)
 - Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; dans `state.json`, des nombres seulement (cartes mises de côté, présence et taille de `cotePrep`) ; présence de `sujets.json` (attendu : absent) ; `jarvis-openbot-consignes etat`.
 - Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), puis `/root/rd` à main.
