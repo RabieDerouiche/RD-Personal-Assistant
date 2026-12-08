@@ -753,6 +753,10 @@
       lire: () => req('/api/trafic').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {ok: false, configure: false, cleEtat: null, erreur: 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).', lignes: [], historique: []} : null)).catch(() => null),
       verifier: () => req('/api/trafic/verifier', {}).then((r) => (r.j && typeof r.j === 'object' ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },
+    /* 0.191.0 : espace « Hermes » (routines hermes-portail, coffre, outils et limites) */
+    hermesPortail: {
+      lire: () => req('/api/hermes/portail').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {ok: false, absent: true, routines: [], outils: [], limites: []} : null)).catch(() => null)
+    },
     /* 0.136.0 : l'espace « Jeux » (ses jeux vidéo suivis, la veille de 18 h) ; un refus revient avec sa phrase ; la jaquette, servie à l'iPhone relié seulement */
     jeux: (() => { const ecrit = (p, b) => req(p, b).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}));
       return {lire: () => req('/api/jeux').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

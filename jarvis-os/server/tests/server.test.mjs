@@ -71,10 +71,11 @@ const PRIM_F = {vus: []};
 const PRIM_SRV = http.createServer((q, r) => {
   PRIM_F.vus.push({m: q.method, u: q.url, k: q.headers['apikey'] || ''});
   const estT13 = /C02344/.test(q.url || '');
+  const pAuj = paris(new Date()), ymdP = String(pAuj.y) + String(pAuj.m).padStart(2, '0') + String(pAuj.d).padStart(2, '0');
   const disruptions = estT13 ? [{
     id: 'prim-banc-t13-1', disruption_id: 'prim-banc-t13-1', status: 'active',
     severity: {name: 'bloquante', effect: 'NO_SERVICE', priority: 0},
-    application_periods: [{begin: '20261203T073000', end: '20261203T100000'}],
+    application_periods: [{begin: ymdP + 'T073000', end: ymdP + 'T100000'}],
     messages: [{text: 'Trafic interrompu sur le T13 (banc)', channel: {types: ['title']}}, {text: '<p>Incident technique en cours.</p>', channel: {types: ['web']}}]
   }, {
     id: 'prim-banc-futur', disruption_id: 'prim-banc-futur', status: 'future',

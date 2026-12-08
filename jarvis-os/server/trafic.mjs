@@ -115,6 +115,40 @@ export function extraireTextes(d) {
   return {titre, message};
 }
 
+export function estDuJour(x, nowMs = Date.now()) {
+  if (!x || typeof x !== 'object') return false;
+  const auj = paris(new Date(nowMs)).ymd;
+  let debut = x.debut || null, fin = x.fin || null;
+  if (!debut && Array.isArray(x.application_periods) && x.application_periods.length) {
+    const p = x.application_periods.find((q) => {
+      if (!q || typeof q !== 'object') return false;
+      const b = q.begin ? dateNavitiaMs(q.begin) : NaN, e = q.end ? dateNavitiaMs(q.end) : NaN;
+      return (isNaN(b) || nowMs >= b) && (isNaN(e) || nowMs <= e);
+    }) || x.application_periods[0];
+    if (p) { debut = p.begin || null; fin = p.end || null; }
+  }
+  const tB = debut ? dateNavitiaMs(debut) : NaN;
+  const tE = fin ? dateNavitiaMs(fin) : NaN;
+  if (!isNaN(tB)) {
+    const ymdB = paris(new Date(tB)).ymd;
+    if (ymdB === auj) return true;
+    if (ymdB > auj) return false;
+    if (!isNaN(tE)) {
+      const ymdE = paris(new Date(tE)).ymd;
+      if (tE - tB <= 24 * 3600 * 1000 && ymdE === auj && nowMs <= tE) return true;
+    }
+    return false;
+  }
+  if (!isNaN(tE)) return paris(new Date(tE)).ymd === auj;
+  const upd = x.updated_at || x.updatedAt;
+  if (upd) {
+    const tU = dateNavitiaMs(upd);
+    if (!isNaN(tU)) return paris(new Date(tU)).ymd === auj;
+  }
+  if (Number.isFinite(x.notifieA)) return paris(new Date(x.notifieA)).ymd === auj;
+  return false;
+}
+
 export function estActive(d, nowMs = Date.now()) {
   if (!d || typeof d !== 'object') return false;
   const st = String(d.status || '').trim().toLowerCase();
@@ -347,19 +381,28 @@ export function createTrafic(opts = {}) {
   }
 
   function lignesActuelles() {
-    return D.lignes.map((l) => ({
-      code: l.code,
-      nom: l.nom,
-      id: l.id,
-      etat: l.etat,
-      majeures: l.majeures,
-      mineures: l.mineures,
-      erreur: l.erreur || null,
-      incidents: (Array.isArray(l.incidents) ? l.incidents : []).map((inc) => {
-        const vu = D.notifies[inc.cle];
-        return {...inc, notifie: Boolean(vu), notifieA: vu ? vu.notifieA : null};
-      })
-    }));
+    const nowMs = now();
+    return D.lignes.map((l) => {
+      const incs = (Array.isArray(l.incidents) ? l.incidents : [])
+        .filter((inc) => inc && estDuJour(inc, nowMs))
+        .map((inc) => {
+          const vu = D.notifies[inc.cle];
+          return {...inc, notifie: Boolean(vu), notifieA: vu ? vu.notifieA : null};
+        });
+      const majeures = incs.filter((x) => x.majeure).length;
+      const mineures = incs.filter((x) => !x.majeure).length;
+      const etatL = l.erreur && !incs.length ? 'erreur' : (majeures ? 'majeure' : (mineures ? 'mineure' : 'normal'));
+      return {
+        code: l.code,
+        nom: l.nom,
+        id: l.id,
+        etat: etatL,
+        majeures,
+        mineures,
+        erreur: l.erreur || null,
+        incidents: incs
+      };
+    });
   }
 
   async function etat(presDej = null) {
@@ -419,10 +462,6 @@ export function createTrafic(opts = {}) {
     const out = [];
     for (const d of disruptions) {
       if (!estActive(d, nowMs)) continue;
-      const {titre, message} = extraireTextes(d);
-      const majeure = estMajeure(d, nowMs);
-      const cle = cleIncident(ligne.code, d, titre);
-      const sev = (d && d.severity && typeof d.severity === 'object') ? d.severity : {};
       const per = Array.isArray(d.application_periods) && d.application_periods.length
         ? (d.application_periods.find((p) => {
           const b = p && p.begin ? dateNavitiaMs(p.begin) : NaN;
@@ -430,6 +469,11 @@ export function createTrafic(opts = {}) {
           return (isNaN(b) || nowMs >= b) && (isNaN(e) || nowMs <= e);
         }) || d.application_periods[0])
         : null;
+      if (!estDuJour({debut: per && per.begin ? String(per.begin) : null, fin: per && per.end ? String(per.end) : null, updated_at: d.updated_at}, nowMs)) continue;
+      const {titre, message} = extraireTextes(d);
+      const majeure = estMajeure(d, nowMs);
+      const cle = cleIncident(ligne.code, d, titre);
+      const sev = (d && d.severity && typeof d.severity === 'object') ? d.severity : {};
       const vu = D.notifies[cle];
       out.push({
         cle,

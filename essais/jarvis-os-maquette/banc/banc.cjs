@@ -2545,7 +2545,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'hermes' /* 0.191.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -3165,13 +3165,13 @@ srv.listen(0, async () => {
           /Qu’est-ce qui bloque/.test(Q.q) && Q.opts.length === 4 && /en retard de 9 j/.test(Q.retard) && Q2.props === 0 && /^Sa réponse à « Qu’est-ce qui bloque pour l’assurance \? » : « Pas le temps/.test(Q2.h0) && !d3.length && !p3.length && errs.length === e0, JSON.stringify([Q, Q2, d3, p3, errs.slice(e0)]));
         await q.context().close(); }
       { const q = await pageWith({registre: true}, '#espaces'); await calme(q);
-        const T = await q.evaluate(() => { const g = document.querySelector('.esp-grid'), t = g && g.querySelector('[data-go="sujets"]'); return t ? {premier: g.firstElementChild === t, v: t.querySelector('.esp-v').textContent, s: t.querySelector('.esp-s').textContent, sig: !!t.querySelector('.esp-sig.lui')} : null; });
+        const T = await q.evaluate(() => { const g = document.querySelector('.esp-grid'), t = g && g.querySelector('[data-go="sujets"]'), sg = t && t.querySelector('.esp-sig.lui'); return t ? {premier: g.firstElementChild === t, v: t.querySelector('.esp-v').textContent, s: t.querySelector('.esp-s').textContent, sig: !!sg, sigTxt: sg ? sg.textContent : ''} : null; });
         await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q);
         const P = await q.evaluate(() => { const x = document.getElementById('sj-pm'), W = document.documentElement.clientWidth; return x ? {txt: x.innerText.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height), dehors: +(x.getBoundingClientRect().right > W + 1)} : null; });
         await q.evaluate(() => { location.hash = '#voir-sujet-s-c3d4e5f6'; }); await q.waitForTimeout(900);
         const V = await q.evaluate(() => (document.querySelector('.sj-titre') || {}).textContent);
         ok('0.185 Sujets : la tuile est en tête d’Espaces avec son signal ; « Pour moi » porte une ligne « Tes sujets » ; l’adresse d’une notification (#voir-sujet-…) ouvre la fiche',
-          !!T && T.premier && T.v === '2 prêts pour toi' && T.s === '3 à statuer' && T.sig && !!P && /2 ont quelque chose de prêt pour toi, 3 à statuer/.test(P.txt) && P.h >= 44 && !P.dehors && V === 'Lave-linge à remplacer', JSON.stringify([T, P, V]));
+          !!T && T.premier && T.v === '2 prêts pour toi' && T.s === '3 à statuer' && T.sig && T.sigTxt === '5' && !!P && /2 ont quelque chose de prêt pour toi, 3 à statuer/.test(P.txt) && P.h >= 44 && !P.dehors && V === 'Lave-linge à remplacer', JSON.stringify([T, P, V]));
         await q.context().close(); }
       { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q);
         const J = await q.evaluate(() => ({inv: (document.querySelector('.sj-inv') || {}).innerText || '', b: [...document.querySelectorAll('.sj-inv .btn')].map((x) => x.textContent.trim()).join()}));
@@ -4095,7 +4095,7 @@ srv.listen(0, async () => {
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'hermes' /* 0.191.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(166, async () => {
       /* 0.166.0 (sa demande du 6/12/2026) : les ordres de l'Assistant d'OpenBot, faits tout de suite : la page OpenBot les montre
          (« Ordres de l'Assistant ») avec « Annuler » pour ceux qui s'annulent, et les rappels à venir ; la notification (#voir-ordres) y mène */
@@ -4358,6 +4358,115 @@ srv.listen(0, async () => {
         for (const [c, t] of g) if (!(CONNUS[v] || []).includes(c)) neufs.push(v + ' .' + c + ' « ' + t + ' »'); }
       ok('non-régression, charte : aucun texte vert dans aucune vue', !neufs.length, [...new Set(neufs)].slice(0, 6).join(' | '));
       await q.context().close();
+    });
+    await seg(191, async () => {
+      /* 0.191.0 (ses demandes du 8/12/2026) : pastille Sujets chiffrée, Trafic du jour uniquement, nouvel espace « Hermes » après Nod, Jeux « prévu à 18 h 20 » */
+      {
+        const q = await pageWith({registre: true, grokOff: true}, '#espaces');
+        await calme(q);
+        await jusqua(q, () => !!document.querySelector('#view .esp-tile[data-go="hermes"] .esp-v') && !!document.querySelector('#view .esp-tile[data-go="sujets"] .esp-sig.lui'));
+        const R = await q.evaluate(() => {
+          const g = document.querySelector('#view .esp-grid');
+          const ordre = [...g.querySelectorAll(':scope > .esp-tile')].map((x) => x.dataset.go);
+          const sj = g.querySelector('[data-go="sujets"] .esp-sig.lui');
+          const hm = g.querySelector('[data-go="hermes"]');
+          return {
+            ordre,
+            sjTxt: sj ? sj.textContent : '',
+            hm: hm ? {n: hm.querySelector('.esp-n').textContent, v: hm.querySelector('.esp-v').textContent, s: hm.querySelector('.esp-s').textContent, sig: !!hm.querySelector('.esp-sig')} : null
+          };
+        });
+        ok('0.191 Espaces : pastille Sujets chiffrée (« 5 ») et tuile « Hermes » posée juste après Nod (avec Sujets en 0, Sorties en 6, Veille IA dernière)',
+          R.sjTxt === '5' && R.ordre[0] === 'sujets' && R.ordre.indexOf('hermes') === R.ordre.indexOf('nod') + 1 && R.ordre.indexOf('sorties') === 6 && R.ordre.indexOf('veille-ia') === R.ordre.length - 1
+          && R.hm && R.hm.n === 'Hermes' && R.hm.v === '5 routines' && !R.hm.sig, JSON.stringify(R));
+
+        await q.evaluate(() => document.querySelector('#view .esp-tile[data-go="hermes"]').click());
+        await calme(q);
+        await jusqua(q, () => document.querySelectorAll('#hm-routines [data-hm-r]').length === 5);
+        await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}#view .ux-rv{opacity:1!important;transform:none!important}'});
+        const V = await q.evaluate(() => {
+          const W = document.documentElement.clientWidth, v = document.getElementById('view');
+          const vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
+          let verts = 0; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) if (n.parentElement && n.parentElement.offsetParent && n.nodeValue.trim().length > 1 && vert(getComputedStyle(n.parentElement).color)) verts++;
+          const btns = [...v.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height));
+          const dehors = [...v.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && k.right > W + 1; }).length;
+          return {titre: document.getElementById('view-title').textContent, hash: location.hash, nR: document.querySelectorAll('#hm-routines [data-hm-r]').length,
+            coffre: (document.querySelector('[data-hm="coffre"]') || {}).textContent || '', principal: (document.querySelector('[data-hm="principal"]') || {}).textContent || '',
+            verts, minBtn: Math.min(...btns), dehors};
+        });
+        ok('0.191 Hermes : vue #hermes ouverte, 5 routines affichées, coffre et Hermes principal visibles, zéro texte vert, boutons >= 42 px, zéro dépassement à 390 px',
+          V.titre === 'Hermes' && V.hash === '#hermes' && V.nR === 5 && /Ouvert/.test(V.coffre) && /Arrêté/.test(V.principal) && V.verts === 0 && V.minBtn >= 42 && V.dehors === 0, JSON.stringify(V));
+
+        await q.evaluate(() => document.querySelector('.hm-seg button[data-f="outils"]').click());
+        await jusqua(q, () => document.querySelectorAll('#hm-outils [data-hm-outil]').length === 6);
+        const O = await q.evaluate(() => ({outils: document.querySelectorAll('#hm-outils [data-hm-outil]').length, lim: document.querySelectorAll('#hm-outils .nd-lim li').length}));
+        ok('0.191 Hermes : onglet « Outils & limites » montre les 6 outils et les 4 limites du portail', O.outils === 6 && O.lim === 4, JSON.stringify(O));
+
+        await q.evaluate(() => document.querySelector('.hm-seg button[data-f="routines"]').click());
+        await jusqua(q, () => !!document.querySelector('[data-hm-r="cra-semaine"]'));
+        await q.evaluate(() => document.querySelector('[data-hm-r="cra-semaine"]').click());
+        await jusqua(q, () => !!document.querySelector('[data-hm-sheet="cra-semaine"]'));
+        const shBtn = await q.evaluate(() => !!document.querySelector('[data-hm="ouvrir-travail"]'));
+        await q.evaluate(() => document.querySelector('[data-hm="ouvrir-travail"]').click());
+        await calme(q);
+        ok('0.191 Hermes : toucher une routine ouvre sa feuille avec le lien « Ouvrir dans Travail › » qui navigue vers #travail',
+          shBtn && await q.evaluate(() => location.hash === '#travail'), String(shBtn));
+        await q.context().close();
+      }
+      {
+        const hmB = await pageWith({grokOff: true, hermesPortail: 'bloque'}, '#espaces');
+        await calme(hmB);
+        await jusqua(hmB, () => !!document.querySelector('#view .esp-tile[data-go="hermes"] .esp-sig.lui'));
+        const TB = await hmB.evaluate(() => {
+          const g = document.querySelector('#view .esp-grid');
+          const ordre = g ? [...g.querySelectorAll(':scope > .esp-tile')].map((x) => x.dataset.go) : [];
+          const hm = document.querySelector('#view .esp-tile[data-go="hermes"]');
+          return {ordre, v: hm.querySelector('.esp-v').textContent, sig: (hm.querySelector('.esp-sig.lui') || {}).textContent || '', imgs: document.querySelectorAll('#view img[onerror], #view img[src="x"]').length};
+        });
+        await hmB.evaluate(() => document.querySelector('#view .esp-tile[data-go="hermes"]').click());
+        await calme(hmB);
+        await jusqua(hmB, () => !!document.querySelector('[data-hm-r="cra-semaine"]'));
+        const xssV = await hmB.evaluate(() => ({imgs: document.querySelectorAll('#view img').length, txt: document.querySelector('[data-hm-r="cra-semaine"]').textContent}));
+        await hmB.evaluate(() => document.querySelector('[data-hm-r="cra-semaine"]').click());
+        await jusqua(hmB, () => !!document.querySelector('[data-hm="relancer"]'));
+        const b1 = await hmB.evaluate(() => { const x = document.querySelector('[data-hm="relancer"]'); return x ? x.textContent : ''; });
+        await hmB.evaluate(() => document.querySelector('[data-hm="relancer"]').click());
+        const b2 = await hmB.evaluate(() => { const x = document.querySelector('[data-hm="relancer"]'); return x ? x.textContent : ''; });
+        await hmB.evaluate(() => document.querySelector('[data-hm="relancer"]').click());
+        await jusqua(hmB, () => !document.querySelector('[data-hm="relancer"]') && /Relance demandée/.test((document.querySelector('[data-hm-sheet="cra-semaine"]') || {}).textContent || ''));
+        ok('0.191 Hermes bloqué : ordre par défaut (Sorties en 5, Hermes après Nod, Veille IA dernière), pastille ambre « 1 », aucune injection HTML sur le résumé, relance CRA à double appui sur la feuille',
+          TB.ordre.indexOf('sorties') === 5 && TB.ordre.indexOf('hermes') === TB.ordre.indexOf('nod') + 1 && TB.ordre.indexOf('veille-ia') === TB.ordre.length - 1
+          && TB.v === 'Action requise' && TB.sig === '1' && TB.imgs === 0 && xssV.imgs === 0 && /<img/.test(xssV.txt) && b1 === 'Relancer Hermes' && /Confirmer/.test(b2), JSON.stringify([TB, b1, b2]));
+        await hmB.context().close();
+      }
+      {
+        const trP = await pageWith({grokOff: true, trafic: 'anciens'}, '#trafic');
+        await calme(trP);
+        await jusqua(trP, () => document.querySelectorAll('#tr-lignes .tr-line').length === 2);
+        const TR = await trP.evaluate(() => {
+          const rera = document.querySelector('[data-tr-ligne="RERA"]');
+          return {
+            nInc: rera ? rera.querySelectorAll('.tr-inc').length : -1,
+            txt: rera ? rera.textContent : '',
+            histN: document.querySelectorAll('#tr-historique .tr-hitem').length,
+            histTxt: (document.querySelector('#tr-historique') || {}).textContent || ''
+          };
+        });
+        ok('0.191 Trafic (jour actuel seulement) : RER A affiche uniquement l’incident d’aujourd’hui et masque la panne d’ascenseur d’octobre et les alertes d’il y a 4 jours',
+          TR.nInc === 1 && /Perturbation du jour sur RER A/.test(TR.txt) && !/Ascenseur hors service/.test(TR.txt) && !/il y a 4 jours/.test(TR.txt)
+          && TR.histN === 1 && /Perturbation du jour/.test(TR.histTxt) && !/Alerte d’il y a 4 jours/.test(TR.histTxt), JSON.stringify(TR));
+        await trP.context().close();
+      }
+      {
+        const jxP = await pageWith({grokOff: true, jeux: 'prevu'}, '#jeux');
+        await calme(jxP);
+        await jusqua(jxP, () => !!document.querySelector('#view .jx-card'));
+        const txtJ = await jxP.evaluate(() => (document.querySelector('#view .jx-card') || {}).textContent || '');
+        ok('0.191 Jeux : un état « prevu » affiche « prévu à 18 h 20 » au lieu de « recherche… »',
+          /prévu à 18[ \u00a0]h[ \u00a0]20/.test(txtJ), txtJ.slice(0, 300));
+        await jxP.context().close();
+      }
     });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne

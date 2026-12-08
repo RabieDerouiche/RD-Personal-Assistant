@@ -534,5 +534,5 @@ export function createNodEspace({nod, confFile, S, now = () => Date.now(), veill
     return garde;
   }
 
-  return {traiter, etat, detail, sante, frise, garderAVide};
+  return {traiter, etat, detail, sante, frise, garderAVide, lancer: (nom) => lancerRoutine({nom})};
 }

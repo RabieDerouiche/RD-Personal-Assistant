@@ -829,6 +829,7 @@
         ailleurs: j.offres.filter((x) => x.plateforme === pf && x.source === 'ailleurs' && x.prix != null).sort((a, b) => a.prix - b.prix)[0] || null}; });
     const jeux = SCEN.jeux === 'vide' ? [] : [j1, j2, j3, j4];
     jeux.forEach((j) => { j.cases = cases(j); });
+    if (SCEN.jeux === 'prevu' && jeux[0] && jeux[0].cases && jeux[0].cases[0]) { jeux[0].cases[0].ailleurs = null; jeux[0].cases[0].ailleursEtat = 'prevu'; }
     const prochaine = (() => { const d = new Date(); d.setHours(18, 0, 0, 0); if (d.getTime() <= nowT) d.setDate(d.getDate() + 1); return d.getTime(); })();
     window.__JEUX = {maj: le, enCours: false, erreurSuivis: '',
       /* 0.168.0 : les cartes PSN (même forme que GET /api/jeux) */
@@ -1092,6 +1093,28 @@
         {cle: 'prim:T13:inc-t13-maj', ligne: 'Tram T13', code: 'T13', titre: 'Trafic interrompu entre Saint-Germain-en-Laye et Mareil-Marly',
           message: 'Incident technique (exemple inventé) : circulation interrompue sur ce tronçon.', severite: 'bloquante', notifieA: notifT13}
       ];
+    } else if (mode === 'anciens') {
+      const ymdM4 = isoD(D(-4)).replace(/-/g, ''), debutJ = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 1).getTime(), notifAuj = Math.max(debutJ, +now - 9 * 60000), notifVieux = +now - 4 * 864e5;
+      lignes = [
+        Object.assign({}, baseT13),
+        {code: 'RERA', nom: 'RER A', id: 'line:IDFM:C01742', etat: 'majeure', majeures: 2, mineures: 1, erreur: '', incidents: [
+          {cle: 'prim:RERA:inc-asc-oct', id: 'inc-asc-oct', titre: 'Ascenseur hors service depuis octobre',
+            message: 'Panne longue durée (exemple inventé).', majeure: false, severite: 'information', effet: 'INFORMATION',
+            debut: '20261009T095000', fin: '20271009T000000', notifie: false, notifieA: null},
+          {cle: 'prim:RERA:inc-vieux', id: 'inc-vieux', titre: 'Incident passé d’il y a 4 jours',
+            message: 'Ancienne perturbation à masquer (exemple inventé).', majeure: true, severite: 'bloquante', effet: 'NO_SERVICE',
+            debut: ymdM4 + 'T080000', fin: ymdM4 + 'T180000', notifie: true, notifieA: notifVieux},
+          {cle: 'prim:RERA:inc-jour', id: 'inc-jour', titre: 'Perturbation du jour sur RER A',
+            message: 'Retards en cours aujourd’hui (exemple inventé).', majeure: true, severite: 'perturbation', effet: 'SIGNIFICANT_DELAYS',
+            debut: navDate(7, 45), fin: navDate(10, 0), notifie: true, notifieA: notifAuj}
+        ]}
+      ];
+      historique = [
+        {cle: 'prim:RERA:inc-jour', ligne: 'RER A', code: 'RERA', titre: 'Perturbation du jour sur RER A',
+          message: 'Retards en cours aujourd’hui (exemple inventé).', severite: 'perturbation', notifieA: notifAuj},
+        {cle: 'prim:RERA:inc-vieux', ligne: 'RER A', code: 'RERA', titre: 'Alerte d’il y a 4 jours',
+          message: 'Ancienne alerte (exemple inventé).', severite: 'bloquante', notifieA: notifVieux}
+      ];
     } else if (mode === 'teletravail' || mode === 'sansCle') {
       lignes = [Object.assign({}, baseT13, {etat: 'inconnu'}), Object.assign({}, baseRerA, {etat: 'inconnu'})];
     } else if (mode === 'erreur') {
@@ -1222,4 +1245,83 @@
     if (SCEN.signe === 'verifie') Object.assign(m, {attend: reste, toi: fin.trim(), signe: {...f, etat: 'verifie', dit: 'CRA signé reçu : Hermes vérifie le portail…'}});
     if (SCEN.signe === 'echec') Object.assign(m, {etapes: m.etapes.map((e) => (e[0] === 'Rattaché' ? [e[0], 'bloque'] : e)), attend: ['CRA signé pas déposé : à faire à la main'].concat(reste), toi: 'CRA signé pas déposé : à faire à la main. Le portail a refusé le fichier. Le PDF reste gardé.' + fin, signe: {...f, etat: 'echec', dit: '', raison: 'Le portail a refusé le fichier.', empreinte: 'e'.repeat(64)}});
     if (SCEN.signe === 'fait') Object.assign(m, {rattachable: false, etapes: m.etapes.map((e) => (e[0] === 'Rattaché' ? [e[0], 'fait'] : e)), attend: reste, toi: fin.trim(), signe: {etat: 'fait', mois: '2026-11', dit: 'CRA signé déposé sur le portail par Hermes le 27/11 à 14 h 05.', par: 'hermes'}}); }
+  /* 0.191.0 : espace « Hermes » (hermes-portail et ses routines : CRA semaine/mois, notes de frais, télétravail, coffre, outils et limites) */
+  {
+    const hmMode = SCEN.hermesPortail || '';
+    const tools = [
+      {nom: 'Navigateur sans tête (Chromium)', role: 'Ouvre les pages du portail et remplit les formulaires en session contrôlée.'},
+      {nom: 'Coffre mémoire (jarvis-coffre)', role: 'Garde les identifiants du portail chiffrés en mémoire vive uniquement.'},
+      {nom: 'Session de portail', role: 'Réutilise la connexion en cours et s’arrête en cas de session expirée.'},
+      {nom: 'Relevé des jours (JARVIS)', role: 'Lit tes présences et congés validés dans JARVIS avant toute saisie.'},
+      {nom: 'Factures PDF (Google Drive)', role: 'Récupère les justificatifs demandés pour les notes de frais du mois.'},
+      {nom: 'Envoi de pièces / CRA', role: 'Dépose les justificatifs en brouillon sans soumettre à ta place.'}
+    ];
+    const limits = [
+      'Jamais de validation finale sans ton feu vert dans Travail ou sur le portail.',
+      'S’arrête si un secret manque au coffre ou si la connexion du portail est expirée.',
+      'Ne lit aucun relevé bancaire ni le dossier Papiers privés.',
+      'Aucun accès root, aucune modification système, aucune commande hors portail.'
+    ];
+    const bloque = hmMode === 'bloque';
+    const baseData = {
+      ok: true,
+      maj: +now - 60000,
+      coffre: bloque
+        ? {disponible: true, existe: true, ouvert: false, depuis: null, secrets: 2, bloque: 1}
+        : {disponible: true, existe: true, ouvert: true, depuis: new Date(+now - 7200e3).toISOString(), secrets: 2, bloque: 0},
+      principal: {actif: false, passerelle: 'arrêtée', routines: 0},
+      routines: [
+        bloque
+          ? {id: 'cra-semaine', categorie: 'cra', titre: 'CRA de la semaine', frequence: 'Toutes les 5 min (lun–ven, 8 h – 21 h)', lundi: isoD(D(-1)),
+              statut: 'bloque', resume: 'Session expirée <img src=x onerror=alert(1)>',
+              etapes: [['Jours relevés', 'fait'], ['Proposés', 'fait'], ['À valider sur le portail', 'bloque']],
+              derniere: {quand: new Date(+now - 1800e3).toISOString(), quoi: 'Session expirée <img src=x onerror=alert(1)>', par: 'hermes-portail', ok: false},
+              prochaine: 'Toutes les 5 min (lun–ven, 8 h – 21 h)', toi: 'Relancer Hermes si la session vient d’être rouverte', peutRelancer: true, lienTravail: 'travail'}
+          : {id: 'cra-semaine', categorie: 'cra', titre: 'CRA de la semaine', frequence: 'Toutes les 5 min (lun–ven, 8 h – 21 h)', lundi: isoD(D(-1)),
+              statut: 'ok', resume: 'Saisie vérifiée à jour',
+              etapes: [['Jours relevés', 'fait'], ['Proposés', 'fait'], ['Validée sur le portail', 'fait']],
+              derniere: {quand: new Date(+now - 3600e3).toISOString(), quoi: 'Semaine à jour sur le portail', par: 'hermes-portail', ok: true},
+              prochaine: 'Vendredi à 12 h', toi: null, peutRelancer: false, lienTravail: 'travail'},
+        {id: 'cra-mois', categorie: 'cra', titre: 'CRA du mois', frequence: 'Toutes les 15 min (fin de mois + j1–j5)', mois: isoD(D(0)).slice(0, 7),
+          statut: 'en_attente', resume: 'Attends la fin du mois pour valider le CRA.',
+          etapes: [['Congés validés', 'fait'], ['Mail au client', ''], ['CRA validé', ''], ['CRA du client reçu', ''], ['Rattaché', '']],
+          derniere: {quand: new Date(+now - 86400e3).toISOString(), quoi: 'Congés du mois relevés', par: 'hermes-portail', ok: true},
+          prochaine: 'Fin du mois (26 au 5)', attend: 'En attente de la fin du mois', rattachable: false,
+          signe: {etat: 'attente', mois: isoD(D(0)).slice(0, 7), dit: 'En attente du CRA signé du client.'}, toi: null, lienTravail: 'travail'},
+        {id: 'ndf-box', categorie: 'frais', titre: 'Note Box', frequence: 'Toutes les 5 min (fenêtre du mois)',
+          statut: 'ok', resume: 'Note prête pour ce mois-ci',
+          etapes: [['Facture', 'fait'], ['Saisie', 'fait'], ['Brouillon prêt', 'fait']],
+          derniere: {quand: new Date(+now - 7200e3).toISOString(), quoi: 'Justificatif vérifié dans Drive', par: 'hermes-portail', ok: true},
+          prochaine: 'Ce mois-ci', toi: null, note: {cle: 'box', etat: 'saisie', valide: true}, lienTravail: 'travail'},
+        {id: 'ndf-claude', categorie: 'frais', titre: 'Note Claude', frequence: 'Toutes les 5 min (fenêtre du mois)',
+          statut: 'en_attente', resume: 'En attente de la facture du mois',
+          etapes: [['Facture', ''], ['Saisie', ''], ['Brouillon prêt', '']],
+          derniere: null, prochaine: 'Mois prochain', toi: null, note: {cle: 'claude', etat: 'attente', valide: false}, lienTravail: 'travail'},
+        {id: 'note-teletravail', categorie: 'teletravail', titre: 'Note de télétravail', frequence: 'Fin de mois à 12 h 20 (et rattrapage à 19 h)',
+          statut: 'ok', resume: 'Prête pour le dernier jour du mois à 12 h 20',
+          etapes: [['Jours comptés', 'fait'], ['Brouillon vérifié', 'fait']],
+          derniere: {quand: new Date(+now - 3 * 86400e3).toISOString(), quoi: 'Décompte des jours à jour', par: 'hermes-portail', ok: true},
+          prochaine: 'Dernier jour du mois à 12 h 20', toi: null, note: {cle: 'teletravail', etat: 'envoye', valide: true}, lienTravail: 'travail'}
+      ],
+      outils: tools,
+      limites: limits
+    };
+    const cloneHm = () => JSON.parse(JSON.stringify(baseData));
+    window.__HERMES_PORTAIL = hmMode === 'indispo' ? null : cloneHm();
+    window.__HERMES_PORTAIL_ADMIN = {
+      lire: () => Promise.resolve(hmMode === 'indispo' ? null : cloneHm()),
+      relancer: () => {
+        const s = baseData.routines.find((x) => x.id === 'cra-semaine');
+        if (s) {
+          s.statut = 'en_cours';
+          s.peutRelancer = false;
+          s.toi = null;
+          s.resume = 'Relance demandée pour Hermes';
+          s.etapes = [['Jours relevés', 'fait'], ['Proposés', 'fait'], ['À valider sur le portail', 'encours']];
+        }
+        window.__HERMES_PORTAIL = hmMode === 'indispo' ? null : cloneHm();
+        return Promise.resolve({ok: true, relance: true});
+      }
+    };
+  }
 })();

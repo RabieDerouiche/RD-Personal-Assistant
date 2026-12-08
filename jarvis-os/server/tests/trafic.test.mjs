@@ -18,6 +18,7 @@ import {
   nettoyerHtml,
   extraireTextes,
   estActive,
+  estDuJour,
   estMajeure,
   cleIncident,
   creneauDe
@@ -299,7 +300,7 @@ try {
   /* 12. Contrôle manuel (POST /api/trafic/verifier) sur jour télétravail hors créneau, sans push, forme JSON exacte */
   presCourante = {matin: 'T', apresMidi: 'T', source: 'agenda_presence', erreur: null};
   T = Date.parse('2026-12-12T12:30:00+01:00');
-  PRIM.byLine['line:IDFM:C02344'] = [disr({id: 't13-man-1', disruption_id: 't13-man-1'})];
+  PRIM.byLine['line:IDFM:C02344'] = [disr({id: 't13-man-1', disruption_id: 't13-man-1', updated_at: '20261212T120000', application_periods: [{begin: '20261212T080000', end: '20261212T200000'}]})];
   const pushAvantMan = pushes.length;
   const rMan = await tr.traiter('POST', '/api/trafic/verifier');
   const rGet = await tr.traiter('GET', '/api/trafic');
@@ -385,7 +386,46 @@ try {
     misDeCote && eCor.ok === true && Array.isArray(eCor.lignes) && eCor.lignes.length === 2,
     J([misDeCote, eCor.ok]));
 
-  /* 16. Contrôles statiques de sécurité sur server.mjs et mcp.mjs */
+  /* 16. Filtrage strict du jour actuel (0.191.0) : pannes d'ascenseur multi-mois et incidents des jours passés écartés */
+  {
+    const T_JOUR = Date.parse('2026-12-08T10:00:00+01:00');
+    const T_NUIT = Date.parse('2026-12-08T05:30:00+01:00');
+    const incJour = {id: 'j1', debut: '20261208T070000', fin: '20261208T120000', updatedAt: '20261208T071000'};
+    const ascLong = {id: 'asc', debut: '20261009T095000', fin: '20271009T000000', updatedAt: '20261009T095000'};
+    const incHier = {id: 'h1', debut: '20261204T080000', fin: '20261204T200000', updatedAt: '20261204T190000'};
+    const incNuit = {id: 'n1', debut: '20261207T230000', fin: '20261208T060000', updatedAt: '20261207T230500'};
+    ok('0.191 estDuJour : accepte incident du jour et incident nocturne <= 24 h en cours ; rejette panne multi-mois et veille révolue',
+      estDuJour(incJour, T_JOUR) === true
+      && estDuJour(incNuit, T_NUIT) === true
+      && estDuJour(ascLong, T_JOUR) === false
+      && estDuJour(incHier, T_JOUR) === false,
+      J([estDuJour(incJour, T_JOUR), estDuJour(incNuit, T_NUIT), estDuJour(ascLong, T_JOUR), estDuJour(incHier, T_JOUR)]));
+
+    const fJour = path.join(DIR, 'trafic-jour.json');
+    let tJour = Date.parse('2026-12-08T12:00:00+01:00');
+    PRIM.mode = 'ok';
+    PRIM.byLine['line:IDFM:C02344'] = [];
+    PRIM.byLine['line:IDFM:C01742'] = [
+      disr({id: 'rera-asc-long', disruption_id: 'rera-asc-long', tags: ['Ascenseur'], updated_at: '20261009T095000', severity: {name: 'info', effect: 'INFORMATION'}, application_periods: [{begin: '20261009T095000', end: '20271009T000000'}], messages: [{text: 'Ascenseur indisponible depuis octobre', channel: {types: ['title']}}]}),
+      disr({id: 'rera-vieux', disruption_id: 'rera-vieux', updated_at: '20261204T140000', application_periods: [{begin: '20261204T080000', end: '20261204T180000'}], messages: [{text: 'Alerte du 4 décembre', channel: {types: ['title']}}]}),
+      disr({id: 'rera-du-jour', disruption_id: 'rera-du-jour', updated_at: '20261208T113000', application_periods: [{begin: '20261208T100000', end: '20261208T150000'}], messages: [{text: 'Perturbation du jour sur RER A', channel: {types: ['title']}}]})
+    ];
+    const trJour = createTrafic({file: fJour, cleFile: fBon, baseUrl: PRIM_URL, now: () => tJour, presence: presSurSite, log: () => {}, delaiEntreLignesMs: 0});
+    const rV = await trJour.traiter('POST', '/api/trafic/verifier');
+    const lRera = rV.body.lignes.find((l) => l.code === 'RERA');
+    ok('0.191 RER A : ne garde que l’incident du jour (écarte ascenseur d’octobre et alerte du 4 déc)',
+      lRera && lRera.incidents.length === 1 && lRera.incidents[0].titre === 'Perturbation du jour sur RER A' && lRera.majeures === 1 && lRera.mineures === 0,
+      J(lRera));
+
+    tJour = Date.parse('2026-12-10T09:00:00+01:00');
+    const rLendemain = await trJour.traiter('GET', '/api/trafic');
+    const lReraL = rLendemain.body.lignes.find((l) => l.code === 'RERA');
+    ok('0.191 GET /api/trafic un autre jour : les incidents stockés d’avant aujourd’hui ne s’affichent plus (ligne normale)',
+      lReraL && lReraL.incidents.length === 0 && lReraL.majeures === 0 && lReraL.mineures === 0 && lReraL.etat === 'normal',
+      J(lReraL));
+  }
+
+  /* 17. Contrôles statiques de sécurité sur server.mjs et mcp.mjs */
   const SRV_SRC = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
   const MCP_SRC = fs.readFileSync(path.join(HERE, '..', 'mcp.mjs'), 'utf8');
   const iAuthed = SRV_SRC.indexOf('if (!authed(req))');
