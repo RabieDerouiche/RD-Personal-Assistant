@@ -1,5 +1,71 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 7/12/2026, soir (Claude ; branches `claude/admiring-einstein-quz8lj` puis `claude/sweet-tesla-mepmt8`)
+
+**Chantier : une carte mise de côté deux fois, OpenBot prépare l'étape suivante ; ce que Claude propose attend son oui dans
+« Pour moi » (0.179.0, branche `claude/admiring-einstein-quz8lj`).** Détail : `docs/jarvis-os.md` (0.179.0), `docs/journal-jarvis.md`
+(7/12, deux entrées 0.179.0), `docs/openbot.md` (« il prépare l'étape suivante »).
+- Écrit et vert ici : `preparer.mjs` (banc `preparer` 14), `server.mjs` (`/api/cote` rend `preps` ; `/api/missions` garde toute
+  proposition « à approuver »), app (ligne « Préparé par OpenBot » sur la carte ; cartes « Attend ton oui » en tête de « Pour moi »,
+  segments 174 et 179 du banc).
+- Dans main : PR #465 (commit `78eafb4` ; bancs verts : `server`, `app`, `ecran` en CI, `bout` ici, 144 contrôles). Sur le
+  serveur : en service depuis le 7/12 à 20 h 58 (demande nᵒ 9 faite avec la nᵒ 10, compte rendu noté).
+- Constaté le 7/12 : un chemin d'écran donné deux fois était faux. Avec Grok Bot arrêté, la tuile « Équipe » d'Espaces ouvre les
+  versions des agents (`#agents`), sans bouton « Demandes » ; « Demandes » (et « Missions de Claude ») est derrière la tuile
+  « OpenBot » (`#equipe` puis `#suivi`). Rejoué dans la page depuis l'onglet Espaces, `GOFF.on` forcé, serveur simulé.
+- Constaté le 7/12 : les deux réveils (`send_later`) programmés dans cette session après la carte « appareil de confiance »
+  n'ont pas été remis (dernier passage : `ACCESS_DENIED`, « Exécuter maintenant » compris). Tant que la cause n'est pas connue,
+  une session qui a écrit à la session du serveur ne compte pas sur un réveil pour relire un compte rendu.
+- Trois ordres pour OpenBot proposés le 7/12 attendent son accord dans JARVIS (deux préparations de démarches ; les lignes de
+  « À toi » à reprendre à son nom) ; une mission du 30/11 aussi.
+- Non éprouvé en réel : une préparation demandée par JARVIS et rendue par OpenBot ; un accord donné depuis la carte.
+
+**Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
+majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
+`veille-ia.mjs` (`genre: "sortie"`, marque `majeure`, une au plus par passage en plus des deux nouveaux outils), consigne
+`jarvis-os/nod/routines/digest-ia.md`, app (étiquette « Sortie majeure », en-tête), bancs `veille-ia` 63 et segment 178 de
+l'app ; passage complet des bancs vert (`verrou` et `ecran` rouges à 8 de front, verts repassés seuls). Dans main : PR #471
+(`0ce26da`). Sur le serveur : demande nᵒ 11 envoyée le 7/12 vers 23 h 30 (`docs/demandes-serveur-en-attente.md` : étape 0 puis
+`nod/routines.sh`) ; compte rendu à lire et à noter. Non éprouvé en réel : un passage de Nod qui rend une sortie majeure.
+
+**Petit chantier du 7/12 au soir (Claude ; branche `claude/exciting-faraday-jq1hyq`) : colis à retirer, rappels répétés et alerte
+près d'un point de retrait (0.180.0).** Détail : `docs/jarvis-os.md` (0.180.0). Écrit et vert : `commandes.mjs` (`_rappel`,
+`aRetirer`), route `GET /api/raccourci/colis` (clé du Raccourci), bancs `commandes` 83 et `server` 417. Dans main : PR #466 (`149eb9e`). Sur le serveur : 0.180.0 servie
+depuis le 7/12 à 20 h 58 (demande nᵒ 10, faite ; route `GET /api/raccourci/colis` : 401 sans clé). De son côté : un
+Raccourci et une automatisation « Arrivée » par point de retrait habituel (recette donnée dans la session du 7/12). Non éprouvé en
+réel. Ouvert : adresse du point de retrait lue dans le mail ; retour à déposer, heure de départ, rappel dicté à un lieu.
+
+**Chantier : la Veille IA ne parle que de ses outils, se tranche et s'exécute (0.178.0).** Détail : `docs/jarvis-os.md` (0.178.0),
+`docs/journal-jarvis.md` (7/12), `docs/nod.md`, `docs/jarvis-os-reprise.md` (« Mises à jour des agents », point 6).
+- Écrit et vert ici : `veille-ia.mjs` (liste `jarvis-os/nod/outils.conf`, tri, nouvel outil sous condition, décisions, contexte
+  rendu à Nod), `server.mjs` (`jarvis_veille_ia`, la veille à la fin de `jarvis_versions`, route des décisions), consigne
+  `digest-ia.md`, app (une carte à la fois, « Retenu », panne dite, plus de second glissement), bancs `veille-ia` 56, `server` 415,
+  app segments 178, 141, 146.
+- Dans main : PR #463 (commit `725c4db`). Sur le serveur : rien de ce chantier tant que la demande n'est pas passée.
+  **Demandes groupées nᵒ 7 et nᵒ 8 faites le 7/12 à 18 h 35** (compte rendu noté : `docs/demandes-serveur-en-attente.md`,
+  `docs/jarvis-os.md` 0.177.0, `docs/nod.md`) : le serveur sert la 0.178.0 (`725c4db`), Nod 0.10.9, routine « Veille IA » reposée.
+- Tâche quotidienne « Mises à jour des agents » : depuis le 7/12 au soir, tâche planifiée `trig_011pK7sqZVh9cgKwpKsBXQRF` (9 h 40,
+  Paris) qui écrit dans la session neuve « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`, créée en mode
+  d'accord par défaut : à passer en mode auto par le propriétaire, sinon elle attend un oui à chaque commande) ; son texte dit
+  les demandes, `jarvis_versions_suite`, puis la Veille IA, un point par passage. L'ancienne (`trig_012cTJw8g459dpeiHCHt1nDf`,
+  session `session_01JvDfwyhr2GQTLwDowCmo63`) est désactivée, pas supprimée.
+- Non éprouvé en réel : un passage de Nod avec la nouvelle consigne ; un point voulu mis en place par la session quotidienne ;
+  l'écran sur son iPhone.
+
+**Encore ouvert du chantier d'avant (0.177.0, branche `claude/admiring-einstein-quz8lj`, fusionnée : PR #461)** :
+- Mises à jour des agents (tâche quotidienne du 8/12) : **OpenBot 0.85.0 → 0.86.1** : kit relu et changé, bancs verts, branche
+  `claude/maj-openbot-0.86.1`, **en service depuis le 8/12 à 9 h 46** (demande nᵒ 14 faite ; mémoire au plafond de 2000M, freinée : relevé à 2500M dans le kit, posé par la demande nᵒ 15) ; **Hermes
+  0.23.3 → 0.23.6 : reportée** (4 965 changements, seul hermes-portail tourne ; session dédiée avec le banc du portail après le CRA
+  de décembre), suite « reportee » écrite dans JARVIS ;
+- Courrier « tout » (0.184.0, 8/12, sa demande dans la tâche quotidienne) : la requête `category:primary` ne ramenait rien depuis
+  le 26/11 ; remplacée, `toutDepuis` repart au changement ; bancs `courrier` 31 et `server` 419 verts ici, branche
+  `claude/courrier-boite-principale` ; dans main (PR #479, CI verte) ; sur le serveur : demande nᵒ 15 ;
+- non éprouvé en réel : ce que les 0.176.0 et 0.177.0 n'ont pas encore montré (fiche vue, Réveil « Prêt … → Ton geste … », ordre
+  fait seul, ligne 📊 du Bilan, `reste`, carte refermée par une réponse partie, alerte à 18 heures) ;
+- notification « Mail parti » absente sur l'iPhone ; jeton « MausBot » à suspendre ; canal « Demandes » à créer ; pièces jointes
+  dans le chat d'OpenBot ; aucun écran pour ce qui attend et le bilan ;
+- tâches planifiées mortes : neuf désactivées le 7/12 (huit rappels de sessions closes, « Ordres Jarvis »).
+
 ## État au 7/12/2026, soir (Claude ; branche `claude/admiring-einstein-quz8lj`)
 
 **Chantier : une carte par sujet dans « Pour moi », ce qui est réglé avec OpenBot remonte, la suite d'une demande de mise à jour

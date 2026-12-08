@@ -524,7 +524,8 @@ const SYS_CLAUDE = "Tu lis des mails de facturation pour le tableau des dépense
    minute puis reprendre (5 fois au plus), au lieu d'abandonner. Une lecture interrompue reprend au mois où elle s'était arrêtée. */
 const estQuota = (e) => /quota|rate ?limit|\b429\b|too many requests|userRateLimitExceeded|resource has been exhausted/i.test(String((e && e.message) || e));
 export function createRadar({file, gmail, claude = async () => ({ok: false, error: 'Claude absent.'}), push = async () => [], now = Date.now, log = () => {}, matin = '06:50', soir = '19:00', moisDepart = 13, maxClaude = 60, parLot = 8, maxPdf = 80,
-  budget = 4000, horloge = Date.now, attente = (ms) => new Promise((z) => setTimeout(z, ms)), pauseQuota = 65000, delaiGmail = 90000, bloquee = 15 * 60e3}) {
+  budget = 4000, horloge = Date.now, attente = (ms) => new Promise((z) => setTimeout(z, ms)), pauseQuota = 65000, delaiGmail = 90000, bloquee = 15 * 60e3, sujets = () => []}) {
+  /* 0.185.0 : `sujets()` rend ce que ses sujets suivis ont encore à payer ({id, sujet, service, montant, date}) : montré avec les paiements ponctuels à venir */
   const REPAR = 2;   /* 0.133.0 : la réparation repasse une fois (l'achat refait fondu dans le plan remboursé, ses vrais mails sans identifiant PayPal) */
   /* 0.73.0 : un radar.json abîmé (édition à la main ratée, incident du disque) n'est plus écrasé sans bruit par un état vide au premier tic : il est
      mis de côté (radar-illisible-<date>.json, droits 600 : il garde sa mensualité de crédit, et le garde-fou de Claude interdit déjà les *.json du
@@ -651,6 +652,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
   /* 0.68.0 : pendant une relecture, la page montre ce qu'il voyait avant (R.avant) : une réponse à ce qu'il voit doit le retrouver */
   const enRelecture = () => !!(R.avant && !(R.scan && R.scan.fini));
   const vue = () => (enRelecture() ? {...R, ...R.avant} : R);
+  const duSujets = (t0) => { try { return (sujets() || []).filter((x) => x && x.sujet && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date)) && x.date >= t0 && +x.montant > 0).map((x) => ({id: String(x.id), sujet: String(x.sujet), date: x.date, service: String(x.service || 'À payer').slice(0, 100), montant: +x.montant})).slice(0, 20); } catch { return []; } };
   function proposition(id, oui, modif) {
     const p = R.propositions.find((x) => x.id === id) || (enRelecture() ? (R.avant.propositions || []).find((x) => x.id === id) : null); if (!p) return {ok: false, error: 'Proposition introuvable.'};
     /* 0.73.0 : retirée d'« À valider » seulement une fois sa saisie acceptée (avant : une saisie refusée la faisait disparaître sans l'ajouter) */
@@ -1404,7 +1406,7 @@ export function createRadar({file, gmail, claude = async () => ({ok: false, erro
     const t = auj(), t0 = ymd(t), V = vue(), vus = R.alertesVues || {}, retires = new Set(R.plansRetires || []);
     const plans = Object.values(V.plans || {}).map((p) => planVu(p, t0, retires));
     const rang = (p) => (p.retire ? 2 : p.prochaine ? 0 : 1);
-    return {maj: R.maj, google: !!gmail.lie(), fixes: R.fixes, courantes: R.courantes || [], revenus: rev(), notif: R.notif, propositions: V.propositions, ponctuels: V.ponctuels.filter((v) => v.date >= t0 && !(v.plan && retires.has(v.plan))).sort((a, b) => (a.date < b.date ? -1 : 1)),
+    return {maj: R.maj, google: !!gmail.lie(), fixes: R.fixes, courantes: R.courantes || [], revenus: rev(), notif: R.notif, propositions: V.propositions, ponctuels: V.ponctuels.filter((v) => v.date >= t0 && !(v.plan && retires.has(v.plan))).concat(duSujets(t0)).sort((a, b) => (a.date < b.date ? -1 : 1)),
       scan: R.scan ? {enCours: !!R.scan.enCours, mois: R.scan.mois, total: R.scan.total, lus: R.scan.lus, fini: R.scan.fini, erreur: R.scan.erreur, pause: R.scan.pause || '', ...(R.scan.complet ? {complet: true} : {}), ...(R.scan.bilan ? {bilan: R.scan.bilan} : {})} : null,
       relecture: enRelecture(),
       /* 0.73.0 : ni les échéances d'un paiement « plus à payer » (pendant une relecture, R.avant les gardait) */

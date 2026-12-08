@@ -2545,7 +2545,7 @@ srv.listen(0, async () => {
          de Travail, devenues des <article> à la 0.101.0, n'avaient plus box-sizing:border-box (largeur 100 % + marges intérieures). Désormais, dans
          chaque vue, rien ne dépasse de l'écran à droite (hors rangées qui défilent, menus « Plus » fermés, effets centrés). */
       { const p = await page('#accueil'); const dep = {};
-        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
+        for (const v of ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages', 'menu']) {
           await p.evaluate((v) => { location.hash = '#' + v; }, v); await p.waitForTimeout(500);
           /* 30/11/2026 : plus de délai fixe (machine chargée, la page était mesurée en pleine entrée, décalée de 32 px) : on attend que l'entrée soit finie */
           await p.waitForFunction(() => { const x = document.querySelector('#view .view-in'); return !!x && !document.querySelector('.ux-ghost') && !x.getAnimations().some((a) => a.playState === 'running') && Math.abs(x.getBoundingClientRect().left - document.getElementById('view').getBoundingClientRect().left) < 40 && new DOMMatrixReadOnly(getComputedStyle(x).transform).e === 0; }, null, {timeout: 8000}).catch(() => {});
@@ -3126,19 +3126,82 @@ srv.listen(0, async () => {
       ok('0.177 Pour moi : son oui sur la carte regroupée la retire en une fois (plus de seconde carte « réponse » pour le même mail)', b.reste === 2 && /agenda/i.test(b.toast), JSON.stringify(b));
       await q.context().close();
     });
+    await seg(185, async () => {
+      /* 0.185.0 (8/12/2026) : « Sujets ». Le registre de ses affaires (maquette : __SCEN.registre) : « À statuer » en pile, les sujets par état,
+         la fiche d'un sujet (ce qui est prêt pour lui, ses réponses, son histoire), l'inventaire des 3 mois, la tuile et la ligne de « Pour moi » */
+      const dehors = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'); return [...v.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1) && !x.closest('details:not([open])'); }).map((x) => String(x.className || x.tagName)).slice(0, 6); };
+      const petits = () => [...document.querySelectorAll('#view button, #view a.btn, #view summary')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height < 43.5 && !x.closest('details:not([open])'); }).map((x) => String(x.className) + ' ' + Math.round(x.getBoundingClientRect().height));
+      const coupes = () => [...document.querySelectorAll('#view .btn')].filter((x) => x.getBoundingClientRect().width > 0 && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim());
+      { const q = await pageWith({registre: true}, '#sujets'); await calme(q); const e0 = errs.length;
+        await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+        const L = await q.evaluate(() => ({W: document.documentElement.clientWidth, tete: (document.querySelector('.sj-tete') || {}).innerText || '', pile: (document.querySelector('.sj-statuer .vi-titre') || {}).textContent, dirais: (document.querySelector('.sj-statuer .vj-une') || {}).textContent, pos: (document.querySelector('.vj-pile-pos') || {}).textContent,
+          bar: [...document.querySelectorAll('.sj-bar4 .btn')].map((x) => x.textContent.trim()), grp: [...document.querySelectorAll('.sj-grp')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sj-row')].map((x) => x.dataset.sujet + ':' + x.dataset.etat), plies: [...document.querySelectorAll('.vj-plie summary')].map((x) => x.textContent)}));
+        const d1 = await q.evaluate(dehors), p1 = await q.evaluate(petits), k1 = await q.evaluate(coupes);
+        ok('0.185 Sujets : la liste dit combien sont en cours et ce qui est prêt pour lui ; « À statuer » est une pile, une carte à la fois, avec ce que JARVIS en dirait et quatre réponses ; les sujets sont rangés par état, les clos repliés',
+          /4 sujets en cours/.test(L.tete) && /2 avec quelque chose de prêt pour toi/.test(L.tete) && /3 à statuer/.test(L.tete) && L.pile === 'Passeport à refaire' && /à toi d’agir/.test(L.dirais) && L.pos === '1 sur 3' && L.bar.join() === 'Écarté,Traité,Bloqué,En cours'
+          && L.grp.join() === 'Prêt pour toi,En cours,En attente d’une réponse' && L.rows.slice(0, 2).join() === 's-a1b2c3d4:attend_lui,s-b2c3d4e5:bloque' && L.plies.join() === 'Récurrents en sommeil (1),Traités (1),Écartés (1)', JSON.stringify(L));
+        ok('0.185 Sujets : dans la liste, rien ne dépasse, aucun bouton sous 44 px, aucun libellé coupé (largeur de son iPhone)', L.W <= 430 && !d1.length && !p1.length && !k1.length, JSON.stringify([L.W, d1, p1, k1]));
+        await q.evaluate(() => document.querySelector('.sj-bar4 .btn.main').click()); await q.waitForTimeout(500);
+        const S2 = await q.evaluate(() => ({pos: (document.querySelector('.vj-pile-pos') || {}).textContent, pile: (document.querySelector('.sj-statuer .vi-titre') || {}).textContent, pret: [...document.querySelectorAll('.sj-row')].slice(0, 3).map((x) => x.dataset.sujet + ':' + x.dataset.etat), toast: (document.getElementById('toasts') || {}).textContent || ''}));
+        ok('0.185 Sujets : « En cours » statue la carte (elle rejoint « Prêt pour toi » : sa liste de pièces l’attend), la pile passe à la suivante, et il est dit ce que JARVIS en fait', S2.pos === '1 sur 2' && S2.pile === 'Inscription au centre de loisirs' && S2.pret.includes('s-e5f6a7b8:en_cours') && /je prépare la suite/.test(S2.toast), JSON.stringify(S2));
+        await q.evaluate(() => document.querySelector('.sj-row[data-sujet="s-a1b2c3d4"]').click()); await q.waitForTimeout(600);
+        const F = await q.evaluate(() => ({titre: (document.querySelector('.sj-titre') || {}).textContent, dl: [...document.querySelectorAll('.sj-dl dt')].map((x) => x.textContent).join(), props: [...document.querySelectorAll('.sj-prop')].map((x) => x.dataset.genre + ':' + [...x.querySelectorAll('.btn, .vj-plus-tard')].map((y) => y.textContent.trim()).join('|')),
+          gmail: (document.querySelector('.sj-prop[data-genre="brouillon"] a') || {}).href || '', hist: document.querySelectorAll('.sj-hist li').length, fil: (document.querySelector('.sj-hist a') || {}).href || '', actes: [...document.querySelectorAll('.sj-actes .btn')].map((x) => x.textContent.trim()).join()}));
+        const d2 = await q.evaluate(dehors), p2 = await q.evaluate(petits), k2 = await q.evaluate(coupes);
+        ok('0.185 Sujets : la fiche dit où en est le sujet (objectif, prochaine étape, dates, à payer, suivi), ce qui est prêt pour lui (le brouillon s’ouvre dans Gmail ; fait, pas ça, plus tard, ou ses mots), ses gestes sur le sujet et toute son histoire',
+          F.titre === 'Cantine : facture de novembre' && F.dl === 'Objectif,Prochaine étape,Dates,À payer,Mon suivi' && F.props.length === 2 && /^brouillon:Ouvrir le brouillon dans Gmail\|Répondre\|Pas ça\|C’est fait\|Plus tard$/.test(F.props[0]) && /^geste:Ouvrir le lien\|/.test(F.props[1])
+          && /mail\.google\.com\/mail\/#drafts\?compose=r-555$/.test(F.gmail) && F.hist === 6 && /mail\.google\.com/.test(F.fil) && F.actes === 'Refais le point,En cours,Bloqué,Traité,Écarté,Rendre unique', JSON.stringify(F));
+        ok('0.185 Sujets : dans la fiche, rien ne dépasse, aucun bouton sous 44 px, aucun libellé coupé', !d2.length && !p2.length && !k2.length, JSON.stringify([d2, p2, k2]));
+        await q.evaluate(() => document.querySelector('.sj-prop[data-genre="geste"] .sj-rep .btn.main').click()); await q.waitForTimeout(500);
+        const F2 = await q.evaluate(() => ({props: [...document.querySelectorAll('.sj-prop')].map((x) => x.dataset.genre).join(), h0: (document.querySelector('.sj-hist li .sj-hist-t') || {}).textContent, deja: (document.querySelector('.vj-plie[data-grp="reponses"] summary') || {}).textContent}));
+        ok('0.185 Sujets : « C’est fait » retire la proposition, l’écrit en tête de l’histoire et la range dans « déjà proposé »', F2.props === 'brouillon' && /^Fait, ou d’accord : « Payer la cantine/.test(F2.h0) && /déjà proposé \(2\)/.test(F2.deja), JSON.stringify(F2));
+        await q.evaluate(() => document.querySelector('.sj-retour').click()); await q.waitForTimeout(400);
+        await q.evaluate(() => document.querySelector('.sj-row[data-sujet="s-b2c3d4e5"]').click()); await q.waitForTimeout(600);
+        const Q = await q.evaluate(() => ({q: (document.querySelector('.sj-prop[data-genre="question"] .vi-titre') || {}).textContent, opts: [...document.querySelectorAll('.sj-opt')].map((x) => x.textContent), retard: (document.querySelector('.sj-fiche .sj-puce.retard') || {}).textContent}));
+        const d3 = await q.evaluate(dehors), p3 = await q.evaluate(petits);
+        await q.evaluate(() => document.querySelector('.sj-opt').click()); await q.waitForTimeout(500);
+        const Q2 = await q.evaluate(() => ({props: document.querySelectorAll('.sj-prop').length, h0: (document.querySelector('.sj-hist li .sj-hist-t') || {}).textContent}));
+        ok('0.185 Sujets : un sujet reporté deux fois porte une question « qu’est-ce qui bloque ? » avec ses réponses toutes prêtes ; une réponse touchée entre dans l’histoire ; rien ne dépasse',
+          /Qu’est-ce qui bloque/.test(Q.q) && Q.opts.length === 4 && /en retard de 9 j/.test(Q.retard) && Q2.props === 0 && /^Sa réponse à « Qu’est-ce qui bloque pour l’assurance \? » : « Pas le temps/.test(Q2.h0) && !d3.length && !p3.length && errs.length === e0, JSON.stringify([Q, Q2, d3, p3, errs.slice(e0)]));
+        await q.context().close(); }
+      { const q = await pageWith({registre: true}, '#espaces'); await calme(q);
+        const T = await q.evaluate(() => { const g = document.querySelector('.esp-grid'), t = g && g.querySelector('[data-go="sujets"]'); return t ? {premier: g.firstElementChild === t, v: t.querySelector('.esp-v').textContent, s: t.querySelector('.esp-s').textContent, sig: !!t.querySelector('.esp-sig.lui')} : null; });
+        await q.evaluate(() => { location.hash = '#demandes'; }); await calme(q);
+        const P = await q.evaluate(() => { const x = document.getElementById('sj-pm'), W = document.documentElement.clientWidth; return x ? {txt: x.innerText.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height), dehors: +(x.getBoundingClientRect().right > W + 1)} : null; });
+        await q.evaluate(() => { location.hash = '#voir-sujet-s-c3d4e5f6'; }); await q.waitForTimeout(900);
+        const V = await q.evaluate(() => (document.querySelector('.sj-titre') || {}).textContent);
+        ok('0.185 Sujets : la tuile est en tête d’Espaces avec son signal ; « Pour moi » porte une ligne « Tes sujets » ; l’adresse d’une notification (#voir-sujet-…) ouvre la fiche',
+          !!T && T.premier && T.v === '2 prêts pour toi' && T.s === '3 à statuer' && T.sig && !!P && /2 ont quelque chose de prêt pour toi, 3 à statuer/.test(P.txt) && P.h >= 44 && !P.dehors && V === 'Lave-linge à remplacer', JSON.stringify([T, P, V]));
+        await q.context().close(); }
+      { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q);
+        const J = await q.evaluate(() => ({inv: (document.querySelector('.sj-inv') || {}).innerText || '', b: [...document.querySelectorAll('.sj-inv .btn')].map((x) => x.textContent.trim()).join()}));
+        await q.evaluate(() => { window.__SJ_DELAI = 1200; window.__SJ_SUIVI = 600; document.querySelector('.sj-inv .btn.main').click(); }); await q.waitForTimeout(400);
+        const J2 = await q.evaluate(() => (document.querySelector('.sj-inv') || {}).innerText || '');
+        await jusqua(q, () => !document.querySelector('.sj-inv'));
+        const J3 = await q.evaluate(() => !document.querySelector('.sj-inv'));
+        await q.evaluate(() => document.querySelector('.sj-tete .btn').click()); await q.waitForTimeout(300); await q.fill('#sj-nouveau input', 'Changer de médecin traitant'); await q.evaluate(() => document.querySelector('#sj-nouveau .btn.main').click()); await q.waitForTimeout(700);
+        const N = await q.evaluate(() => ({titre: (document.querySelector('.sj-titre') || {}).textContent, h0: (document.querySelector('.sj-hist li .sj-hist-t') || {}).textContent}));
+        ok('0.185 Sujets : sans inventaire, l’écran propose de relire ses 3 derniers mois ; lancé, il dit où il en est et se relit seul jusqu’à la fin ; « Nouveau » ouvre un sujet et montre sa fiche',
+          /Aucun sujet encore/.test(J.inv) && J.b === 'Lancer l’inventaire' && /Inventaire de tes 3 derniers mois en cours/.test(J2) && /semaine 3 sur 13/.test(J2) && J3 && N.titre === 'Changer de médecin traitant' && /^Sujet ouvert par lui/.test(N.h0), JSON.stringify([J, J2, J3, N]));
+        await q.context().close(); }
+      { const q = await page('#espaces'); await calme(q); const sans = await q.evaluate(() => !!document.querySelector('[data-go="sujets"]')); await q.context().close();
+        const r = await pageWith({registre: 'panne'}, '#sujets'); await calme(r); const pa = await r.evaluate(() => (document.querySelector('.vj-panne') || {}).innerText || ''); await r.context().close();
+        ok('0.185 Sujets : la maquette sans son scénario ne pose pas la tuile ; un serveur muet est dit à l’écran, avec « Réessayer »', !sans && /Tes sujets ne s’affichent pas/.test(pa) && /Réessayer/.test(pa), JSON.stringify([sans, pa])); }
+    });
     await seg(174, async () => {
-      /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé) : à la deuxième
-         mise de côté, la préparation est demandée à son assistant ; ce qu'il a préparé se lit sur la carte ; mesuré à la largeur de son iPhone */
+      /* 0.179.0 (7/12/2026 ; défaut constaté : une carte mise de côté revenait telle quelle, sans que rien ne soit préparé), refait en 0.185.0 :
+         à la deuxième mise de côté, la carte rejoint son sujet ; ce qui y est prêt se lit sur la carte, et un toucher ouvre le sujet ; mesuré à
+         la largeur de son iPhone */
       const q = await pageWith({cotePrep: true}, '#demandes'); await calme(q);
       await q.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
       const carte = (re) => { const W = document.documentElement.clientWidth, a = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(re).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')), pr = a && a.querySelector('.item-prep');
-        return {W, la: !!a, prep: pr ? pr.textContent : '', etat: pr ? pr.dataset.prep : '', dehors: a ? [a, ...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1, coupe: pr ? +(pr.scrollWidth > pr.clientWidth + 1) : -1}; };
+        return {W, la: !!a, prep: pr ? pr.textContent : '', etat: pr ? pr.dataset.prep : '', sujet: pr ? pr.dataset.sujet || '' : '', dehors: a ? [a, ...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1, coupe: pr ? +(pr.scrollWidth > pr.clientWidth + 1) : -1}; };
       const c1 = await q.evaluate(carte, '^Passeport'), c0 = await q.evaluate(carte, '^Relance syndic');
-      ok('0.179 Pour moi : la carte que son assistant a préparée le dit, avec sa phrase (« Prêt : … → Ton geste : … ») ; une carte sans préparation ne porte rien ; rien ne dépasse ni n’est coupé',
-        c1.la && c1.etat === 'prete' && /^Préparé par OpenBot/.test(c1.prep) && /Ton geste : réserver/.test(c1.prep) && c1.dehors === 0 && c1.coupe === 0 && c0.la && !c0.prep && c1.W <= 430, JSON.stringify([c1, c0]));
+      ok('0.185 Pour moi : la carte dont le sujet a quelque chose de prêt le dit, avec sa phrase, et porte son sujet ; une carte sans sujet ne porte rien ; rien ne dépasse ni n’est coupé',
+        c1.la && c1.etat === 'prete' && /^Prêt dans tes sujets/.test(c1.prep) && c1.sujet === 's-e5f6a7b8' && !/OpenBot/.test(c1.prep) && /Ton geste : réserver/.test(c1.prep) && c1.dehors === 0 && c1.coupe === 0 && c0.la && !c0.prep && c1.W <= 430, JSON.stringify([c1, c0]));
       const ouvrir = async (re) => { await q.evaluate((src) => { document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); const c = [...document.querySelectorAll('#view article.card')].find((x) => new RegExp(src).test((x.querySelector('.pm-title, .item-title') || {}).textContent || '')); [...c.querySelectorAll('button')].find((x) => /^(Plus…|Ouvrir ›)$/.test(x.textContent.trim())).click(); }, re); await q.waitForTimeout(700); };
       await ouvrir('^Passeport'); const f1 = await q.evaluate(() => { const s = document.getElementById('sheet'); return s && !s.hidden ? s.innerText : ''; });
-      ok('0.179 Pour moi : la feuille de la carte dit aussi ce qui a été préparé', /Préparé par OpenBot/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
+      ok('0.185 Pour moi : la feuille de la carte dit aussi ce qui est prêt dans son sujet', /Prêt dans tes sujets/.test(f1) && /Ton geste : réserver/.test(f1), f1.slice(0, 300));
       await q.evaluate(() => { const x = document.querySelector('#sheet .sheet-close, #sheet [aria-label="Fermer"]'); if (x) x.click(); }); await q.keyboard.press('Escape').catch(() => {}); await q.waitForTimeout(400);
       /* première mise de côté : rien n'est demandé ; remise dans Pour moi, puis deuxième mise de côté : la préparation est demandée */
       const plusTard = async (re) => { await ouvrir(re); await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].find((x) => /^Plus tard/.test(x.textContent)).click()); await q.waitForTimeout(400);
@@ -3147,8 +3210,8 @@ srv.listen(0, async () => {
       const t1 = await plusTard('^Dates du voyage');
       await q.evaluate(() => [...document.querySelectorAll('.cote-it')].find((x) => /^Dates du voyage/.test(x.textContent)).querySelector('.btn').click()); await q.waitForTimeout(600);
       const t2 = await plusTard('^Dates du voyage'), it2 = t2.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''};
-      ok('0.179 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la préparation de l’étape suivante est demandée à son assistant, dit dans le message et sur la carte de côté',
-        !/OpenBot/.test(t1.toast) && !(t1.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''}).prep && /deuxième fois/.test(t2.toast) && /OpenBot/.test(t2.toast) && /Préparation demandée à OpenBot/.test(it2.prep), JSON.stringify([t1.toast, t2.toast, it2]));
+      ok('0.185 Pour moi : la première mise de côté ne demande rien ; à la deuxième, la carte devient un sujet (plus d’ordre à OpenBot), dit dans le message et sur la carte de côté',
+        !/sujet/.test(t1.toast) && !(t1.cote.find((x) => /^Dates du voyage/.test(x.t)) || {prep: ''}).prep && /deuxième fois/.test(t2.toast) && /j’en fais un sujet/.test(t2.toast) && !/OpenBot/.test(t2.toast) && /Suivi dans tes sujets/.test(it2.prep), JSON.stringify([t1.toast, t2.toast, it2]));
       const m = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.cote-it')].map((c) => [[c, ...c.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length, [...c.querySelectorAll('small, b')].filter((e) => e.scrollWidth > e.clientWidth + 1).length]); });
       ok('0.179 Pour moi : dans « En attente, plus tard, en rappel », rien ne dépasse ni n’est coupé avec la ligne de préparation', m.length >= 1 && m.every((x) => x[0] === 0 && x[1] === 0), JSON.stringify(m));
       await q.context().close();
@@ -3979,7 +4042,7 @@ srv.listen(0, async () => {
        Chaque segment ci-dessous ouvre UNE page, parcourt toutes les vues (attente sur l'état, `calme`) et applique une règle partout. Les
        plafonds sont des CLIQUETS : ce qui existe aujourd'hui est compté et nommé, le compte ne peut que baisser ; une vue nettoyée passe à zéro
        et y reste. Une vue nouvelle s'ajoute à VUES (et au segment 86). ---------- */
-    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
+    const VUES = ['accueil', 'demandes', 'suivi', 'espaces', 'travail', 'argent', 'papiers', 'equipe', 'nod' /* 0.145.0 */, 'agents' /* 0.165.0 */, 'achats', 'jeux' /* 0.136.0 */, 'trafic' /* 0.150.0 */, 'veille-ia' /* 0.140.0 */, 'pages' /* 0.152.0 */, 'sujets' /* 0.185.0 */, 'voyages', 'sorties', 'automatisations', 'reglages'];
     await seg(166, async () => {
       /* 0.166.0 (sa demande du 6/12/2026) : les ordres de l'Assistant d'OpenBot, faits tout de suite : la page OpenBot les montre
          (« Ordres de l'Assistant ») avec « Annuler » pour ceux qui s'annulent, et les rappels à venir ; la notification (#voir-ordres) y mène */

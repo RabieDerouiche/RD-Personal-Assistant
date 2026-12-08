@@ -1,5 +1,15 @@
 # Demandes au serveur en attente
 
+**PRÊTE (8/12/2026, à envoyer à « Serveur JARVIS 5 » après la fusion ; elle s'accorde avec la nᵒ 15 : si celle-ci n'est pas passée, une seule mise à jour et un seul redémarrage pour les deux) : demande groupée nᵒ 16, JARVIS 0.185.0, les sujets**
+(`docs/sujets.md` ; `docs/jarvis-os.md`, 0.185.0.)
+- Lectures d'avant : commits de `/opt/rd` et `/root/rd`, version servie ; dans `state.json`, des nombres seulement (cartes mises de côté, présence et taille de `cotePrep`) ; présence de `sujets.json` (attendu : absent) ; `jarvis-openbot-consignes etat`.
+- Étape 0 : `/opt/rd` à main et redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), puis `/root/rd` à main.
+- Modification (une question) : `sudo jarvis-openbot-consignes appliquer` (pose tout de suite les consignes de l'Assistant et des bots Voyage, Sorties, Achats, Recherche, sans attendre la minuterie horaire ; OpenBot n'est pas relancé).
+- Contrôles : version servie 0.185.0, journal sans exception ; dès le démarrage, `cotePrep` absent de `state.json` et, s'il avait des entrées, `sujets.json` créé (à `jarvis`, 600, autant de cartes, inventaire « jamais », zéro sujet) ; `GET /api/sujets` sans session : 401 ; la consigne de l'Assistant porte « Ses sujets » ; aucune ligne « sujets : » en erreur au journal dix minutes après ; nombre de sujets et de revues (zéro attendu, sauf mail entré entre-temps : nombres seulement).
+- L'inventaire des 3 mois n'est PAS lancé par la demande : il se lance de l'écran Sujets, par le propriétaire.
+- Retour arrière : `Environment=JARVIS_SUJETS=0` dans `jarvis.service.d/` et redémarrage (la fiche, les relances et les cartes reprennent le chemin d'avant, sans préparation des cartes) ; ou `/opt/rd` et `/root/rd` au commit noté, redémarrage, `jarvis-openbot-consignes appliquer` (`sujets.json` est ignoré par la version d'avant).
+- Compte rendu : à lire par `list_events` (`kinds: ["assistant", "result"]`) et à noter ici et dans `docs/jarvis-os.md` (0.185.0).
+
 **ENVOYÉE (8/12/2026, à « Serveur JARVIS 5 », après les PR #479 et #481) : demande groupée nᵒ 15, JARVIS 0.184.0 (courrier « tout »), plafond d'OpenBot à 2500M, lecture SSH**
 - Étape 0 : `/opt/rd` et `/root/rd` à main, redémarrage de JARVIS (hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucune mission ni routine en cours), version servie 0.184.0.
 - Modification 1 (courrier, par le redémarrage) : contrôles dans `state.json` (nombres seulement) : `courrier.toutQ` = la nouvelle requête, `courrier.toutDepuis` = l'heure du redémarrage, `courrier.erreur` vide. Retour : `JARVIS_COURRIER_TOUT=0` dans `jarvis.service.d/`, ou `/opt/rd` au commit d'avant et redémarrage.

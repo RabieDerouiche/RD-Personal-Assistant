@@ -18,6 +18,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 | **MausBot** (OpenMausBot) : essai à côté d'OpenBot le 4/12/2026, mêmes droits, **arrêté le soir même après un test décisif raté** (page officielle, notification) ; **retiré du serveur le 4/12** (`retirer --oui --compte`) | `docs/mausbot.md` (kit `jarvis-os/mausbot/`, gardé pour le remettre ; banc `essais/mausbot/kit.test.sh`) |
 | Qui fait quoi (verdict du 2/12/2026) ; le courrier fait par JARVIS (Claude Code) à la place d'Hermes | `docs/courrier-jarvis.md` |
 | Une demande au serveur | `docs/demandes-serveur-en-attente.md` |
+| **Les sujets** (0.185.0, 8/12/2026) : ses affaires menées de A à Z par JARVIS (tri de toute entrée, revue par Opus, inventaire des 3 mois, écran Sujets) ; remplace l'écriture de Dossiers par OpenBot et `preparer.mjs` | `docs/sujets.md` (`jarvis-os/server/sujets.mjs`, banc `sujets`) |
 | La mémoire (Hindsight) : décisions, mesures, kit, défauts trouvés, ce qui reste | `docs/memoire.md` |
 | Antigravity et Gemini (**essai arrêté le 2/12/2026** ; **repris le 2/12 au soir pour des tests, jusqu'au 1er janvier** (fin de son AI Pro) : Gemini réinstallé, T3 Code rallumé, client OAuth « Gemini-Jarvis » gardé) | `docs/antigravity.md`, d'abord « Remise en place » ; `docs/passation-gemini.md` (ses outils) ; ses règles : `GEMINI.md` (ne le modifie pas sans demande) |
 | Qui il est, ses goûts, ses décisions, ses règles de travail | la mémoire : outils `memoire_rappeler` et `memoire_retenir` du connecteur JARVIS |

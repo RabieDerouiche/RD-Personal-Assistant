@@ -727,6 +727,11 @@
       repondre: (id, oui) => req('/api/initiatives/repondre', {id, oui: !!oui}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       relire: () => req('/api/initiatives/lire', {}).then((r) => r.status === 202).catch(() => false)},
     /* 0.140.0 : la Veille IA rendue par Nod (lecture seule) */
+    /* 0.185.0 : ses sujets (le registre, un sujet avec son histoire, ses gestes : statuer, repondre, dire, ajouter, genre, revoir, inventaire) ;
+       un refus revient avec sa phrase */
+    sujets: {lire: () => req('/api/sujets').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      un: (id) => req('/api/sujets/un?id=' + encodeURIComponent(id)).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      agir: (quoi, corps) => req('/api/sujets/' + quoi, corps || {}).then((r) => r.j || {ok: false, error: r.status === 404 ? 'Ton serveur n’est pas encore à jour pour les sujets.' : 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}))},
     veilleIA: {lire: () => req('/api/veille-ia').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
       /* 0.141.0 : « Lancer maintenant » (Nod refait la veille) ; un refus revient avec sa phrase */
       lancer: () => req('/api/veille-ia/lancer', {}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),

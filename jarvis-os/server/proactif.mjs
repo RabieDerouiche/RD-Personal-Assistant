@@ -3,7 +3,7 @@
       l'expéditeur est connu ou non, chaque date à venir du mail avec son agenda ce jour-là, une pièce demandée, le dossier et
       l'échéance de Pilotage qui s'y rapportent. Rien du texte du mail n'y est recopié (des dates et des lignes de Pilotage seulement).
    2. CE QUI ATTEND : un registre d'affaires ouvertes, relevé toutes les 30 minutes : un mail à lui resté sans réponse depuis
-      RELANCE_JOURS jours (et qui demandait quelque chose), une échéance des 7 jours pas faite, un brouillon prêt depuis 24 heures et
+      RELANCE_JOURS jours (et qui demandait quelque chose ; depuis la 0.185.0, d'abord offert au sujet suivi dont il fait partie), une échéance des 7 jours pas faite, un brouillon prêt depuis 24 heures et
       pas parti. Une affaire est donnée UNE fois à l'Assistant (courrier_a_traiter), fermée par courrier_traite. Aucun réveil
       d'OpenBot pour elles (le forfait), sauf une échéance sous 2 jours.
    3. LES BROUILLONS : une empreinte du texte préparé (jamais le texte) ; plus tard : parti tel quel, retouché, jeté, pas encore parti.
@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import {datesDans} from './commandes.mjs';
 import {sansCitation} from './courrier-agent.mjs';
 
-export const RELANCE_JOURS = 5, ATTENTES_OUVERTES = 8, ATTENTES_GARDEES = 150, NON_TRAITE_MS = 45 * 60e3, BROUILLON_ATTEND_MS = 24 * 3600e3, BROUILLONS_SUIVIS = 80, PROACTIF_PERIODE = 30 * 60e3, FICHE_MAX = 1400;
+export const RELANCE_JOURS = 5, ATTENTES_OUVERTES = 8, ATTENTES_GARDEES = 150, NON_TRAITE_MS = 45 * 60e3, BROUILLON_ATTEND_MS = 24 * 3600e3, BROUILLONS_SUIVIS = 80, PROACTIF_PERIODE = 30 * 60e3, FICHE_MAX = 2200;
 const JOUR = 864e5, FILS_PAR_TIC = 8;
 const plat = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘ʼ´`]/g, "'").replace(/[  ]/g, ' ').toLowerCase();
 const TXT = (s, n) => { const t = String(s ?? '').replace(/[<>\u0000-\u001f\u007f‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -82,7 +82,7 @@ const AUTO = /no-?reply|noreply|ne-?pas-?repondre|donotreply|do-not-reply|notifi
 const FAIT = /^(fait|clos|termine|annule|paye|regle|ok$)/;
 
 export function createProactif({S, save = () => {}, now = Date.now, file = () => [], gmail, pilotage, agenda, moi = () => '', actif = () => true, reveiller = () => false,
-  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE, cartes = () => []}) {
+  push = async () => {}, ordres = () => [], enRoutine = () => false, log = () => {}, periode = PROACTIF_PERIODE, cartes = () => [], sujet = async () => '', relance = async () => false}) {
   const E = () => { if (!S.proactif || typeof S.proactif !== 'object' || Array.isArray(S.proactif)) S.proactif = {}; const e = S.proactif;
     if (!Array.isArray(e.attentes)) e.attentes = []; if (!Array.isArray(e.brouillons)) e.brouillons = []; if (!e.relVus || typeof e.relVus !== 'object') e.relVus = {}; return e; };
   const quand = (m) => +m.internalDate || Date.parse(m.date || '') || 0, etiq = (m) => (Array.isArray(m.labelIds) ? m.labelIds : []);
@@ -121,13 +121,17 @@ export function createProactif({S, save = () => {}, now = Date.now, file = () =>
     });
     if (dates.length && LIMITE.test(texte)) L.push('Le mail fixe une date limite : vérifie laquelle de ces dates.');
     if (DOC.test(texte)) L.push('Le mail demande une pièce ou une signature : cherche-la dans Papiers (papiers_chercher) avant de répondre.');
+    /* 0.185.0 : le sujet suivi auquel ce mail se rapporte (rangé par JARVIS : sujets.mjs) passe en tête, avec son histoire et sa prochaine
+       étape ; il remplace alors la ligne de Dossiers trouvée par les mots de l'objet */
+    let suivi = ''; await essai('sujet', async () => { suivi = TXT(await sujet(x), 900); });
     const cles = {mots: motsDe(objet), etiquette: etiquetteDe(adr), adresse: adr};
-    await essai('Dossiers', async () => { for (const r of lier(await onglet('Dossiers'), cles)) L.push('Dossier qui semble lié (L' + r.l + ') : ' + r.texte); });
+    if (!suivi) await essai('Dossiers', async () => { for (const r of lier(await onglet('Dossiers'), cles)) L.push('Dossier qui semble lié (L' + r.l + ') : ' + r.texte); });
     await essai('Échéances', async () => { for (const r of lier(await onglet('Échéances'), cles)) L.push('Échéance qui semble liée (L' + r.l + ') : ' + r.texte); });
     /* 0.177.0 : ce que JARVIS lui propose déjà sur ce fil dans « Pour moi » : l'Assistant ne redemande pas, et dit à JARVIS quand c'est réglé */
     { let cs = []; try { cs = cartes(x.fil) || []; } catch { cs = []; }
       if (cs.length) { const dit = {reponse: 'la réponse arrivée', date: 'une date à mettre à son agenda', document: 'une pièce demandée, à mettre en tâche'};
         L.push('JARVIS lui propose déjà dans « Pour moi » : ' + [...new Set(cs.map((c) => (dit[c.genre] || c.genre) + (c.date ? ' (' + c.date.slice(8) + '/' + c.date.slice(5, 7) + ')' : '')))].join(', ') + '. Ne le lui redemande pas ; si tu règles le sujet, courrier_traite avec reste « rien », et sa carte se referme.'); } }
+    if (suivi) L.unshift(suivi);
     x.fiche = TXT(L.join('\n').replace(/\n/g, ' ¶ '), FICHE_MAX).replace(/ ?¶ ?/g, '\n'); x.ficheLe = now(); save();
     return x.fiche;
   }
@@ -161,6 +165,8 @@ export function createProactif({S, save = () => {}, now = Date.now, file = () =>
       let corps = ''; try { const complet = (await messages(id)).find((m) => String(m.id) === String(der.id)); corps = plat(sansCitation(complet ? complet.plaintextBody : '')); } catch { continue; }
       e.relVus[id] = String(der.id);
       if (!DEMANDE.test(corps)) continue;
+      /* 0.185.0 : ce mail fait partie d'un sujet suivi : la revue du sujet prépare la relance (plus de ligne à part pour l'Assistant) */
+      if (await Promise.resolve(relance({fil: id, objet: String(der.subject || ''), dest, le: quand(der)})).catch(() => false)) continue;
       ouvrir({cle: 'rel-' + der.id, genre: 'relance', titre: String(der.subject || '(sans objet)'),
         detail: 'Sans réponse de ' + dest + ' depuis son mail du ' + jourCourt(quand(der)) + ' (' + Math.floor((t - quand(der)) / JOUR) + ' jours), fil ' + id + '. Relis le fil ; s’il faut relancer, prépare la relance en brouillon dans ce fil.'});
     }

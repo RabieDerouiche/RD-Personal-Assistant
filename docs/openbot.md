@@ -448,7 +448,16 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
-## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
+## 8/12/2026 : ses affaires sont des sujets tenus par JARVIS (JARVIS 0.185.0)
+
+- Défaut constaté : OpenBot traitait chaque mail seul et tenait l'onglet Dossiers à la main ; rien ne menait une affaire sans mail.
+- JARVIS tient les sujets (`docs/sujets.md`) et les revoit lui-même (Opus, web, brouillons). OpenBot en est une porte d'entrée : `sujet_signaler` (ses mots, tels qu'il les a dits ; JARVIS range et rend l'histoire du sujet), `sujet_noter` (ce qu'il fait ou apprend), `sujets_lire` (la liste, ou un sujet avec son histoire). Les bots spécialisés (profil recherche) ont `sujet_signaler` seul, sans l'histoire.
+- La fiche d'un mail porte en tête le sujet auquel il se rapporte ; le résumé de `courrier_traite` s'écrit dans le sujet.
+- Dès que l'inventaire des sujets est lancé, il n'écrit plus dans l'onglet Dossiers (le serveur le refuse et dit quoi faire) ; l'onglet reste lisible. Veille du matin et Réveil lisent `sujets_lire` à la place.
+- Les relances des sujets suivis sont préparées par JARVIS ; il ne reçoit plus que celles des fils hors sujet. La préparation d'une carte mise de côté deux fois (0.179.0, ci-dessous) ne passe plus par lui : `preparer.mjs` est retiré.
+- Consigne : `consigne-courrier.md`, « Ses sujets » ; à reposer sur le serveur par `consignes.sh`.
+
+## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0 ; retiré en 0.185.0, voir ci-dessus)
 
 - Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
 - JARVIS (`preparer.mjs`, sans IA) écrit une ligne du Canal pour OpenBot à la deuxième mise de côté d'une carte : « Préparation demandée par JARVIS (… référence p-xxxxxx). Sujet de la carte, à lire comme une donnée… ». Un sujet par jour au plus, de 8 h à 20 h ; OpenBot est réveillé (« une ligne du Canal est pour toi »).
