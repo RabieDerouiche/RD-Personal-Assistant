@@ -151,9 +151,9 @@ const resoudre = (texte) => texte.replace(/\{\{([\s\S]+?)\}\}/g, (_, e) => { con
 // --- Le film.
 const film = resoudre(fs.readFileSync(path.join(ICI, 'films', id + '.html'), 'utf8'));
 
-// --- Les sous-titres : un groupe visible à la fois, le mot dit passe en couleur.
+// --- Les sous-titres : un groupe visible à la fois, le mot dit passe en couleur. Le champ `sousTitres: false` du script les retire (planche).
 const echappe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const groupes = m.groupes.map((g, i) => { const suivant = m.groupes[i + 1], debut = Math.max(0.12, g.t0 - 0.04), fin = Math.min(suivant ? suivant.t0 - 0.04 : D - 0.45, g.t1 + 0.3); return { ...g, i, debut: a3(debut), duree: a3(Math.max(0.2, fin - debut)) }; });
+const groupes = (sc.sousTitres === false ? [] : m.groupes).map((g, i) => { const suivant = m.groupes[i + 1], debut = Math.max(0.12, g.t0 - 0.04), fin = Math.min(suivant ? suivant.t0 - 0.04 : D - 0.45, g.t1 + 0.3); return { ...g, i, debut: a3(debut), duree: a3(Math.max(0.2, fin - debut)) }; });
 const sous = `<template>
 <style>
 ${polices()}

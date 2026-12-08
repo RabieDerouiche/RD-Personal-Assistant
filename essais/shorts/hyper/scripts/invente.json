@@ -13,8 +13,8 @@
  "phrases": [
   {
    "scene": "accroche",
-   "dit": "Ton assistant te cite une source, un chiffre ou un lien, qui n'existe pas ?",
-   "sous": "Ton assistant te cite une source, un chiffre ou un lien, qui n'existe pas ?"
+   "dit": "Ton assistant te donne une source, un chiffre ou un lien, qui n'existe pas ?",
+   "sous": "Ton assistant te donne une source, un chiffre ou un lien, qui n'existe pas ?"
   },
   {
    "scene": "pourquoi",

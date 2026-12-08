@@ -30,7 +30,8 @@ Seconde série (9/12/2026) : sujets tout public, plan 2 (image remplie), style `
 | `modele` | `anneaux` | comparer la même tâche sur un modèle léger et sur un grand |
 | `invente` | `grille` | trois réflexes : ouvrir le lien de la source, demander le passage exact, autoriser « je ne sais pas » |
 
-`films/mascottes.html` : planche des trois formes proposées (`follet`, `puce`, `lutin`).
+`films/mascottes.html` : planche des trois formes proposées (`follet`, `puce`, `lutin`), sans sous-titres (champ
+`sousTitres: false` du script).
 
 - `caler.py` : relit `voix.wav` avec faster-whisper et remplace, dans `minutage.json`, l'instant de chaque mot par celui
   de la voix (`<python> caler.py <dossier>`).
@@ -69,7 +70,8 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
 - **Mots calés sur la voix** (seconde série) : avant `caler.py`, l'instant de chaque mot était réparti au nombre de
   lettres ; l'écart avec la voix réelle était de 0,13 à 0,24 s en moyenne et de 0,53 à 1,11 s au pire selon le film.
   78 à 103 mots sur 88 à 108 sont retrouvés dans la transcription ; les autres sont placés entre leurs voisins.
-- La voix d'essai dit mal « Ton IA » (« ton yat ») : les scripts disent « Ton assistant ».
+- La voix d'essai dit mal « Ton IA » (« ton yat ») et « te cite » : les scripts disent « Ton assistant », « te donne ».
+  Rendu de la seconde série : 119 à 133 s par film ; première et dernière image identiques à 0,987 ou plus (SSIM).
 - Avertissements laissés : sous-titres nombreux dans un seul fichier, titre de fin lu moins longtemps que la règle (voulu :
   c'est le retour de la boucle), un sous-titre large et un tampon au bord droit de la zone de TikTok.
 

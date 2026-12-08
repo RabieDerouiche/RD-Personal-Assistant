@@ -8,6 +8,11 @@
  "mascotte": "follet",
  "decor": "anneaux",
  "phrases": [
-  { "scene": "planche", "dit": "Trois formes pour une seule mascotte.", "sous": "Trois formes pour une seule mascotte." }
- ]
+  {
+   "scene": "planche",
+   "dit": "Trois formes pour une seule mascotte.",
+   "sous": "Trois formes pour une seule mascotte."
+  }
+ ],
+ "sousTitres": false
 }
