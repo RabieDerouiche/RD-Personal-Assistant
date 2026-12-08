@@ -83,12 +83,14 @@ Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
   webhooks d'OpenBot coupe la poignée de main TLS une fois sur deux, JARVIS n'essayait qu'une fois. **0.189.0** (PR #486 ; les 0.187.0 et 0.188.0 sont celles des sujets) : une
   erreur du réseau se réessaie (même envoi), le journal dit le code. Dans main (PR #486, `4dc313d`, CI verte sur les quatre tâches au commit `cc03d95`). Demande nᵒ 20 envoyée le 8/12 à 15 h 17 : la session du serveur attend son oui.
 - **Reste** : (1) lire le compte rendu de la demande nᵒ 20 (0.189.0 sur le serveur, avec la 0.188.0 des sujets) et le noter ; puis lire au journal « parti au Nᵉ essai » (santé du
-  relais) ; enlever `/tmp/sonde-ob*.js` et `/root/sonde/` ; (2) ménage des lignes mortes de
-  Pilotage (anciens bots dans État, Faits, Sources, colonne Bot ; lignes du Canal restées ouvertes pour un agent arrêté : le
-  Canal rend encore 15 852 caractères pour 17 lignes ouvertes, dont 8 confiées à Hermes, arrêté) :
-  outil générique à écrire, contenu à valider par lui, jamais de contenu de Pilotage dans le dépôt ; attention :
-  `courrier.mjs` ne surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette
-  colonne sans changer le code ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) mais aucun passage n'a eu lieu depuis : lire
+  relais) ; enlever `/tmp/sonde-ob*.js` et `/root/sonde/` ; (2) ménage de Pilotage, validé le 8/12 : outil écrit (0.190.0,
+  `pilotage-menage.mjs`, banc `pilotage-menage` 16) ; à passer sur le serveur par la demande nᵒ 21 (plan dans le message, jamais
+  dans le dépôt : 8 lignes du Canal confiées à Hermes et 3 échéances passées d'anciens bots à « Annulé », règles d'Autonomie
+  archivées) ; Faits, État et Sources ne se nettoient pas (lus par libellé : `docs/jarvis-os.md`, 0.190.0) ; `courrier.mjs` ne
+  surveille que les lignes d'Expéditeurs dont Bot = Iris ou Kairos (`BOTS_SURVEILLES`), ne pas renommer cette colonne sans changer
+  le code ; tâches planifiées : 12 mortes supprimées le 8/12, rappel du 17/12 (connexion Claude de `jarvis`) recréé sur
+  « Serveur JARVIS 5 » (`trig_01PHyevwvW7gdKbQZtzvGNeJ`), « Ordres Jarvis » laissée désactivée (la supprimer effacerait ses
+  anciennes sessions) ; clé PRIM : à lire sur le serveur (`trafic/cle.sh etat`) avec la demande nᵒ 21 ; (3) OpenBot 0.86.1 est en service (demande nᵒ 14) mais aucun passage n'a eu lieu depuis : lire
   dans « OpenBot cette semaine » si le contexte relu par appel redescend (compaction à 200 000 jetons) ; (4) session quotidienne
   des mises à jour : persistante, à remplacer au-dessus de 150 000 jetons ; (5) banc de bout en bout non accéléré (essai rendu,
   gain inférieur à 20 %) ; (6) pas encore vu en réel : un mail entré dans la file avec `auto`, un réveil « courrier-lot » (la

@@ -42,7 +42,9 @@ dans `jarvis-os/agents/claude-serveur.md` (pas de root, pas de `send_message`).
 
 Si elle relit des centaines de milliers de jetons à chaque étape : nouvelle session par `create_session` sur l'environnement noté
 dans `CLAUDE.md`, consigne courte qui pointe vers les docs, puis mets à jour l'identifiant dans `CLAUDE.md` (et l'ancienne n'est
-plus sollicitée).
+plus sollicitée). Les tâches planifiées liées à l'ancienne session (`list_triggers`, champ `persistent_session_id`) ne suivent pas
+toutes seules : recrée-les sur la nouvelle et retire les anciennes, avec son accord (le 8/12/2026, le rappel de renouvellement de la
+connexion Claude de `jarvis` visait encore la toute première session).
 
 ## Tenir cette skill
 
