@@ -38,13 +38,19 @@ est déjà sans IA et par événement (courrier, guetteur, pages, Canal, échéa
 Relevé des nouveautés de Grok Bot : `docs/grok-plateforme.md` (8/12).
 - **Fait, vert ici (0.182.0, `docs/jarvis-os.md`)** : passage de l'horaire d'OpenBot pas lancé sans Google (dit une fois) ; Réveil
   hors de 13 h 15 et d'avant 18 h pas lancé quand rien n'attend ; courrier branché sur le guetteur. Pas encore sur le serveur.
-- **Mesure demandée au serveur** : demande nᵒ 12, lecture seule, envoyée le 8/12 vers 8 h 05 (`docs/demandes-serveur-en-attente.md`) ;
-  compte rendu à lire par `list_events`. Le « tri léger avant réveil » ne se construit qu'après cette mesure.
-- **Reste du chantier, dans l'ordre** : écran « Consommation par routine » (compteurs par jour dans `openbot-routines.mjs`, route,
-  page ; les jetons d'OpenBot et de Nod ne sont pas connus de JARVIS : ce que la mesure dira) ; session quotidienne des mises à
-  jour (constaté le 8/12 : une tâche planifiée « session neuve à chaque passage » créée par l'outil part SANS connecteur, donc sans
-  `jarvis_versions` : la session persistante reste, à remplacer régulièrement ; « Mises à jour des agents 2 » n'avait encore jamais
-  tourné le 8/12 à 8 h) ; optimisation des bancs ; tri léger avant réveil (après la mesure).
+- **Mesure du serveur faite le 8/12 à 8 h 05** (demande nᵒ 12, chiffres : `docs/demandes-serveur-en-attente.md`). Ce qu'elle dit :
+  (1) le premier poste est le contexte de l'Assistant d'OpenBot (Opus 5.5), relu à chaque passage : 428 000 jetons lus en cache
+  par appel le 8/12, en hausse chaque jour ; OpenBot 0.86.0 compacte à 200 000 puis 100 000 : **mise à jour 0.85.0 → 0.86.1 à
+  demander par lui dans JARVIS** (Équipe), traitée par la tâche quotidienne ; (2) aucun réveil d'OpenBot n'est venu du courrier
+  et la file n'a qu'une entrée, du 26/11 : à éclaircir dans la demande suivante ; (3) la consommation de JARVIS lui-même est
+  négligeable ; (4) « Serveur JARVIS 4 » relit 358 000 jetons par étape : à remplacer à la prochaine demande ; (5) le tri léger
+  avant réveil n'a aucune base mesurée : pas construit.
+- **Reste du chantier, dans l'ordre** : fusion de la 0.182.0 (CI) puis demande nᵒ 13 (étape 0, lectures du courrier) à une
+  session du serveur neuve ; écran « Consommation par routine » (JARVIS ne voit pas les jetons d'OpenBot : il faut un relevé
+  chiffré écrit côté OpenBot, table `agent_usage_records`) ; optimisation des bancs (CI : bout en bout 13 min dont 500 s
+  d'attentes fixes, app 10 min 30 : attentes sur un état, app en deux parts) ; session quotidienne des mises à jour (constaté le
+  8/12 : une tâche « session neuve à chaque passage » créée par l'outil part SANS connecteur, donc sans `jarvis_versions` : la
+  session persistante reste, à remplacer régulièrement ; « Mises à jour des agents 2 » n'avait encore jamais tourné le 8/12 à 8 h).
 
 **Petit chantier du 7/12, tard le soir (Claude ; branche `claude/gifted-lamport-ramv41`) : la Veille IA annonce une « sortie
 majeure » (0.181.0).** Détail : `docs/jarvis-os.md` (0.181.0), `docs/journal-jarvis.md` (7/12), `docs/nod.md`. Écrit et vert :
