@@ -26,6 +26,8 @@ const c3 = vue(CANAL, {onglet: 'Canal', auj: AUJ, cherche: 'ZEPPELIN réglée'})
 ok('« cherche » : retrouve une ligne close par ses mots (tous, sans casse ni accent), sans rendre le reste', /^Onglet Canal : 5 lignes, 1 ici \(qui contiennent « zeppelin reglee »\)\. Colonnes/.test(c3.texte) && /\nL3 \| /.test(c3.texte) && c3.vues === 1, c3.texte);
 const c4 = vue(CANAL, {onglet: 'Canal', auj: AUJ, tout: true, jours: 3});
 ok('« jours » : seulement les lignes des N derniers jours (aujourd’hui compris)', c4.vues === 2 && /\nL6 \| /.test(c4.texte) && /\nL7 \| /.test(c4.texte) && /1 ici|2 ici/.test(c4.texte) && /3 plus anciennes que 3 jours/.test(c4.texte), c4.texte);
+const c5 = vue(CANAL, {onglet: 'Canal', auj: AUJ, jours: 1});
+ok('« jours » ne masque jamais une ligne encore ouverte (une demande « À faire » de la semaine dernière reste à faire)', c5.vues === 2 && /\nL5 \| /.test(c5.texte) && /\nL6 \| /.test(c5.texte) && c5.vieux === 0, c5.texte);
 const cv = vue([CANAL[0], CANAL[1], CANAL[2]], {onglet: 'Canal', auj: AUJ});
 ok('Canal où tout est clos : aucune ligne rendue, c’est dit, les colonnes restent', /^Onglet Canal : 2 lignes, aucune ici \(2 closes masquées/.test(cv.texte) && !/\nL/.test(cv.texte), cv.texte);
 
@@ -67,11 +69,28 @@ const a1 = vue([['Routine', 'Bot'], ['Ancienne routine', 'Bot A'], ['Autre', 'Bo
 ok('onglet archivé (Routines, Textes des routines) : une phrase, aucune ligne ; « tout: true » le relit', Object.keys(ARCHIVES).join() === 'Routines,Textes des routines' && /^Onglet Routines : archivé \(/.test(a1.texte) && /2 lignes gardées/.test(a1.texte) && /tout: true/.test(a1.texte) && !/\nL/.test(a1.texte) && /\nL2 \| Routine: Ancienne routine/.test(a2.texte), a1.texte);
 ok('le cycle de vie ne couvre que Canal, Dossiers, Échéances et Journal', Object.keys(VIE).join() === 'Canal,Dossiers,Échéances,Journal');
 
+/* le budget de taille : on enlève les lignes les plus anciennes (ou les plus lointaines), jamais les plus récentes */
+const LONG = [JOU[0], ...Array.from({length: 30}, (_, k) => [String(1 + k % 8).padStart(2, '0') + '/12/2026 08:00', 'OpenBot', 'PASSAGE', 'Sujet ' + k, 'détail '.repeat(40)])];
+const b1 = vue(LONG, {onglet: 'Journal', auj: AUJ, tout: true, max: 2000});
+ok('« max » : le texte tient dans le budget, les lignes les plus récentes sont gardées, ce qui manque est compté (avant : le texte était coupé par la fin, donc les plus récentes perdues)',
+  b1.texte.length <= 2000 && /\nL31 \| /.test(b1.texte) && !/\nL2 \| /.test(b1.texte) && b1.vues < 30 && b1.vues >= 1 && new RegExp((30 - b1.vues) + ' autres plus anciennes').test(b1.texte), b1.texte.slice(0, 200) + ' … ' + b1.texte.length);
+const b2 = vue(beaucoup, {onglet: 'Échéances', auj: AUJ, max: 900});
+ok('« max » sur les Échéances : les plus proches gardées', b2.texte.length <= 900 && /\nL2 \| Date: 09\/12\/2026/.test(b2.texte) && b2.vues >= 1 && /autres plus tard/.test(b2.texte), b2.texte.slice(0, 200));
+
 /* la mesure : des nombres, jamais une case */
 const m = mesurer((nom) => ({Canal: CANAL, 'Échéances': ECH, Dossiers: DOS, Journal: JOU, Routines: [['Routine'], ['Ancienne']]})[nom] || [], {auj: AUJ});
 ok('mesurer : pour chaque lecture d’une routine, les caractères avant et après, et rien d’autre que des nombres et des noms d’onglets',
   Array.isArray(m.lectures) && m.lectures.length >= 6 && m.lectures.every((x) => typeof x.routine === 'string' && typeof x.onglet === 'string' && Number.isInteger(x.avant) && Number.isInteger(x.apres) && Number.isInteger(x.lignes) && Number.isInteger(x.rendues))
   && m.lectures.find((x) => x.routine === 'reveil' && x.onglet === 'Canal').apres < m.lectures.find((x) => x.routine === 'reveil' && x.onglet === 'Canal').avant && !/zeppelin|Dossier ouvert|Ancienne/.test(JSON.stringify(m)) && Number.isInteger(m.total.avant) && m.total.apres < m.total.avant, JSON.stringify(m).slice(0, 400));
+
+/* la commande « mesurer » sur un magasin écrit comme le serveur l'écrit : un tableau de nombres, aucune case */
+{ const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), {execFileSync} = await import('node:child_process'), {construireMagasin, ecrireMagasin} = await import('../pilotage-local.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilvues-')), f = path.join(dir, 'pilotage.json');
+  ecrireMagasin(f, construireMagasin({onglets: {Canal: CANAL, 'Échéances': ECH, Dossiers: DOS, Journal: JOU, Routines: [['Routine'], ['Ancienne']], 'Tâches': [['Tâche'], ['Une tâche']]}, ordre: ['Canal', 'Échéances', 'Dossiers', 'Journal', 'Routines', 'Tâches']}));
+  let sortie = ''; try { sortie = execFileSync('node', [new URL('../pilotage-vues.mjs', import.meta.url).pathname, 'mesurer', f, AUJ], {encoding: 'utf8'}); } catch (e) { sortie = 'ERREUR ' + (e.stderr || e.message); }
+  ok('commande mesurer : une ligne par lecture (routine | onglet | lignes | rendues | avant | après), les totaux par passage et par semaine, aucune case du magasin',
+    /^routine \| onglet \| lignes \| rendues \| caractères avant \| après\n/.test(sortie) && /\nreveil \| Canal \| 5 \| 2 \| \d+ \| \d+\n/.test(sortie) && /\nbilan-hebdo \| Routines \| 1 \| 0 \| \d+ \| 0\n/.test(sortie) && /par semaine \(Veille 7, Réveil 28, Bilan 1\) : \d+ → \d+ caractères/.test(sortie) && !/zeppelin|Dossier ouvert|Ancienne|Une tâche/.test(sortie), sortie);
+  fs.rmSync(dir, {recursive: true, force: true}); }
 
 console.log(results.join('\n')); console.log('\n' + (results.length - fails) + ' / ' + results.length + ' contrôles passent');
 process.exit(fails ? 1 : 0);

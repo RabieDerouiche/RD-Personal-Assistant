@@ -66,10 +66,10 @@ import {createGuetteur} from './guetteur.mjs';   /* 0.134.0 : un mail nouveau r�
 import {createHindsight} from './hindsight.mjs';   /* 0.125.0 : la porte vers la mémoire (Hindsight, service à part : docs/memoire.md) */   /* 0.121.0 : ce que JARVIS remarque dans ses mails (réponse attendue, date, document demandé), proposé dans « Pour moi » */
    /* 0.120.0 : ses commandes lues dans ses mails (sans IA), et la proposition de fermer un suivi de prix */   /* 0.96.0 : administrer les routines d'Hermes depuis l'app (ordres posés pour root, historique, erreur en détail) */
 import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mjs';
-import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
+import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, bilanTexte, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.183.0';
+const VERSION = '0.184.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -1634,20 +1634,23 @@ const exeOutil = (o, {google = true} = {}) => ({...o, profils: o.profils || ['ex
 const pilOngletLu = (a, lus) => { const o = exeOnglet(a.onglet, lus); if (!o) throw new Error('Onglet inconnu : ' + clip(a.onglet, 30) + '. Onglets lisibles : ' + lus.join(', ') + '.'); return o; };
 /* 0.184.0 : un ou plusieurs onglets en UN appel (chaque appel d'un agent lui fait relire toute sa conversation) ; par défaut les lignes
    encore vivantes seulement (pilotage-vues.mjs) ; chaque onglet passe par le même contrôle d'accès que seul */
-const PIL_OPTIONS = ' Par défaut, seulement ce qui est encore vivant : dans Canal, Dossiers et Échéances les lignes closes (Fait, Clos, Annulé…) sont masquées et comptées, les Échéances sont triées par date et bornées à 60 jours. « onglets » : plusieurs onglets en un seul appel (préfère-le à plusieurs appels). « jours » : les N derniers jours (Journal, Canal) ou les N prochains (Échéances). « cherche » : les lignes qui contiennent ces mots, closes comprises. « tout: true » : l’historique entier.';
+const PIL_OPTIONS = ' Par défaut, seulement ce qui est encore vivant : dans Canal, Dossiers et Échéances les lignes closes (Fait, Clos, Annulé…) sont masquées et comptées, les Échéances sont triées par date et bornées à 60 jours. « onglets » : plusieurs onglets en un seul appel (préfère-le à plusieurs appels). « jours » : les N derniers jours du Journal, ou les N prochains des Échéances (une ligne encore ouverte n’est jamais masquée). « cherche » : les lignes qui contiennent ces mots, closes comprises. « tout: true » : l’historique entier.';
 const PIL_OPTIONS_COURT = ' « onglets » : plusieurs onglets en un seul appel (préfère-le à plusieurs appels). « cherche » : seulement les lignes qui contiennent ces mots. « jours » : les N derniers jours. « tout: true » : l’historique entier.';
 const pilProps = (liste) => ({onglet: {type: 'string', description: liste.join(', ')}, onglets: {type: 'array', items: {type: 'string'}, maxItems: 6, description: 'Plusieurs onglets en un appel (6 au plus), à la place de « onglet »'},
   dernieres: {type: 'integer', minimum: 1, maximum: 200, description: 'Nombre de lignes au plus (40 par défaut)'}, jours: {type: 'integer', minimum: 1, maximum: 4000, description: 'Les N derniers jours d’un onglet daté, ou les N prochains pour des échéances'},
   cherche: {type: 'string', description: 'Des mots : seules les lignes qui les contiennent tous, closes comprises'}, tout: {type: 'boolean', description: 'true : l’historique entier, lignes closes comprises'}});
 const pilOngletsLus = (a, lus) => [...new Set((Array.isArray(a.onglets) && a.onglets.length ? a.onglets.slice(0, 6) : [a.onglet]).map((x) => pilOngletLu({onglet: x}, lus)))];
 async function pilLireTexte(a, lus) {
-  const os = pilOngletsLus(a, lus), max = Math.floor(EXE_TEXTE_MAX / os.length) - 80, auj = paris(new Date(now())).ymd, out = [];
-  for (const o of os) {
-    const l0 = EXE_ENTETES[o] || 1, rows = await sheetRead(exePlage(o, 'A' + l0 + ':Z' + (EXE_LIGNES[o] || 1000)));
-    const t = pilVue(rows, {onglet: o, l0, dernieres: a.dernieres, tout: a.tout === true, cherche: clip(a.cherche, 80), jours: a.jours, auj, celluleMax: EXE_CELLULE_MAX}).texte;
-    out.push(os.length > 1 && t.length > max ? t.slice(0, max) + '\n… (coupé : relis cet onglet seul)' : t);
+  const os = pilOngletsLus(a, lus), auj = paris(new Date(now())).ymd, lus2 = [];
+  for (const o of os) { const l0 = EXE_ENTETES[o] || 1; lus2.push({o, l0, rows: await sheetRead(exePlage(o, 'A' + l0 + ':Z' + (EXE_LIGNES[o] || 1000)))}); }
+  const rendre = (x, max) => pilVue(x.rows, {onglet: x.o, l0: x.l0, dernieres: a.dernieres, tout: a.tout === true, cherche: clip(a.cherche, 80), jours: a.jours, auj, celluleMax: EXE_CELLULE_MAX, max}).texte;
+  const total = EXE_TEXTE_MAX - 2 * os.length; let textes = lus2.map((x) => rendre(x, total));
+  if (textes.join('\n\n').length > total) {   /* le partage : un petit onglet garde sa taille, les gros se partagent le reste (lignes les plus anciennes ôtées) */
+    let reste = total; const part = {}, ordre = textes.map((t, i) => i).sort((i, k) => textes[i].length - textes[k].length);
+    ordre.forEach((i, k) => { part[i] = Math.min(textes[i].length, Math.floor(reste / (ordre.length - k))); reste -= part[i]; });
+    textes = lus2.map((x, i) => (textes[i].length > part[i] ? rendre(x, part[i]) : textes[i]));
   }
-  return out.join('\n\n');
+  return textes.join('\n\n');
 }
 const exeEntetes = async (onglet) => { const l = EXE_ENTETES[onglet] || 1; return ((await sheetRead(exePlage(onglet, 'A' + l + ':Z' + l)))[0] || []).map((x) => String(x ?? '').trim()); };   /* 0.163.0 : Prix et « À toi » ont leurs en-têtes en ligne 3 */
 const exeEcrireCell = (onglet, cellule, v) => GG.tool('Google Sheets', 'update_values', {spreadsheetId: PILOTAGE, range: exePlage(onglet, cellule), values: [[v]], valueInputOption: 'RAW'});
@@ -2167,8 +2170,11 @@ const PROACTIF = createProactif({S, save, now, log: (t) => console.log(t), file:
   cartes: (fil) => { try { return INITIATIVES.duFil(fil); } catch { return []; } },   /* 0.177.0 : ce que JARVIS lui propose déjà sur ce fil dans « Pour moi » */
   push: (m) => (S.push && S.push.subs.length ? PUSH.send(m, {urgency: 'normal'}) : Promise.resolve([])), periode: +process.env.JARVIS_PROACTIF_MS || undefined});
 MCP_OUTILS.push(exeOutil({name: 'assistant_bilan', title: 'Le bilan de l’Assistant', profils: ['courrier'], annotations: MCP_LECTURE, inputSchema: {type: 'object', properties: {}},
-  description: 'Ce que l’Assistant a fait de lui-même sur 7 jours, compté par JARVIS : mails entrés en file et traités (délai), relancés, restés sans traitement ; brouillons préparés puis envoyés tels quels, retouchés, jetés ; affaires signalées ; actions faites seul et annulées par lui. Pour le bilan de la semaine.',
-  run: async () => PROACTIF.bilan()}, {google: false}));
+  description: 'Ce que l’Assistant a fait de lui-même sur 7 jours, et ses routines de la semaine (lancées, finies, en échec, sautées), comptés par JARVIS : mails entrés en file et traités (délai), relancés, restés sans traitement ; brouillons préparés puis envoyés tels quels, retouchés, jetés ; affaires signalées ; actions faites seul et annulées par lui. Pour le bilan de la semaine.',
+  run: async () => PROACTIF.bilan() + routinesComptees()}, {google: false}));
+/* 0.184.0 : les routines de la semaine, comptées par JARVIS (openbot-routines.mjs, bilanTexte) : le Bilan ne relit plus 200 lignes du Journal ni
+   l'onglet Routines (resté à l'époque de Grok Bot) pour deviner si une routine a tourné */
+function routinesComptees() { try { return bilanTexte(OBR.bilan(7)); } catch { return ''; } }
 
 const questionDe = (input) => { const m = [...(Array.isArray(input) ? input : [{role: 'user', content: input}])].reverse().find((x) => x && x.role !== 'assistant'); if (!m) return ''; const c = m.content; return typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (x && x.text) || '').join(' ') : ''; };
 /* 0.125.0 : les souvenirs qui recoupent la question (retrouvés par le sens, au-dessus du seuil) sont joints à la QUESTION, comme des données.

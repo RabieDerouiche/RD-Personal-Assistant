@@ -2,7 +2,7 @@
    déclenche le webhook à la bonne minute, une fois ; la pause l'arrête ; « Lancer » part et sa fin est notifiée ; un passage sans compte
    rendu au bout d'une heure est notifié une fois ; un webhook absent ou refusé est dit ; l'horaire se change et revient à l'origine ;
    le réveil (courrier, Canal) est borné à un par minute. Temps simulé, webhook simulé : rien ne sort. */
-import {createOpenBotRoutines, paris, tombe, avantPassage, canalEnAttente, reveilARole, lireUsage} from '../openbot-routines.mjs';
+import {createOpenBotRoutines, paris, tombe, avantPassage, canalEnAttente, reveilARole, lireUsage, bilanTexte} from '../openbot-routines.mjs';
 
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info && !cond ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -164,5 +164,8 @@ try {
   }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 console.log(results.join('\n'));
+{ const bt = bilanTexte([{nom: 'veille-du-matin', libelle: 'Veille du matin', horaire: 7, evenement: 0, main: 1, sautes: 2, echecs: 1, finis: 7, duree: 21 * 60e3}, {nom: 'reveil', libelle: 'Réveil', horaire: 21, evenement: 9, main: 0, sautes: 0, echecs: 0, finis: 30, duree: 0}]);
+  ok('0.184 bilanTexte : une ligne par routine, des nombres (lancées = à l’heure + par événement + à la main, finies, en échec, sautées, minutes) ; rien à compter : texte vide',
+    /^\nRoutines sur 7 jours, comptées par JARVIS :\n- Veille du matin : 8 lancées \(7 à l’heure, 0 par événement, 1 à la main\), 7 finies, 1 en échec, 2 sautées, 21 min en tout\.\n- Réveil : 30 lancées \(21 à l’heure, 9 par événement, 0 à la main\), 30 finies, 0 en échec, 0 sautées\.$/.test(bt) && bilanTexte([]) === '' && bilanTexte(null) === '', bt); }
 console.log((fails ? 'ÉCHECS : ' + fails : 'Tout passe') + ' (' + results.length + ' vérifications).');
 process.exit(fails ? 1 : 0);

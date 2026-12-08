@@ -4,7 +4,7 @@
    dans le serveur, pas dans la consigne de chaque agent : par défaut un onglet ne rend que ce qui est encore vivant.
    - Canal, Dossiers, Échéances : les lignes au statut clos (Fait, Clos, Annulé, Traité, Refusé, Transféré…) sont masquées et comptées ;
    - Échéances : triées par date, bornées à 60 jours (un retard reste ; ce qui est plus loin est compté) ;
-   - `jours` : les N derniers jours (Journal, Canal) ou les N prochains (Échéances) ;
+   - `jours` : les N derniers jours (Journal ; Canal avec « tout ») ou les N prochains (Échéances) ; jamais une ligne ouverte masquée ;
    - `cherche` : les lignes qui contiennent ces mots, closes comprises (retrouver, pas tout relire) ;
    - `tout: true` : l'historique, comme avant ;
    - Routines et Textes des routines (ceux de Grok Bot, arrêté le 3/12/2026) : archivés, une phrase.
@@ -42,7 +42,7 @@ export const ENTETES = {'À toi': 3, Prix: 3};
 const borne = (v, min, max, defaut) => Math.max(min, Math.min(max, Math.round(+v || defaut)));
 
 /* un onglet (ses lignes, en-têtes en tête) en texte : {texte, total, vues, clos, loin, vieux} */
-export function vue(rows, {onglet, l0 = 1, dernieres, tout = false, cherche = '', jours = 0, auj, celluleMax = 600} = {}) {
+export function vue(rows, {onglet, l0 = 1, dernieres, tout = false, cherche = '', jours = 0, auj, celluleMax = 600, max = 0} = {}) {
   const hd = ((rows || [])[0] || []).map((x) => String(x ?? '').trim());
   if (!hd.some(Boolean)) return {texte: 'Onglet ' + onglet + ' : vide.', total: 0, vues: 0, clos: 0, loin: 0, vieux: 0};
   const n = borne(dernieres, 1, 200, 40), v = VIE[onglet] || {}, h = hd.map(low), nj = Math.max(0, Math.min(4000, Math.round(+jours || 0)));
@@ -60,18 +60,25 @@ export function vue(rows, {onglet, l0 = 1, dernieres, tout = false, cherche = ''
       const hz = nj || v.horizon, a = l.filter((x) => { const j = jour(x); return j == null || j <= J + hz; }); loin = l.length - a.length; l = a;
       if (v.tri) l = l.map((x, k) => ({x, k, j: jour(x)})).sort((a2, z) => (a2.j ?? Infinity) - (z.j ?? Infinity) || a2.k - z.k).map((y) => y.x);
       if (loin) dits.push(loin + ' au-delà de ' + hz + ' jours : « jours: 400 » pour les voir');
-    } else if (nj && !v.horizon) {
+    } else if (nj && !v.horizon && (historique || iS < 0)) {   /* une ligne encore ouverte reste, quel que soit son âge */
       const a = l.filter((x) => { const j = jour(x); return j == null || j > J - nj; }); vieux = l.length - a.length; l = a;
       if (vieux) dits.push(vieux + ' plus ancienne' + (vieux > 1 ? 's' : '') + ' que ' + nj + ' jours');
     }
   }
   if (clos) dits.splice(mots.length ? 1 : 0, 0, clos + ' close' + (clos > 1 ? 's' : '') + ' masquée' + (clos > 1 ? 's' : '') + ' : « tout: true » pour l’historique, « cherche » pour retrouver une ligne');
-  const triees = !!(v.tri && v.horizon && !historique && iD >= 0 && J != null), vues = triees ? l.slice(0, n) : l.slice(-n), coupe = l.length - vues.length;
-  let suite = '';
-  if (!dits.length && !(triees && coupe)) suite = coupe ? ', les ' + vues.length + ' dernières ici' : '';
-  else { if (coupe) dits.push(coupe + (triees ? ' autres plus tard' : ' autres plus anciennes') + ' : « dernieres » pour en voir plus'); suite = ', ' + (vues.length || 'aucune') + ' ici (' + dits.join(' ; ') + ')'; }
-  const texte = 'Onglet ' + onglet + ' : ' + lignes(toutes.length) + suite + '. Colonnes : ' + hd.filter(Boolean).join(' | ')
-    + vues.map((x) => '\nL' + x.l + ' | ' + x.r.map((c, i) => (String(c ?? '').trim() ? (hd[i] || 'colonne ' + colL(i)) + ': ' + clip(c, celluleMax) : '')).filter(Boolean).join(' | ')).join('');
+  /* `max` : le texte doit tenir dans ce nombre de caractères. On enlève alors les lignes les plus anciennes (les plus lointaines pour des
+     échéances), jamais les plus récentes : avant, le serveur coupait le texte par la fin et perdait justement celles-là. */
+  const triees = !!(v.tri && v.horizon && !historique && iD >= 0 && J != null), budget = Math.max(0, Math.round(+max || 0));
+  const ligne = (x) => '\nL' + x.l + ' | ' + x.r.map((c, i) => (String(c ?? '').trim() ? (hd[i] || 'colonne ' + colL(i)) + ': ' + clip(c, celluleMax) : '')).filter(Boolean).join(' | ');
+  let vues = triees ? l.slice(0, n) : l.slice(-n), serre = false; const textes = vues.map(ligne);
+  const entete = () => {
+    const coupe = l.length - vues.length, d = dits.slice(); let suite = '';
+    if (!d.length && !((triees || serre) && coupe)) suite = coupe ? ', les ' + vues.length + ' dernières ici' : '';
+    else { if (coupe) d.push(coupe + (triees ? ' autres plus tard' : ' autres plus anciennes')); suite = ', ' + (vues.length || 'aucune') + ' ici (' + d.join(' ; ') + ')'; }
+    return 'Onglet ' + onglet + ' : ' + lignes(toutes.length) + suite + '. Colonnes : ' + hd.filter(Boolean).join(' | ');
+  };
+  if (budget) while (vues.length > 1 && (entete() + textes.join('')).length > budget) { serre = true; if (triees) { vues = vues.slice(0, -1); textes.pop(); } else { vues = vues.slice(1); textes.shift(); } }
+  const texte = entete() + textes.join('');
   return {texte, total: toutes.length, vues: vues.length, clos, loin, vieux};
 }
 
@@ -92,7 +99,7 @@ export const LECTURES = [
 export function mesurer(lire, {auj, texteMax = 24000, celluleMax = 600} = {}) {
   const lectures = LECTURES.map((x) => {
     const rows = lire(x.onglet) || [], o = {onglet: x.onglet, l0: ENTETES[x.onglet] || 1, auj, celluleMax};
-    const a = vue(rows, {...o, ...x.avant}), z = x.apres ? vue(rows, {...o, ...x.apres}) : {texte: '', vues: 0};
+    const a = vue(rows, {...o, ...x.avant}), z = x.apres ? vue(rows, {...o, ...x.apres, max: texteMax}) : {texte: '', vues: 0};
     return {routine: x.routine, onglet: x.onglet, fois: x.fois, lignes: a.total, rendues: z.vues, avant: Math.min(a.texte.length, texteMax), apres: Math.min(z.texte.length, texteMax)};
   });
   const somme = (k, f) => lectures.reduce((s, x) => s + x[k] * (f ? x.fois : 1), 0);

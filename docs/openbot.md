@@ -428,6 +428,11 @@ jeton `courrier`).
 serveur ne la garde pas ; **refusé dans un canal** et dans une messagerie externe : seulement dans la conversation de Sorties. Sa
 consigne : position jamais retenue. Banc : 6 contrôles de plus (vus rouges), 72 verts.
 
+## 8/12/2026 : il lit Pilotage en un appel ; le courrier ordinaire lui arrive enfin (JARVIS 0.184.0)
+
+- **Consigne** (`consigne-courrier.md`) : Veille, un appel `pilotage_lire` avec `onglets` [Journal, Dossiers, Échéances, À toi, Tâches] et `jours` 7 (avant : cinq appels, lignes closes comprises) ; Réveil, `pilotage_lire Canal` sans rien (les lignes ouvertes seulement ; avant : les 60 dernières) ; Bilan, `assistant_bilan` (routines comptées par JARVIS) puis un appel Journal et Canal (avant : 200 lignes du Journal, coupées par la fin, et l'onglet Routines de Grok Bot). À reposer sur le serveur (`consignes.sh`) avec la demande nᵒ 14.
+- **Courrier** : la recherche « tout » ne ramenait rien (`category:primary`) ; corrigée, avec un tri sans IA : un mail automatique entre dans sa file (`ordinaire, automatique`) sans le réveiller. Attendu après la mise à jour : des réveils « courrier-lot » en plus (un par lot de 15 minutes où un mail écrit par quelqu'un est arrivé) ; à lire dans Équipe › Coût, « Les routines ».
+
 ## 7/12/2026 : il prépare l'étape suivante d'une carte mise de côté deux fois (JARVIS 0.179.0)
 
 - Défaut constaté : une carte de « Pour moi » mise de côté revenait telle quelle ; personne ne préparait rien.
