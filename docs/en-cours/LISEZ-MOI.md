@@ -48,11 +48,12 @@ envoyée dans la session, rien publié, aucun compte créé, rien sur le serveur
   8/12 à 13 h 59 (demande nᵒ 19, faite, compte rendu noté). Non éprouvé en réel : un inventaire d'un mois, l'écran sur son iPhone.
 - **0.188.0, servie depuis le 8/12 à 14 h 28** (`docs/jarvis-os.md`, 0.188.0) : sujets coupés sur le serveur, la page remontre
   les dossiers (`GET /api/sujets` rend `actif`).
-- **0.191.0, écrite et verte ici** (`docs/jarvis-os.md`, 0.191.0 ; journal de la page, 8/12 ; la 0.190.0 est le ménage de Pilotage) : après le premier inventaire, ses
+- **0.191.0, servie depuis le 8/12 à 18 h 35** (PR #494, demande nᵒ 22 faite ; `docs/jarvis-os.md`, 0.191.0 ; journal de la page, 8/12 ; la 0.190.0 est le ménage de Pilotage) : après le premier inventaire, ses
   retours sur l'iPhone : réponses propres à chaque sujet (`reponses`, « Autre choix » pour les quatre états), liens avec Commandes,
   Dépenses, l'agenda et les mails dans les deux sens (`ponts`, `signalCommande`, `parCommande`), la carte ouvre le sujet, plus de
-  « null », tutoiement. Bancs : `sujets` 112, `commandes` 84, `server` 423, app segment 191. À faire : fusion après la CI, puis
-  la demande au serveur (ne rien envoyer tant qu'une autre demande y attend son oui).
+  « null », tutoiement. Bancs : `sujets` 112, `commandes` 84, `server` 423, app segment 191. Sur le serveur : les 13 sujets
+  ouverts ont leurs réponses (rattrapage), 6 sujets liés à une commande. Reste : son avis sur l'iPhone ; la qualité des réponses ; la
+  jointure sujets et commandes de `server.mjs` sans banc à elle ; Papiers, missions et prix suivis pas encore reliés aux sujets.
 - Non éprouvé en réel : tout (un tri, une revue par Opus avec ses vrais mails, l'inventaire, l'écran sur son iPhone, la
   consommation d'une journée de revues : plafond de 12 par jour, 45 pour l'inventaire).
 - Reste (dit dans `docs/sujets.md`) : le code des dossiers de la page reste pour le retour arrière ; l'onglet Échéances reste à part ;
