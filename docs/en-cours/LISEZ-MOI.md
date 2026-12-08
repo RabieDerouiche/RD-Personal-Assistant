@@ -21,7 +21,8 @@ premier changement du portail). Seul le Bilan du lundi passe, en partie : son ta
 Les chemins « bot » et « tâche Claude » de `server.mjs` restent (retour arrière de Pilotage, bouton de l'app).
 - Écrit et vert ici : `bilan-semaine.mjs`, `openbot-routines.mjs` (`verdicts`, histoire des pauses), `nod-espace.mjs` (`observer`, `bilan`),
   `assistant_bilan`, consigne du Bilan, `pilotage-vues.mjs` (`LECTURES`). Banc `bilan-semaine` 24 (contrôle de la consigne vu rouge avant).
-- Reste : fusion dans main, puis une demande au serveur (mise à jour, emporte la 0.192.0 de Gemini, et consigne d'OpenBot reposée) ;
+- Dans main : PR #501 (`f085b05` ; passage complet des bancs, `verrou` et `bout` rouges sous charge puis verts seuls). Demande nᵒ 23
+  envoyée le 8/12 à 22 h 25 (mise à jour, emporte la 0.192.0 de Gemini, consigne d'OpenBot reposée) : compte rendu à lire et à noter ;
   le premier Bilan après la mise à jour dit « pas encore jugés » pour les manqués (jours observés en entier seulement) ; le premier
   Bilan qui juge une semaine entière : le lundi d'après.
 

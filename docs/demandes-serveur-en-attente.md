@@ -1,5 +1,11 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (8/12/2026, 22 h 25, Paris, « Serveur JARVIS 5 » ; main au commit `f085b05`, PR #501) : demande groupée nᵒ 23, JARVIS 0.192.0 (Gemini) et 0.193.0 (le tableau du Bilan, sans IA)**
+Plan : mise à jour de `/opt/rd` et `/root/rd`, redémarrage, version servie 0.193.0 ; consigne de l'Assistant d'OpenBot reposée
+(`consignes.sh appliquer --essai`, puis `appliquer`, `etat`) ; contrôles en lecture seule à +15 min : présence et date de
+`openbotObserve`, `nodObserve`, `nodVu.at`, 4 routines dans `nodVu.r`, erreurs `[nod]` et `[openbot]` du journal. Retour arrière :
+`reset --hard` des deux copies au commit d'avant, redémarrage, `consignes.sh appliquer`. Compte rendu : à lire et à noter ici.
+
 **FAIT (8/12/2026, 18 h 35, Paris, « Serveur JARVIS 5 » ; main au commit `ddf68ef`, PR #494) : demande groupée nᵒ 22, JARVIS 0.191.0, les sujets répondent avec ses mots et sont liés au reste de JARVIS**
 Résultat (lu dans la session du serveur) : `/opt/rd` et `/root/rd` de `1c9835c` (0.190.0) à `ddf68ef` ; redémarrage à 18 h 35 min 32 s, sans mission, routine ni revue en cours ; version servie 0.191.0, aucune exception ; `GET /api/sujets` et `GET /api/commandes` sans session : 401. Avant : 34 sujets dont 13 ouverts, aucun avec `reponses` ni `repVu`, inventaire « fini » ; 6 sujets liés à une commande. Quinze minutes après : les 13 sujets ouverts ont `reponses` et `repVu`, 0 erreur au journal. Écart : aucune ligne « sujet-reponses » au journal (le rattrapage n'écrit rien quand il réussit : attendu, il n'a pas de ligne à lui). Retour arrière : `/opt/rd` et `/root/rd` à `1c9835c`, redémarrage.
 
