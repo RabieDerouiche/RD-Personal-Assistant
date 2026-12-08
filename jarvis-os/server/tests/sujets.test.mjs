@@ -182,6 +182,8 @@ try {
     ok('un compte rendu illisible : dit dans l’histoire, la revue est refaite deux heures plus tard, le sujet n’est pas modifié', /illisible/.test(s.journal[s.journal.length - 1].t) && s.revue.echecs === 1 && Math.round((s.revue.prochaine - b.t()) / H) === 2 && s.etat === 'en_cours', JSON.stringify(s.revue));
   }
   { const b = banc({actif: false}); b.Sj.ajouter({titre: 'Google pas relié'}); await b.Sj.tic(); ok('inactif (Google pas relié, coupe-circuit) : le tour ne fait rien', b.vus.revoir.length === 0); }
+  { const b = banc({actif: false}), e = (await b.Sj.traiter('GET', '/api/sujets', {})).body, e1 = (await banc().Sj.traiter('GET', '/api/sujets', {})).body;
+    ok('0.188 : l’état rendu à la page dit si les sujets sont en service (faux : la page remontre l’écran des dossiers)', e.actif === false && e1.actif === true, JSON.stringify([e.actif, e1.actif])); }
 
   /* ---------- 7. l'inventaire des 90 jours ---------- */
   { const fil = (id, objet, de, quand, deLui) => ({id, messages: [{id: id + '-1', sender: deLui ? 'camille.martin@exemple.fr' : de, toRecipients: deLui ? [de] : ['camille.martin@exemple.fr'], subject: objet, snippet: 'Début de ' + objet, internalDate: String(quand), labelIds: deLui ? ['SENT'] : ['INBOX']}]});

@@ -3189,7 +3189,7 @@ srv.listen(0, async () => {
         ok('0.185 Sujets : la maquette sans son scénario ne pose pas la tuile ; un serveur muet est dit à l’écran, avec « Réessayer »', !sans && /Tes sujets ne s’affichent pas/.test(pa) && /Réessayer/.test(pa), JSON.stringify([sans, pa])); }
     });
     await seg(187, async () => {
-      /* 0.187.0 (8/12/2026) : l'inventaire se lance sur un mois d'abord, puis sur les deux mois d'avant ; les sujets en service, le panneau
+      /* 0.187.0 et 0.188.0 (8/12/2026) : l'inventaire se lance sur un mois d'abord, puis sur les deux mois d'avant ; les sujets en service, le panneau
          « Dossiers » d'Équipe › Demandes laisse place à un renvoi vers Sujets, et la recherche trouve les sujets (plus les dossiers) */
       { const q = await pageWith({registre: 'jamais'}, '#sujets'); await calme(q); const e0 = errs.length;
         const mes = () => { const W = document.documentElement.clientWidth, i = document.querySelector('.sj-inv'), bs = [...document.querySelectorAll('.sj-inv .btn')];
@@ -3224,6 +3224,21 @@ srv.listen(0, async () => {
         ok('0.187 : les sujets en service, Équipe › Demandes ne montre plus les panneaux des dossiers : un renvoi vers Sujets, entier et dans l’écran, qui y mène ; la recherche trouve les sujets (leur fiche s’ouvre) et plus les dossiers ; sans les sujets, le panneau et la recherche d’avant restent ; aucune erreur',
           !S1.h2.some((t) => /^Dossiers en attente|^Réponses reçues sur tes dossiers/.test(t)) && /sujets/i.test(S1.renvoi) && S1.haut >= 44 && !S1.dehors && !!S1.idx && S1.idx.dos === 0 && S1.idx.suj.some((t) => /Cantine/.test(t)) && /Cantine/.test(S3)
           && S2.hash === '#sujets' && /sujets? en cours/.test(S2.tete) && S0.h2.some((t) => /^Dossiers en attente/.test(t)) && !S0.renvoi && !!S0.idx && S0.idx.dos > 0 && !S0.idx.suj.length && errs.length === e0, JSON.stringify([S1, S3, S2, S0, errs.slice(e0)]));
+        /* 0.188.0 : le serveur dit quand les sujets sont coupés (JARVIS_SUJETS=0, Google non relié) : l'écran des dossiers revient sans recharger la page, et repart quand les sujets reviennent */
+        const coupe = async (v) => { await q.evaluate(async (v) => { window.__SUJETS.actif = v; location.hash = '#suivi'; await window.__SJ185.load(true); }, v); await q.waitForTimeout(700); return q.evaluate(vue); };
+        const K1 = await coupe(false);
+        await q.evaluate(() => { location.hash = '#espaces'; }); await q.waitForTimeout(700);
+        const K2 = await q.evaluate(() => ({tuile: !!document.querySelector('.esp-tile[data-go="sujets"]'), actif: !!window.__SJ185.actif()}));
+        await q.evaluate(() => { location.hash = '#sujets'; }); await q.waitForTimeout(700);
+        const K3 = await q.evaluate(() => { const W = document.documentElement.clientWidth, c = document.querySelector('[data-sj="coupe"]'), b = c && c.querySelector('.btn');
+          return {t: (document.getElementById('view') || {}).innerText || '', inv: !!document.querySelector('.sj-inv'), liste: document.querySelectorAll('.sj-row, .sj-grp').length, haut: b ? Math.round(b.getBoundingClientRect().height) : 0,
+            dehors: c ? [c, ...c.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.right > W + 1 || r.left < -1); }).length : -1}; });
+        await q.evaluate(() => { const b = document.querySelector('[data-sj="coupe"] .btn'); if (b) b.click(); }); await q.waitForTimeout(600);
+        const K5 = await q.evaluate(() => location.hash);
+        const K4 = await coupe(true);
+        ok('0.188 : les sujets coupés sur le serveur, Équipe › Demandes remontre les panneaux des dossiers (plus de renvoi), la recherche retrouve les dossiers et plus les sujets, Espaces n’a plus la tuile, l’écran Sujets dit qu’ils sont à l’arrêt (bloc dans l’écran, bouton de 44 px qui mène aux dossiers) ; les sujets revenus, le renvoi et la recherche des sujets reviennent ; aucune erreur',
+          K1.h2.some((t) => /^Dossiers en attente/.test(t)) && !K1.renvoi && !!K1.idx && K1.idx.dos > 0 && !K1.idx.suj.length && !K2.tuile && !K2.actif && /à l’arrêt/.test(K3.t) && !K3.inv && !K3.liste && K3.haut >= 44 && K3.dehors === 0 && K5 === '#suivi'
+          && !K4.h2.some((t) => /^Dossiers en attente/.test(t)) && /sujets/i.test(K4.renvoi) && K4.idx.dos === 0 && K4.idx.suj.length > 0 && errs.length === e0, JSON.stringify([K1, K2, K3, K5, K4, errs.slice(e0)]));
         await q.context().close(); }
     });
     await seg(174, async () => {

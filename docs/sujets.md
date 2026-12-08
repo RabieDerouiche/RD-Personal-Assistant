@@ -77,6 +77,8 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 
 - L'écran Dossiers est retiré de l'app quand les sujets sont en service (0.187.0 : renvoi vers Sujets, recherche, commande vocale) ;
   son code reste dans la page pour le retour arrière (`JARVIS_SUJETS=0`), et l'onglet Dossiers est encore lu toutes les 30 minutes.
+  Ce retour arrière n'est vrai sur le serveur qu'à partir de la 0.188.0 (`GET /api/sujets` rend `actif`, la page remontre les dossiers) ;
+  avec la 0.187.0, couper les sujets laisse le renvoi en place.
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.
 - Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a
