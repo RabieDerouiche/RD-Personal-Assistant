@@ -1,6 +1,8 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (tâche quotidienne, 8/12/2026, après la fusion de `claude/maj-openbot-0.86.1`) : demande groupée nᵒ 14, OpenBot 0.85.0 → 0.86.1**
+**À JOINDRE à la prochaine demande (lecture seule ; Veille IA, point `82643c0704d3`, déclaration commune Anthropic et OpenAI du 5/12/2026 sur la cryptographie, page officielle ouverte le 8/12)** : `ssh -V` et `sshd -T | grep -E '^(kexalgorithms|hostkeyalgorithms)'` sur le serveur, et l'algorithme négocié par une connexion locale (`ssh -vv -o BatchMode=yes localhost true 2>&1 | grep 'kex: algorithm'`). Attendu : `mlkem768x25519-sha256` (ou `sntrup761x25519-sha512`) en tête. Rien à changer si c'est le cas ; sinon, une demande à part (garder une session ouverte). Ne pas régénérer de clé. La phrase de la veille sur un type de clé par défaut ECDSA P-384 n'est pas confirmée par les notes de version d'OpenSSH lues le 8/12.
+
+**ENVOYÉE (tâche quotidienne, 8/12/2026 vers 9 h 55, à « Serveur JARVIS 5 », main au commit `4f1003a`, PR #476) : demande groupée nᵒ 14, OpenBot 0.85.0 → 0.86.1** (compte rendu à lire par `list_events` et à noter ici)
 - Étape 0 : `git -C /root/rd pull --ff-only` (et `/opt/rd` + redémarrage de JARVIS seulement s'il est en retard sur main ; hors de 12 h 15 à 13 h 20 et de 17 h 15 à 18 h 20 ; aucun passage d'OpenBot en cours).
 - Lecture d'avant : `bash jarvis-os/openbot/install.sh etat` (version, plafond, droits) et `garde.sh etat`.
 - Modification (une question) : `sudo bash jarvis-os/openbot/install.sh installer` depuis `/root/rd` (télécharge, vérifie SHA-512 et les 4 scripts root relus, relance OpenBot, garde ses données).
