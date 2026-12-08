@@ -1,5 +1,13 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 8/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `976ce6a`, PR #504) : demande groupée nᵒ 24, la mémoire mesurée puis les notes du coffre relues par l'IA**
+- Étape 0 : `/root/rd` sur `origin/main` (kit de la mémoire seulement ; ni `/opt/rd` ni JARVIS).
+- Lecture : `install.sh etat`, `install.sh mesurer`, date de la dernière copie chiffrée de la mémoire, `free -m`. Garde-fou : pas d'étape 2 sous 1 000 Mo disponibles ou sans copie de moins de 36 h.
+- Modification (une question) : `install.sh relire-coffre 3`, puis le reste si les trois finissent avec au moins 2 souvenirs ; arrêt sous 800 Mo disponibles ; rien après 6 h 40.
+- Contrôles : `mesurer` de nouveau, erreurs du journal de `memoire`, service actif, mémoire du service.
+- Retour arrière : pas de retour simple (les souvenirs extraits sont remplacés, le texte des notes est gardé) ; la copie chiffrée de la nuit garde l'état d'avant.
+- Compte rendu : à lire par `list_events` et à noter ici.
+
 **ENVOYÉE (8/12/2026, 22 h 25, Paris, « Serveur JARVIS 5 » ; main au commit `f085b05`, PR #501) : demande groupée nᵒ 23, JARVIS 0.192.0 (Gemini) et 0.193.0 (le tableau du Bilan, sans IA)**
 Plan : mise à jour de `/opt/rd` et `/root/rd`, redémarrage, version servie 0.193.0 ; consigne de l'Assistant d'OpenBot reposée
 (`consignes.sh appliquer --essai`, puis `appliquer`, `etat`) ; contrôles en lecture seule à +15 min : présence et date de
