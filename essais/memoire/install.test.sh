@@ -51,6 +51,24 @@ verif "« profil » : crée ou rafraîchit le modèle mental « Profil » (id pr
 lancer profil-retirer
 verif "« profil-retirer » : retire le modèle mental « Profil » (retour arrière), jamais la clé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'retiré' '$T/sortie' && ! grep -q '$CLE' '$T/sortie' && grep -q '/mental-models/profil' '$S'"
 
+# 8/12/2026 : « mesurer » et « relire-coffre », contre un faux service Hindsight local (essais/memoire/faux-hindsight.py)
+PORT_FAUX=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+python3 -I "$ICI/faux-hindsight.py" "$PORT_FAUX" "$T/r/etc/memoire/cle" "$T/journal" & FAUX=$!; trap 'kill $FAUX 2>/dev/null; rm -rf "$T"' EXIT
+for _ in $(seq 50); do python3 -c "import socket; socket.create_connection(('127.0.0.1',$PORT_FAUX),0.2)" 2>/dev/null && break; sleep 0.1; done
+lancerf() { MEMOIRE_PORT=$PORT_FAUX MEMOIRE_ATTENTE=0.05 lancer "$@"; }
+lancerf mesurer
+verif "« mesurer » : documents par étiquette, extractions sur 7 jours, six rappels (le hors sujet sous le seuil) ; jamais un contenu ni la clé" bash -c "[ \$(cat '$T/code') = 0 ] && grep -q 'documents « coffre » : 4, 4 souvenirs extraits, 4 restés en un seul bloc' '$T/sortie' && grep -q 'extractions par l.IA (opérations « retain », 7 j)' '$T/sortie' && [ \$(grep -c '^\[memoire\] rappel ' '$T/sortie') = 6 ] && grep -q 'rappel 6 (hors sujet) : .* 0 au-dessus du seuil' '$T/sortie' && grep -q 'rappel 1 : .* 1 au-dessus du seuil, meilleur 0.91' '$T/sortie' && ! grep -q 'TEXTE-SECRET' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
+lancerf relire-coffre
+verif "« relire-coffre » sans l'IA : refus, rien n'est relu" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'IA de la mémoire est coupée' '$T/sortie' && [ ! -s '$T/journal' ]"
+lancerf ia >/dev/null; lancerf relire-coffre abc
+verif "« relire-coffre abc » : refus (le maximum est un entier)" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q 'entier' '$T/sortie' && [ ! -s '$T/journal' ]"
+lancerf relire-coffre 2
+verif "« relire-coffre 2 » : deux notes du coffre relues une à une (1 → 4 souvenirs), le reste attend ; la liste des faites en 600" bash -c "[ \$(cat '$T/code') = 0 ] && [ \$(wc -l < '$T/journal') = 2 ] && [ \$(grep -c 'document [12]/2 : 1 → 4 souvenirs' '$T/sortie') = 2 ] && grep -q '4 documents (4 souvenirs), 0 déjà relus, 4 à relire (au plus 2 ce passage)' '$T/sortie' && [ \$(stat -c %a '$T/r/etc/memoire/relire-coffre.fait') = 600 ] && ! grep -q 'TEXTE-SECRET' '$T/sortie' && ! grep -q '$CLE' '$T/sortie'"
+lancerf relire-coffre
+verif "relancé : reprend où il s'était arrêté, s'arrête au premier échec (code 1) en gardant ce qui est fait ; jamais un document hors du coffre" bash -c "[ \$(cat '$T/code') = 1 ] && grep -q '2 déjà relus, 2 à relire' '$T/sortie' && grep -q 'Arrêt' '$T/sortie' && [ \$(sort '$T/journal' | uniq -d | wc -l) = 0 ] && ! grep -q 'retenu:1' '$T/journal' && grep -q 'echec.md' '$T/journal' && [ \$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' '$T/r/etc/memoire/relire-coffre.fait') -ge 2 ]"
+verif "« mesurer » et « relire-coffre » ne lisent la clé que dans son fichier (jamais en argument de commande)" bash -c "grep -q \"os.path.join(conf, 'cle')\" '$KIT/outils.py' && ! grep -q 'outils.py.*cle)' '$S'"
+kill $FAUX 2>/dev/null; lancer sans-ia >/dev/null
+
 mkdir -p "$T/r/var/lib/memoire" && echo souvenir > "$T/r/var/lib/memoire/temoin"
 lancer retirer
 verif "« retirer » : service, programme et réglages retirés, souvenirs gardés" bash -c "[ ! -e '$T/r/etc/memoire' ] && [ ! -e '$T/r/opt/memoire' ] && [ ! -e '$T/r/etc/systemd/system/memoire.service' ] && [ -f '$T/r/var/lib/memoire/temoin' ] && grep -q 'SIMULÉ : systemctl disable --now memoire.service' '$T/sortie'"

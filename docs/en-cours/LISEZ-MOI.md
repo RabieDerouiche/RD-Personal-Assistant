@@ -14,6 +14,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 8/12/2026 (Claude ; branche `claude/proactive-email-subject-management-8lfp6i`, puis `claude/sharp-ride-17pbfp`)
 
+**Chantier du 8/12/2026, soir (Claude ; branche `claude/dreamy-albattani-q40pkd`) : la mémoire mesurée, les 47 notes du coffre relues par l'IA.**
+Kit `jarvis-os/memoire/` : `install.sh mesurer` (lecture seule, des chiffres) et `install.sh relire-coffre [max]` (route reprocess de
+Hindsight, une note à la fois, reprend où elle s'est arrêtée) ; banc `memoire` 33 (5 nouveaux vus rouges avant). Relevé « avant » sur
+cinq questions dans `docs/memoire.md`, « Mesurer, et relire le coffre ». Fournisseur `claude-code` gardé (avertissement de Hindsight tranché).
+- Reste : demande groupée nᵒ 24 au serveur (après la nᵒ 23), puis reposer les cinq mêmes questions et comparer.
+
 **Chantier du 8/12/2026 (Claude ; branche `claude/jolly-albattani-9w45q9`) : passe sur les routines, script ou IA (0.193.0).** Verdict : détection, horaires, filtres et calculs sont déjà du code ;
 l'IA reste là où il faut lire un texte libre, juger, rédiger ou naviguer (tri des sujets : un filtre des mails automatiques perdrait les
 factures ; Prix et Jeux : le prix lu dans la page n'a pas la livraison ; CRA du portail : marche depuis le 23/11, un script casserait au

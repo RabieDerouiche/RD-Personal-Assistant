@@ -9,6 +9,9 @@
 #   bash jarvis-os/memoire/install.sh sans-ia     revient à « sans IA »
 #   bash jarvis-os/memoire/install.sh profil      crée ou rafraîchit le modèle mental « Profil » (ses goûts, décisions, règles de travail)
 #   bash jarvis-os/memoire/install.sh profil-retirer   retire le modèle mental « Profil » (retour arrière)
+#   bash jarvis-os/memoire/install.sh mesurer     lecture seule : mémoire vive, documents, extractions par jour (7 j), temps de six rappels ; des chiffres, jamais un contenu
+#   bash jarvis-os/memoire/install.sh relire-coffre [max]   relit par l'IA les 47 notes de l'ancien coffre (versées avant l'IA, restées en un bloc) :
+#                                                 une à la fois, s'arrête au premier échec, reprend où elle s'était arrêtée (8/12/2026)
 #   bash jarvis-os/memoire/install.sh retirer     retire le service, le programme et les réglages ; garde les souvenirs (--tout : les efface aussi)
 # Ce que c'est : un service à part (utilisateur « memoire »), sur 127.0.0.1:8791, derrière une clé tirée au sort ici, jamais affichée.
 # Mesuré avant (bac à sable, Python 3.14) : 1,6 Go de mémoire vive avec le vrai reclassement. Il ne s'installe que si le serveur a la
@@ -203,7 +206,19 @@ regler() { garde_fous; [ -f "$UNITE" ] && [ -s "$CONF/cle" ] || echec "le servic
 regler_retour() { garde_fous; [ -f "$CONF/env.avant-regler" ] && [ -f "$UNITE.avant-regler" ] || echec "aucun réglage d'avant à remettre."
   cp -p "$CONF/env.avant-regler" "$CONF/env"; cp -p "$UNITE.avant-regler" "$UNITE"
   faire systemctl daemon-reload; faire systemctl restart memoire.service; attendre_sante 300 || true; dire "réglages d'avant remis."; }
+prop() { local x; x="$(systemctl show memoire -p "$1" --value 2>/dev/null || true)"; case "$x" in ''|*[!0-9]*) echo 0 ;; *) echo "$x" ;; esac; }
+mesurer() { garde_fous; [ -f "$UNITE" ] && [ -s "$CONF/cle" ] || echec "le service n'est pas installé."
+  if [ -z "$SIMU" ]; then
+    dire "service : mémoire $(( $(prop MemoryCurrent) / 1048576 )) Mo, pic $(( $(prop MemoryPeak) / 1048576 )) Mo, échange $(( $(prop MemorySwapCurrent) / 1048576 )) Mo, processeur $(( $(prop CPUUsageNSec) / 1000000000 )) s depuis le démarrage ($(systemctl show memoire -p ActiveEnterTimestamp --value 2>/dev/null || true))."
+    dire "serveur : $(dispo) Mo disponibles, échange utilisé $(awk '/^SwapTotal:/{t=$2} /^SwapFree:/{f=$2} END{print int((t-f)/1024)}' /proc/meminfo) Mo."
+  fi
+  dire "IA : $(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null || echo inconnu) ; plafond $(sed -n 's/^MemoryHigh=//p' "$UNITE"), $(sed -n 's/^HINDSIGHT_API_RERANKER_ONNX_THREADS=//p' "$CONF/env" 2>/dev/null) fils."
+  python3 -I "$ICI/outils.py" mesurer "$CONF" "$PORT"; }
+relire_coffre() { garde_fous; [ -f "$UNITE" ] && [ -s "$CONF/cle" ] || echec "le service n'est pas installé."
+  [ "$(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$CONF/env" 2>/dev/null)" = claude-code ] || echec "l'IA de la mémoire est coupée : sans elle, relire ne tirerait aucun fait (lancer d'abord « ia »)."
+  case "${1:-}" in ''|[0-9]|[0-9][0-9]|[0-9][0-9][0-9]) ;; *) echec "le nombre maximal de notes doit être un entier." ;; esac
+  python3 -I "$ICI/outils.py" relire-coffre "$CONF" "$PORT" ${1:-}; }
 case "${1:-installer}" in
-  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; profil) profil ;; profil-retirer) profil_retirer ;; regler) regler ;; regler-retour) regler_retour ;; retirer) retirer "${2:-}" ;;
-  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|regler|regler-retour|profil|profil-retirer|retirer [--tout]]" >&2; exit 2 ;;
+  installer) installer ;; etat) etat ;; controle) [ -s "$CONF/cle" ] || echec "le service n'est pas installé."; controle ;; ia) ia ;; sans-ia) sans_ia ;; profil) profil ;; profil-retirer) profil_retirer ;; regler) regler ;; regler-retour) regler_retour ;; mesurer) mesurer ;; relire-coffre) relire_coffre "${2:-}" ;; retirer) retirer "${2:-}" ;;
+  *) echo "usage : install.sh [installer|etat|controle|ia|sans-ia|regler|regler-retour|mesurer|relire-coffre [max]|profil|profil-retirer|retirer [--tout]]" >&2; exit 2 ;;
 esac
