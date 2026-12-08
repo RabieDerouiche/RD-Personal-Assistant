@@ -1,0 +1,54 @@
+{
+ "id": "agents-paralleles",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Plusieurs agents à la fois",
+ "debit": 1.05,
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "On a lancé plusieurs agents en même temps. Et tout s'est arrêté plus tôt que prévu.",
+   "sous": "On a lancé plusieurs agents en même temps. Et tout s'est arrêté plus tôt que prévu."
+  },
+  {
+   "scene": "jauge",
+   "dit": "Un abonnement IA, c'est une jauge : une limite d'usage, qui se recharge au bout de quelques heures.",
+   "sous": "Un abonnement IA, c'est une jauge : une limite d'usage, qui se recharge au bout de quelques heures."
+  },
+  {
+   "scene": "soif",
+   "dit": "Et chaque agent en plus puise dans la même jauge.",
+   "sous": "Et chaque agent en plus puise dans la même jauge."
+  },
+  {
+   "scene": "soif",
+   "dit": "Plus d'agents, ce n'est pas toujours plus rapide. Mais la jauge, elle, descend bien plus vite.",
+   "sous": "Plus d'agents, ce n'est pas toujours plus rapide. Mais la jauge, elle, descend bien plus vite."
+  },
+  {
+   "scene": "coupe",
+   "dit": "Chez nous, tout s'est arrêté d'un coup. Même l'assistant qui n'avait rien demandé.",
+   "sous": "Chez nous, tout s'est arrêté d'un coup. Même l'assistant qui n'avait rien demandé."
+  },
+  {
+   "scene": "regle",
+   "dit": "Notre règle depuis : un seul agent à la fois.",
+   "sous": "Notre règle depuis : un seul agent à la fois."
+  },
+  {
+   "scene": "regle",
+   "dit": "Et la lecture lourde part chez un modèle plus petit, moins gourmand.",
+   "sous": "Et la lecture lourde part chez un modèle plus petit, moins gourmand."
+  },
+  {
+   "scene": "fin",
+   "dit": "Ta limite dépend de ton abonnement. Le piège, lui, est le même.",
+   "sous": "Ta limite dépend de ton abonnement. Le piège, lui, est le même."
+  },
+  {
+   "scene": "fin",
+   "dit": "Et il commence toujours pareil :",
+   "sous": "Et il commence toujours pareil :"
+  }
+ ]
+}

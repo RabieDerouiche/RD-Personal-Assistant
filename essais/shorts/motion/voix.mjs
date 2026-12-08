@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// Script JSON → une bande son (public/voix.wav) et le minutage des scènes et des mots (src/minutage.json).
-//   PIPER=<piper> node voix.mjs scripts/<nom>.json <modèle.onnx>
+// Script JSON → une bande son (public/<id>.wav) et le minutage des scènes et des mots (src/minutage/<id>.json).
+//   PIPER=<piper> VOIX=<dossier des voix piper> node voix.mjs scripts/<nom>.json [modèle.onnx]
+// Sans modèle donné, le champ « voix » du script (tom, siwis, upmc) est cherché dans $VOIX/fr/fr_FR/<voix>/medium/.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
-const [fichier, modele] = process.argv.slice(2);
-if (!fichier || !modele) { console.error('Usage : voix.mjs <script.json> <modèle piper .onnx>'); process.exit(2); }
+const [fichier, modeleDonne] = process.argv.slice(2);
+if (!fichier) { console.error('Usage : voix.mjs <script.json> [modèle piper .onnx]'); process.exit(2); }
 const data = JSON.parse(fs.readFileSync(fichier, 'utf8'));
-const HZ = 44100, IPS = 30, DEBUT = 0.25, PAUSE = 0.16, PAUSE_SCENE = 0.3, FIN = 1.2;
+const modele = modeleDonne || (process.env.VOIX && data.voix ? path.join(process.env.VOIX, 'fr', 'fr_FR', data.voix, 'medium', `fr_FR-${data.voix}-medium.onnx`) : null);
+if (!modele || !fs.existsSync(modele)) { console.error('Modèle de voix introuvable : ' + modele); process.exit(2); }
+// Rythme posé : de vraies respirations entre les phrases et entre les scènes ; fin courte, pour que la boucle s'enchaîne.
+const HZ = 44100, IPS = 30, P = data.pauses || {};
+const DEBUT = P.debut ?? 0.2, PAUSE = P.phrase ?? 0.3, PAUSE_SCENE = P.scene ?? 0.6, FIN = P.fin ?? 0.35, LARGEUR = data.sousMax || 16;
 const tmp = fs.mkdtempSync(path.join(ICI, 'out-son-'));
 
 function dire(texte, i) {
@@ -35,7 +40,7 @@ data.phrases.forEach((p, i) => {
     if (/^[:;!?]$/.test(m) && g) { g.mots[g.mots.length - 1].m += ' ' + m; return; }
     const d = duree * (m.length / total), mot = { m, t0: c, t1: c + d }; c += d;
     const long = g ? g.mots.map((x) => x.m).join(' ').length : 0, coupe = g && /[.!?:;,…]$/.test(g.mots[g.mots.length - 1].m);
-    if (!g || g.mots.length >= 3 || long + 1 + m.length > 16 || coupe) { g = { t0: mot.t0, t1: mot.t1, mots: [] }; groupes.push(g); }
+    if (!g || g.mots.length >= 3 || long + 1 + m.length > LARGEUR || coupe) { g = { t0: mot.t0, t1: mot.t1, mots: [] }; groupes.push(g); }
     g.mots.push(mot); g.t1 = mot.t1;
   });
   g.t1 = t + duree + 0.08;
@@ -50,7 +55,8 @@ for (const m of morceaux) m.pcm.copy(pcm, Math.round(m.t0 * HZ) * 2);
 const e = Buffer.alloc(44);
 e.write('RIFF', 0); e.writeUInt32LE(36 + pcm.length, 4); e.write('WAVEfmt ', 8); e.writeUInt32LE(16, 16); e.writeUInt16LE(1, 20); e.writeUInt16LE(1, 22);
 e.writeUInt32LE(HZ, 24); e.writeUInt32LE(HZ * 2, 28); e.writeUInt16LE(2, 32); e.writeUInt16LE(16, 34); e.write('data', 36); e.writeUInt32LE(pcm.length, 40);
-fs.writeFileSync(path.join(ICI, 'public', 'voix.wav'), Buffer.concat([e, pcm]));
-fs.writeFileSync(path.join(ICI, 'src', 'minutage.json'), JSON.stringify({ id: data.id, ips: IPS, duree, images: Math.ceil(duree * IPS), scenes, groupes }, null, 1));
+fs.mkdirSync(path.join(ICI, 'src', 'minutage'), { recursive: true });
+fs.writeFileSync(path.join(ICI, 'public', data.id + '.wav'), Buffer.concat([e, pcm]));
+fs.writeFileSync(path.join(ICI, 'src', 'minutage', data.id + '.json'), JSON.stringify({ id: data.id, style: data.style, titre: data.titre, ips: IPS, duree, images: Math.ceil(duree * IPS), scenes, groupes }, null, 1));
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${data.id} : ${duree.toFixed(1)} s, ${scenes.map((s) => `${s.nom} ${s.t0.toFixed(1)}→${s.t1.toFixed(1)}`).join(' | ')}`);

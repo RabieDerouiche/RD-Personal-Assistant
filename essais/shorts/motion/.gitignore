@@ -1,5 +1,5 @@
 node_modules
 public/*.wav
-src/minutage.json
+src/minutage/
 out/
 out-son-*/
