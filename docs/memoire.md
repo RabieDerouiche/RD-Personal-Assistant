@@ -95,3 +95,10 @@ Le serveur est passé au VPS-2 le 2/12 (contrôle de « Serveur JARVIS 3 », 16 
   cerveau d'avant le 1/12) devient des faits périmés. Les retirer se fait dans Réglages › Mémoire.
 - Banc : `essais/memoire/install.test.sh` (33, dont 5 nouveaux vus rouges sur le kit d'avant), contre un faux service
   (`essais/memoire/faux-hindsight.py`).
+- **Mesuré sur son serveur (8/12/2026, 22 h 53, `mesurer`, avant relecture)** : service à 1 019 Mo plus 1 083 Mo dans l'échange (pic
+  2 487 Mo ; plafond 3000M, 4 fils : le réglage du VPS-2 est bien posé) ; serveur 3 881 Mo disponibles, échange 2 339 Mo. Banque :
+  190 documents, 363 souvenirs ; `claude` 137 documents (302 souvenirs), `coffre` 47 (47 blocs), `retenu` 4, `gemini` 2.
+  Extractions par l'IA sur 7 jours : 32, 19, 23, 4, 7, 24, 20 (129, environ 18 par jour, soit environ 0,24 $ d'équivalent par jour au
+  calcul de la partie « Coût »). Rappels : 2,6 à 2,9 s (pas 1 à 1,5 s comme attendu), 6 à 10 souvenirs au-dessus du seuil, le hors
+  sujet à 0. **Le modèle mental « Profil » est absent (404)** : `memoire_rappeler` avec `avec_profil` et le rappel automatique de T3 Code
+  (0.131.0) ne joignent donc rien ; `install.sh profil` le crée (1 appel à l'IA). Copie chiffrée de la nuit : `memoire-2026-12-08`, 300 souvenirs.
