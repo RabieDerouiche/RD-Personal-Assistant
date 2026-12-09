@@ -5,11 +5,12 @@ description: Fabriquer une maquette de Short YouTube vertical en motion design (
 
 # Shorts (maquettes en motion design)
 
-**État (8/12/2026)** : essai, rien de publié, aucun compte créé. Le moteur est **HyperFrames** (paquet npm `hyperframes`,
-0.10.25, licence Apache 2.0) depuis le 8/12/2026 : quinze films de 37 à 57 secondes dans `essais/shorts/hyper/`, en
-trois séries (la première : plan 1, trois styles, mascotte `orbe` ; la deuxième, du 9/12 : plan 2, style `verre`, mascotte
+**État (9/12/2026)** : essai, rien de publié, aucun compte créé. Le moteur est **HyperFrames** (paquet npm `hyperframes`,
+0.10.25, licence Apache 2.0) depuis le 8/12/2026 : vingt films de 37 à 76 secondes dans `essais/shorts/hyper/`, en
+quatre séries (la première : plan 1, trois styles, mascotte `orbe` ; la deuxième, du 9/12 : plan 2, style `verre`, mascotte
 `follet`, sujets tout public ; la troisième, du 9/12 : plan 2, style `verre`, mascotte **`puce`, en service**,
-sujets techniques sur plusieurs outils). Le premier moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
+sujets techniques sur plusieurs outils ; la quatrième, du 9/12 : même cadre, contexte d'abord, outils mêlés : Claude Code,
+n8n, AGENTS.md, Grok et les assistants grand public, Hermes Agent). Le premier moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
 La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pas de musique.
 
 ## Avant d'agir
@@ -22,6 +23,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 | Quoi | Où |
 |---|---|
+| La réserve de sujets (public visé, problème, geste, ébauche de script), où piocher le prochain | `essais/shorts/sujets.md` |
 | Un script (phrases, scène de chacune, style, voix, texte dit et texte affiché) | `essais/shorts/hyper/scripts/` |
 | Script → bande son et minutage (`DEST=<dossier>` choisit où écrire) | `essais/shorts/motion/voix.mjs` |
 | Minutage calé sur la voix réelle, mot par mot (faster-whisper) | `essais/shorts/hyper/caler.py` |
@@ -57,9 +59,22 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 - **Concret** : chaque Short donne au moins un geste que le spectateur peut refaire (une commande, un réglage, un
   fichier, une phrase d'instructions), écrit à l'écran tel qu'il se tape. Pas de Short fait seulement de principes.
-- **Technique et varié (depuis le 9/12/2026)** : on entre dans le vif du sujet dès la deuxième phrase et on passe
-  l'essentiel du film sur la solution (les deux tiers), avec la commande, le réglage ou le fichier à l'écran tel qu'il se
-  tape. Un Short peut être spécialisé sur un outil (Claude Code, n8n, Hermes Agent, Grok, le multi-agent) : on varie les
+- **Contexte d'abord, puis la solution (depuis la quatrième série, 9/12/2026)** : la situation et pourquoi ça coince, en
+  deux ou trois phrases, puis une solution concrète expliquée sans se presser, avec la commande, le réglage ou le fichier
+  à l'écran tel qu'il se tape. Durée libre, selon ce que demande le sujet (la quatrième série : 67 à 76 s).
+- **La série vise tout le monde, un Short peut viser un seul public** (débutant, confirmé ou senior) ou un seul outil ;
+  on varie d'un film à l'autre. Les outils traités sont listés dans `essais/shorts/sujets.md` ; un problème vécu ici se
+  raconte en général, sans nos noms de machines ni de comptes.
+- **L'outil nommé et montré dès la première image** : son nom est dans l'accroche, dite et affichée ; jamais un agent ou
+  un outil découvert au milieu du film.
+- **Ni geste irréaliste, ni geste évident, ni faux problème** : on montre ce que les gens font vraiment (l'interface,
+  l'assistant de configuration, la demande à l'agent ; une commande seulement si c'est ce qu'on tape vraiment : un serveur
+  MCP ne s'ajoute pas en ligne de commande dans la vie réelle, Claude Code crée seul ses worktrees). Le problème est un
+  problème que débutants ou confirmés rencontrent vraiment, prouvé par des fils de praticiens (forum, GitHub, Reddit) ou
+  une page de dépannage officielle ; un sujet trop étroit (un seul réglage pour initiés, comme les hooks) s'écarte. Quand
+  la doc dit qu'un risque n'existe pas (refus par défaut), on traite le vrai problème qui en découle (le bot qui ne
+  répond à personne), pas le risque.
+- **Technique et varié (depuis le 9/12/2026)** : Un Short peut être spécialisé sur un outil (Claude Code, n8n, Hermes Agent, Grok, le multi-agent) : on varie les
   outils d'un film à l'autre pour toucher tout le monde, sans viser seulement les débutants ni un seul fournisseur. Quand
   l'astuce vaut pour plusieurs fournisseurs, on dit « un modèle léger », « un grand modèle ». Ce qui distingue la chaîne :
   un vrai système multi-agent raconté de l'intérieur (ce qui a cassé, la commande qui a réparé), sans rien de notre
@@ -68,7 +83,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
   est notée dans `essais/shorts/README.md`), jamais de mémoire. Ce qui n'y est pas ne se cite pas.
 - **Nommer un outil ou sa commande n'est pas en faire la promotion** : le nom se dit quand il faut pour refaire le geste ;
   aucun éloge, aucun classement, aucun lien d'affiliation.
-- **Un problème réellement rencontré**, tiré d'une note du dépôt ; un chiffre mesuré chez nous s'affiche avec « environ »,
+- **Un problème réellement rencontré**, tiré d'une note du dépôt ou de plaintes de praticiens sourcées ; un chiffre mesuré chez nous s'affiche avec « environ »,
   « ≈ » ou une fourchette, et chaque Short porte en permanence à l'écran une mention qui commence par « Retour
   d'expérience · » (« chiffres approximatifs » dès qu'un chiffre est montré ; sinon la limite du conseil : « aucune règle
   n'arrête tout », « aucune méthode parfaite »). Rien de promis : la dernière phrase dit ce que le geste ne règle pas.
@@ -94,7 +109,11 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
   `decor` : `barres`, `vagues`, `points`, `anneaux`, `grille`). Un tableau ne reste jamais à moitié vide : ce qui viendra
   est déjà là, pâle, et s'allume à son mot.
 - **Identifiants déjà pris par le montage**, à ne pas réutiliser dans un film : `l0` à `l2`, `fond`, `film`, `sous`, `voix`,
-  `effetN`, `boucle`, `decor`, `dkN` (un `#l1` dans un film a pris le style d'une lueur du fond).
+  `effetN`, `boucle`, `decor`, `dkN` (un `#l1` dans un film a pris le style d'une lueur du fond ; refait le 9/12 avec
+  `l1` à `l3` : des colonnes de couleur sous les cartes).
+- **Des accolades doubles à l'écran** (une expression n8n) : dans la chaîne passée à `tape()`, écrire `\u007b\u007b` et
+  `\u007d\u007d`, sinon le monteur les prend pour une expression ; l'outil d'écriture de fichiers convertit ces échappements,
+  les poser avec `sed`.
 - **La première image est complète** : c'est l'accroche, la vignette et le point de retour de la boucle.
 - **Fin** : la dernière phrase est complète (jamais coupée pour enchaîner sur la première), suivie de 0,9 s
   (`pauses.fin`). **Boucle** : après le dernier mot, le plateau revient à son état de départ et la première image revient
@@ -152,7 +171,12 @@ lues dans la conversation. D'où la répartition :
 - Un fait cité dans un script vient d'une note du dépôt, d'une mesure refaite ou d'une documentation officielle relue.
 - **Voix d'essai** : un terme technique se prononce par `dit` (« houk », « work tree », « slash new », « point èm cé pé
   point jésonne ») ; essayer les variantes avec Piper et les relire par transcription avant le montage ; « Claude » se dit
-  tel quel, « Clôde » sonne « Cloud » ; éviter « agent IA » (entendu « agenda »).
+  tel quel, « Clôde » sonne « Cloud » ; éviter « agent IA » (entendu « agenda »). Relevé le 9/12 : passent bien « slash
+  permicheunes », « agents point èm dé », « session aïdi », « Jémini », « Tchatte gé pé té », « iouzeur info bott »,
+  « Télégramme » ; passent mal « l'API » (« la pays » : écrire « l'A, P, I »), « sétingues point jésonne » (dire « son fichier
+  de réglages » et l'afficher), « la doc » (« la double » : dire « la documentation »), « rubrique », « libellé »,
+  « unset », « gateway setup », « unauthorized », « Allow » : une commande difficile à dire se montre à l'écran (« la
+  commande à l'écran ») et se dit en français.
 - **La monétisation ne se garantit pas** : ce qui se vérifie est dans l'aide de YouTube (seuils, contenu fait en série non
   rémunéré) ; une série au même gabarit avec une voix de synthèse est le cas que cette règle vise. Le dire, et varier la
   mise en scène.

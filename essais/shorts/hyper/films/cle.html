@@ -1,0 +1,192 @@
+<!-- « Claude Code : la clé qui fait payer deux fois ». Plan 2, style verre, mascotte puce. Huit tableaux : l'abonnement et la
+     facture à l'usage ; la clé oubliée dans le profil du terminal ; l'ordre de connexion (la clé avant l'abonnement), l'accord
+     retenu, le tarif de l'API ; /status ; la variable retirée ; /config et l'option de clé personnalisée ; -p ; la fin.
+     Doc relue le 9/12/2026 (code.claude.com/docs/en/authentication, support.claude.com/en/articles/11145838). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
+.ligne{position:absolute;left:44px;font-size:40px;font-weight:700;white-space:nowrap}
+#abo{top:566px;height:150px} #fac{top:740px;height:236px}
+#fac .fond{position:absolute;left:44px;top:146px;width:800px;height:52px;border-radius:26px;background:rgba(255,255,255,.08)}
+#fac .niv{position:absolute;left:44px;top:146px;width:800px;height:52px;border-radius:26px;background:linear-gradient(90deg,#C23C86,#FF5CA8)}
+#tampon{left:470px;top:1000px}
+#zsh{top:566px;height:200px} #def{top:790px;height:150px}
+#ord{top:566px;height:290px} .rang{position:absolute;left:44px;width:800px;height:64px;border-radius:20px;font-size:36px;font-weight:700;line-height:64px;padding-left:24px;white-space:nowrap}
+#dia{top:876px;height:140px} #dia .q{left:44px;top:46px;font-size:38px;font-weight:700}
+.oui{position:absolute;right:44px;top:34px;height:72px;padding:0 34px;border-radius:36px;background:#19D3C5;color:#0D0A2A;font-family:'Rubik';font-weight:800;font-size:36px;line-height:72px}
+#stat{top:566px;height:190px} #meth{top:780px;height:230px}
+#var{top:566px;height:150px} #term{top:736px;height:210px} #prof{top:966px;height:150px}
+.raye{position:absolute;left:44px;top:96px;height:4px;width:0;background:#FF5CA8;border-radius:2px}
+#cfg{top:566px;height:290px} .inter{position:absolute;right:44px;top:150px;width:120px;height:64px;border-radius:32px;background:#19D3C5}
+.inter i{position:absolute;left:62px;top:6px;width:52px;height:52px;border-radius:50%;background:#fff}
+#scr{top:566px;height:230px}
+#fin1{top:566px;height:250px} #fin1 .h{left:44px;top:40px;font-size:80px;line-height:90px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · doc relue le 9/12</div>
+
+  <div id="t0" class="titre">Claude Code :<br><em style="color:#FF5CA8">payé 2 fois ?</em></div>
+  <div id="t1" class="titre">Une clé<br><em style="color:#FFD166">oubliée</em></div>
+  <div id="t2" class="titre">La clé passe<br><em style="color:#FF5CA8">en premier</em></div>
+  <div id="t3" class="titre">Vérifie :<br><em>/status</em></div>
+  <div id="t4" class="titre">Retire<br><em>la variable</em></div>
+  <div id="t5" class="titre">Ou coupe-la<br><em>dans /config</em></div>
+  <div id="t6" class="titre">Mode -p :<br><em style="color:#FF5CA8">clé utilisée</em></div>
+  <div id="t7" class="titre">Avant une<br><em>longue session</em></div>
+  <div id="t8" class="titre">Claude Code :<br><em style="color:#FF5CA8">payé 2 fois ?</em></div>
+
+  <div id="tabA">
+    <div id="abo" class="verre plein"><div class="t etq" style="left:44px;top:30px">ton abonnement Claude</div>
+      <div class="ligne" style="top:76px"><span style="color:#19D3C5">✓</span> payé chaque mois</div></div>
+    <div id="fac" class="verre plein"><div class="t etq" style="left:44px;top:30px">et en plus</div>
+      <div class="ligne" style="top:74px;color:#FF5CA8">facturé à l'usage</div><div class="fond"></div><div id="facn" class="niv"></div></div>
+    <div id="tampon" class="puce r">payé deux fois ?</div>
+  </div>
+
+  <div id="tabB">
+    <div id="zsh" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>profil du terminal</b></div>
+      <div class="ln" style="top:100px;font-size:30px"><span class="k">export</span> {{ tape('k1', 'ANTHROPIC_API_KEY=sk-ant-…') }}</div></div>
+    <div id="def" class="verre plein"><div class="t etq" style="left:44px;top:28px">clé d'API</div>
+      <div class="ligne" style="top:72px;font-size:36px">un code d'accès <span style="color:#FFD166">payé à l'usage</span></div></div>
+    <div id="p-projet" class="puce j" style="left:120px;top:970px">ajoutée pour un autre projet</div>
+  </div>
+
+  <div id="tabC">
+    <div id="ord" class="verre plein"><div class="t etq" style="left:44px;top:28px">ordre de connexion</div>
+      <div id="r1" class="rang" style="top:78px;background:rgba(255,92,168,.18);color:#FF5CA8">1 · clé d'API</div>
+      <div class="rang" style="top:146px;color:var(--doux)">…</div>
+      <div id="r7" class="rang" style="top:206px;background:rgba(255,255,255,.06)">7 · ton abonnement (/login)</div></div>
+    <div id="dia" class="verre plein"><div class="t q">Utiliser cette clé ?</div><div id="oui" class="oui">Oui</div></div>
+    <div id="p-retenu" class="puce" style="left:120px;top:1036px">retenu</div>
+    <div id="p-tarif" class="puce r" style="left:330px;top:1036px">tarif de l'API</div>
+  </div>
+
+  <div id="tabD">
+    <div id="stat" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>Claude Code</b></div>
+      <div class="ln" style="top:96px;font-size:56px;line-height:70px"><span class="s">&gt; </span>{{ tape('k2', '/status') }}</div></div>
+    <div id="meth" class="verre plein"><div class="t etq" style="left:44px;top:30px">la méthode active</div>
+      <div id="m1" class="puce v" style="left:44px;top:96px">abonnement</div>
+      <div id="m2" class="puce r" style="left:380px;top:96px">clé d'API</div></div>
+  </div>
+
+  <div id="tabE">
+    <div id="var" class="verre plein"><div class="t etq" style="left:44px;top:26px">variable d'environnement</div>
+      <div class="ln" style="top:72px;font-size:40px;color:#FFD166">ANTHROPIC_API_KEY</div></div>
+    <div id="term" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>terminal</b></div>
+      <div class="ln" style="top:84px"><span class="s">$ </span>{{ tape('k3', 'unset ANTHROPIC_API_KEY') }}</div>
+      <div class="ln" style="top:140px"><span class="s">$ </span>{{ tape('k4', 'claude') }}</div></div>
+    <div id="prof" class="verre plein"><div class="t etq" style="left:44px;top:26px">profil du terminal</div>
+      <div class="ln" style="top:70px;font-size:30px;color:var(--doux)">export ANTHROPIC_API_KEY=…</div><div id="ray" class="raye"></div></div>
+  </div>
+
+  <div id="tabF">
+    <div id="cfg" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>/config</b></div>
+      <div class="t" style="left:44px;top:110px;font-family:'RD Mono';font-weight:700;font-size:38px">Use custom API key</div>
+      <div class="t" style="left:44px;top:170px;font-size:32px;font-weight:700;color:var(--doux)">clé personnalisée</div>
+      <div id="inter" class="inter"><i id="bille"></i></div></div>
+    <div id="p-garde" class="puce" style="left:120px;top:890px">la clé reste pour tes autres outils</div>
+  </div>
+
+  <div id="tabG">
+    <div id="scr" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>un script</b></div>
+      <div class="ln" style="top:92px;font-size:38px"><span class="s">$ </span>{{ tape('k5', 'claude -p "…"') }}</div>
+      <div class="t" style="left:44px;top:160px;font-size:32px;font-weight:700;color:var(--doux)">mode sans interface</div></div>
+    <div id="p-tjrs" class="puce r" style="left:120px;top:830px">clé toujours utilisée</div>
+  </div>
+
+  <div id="tabH">
+    <div id="fin1" class="verre plein"><div class="t h"><span style="font-family:'RD Mono'">/status</span><br><span style="color:#19D3C5;font-size:58px">d'abord</span></div></div>
+    <div id="p-remb" class="puce" style="left:120px;top:850px">ne rembourse pas le passé</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('facture') + 0.55, 0.5, 0.26) }}{{ son('typing', S.contexte + 0.5, 1.4, 0.2) }}{{ son('pop', mot('retenu.') + 0.05, 0.5, 0.24) }}{{ son('typing', mot('/status') - 0.2, 0.6, 0.22) }}{{ son('typing', mot('affichée') - 0.1, 1.2, 0.2) }}{{ son('pop', mot('coupe') + 0.1, 0.5, 0.24) }}{{ son('typing', mot('scripts') + 0.3, 0.8, 0.2) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, facture: {{mot('facture')}}, usage: {{mot("l'usage")}}, q0: {{Q[0]}},
+    ctx: {{S.contexte}}, code: {{mot("d'accès")}}, terminal: {{mot('terminal.')}}, projet: {{mot('projet.')}},
+    ord: {{S.ordre}}, ordre: {{mot('ordre')}}, abo: {{mot('abonnement.')}}, lance: {{mot('lancement,')}}, oui: {{mot('oui')}}, retenu: {{mot('retenu.')}}, facturee: {{mot('facturée')}}, forfait: {{mot('forfait.')}},
+    sta: {{S.status}}, status: {{mot('/status')}}, affiche: {{mot("s'affiche.")}},
+    ret: {{S.retirer}}, variable: {{mot('variable')}}, ecran: {{mot("l'écran.")}}, quitte: {{mot('Quitte,')}}, affichee: {{mot('affichée')}}, relance: {{mot('relance.')}}, enleve: {{mot('enlève')}}, tienne: {{mot('tienne.')}},
+    cfg: {{S.config}}, config: {{mot('/config,')}}, coupe: {{mot('coupe')}}, perso: {{mot('personnalisée.')}},
+    lim: {{S.limite}}, scripts: {{mot('scripts')}}, p: {{mot('-p,')}}, utilisee: {{mot('utilisée.')}},
+    fin: {{S.fin}}, rembourse: {{mot('rembourse')}}, surprise: {{mot('surprise.')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.ctx); entre('#t1', T.ctx + 0.12); sort('#t1', T.ord); entre('#t2', T.ord + 0.12); sort('#t2', T.sta); entre('#t3', T.sta + 0.12);
+  sort('#t3', T.ret); entre('#t4', T.ret + 0.12); sort('#t4', T.cfg); entre('#t5', T.cfg + 0.12); sort('#t5', T.lim); entre('#t6', T.lim + 0.12);
+  sort('#t6', T.fin); entre('#t7', T.fin + 0.12); sort('#t7', T.dernier + 0.1); entre('#t8', T.dernier + 0.15, 0.45);
+
+  // A : l'abonnement payé, la facture à l'usage qui monte. Tout est là dès la première image.
+  tl.set('#facn', { scaleX: 0.35, transformOrigin: '0% 50%' }, 0);
+  tl.to('#abo', { borderColor: '#19D3C5', duration: 0.3 }, T.facture - 0.6);
+  tl.to('#facn', { scaleX: 0.9, duration: 1.0, ease: 'power2.inOut' }, T.facture); tl.to('#fac', { borderColor: '#FF5CA8', duration: 0.3 }, T.usage);
+  tl.set('#tampon', { rotation: -7 }, 0); tl.to('#tampon', { scale: 1.15, duration: 0.22, yoyo: true, repeat: 1 }, T.facture + 0.5);
+  cache('#tabA', T.ctx + 0.05, 0.3);
+
+  // B : la clé dans le profil du terminal.
+  montre('#tabB', T.ctx + 0.2, 0.01); tl.set('#def,#p-projet', { opacity: 0 }, 0);
+  tl.fromTo('#zsh', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ctx + 0.2); ecrire('#k1', T.ctx + 0.6, 0.05);
+  tl.fromTo('#def', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.code - 0.5);
+  tl.to('#zsh', { borderColor: '#FFD166', duration: 0.3 }, T.terminal - 0.2); pose('#p-projet', T.projet - 1.0);
+  cache('#tabB', T.ord + 0.05, 0.3);
+
+  // C : l'ordre de connexion, l'accord retenu, le tarif.
+  montre('#tabC', T.ord + 0.2, 0.01); tl.set('#dia,#p-retenu,#p-tarif', { opacity: 0 }, 0);
+  tl.fromTo('#ord', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ord + 0.2);
+  tl.to('#r1', { scale: 1.03, duration: 0.25, yoyo: true, repeat: 1, transformOrigin: '0% 50%' }, T.ordre + 0.6); tl.to('#r7', { opacity: 0.45, duration: 0.4 }, T.abo - 0.2);
+  tl.fromTo('#dia', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.lance - 0.1);
+  tl.to('#oui', { scale: 0.9, duration: 0.12, yoyo: true, repeat: 1 }, T.oui); pose('#p-retenu', T.retenu - 0.3); pose('#p-tarif', T.facturee);
+  cache('#tabC', T.sta + 0.05, 0.3);
+
+  // D : /status.
+  montre('#tabD', T.sta + 0.2, 0.01); tl.set('#meth', { opacity: 0.3 }, 0);
+  tl.fromTo('#stat', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.sta + 0.2); ecrire('#k2', T.status - 0.1, 0.07);
+  tl.to('#meth', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.affiche - 0.6);
+  tl.to('#m2', { scale: 1.08, duration: 0.25, yoyo: true, repeat: 1 }, T.affiche + 0.2);
+  cache('#tabD', T.ret + 0.05, 0.3);
+
+  // E : la variable, sa commande, la ligne du profil.
+  montre('#tabE', T.ret + 0.2, 0.01); tl.set('#term,#prof', { opacity: 0.25 }, 0);
+  tl.fromTo('#var', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ret + 0.2); tl.to('#var', { borderColor: '#FFD166', duration: 0.3 }, T.ecran - 0.4);
+  tl.to('#term', { opacity: 1, duration: 0.35 }, T.quitte - 0.2); const e3 = ecrire('#k3', T.affichee - 0.2, 0.05); ecrire('#k4', Math.max(e3 + 0.1, T.relance - 0.3), 0.06);
+  tl.to('#prof', { opacity: 1, duration: 0.35 }, T.enleve - 0.2); tl.to('#ray', { width: 560, duration: 0.6, ease: 'power2.inOut' }, T.enleve + 0.6);
+  cache('#tabE', T.cfg + 0.05, 0.3);
+
+  // F : /config, l'interrupteur se coupe.
+  montre('#tabF', T.cfg + 0.2, 0.01); tl.set('#p-garde', { opacity: 0 }, 0);
+  tl.fromTo('#cfg', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.cfg + 0.2); pose('#p-garde', T.cfg + 0.9);
+  tl.to('#bille', { x: -56, duration: 0.35, ease: 'power2.inOut' }, T.coupe + 0.1); tl.to('#inter', { background: 'rgba(255,255,255,.18)', duration: 0.35 }, T.coupe + 0.1);
+  cache('#tabF', T.lim + 0.05, 0.3);
+
+  // G : le mode sans interface.
+  montre('#tabG', T.lim + 0.2, 0.01); tl.set('#p-tjrs', { opacity: 0 }, 0);
+  tl.fromTo('#scr', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.lim + 0.2); ecrire('#k5', T.scripts + 0.3, 0.06);
+  tl.to('#scr', { borderColor: '#FF5CA8', duration: 0.3 }, T.p); pose('#p-tjrs', T.utilisee - 0.6);
+  cache('#tabG', T.fin + 0.05, 0.3);
+
+  // H : la fin, puis retour à la première image.
+  montre('#tabH', T.fin + 0.2, 0.01); tl.set('#p-remb', { opacity: 0 }, 0);
+  tl.fromTo('#fin1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); pose('#p-remb', T.rembourse);
+  tl.to('#fin1', { borderColor: '#19D3C5', duration: 0.3 }, T.surprise - 0.4);
+  cache('#tabH', T.dernier + 0.25, 0.3);
+  tl.set('#facn', { scaleX: 0.35 }, T.dernier + 0.2); tl.set('#abo,#fac', { borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.6, 6.9, 12.4, 18.2, 24.1, 29.8, 35.6, 41.4, 47.0, 52.5, 58.1, 63.4, 68.8]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.surpris(T.usage); O.regard(6, -8, T.ctx + 0.3); O.yeux(0.7, T.projet - 0.4, 0.35); O.yeux(1, T.ord - 0.2, 0.3);
+  O.surpris(T.retenu); O.regard(6, -8, T.sta + 0.3); O.content(T.affiche, T.ret - 0.1); O.regard(6, -8, T.ret + 0.3);
+  O.content(T.tienne - 0.3, T.cfg - 0.1); O.surpris(T.p); O.regard(6, -8, T.fin + 0.3); O.content(T.surprise - 0.3, T.dernier + 0.1); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>
