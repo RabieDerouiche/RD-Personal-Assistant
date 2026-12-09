@@ -41,6 +41,10 @@ Seconde série (9/12/2026) : sujets tout public, plan 2 (image remplie), style `
 - `film.sh` : `./film.sh <id> voix` (voix puis calage : `PIPER`, `VOIX`, `CALER`), `./film.sh <id>` (montage et contrôle), `./film.sh <id> vues <instants>` (planche d'images fixes),
   `./film.sh <id> rendre` (boucle, contrôle, MP4, puis son ramené à -16 LUFS : `./film.sh <id> niveau` le refait seul).
 - `lire-controle.mjs` : résume `hyperframes check --json`, vert ou rouge.
+- `lot.sh` : une étape (`voix`, `controle`, `vues`, `ecoute`, `rendre`) sur plusieurs films, une ligne par film, pour
+  tourner en arrière-plan. Mesuré le 9/12/2026 sur `preuve` : voix et calage 31 s, contrôle 14 s, planche 9 s, écoute 15 s.
+- `ecouter.py` : transcrit la voix et la compare au texte dit, phrase par phrase (100 mots sur 104 retrouvés pour `preuve` ;
+  les écarts sont des homophones et un mot déformé, « prouvra »).
 - La mascotte est dessinée dans `monter.mjs` ; sa forme vient du champ `mascotte` du script (`orbe`, `follet`, `puce`,
   `lutin`), la même dans tous les films d'une série.
 
