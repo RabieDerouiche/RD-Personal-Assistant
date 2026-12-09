@@ -1,0 +1,31 @@
+{
+  "id": "chatgpt-memoire-qui-retient-trop",
+  "format": "short",
+  "titre": "ChatGPT : la mémoire qui retient trop",
+  "sujet": "ChatGPT : la mémoire qui retient trop",
+  "probleme": "il ressort un vieux détail",
+  "geste": "voir et effacer ce qu'il a retenu, chat temporaire",
+  "outils": [
+    "ChatGPT"
+  ],
+  "public": [
+    "D"
+  ],
+  "origine": "web",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

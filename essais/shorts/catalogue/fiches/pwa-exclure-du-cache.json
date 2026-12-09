@@ -1,0 +1,31 @@
+{
+  "id": "pwa-exclure-du-cache",
+  "format": "short",
+  "titre": "PWA : une page qui ne doit pas être en cache",
+  "sujet": "PWA : une page qui ne doit pas être en cache",
+  "probleme": "une autre appli du même domaine prise dans le cache",
+  "geste": "exclure un chemin du service worker",
+  "outils": [
+    "PWA"
+  ],
+  "public": [
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

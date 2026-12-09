@@ -1,84 +1,111 @@
-# Carnet des Shorts : ce qui a été fait, ce qui marche, ce qui est écarté
+# Carnet des vidéos (généré)
 
-La référence avant tout nouveau script. Les autres fichiers en dépendent : `sujets.md` (banque de sujets à piocher),
-`README.md` (pièces, commandes, mesures), la skill `shorts` (règles du format). Ses avis mot pour mot et ses décisions
-sont dans la mémoire (`memoire_rappeler` : « Shorts ») ; ici on ne tient que l'état et la leçon qu'on en tire.
+<!-- Généré par `node catalogue/catalogue.mjs carnet` depuis `catalogue/fiches/` et `catalogue/lecons.json` : ne pas modifier à la main. -->
 
-## S'en servir
+Une fiche par vidéo ou par idée dans `catalogue/fiches/` ; la méthode : `catalogue/LISEZ-MOI.md`.
 
-1. **Avant de proposer un sujet** : le chercher ici, dans « Tous les scripts » (déjà fait ?) et dans « Écartés » (refusé ?).
-   Un sujet écarté ne se repropose pas, sauf avec un fait nouveau, qu'on dit.
-2. **Avant d'écrire sur un outil qu'on utilise** : sa doc, sa skill et la mémoire d'abord ; on part de ce qu'on a vécu.
-3. **Après chaque avis sur une série** : mettre à jour le statut de chaque film, ajouter la leçon dans « Ce qui marche,
-   ce qui ne marche pas » (avec le pourquoi), et retenir son avis dans la mémoire. Dans le même commit que la série.
-4. **Une nouvelle série** part des bases (statut « base ») ; les sujets nouveaux complètent le lot. Script d'origine
-   copié une fois dans `hyper/scripts/bases/`.
-
-Ordre de travail (9/12) : les bases d'abord, puis la série 2 remontée, puis `nod`.
-
-Statuts : **base** (gardé, à retoucher puis à sortir) · **à remonter** (bon sujet, trop simple) · **à revoir** (pas
-d'avis précis : à lui montrer de nouveau avant de le jeter ou de le garder) · **écarté** (ne se reprend pas) ·
-**brouillon** (pas fini) · **essai** (fait pour tester le format, pas pour sortir).
-
-## Tous les scripts (9/12/2026)
-
-| Film | Série · sujet · outil | Statut, et pourquoi |
+| Statut | Sens | Fiches |
 |---|---|---|
-| `contexte` | 1 · `/context`, `/compact`, `/clear` · Claude Code | essai : série faite pour choisir un style (trois gardés) ; fond pas jugé |
-| `eclaireur` | 1 · un sous-agent en lecture seule sur un petit modèle · Claude Code | essai, idem |
-| `instructions` | 1 · un fichier d'instructions court, « où lire quoi » · Claude Code | essai, idem |
-| `silence` | 1 · mesurer le délai d'un programme qui attend · `curl` | essai, idem |
-| `fenetre` | 1 · `/usage` avant de lancer, une réserve partagée · Claude Code | essai, idem |
-| `preuve` | 2 · « fait » seulement avec la preuve · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
-| `oubli` | 2 · repartir sur une conversation neuve avec une passation · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
-| `page` | 2 · ce qui est lu est une donnée, rien ne sort sans accord · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
-| `modele` | 2 · même tâche, petit et grand modèle · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
-| `invente` | 2 · la source inventée, trois réflexes · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
-| `hooks` | 3 · `PostToolUse`, `PreToolUse` · Claude Code | écarté : sujet trop spécifique, il ne parle qu'à peu de monde |
-| `paralleles` | 3 · deux sessions en parallèle (worktrees) · Claude Code | écarté (9/12) : geste irréaliste (personne ne « demande des worktrees ») |
-| `mcp` | 3 · brancher un serveur MCP · Claude Code, n8n, Hermes | écarté (9/12) : geste évident (ajouter un MCP en ligne de commande) |
-| `feuvert` | 3 · revue humaine avant qu'un outil agisse · n8n | écarté (9/12) : pas gardé parmi les bases de la série 3 |
-| `hermes` | 3 · sa mémoire, `MEMORY.md` et `USER.md` · Hermes Agent | **base** (9/12) : à remettre au cadre de la série 4 (contexte d'abord) |
-| `cle` | 4 · une clé d'API qui fait payer à l'usage au lieu de l'abonnement · Claude Code | **base** |
-| `memoire` | 4 · un agent qui oublie d'un message à l'autre · n8n | écarté (9/12) : pas gardé parmi les bases |
-| `agents` | 4 · un seul `AGENTS.md` pour plusieurs outils · Claude Code, Codex, Cursor, Gemini CLI | **base** |
-| `entrainement` | 4 · le réglage qui sert à entraîner le modèle · Grok, ChatGPT, Gemini, Claude | écarté (9/12) : pas gardé parmi les bases |
-| `telegram` | 4 · le bot muet : l'identifiant autorisé · Hermes Agent | **base** |
-| `nod` | 4 bis · Claude par clé d'API, plafond du mois · Nod | brouillon : écrit d'après la doc publique comme si l'outil était nouveau ; à refaire du vécu (`docs/nod.md`), après les bases |
-| `mascottes` | planche des trois mascottes | essai (pas un Short) |
+| idee | idée, pas encore écrite | 27 |
+| brouillon | script ou film commencé, pas fini | 1 |
+| base | gardé : à retoucher puis à sortir | 4 |
+| a-remonter | bon sujet, trop simple : à réécrire d'un niveau au-dessus | 5 |
+| pret | retouché, rendu et revu : attend un lot | 0 |
+| publie | sorti (voir publications) | 0 |
+| ecarte | ne se repropose pas, sauf fait nouveau dit | 8 |
+| essai | fait pour tester le format, pas pour sortir | 5 |
 
-## Écartés : ne pas reproposer
+## base : gardé : à retoucher puis à sortir (4)
 
-| Sujet | Pourquoi | Date |
+| Fiche | Sujet · outils · public | Raison |
 |---|---|---|
-| Les hooks de Claude Code | trop spécifique | 9/12 |
-| Les demandes d'autorisation sans fin de Claude Code | périmé : le mode auto est le mode de départ depuis la v2.1.283 | 9/12 |
-| Le bot Telegram ouvert à tous | faux problème : Hermes Agent et OpenClaw refusent tout le monde par défaut | 9/12 |
-| Ajouter un serveur MCP en ligne de commande, comme geste | geste évident | 9/12 |
-| « Demande des worktrees » comme geste | geste irréaliste | 9/12 |
-| Deux sessions en parallèle (`paralleles`) | geste irréaliste ; film non gardé | 9/12 |
-| Brancher un serveur MCP (`mcp`) | geste évident ; film non gardé | 9/12 |
-| Revue humaine d'un outil dans n8n (`feuvert`) | film non gardé | 9/12 |
-| Un agent n8n qui oublie d'un message à l'autre (`memoire`) | film non gardé | 9/12 |
-| Le réglage qui entraîne le modèle (`entrainement`) | film non gardé | 9/12 |
-| Les astuces pour grands débutants seuls (niveau de la série 2) | trop basique ; on monte d'un niveau sans tomber dans la niche des développeurs | 9/12 |
+| `agents` | un seul `AGENTS.md` pour plusieurs outils · Claude Code, Codex, Cursor, Gemini CLI · C · série 4 |  |
+| `cle` | une clé d'API qui fait payer à l'usage au lieu de l'abonnement · Claude Code · D/C · série 4 |  |
+| `hermes` | sa mémoire, `MEMORY.md` et `USER.md` · Hermes Agent · C · série 3 | à remettre au cadre de la série 4 (contexte d'abord) |
+| `telegram` | le bot muet : l'identifiant autorisé · Hermes Agent · C · série 4 |  |
 
-## Ce qui marche, ce qui ne marche pas
+## a-remonter : bon sujet, trop simple : à réécrire d'un niveau au-dessus (5)
+
+| Fiche | Sujet · outils · public | Raison |
+|---|---|---|
+| `invente` | la source inventée, trois réflexes · — · D · série 2 | série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `modele` | même tâche, petit et grand modèle · — · D · série 2 | série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `oubli` | repartir sur une conversation neuve avec une passation · — · D · série 2 | série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `page` | ce qui est lu est une donnée, rien ne sort sans accord · — · D · série 2 | série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `preuve` | « fait » seulement avec la preuve · — · D · série 2 | série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+
+## brouillon : script ou film commencé, pas fini (1)
+
+| Fiche | Sujet · outils · public | Raison |
+|---|---|---|
+| `nod` | Claude par clé d'API, plafond du mois · Nod · C · série 4 | écrit d'après la doc publique comme si l'outil était nouveau ; à refaire du vécu (`docs/nod.md`), après les bases |
+
+## essai : fait pour tester le format, pas pour sortir (5)
+
+| Fiche | Sujet · outils · public | Raison |
+|---|---|---|
+| `contexte` | `/context`, `/compact`, `/clear` · Claude Code · C · série 1 | série faite pour choisir un style (trois gardés) ; fond pas jugé |
+| `eclaireur` | un sous-agent en lecture seule sur un petit modèle · Claude Code · C/S · série 1 | série faite pour choisir un style |
+| `fenetre` | `/usage` avant de lancer, une réserve partagée · Claude Code · D/C · série 1 | série faite pour choisir un style |
+| `instructions` | un fichier d'instructions court, « où lire quoi » · Claude Code · C · série 1 | série faite pour choisir un style |
+| `silence` | mesurer le délai d'un programme qui attend · curl · C/S · série 1 | série faite pour choisir un style |
+
+## idee : idée, pas encore écrite (27)
+
+| Fiche | Sujet · outils · public | Raison |
+|---|---|---|
+| `antigravity-meme-tache-deux-modeles` | Antigravity : Gemini et Claude sur la même tâche · Antigravity · C |  |
+| `bon-agent-bon-besoin` | Le bon agent au bon besoin · — · C/S |  |
+| `bots-qui-se-parlent` | MausBot / Orca : des bots qui se parlent · MausBot, Orca · C/S |  |
+| `chatgpt-memoire-qui-retient-trop` | ChatGPT : la mémoire qui retient trop · ChatGPT · D |  |
+| `claude-code-agents-de-lecture` | Claude Code : des agents moins chers pour lire · Claude Code · C/S |  |
+| `claude-code-limite-usage` | Claude Code : la limite d'usage atteinte trop vite · Claude Code · D/C |  |
+| `claude-code-mode-auto` | Claude Code : le mode auto, ce qu'il fait et ne fait pas · Claude Code · C |  |
+| `claude-code-tache-longue-reprise` | Claude Code : une tâche longue qui reprend seule · Claude Code · S |  |
+| `cle-api-dans-depot-public` | Une clé d'API dans un dépôt public · — · C/S |  |
+| `docker-journaux-disque-plein` | Les journaux qui remplissent le disque · — · C/S |  |
+| `grok-bot-systeme-de-bots` | Grok Bot : un système de bots raconté de l'intérieur · Grok Bot · C |  |
+| `grok-x-ou-grok-com` | Grok : Grok dans X ou sur grok.com · Grok · D |  |
+| `hark-pro-assistant-voyage` | Hark Pro : un assistant de voyage · Hark Pro · D |  |
+| `hermes-agent-choisir-modele` | Hermes Agent : choisir son modèle · Hermes Agent · D/C |  |
+| `hermes-agent-coffre-identifiants` | Hermes Agent : un coffre pour les mots de passe · Hermes Agent · S |  |
+| `nod-heberge-chez-soi` | Nod : un agent qui tourne chez toi · Nod · C |  |
+| `nod-ou-n8n` | Nod ou n8n : lequel pour quoi · Nod, n8n · D/C |  |
+| `openbot-bots-specialises` | OpenBot : des bots spécialisés plutôt qu'un seul · OpenBot · C |  |
+| `openbot-brouillon-avant-envoi` | OpenBot : l'assistant qui envoie un mail sans toi · OpenBot · D/C |  |
+| `pwa-ancienne-version-en-cache` | PWA : l'appli qui garde l'ancienne version · PWA · C |  |
+| `pwa-ecran-accueil` | PWA : ton site sur l'écran d'accueil · PWA · D |  |
+| `pwa-exclure-du-cache` | PWA : une page qui ne doit pas être en cache · PWA · S |  |
+| `secret-colle-dans-le-chat` | Un secret collé dans le chat · — · D |  |
+| `service-qui-mange-la-memoire` | Un service qui mange toute la mémoire · — · S |  |
+| `t3-code-depuis-iphone` | T3 Code : Claude Code depuis l'iPhone · T3 Code, Claude Code · C |  |
+| `vps-fermer-les-portes` | Ton agent sur un VPS : fermer les portes · VPS · D/C |  |
+| `vps-trop-petit` | Le VPS trop petit · VPS · D |  |
+
+## ecarte : ne se repropose pas, sauf fait nouveau dit (8)
+
+| Fiche | Sujet · outils · public | Raison |
+|---|---|---|
+| `claude-code-demandes-autorisation` | Les demandes d'autorisation sans fin de Claude Code · Claude Code · C · série 4 | périmé : le mode auto est le mode de départ depuis la v2.1.283 |
+| `entrainement` | le réglage qui sert à entraîner le modèle · Grok, ChatGPT, Gemini, Claude · D · série 4 | pas gardé parmi les bases |
+| `feuvert` | revue humaine avant qu'un outil agisse · n8n · C · série 3 | pas gardé parmi les bases de la série 3 |
+| `hooks` | `PostToolUse`, `PreToolUse` · Claude Code · S · série 3 | sujet trop spécifique, il ne parle qu'à peu de monde |
+| `mcp` | brancher un serveur MCP · Claude Code, n8n, Hermes · C · série 3 | geste évident (ajouter un MCP en ligne de commande) |
+| `memoire` | un agent qui oublie d'un message à l'autre · n8n · C · série 4 | pas gardé parmi les bases |
+| `paralleles` | deux sessions en parallèle (worktrees) · Claude Code · C · série 3 | geste irréaliste (personne ne « demande des worktrees ») |
+| `telegram-bot-ouvert-a-tous` | Le bot Telegram ouvert à tous · Hermes Agent, Telegram · C · série 4 | faux problème : Hermes Agent et OpenClaw refusent tout le monde par défaut |
+
+## Ce qui marche, ce qui ne marche pas (10)
 
 | Leçon | Pourquoi | Vue sur |
 |---|---|---|
-| Trois styles gardés : papier découpé clair, éditorial clair à grande typographie, sombre à cartes translucides (`verre`) | choisis sur cinq maquettes | série 1 |
-| Viser plus haut que le grand débutant, sans tomber dans la niche des développeurs | la série 2 était trop simple | série 2 |
-| Un vrai problème que des gens ont, jamais un faux | un faux problème ne retient personne et décrédibilise | série 3 |
-| L'outil nommé et montré dès la première image | découvert au milieu, le spectateur ne sait pas s'il est concerné | série 3 |
-| Le geste que les gens font vraiment (l'interface, le réglage), pas une commande que personne ne tape ni une évidence | sinon rien à refaire chez soi, ou rien d'appris | série 3 |
-| Contexte d'abord (la situation, pourquoi ça coince), puis la solution expliquée sans se presser ; durée libre | la série 3 allait trop vite à la solution | séries 3 et 4 |
-| Mélanger les outils et les publics d'une série à l'autre ; un Short peut ne viser qu'un public | une chaîne pour tous, pas chaque film | série 4 |
-| Le vécu fait les meilleurs sujets (clé qui fait payer, bot muet, fichier d'instructions commun) | concret, prouvé, rare en ligne | série 4 |
-| Ne jamais écrire sur un outil qu'on utilise comme si on le découvrait | on perd le vécu, qui est la valeur du film | `nod` |
-| Les séries se construisent sur les bases, pas de zéro | on améliore ce qui marche au lieu de tout rejouer | 9/12 |
-
-## Sortie
-
-Rien n'est publié. La sortie se fera par lots (ni tout d'un coup, ni un par jour ou par semaine) ; un film n'entre dans un
-lot qu'une fois retouché, rendu et revu par lui. Lots sortis : aucun.
+| Trois styles gardés : papier découpé clair, éditorial clair à grande typographie, sombre à cartes translucides (verre) | choisis sur cinq maquettes | serie-1 (2026-12-08) |
+| Viser plus haut que le grand débutant, sans tomber dans la niche des développeurs | la série 2 était trop simple | serie-2 (2026-12-09) |
+| Un vrai problème que des gens ont, jamais un faux | un faux problème ne retient personne et décrédibilise | serie-3 (2026-12-09) |
+| L'outil nommé et montré dès la première image | découvert au milieu, le spectateur ne sait pas s'il est concerné | serie-3 (2026-12-09) |
+| Le geste que les gens font vraiment (l'interface, le réglage), pas une commande que personne ne tape ni une évidence | sinon rien à refaire chez soi, ou rien d'appris | serie-3 (2026-12-09) |
+| Contexte d'abord (la situation, pourquoi ça coince), puis la solution expliquée sans se presser ; durée libre | la série 3 allait trop vite à la solution | serie-3, serie-4 (2026-12-09) |
+| Mélanger les outils et les publics d'une série à l'autre ; un Short peut ne viser qu'un public | une chaîne pour tous, pas chaque film | serie-4 (2026-12-09) |
+| Le vécu fait les meilleurs sujets (clé qui fait payer, bot muet, fichier d'instructions commun) | concret, prouvé, rare en ligne | serie-4 (2026-12-09) |
+| Ne jamais écrire sur un outil qu'on utilise comme si on le découvrait | on perd le vécu, qui est la valeur du film | nod (2026-12-09) |
+| Les séries se construisent sur les bases, pas de zéro | on améliore ce qui marche au lieu de tout rejouer |  (2026-12-09) |

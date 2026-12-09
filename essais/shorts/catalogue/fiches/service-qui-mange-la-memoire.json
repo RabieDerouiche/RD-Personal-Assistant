@@ -1,0 +1,29 @@
+{
+  "id": "service-qui-mange-la-memoire",
+  "format": "short",
+  "titre": "Un service qui mange toute la mémoire",
+  "sujet": "Un service qui mange toute la mémoire",
+  "probleme": "un agent fait tomber le serveur",
+  "geste": "plafond de mémoire par service (systemd `MemoryMax`, limites Docker)",
+  "outils": [],
+  "public": [
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

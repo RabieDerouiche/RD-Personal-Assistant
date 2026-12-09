@@ -1,0 +1,31 @@
+{
+  "id": "grok-x-ou-grok-com",
+  "format": "short",
+  "titre": "Grok : Grok dans X ou sur grok.com",
+  "sujet": "Grok : Grok dans X ou sur grok.com",
+  "probleme": "mêmes réglages ? même historique ?",
+  "geste": "où se règle quoi",
+  "outils": [
+    "Grok"
+  ],
+  "public": [
+    "D"
+  ],
+  "origine": "a-verifier",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

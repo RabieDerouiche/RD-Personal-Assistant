@@ -1,0 +1,37 @@
+{
+  "id": "openbot-brouillon-avant-envoi",
+  "format": "short",
+  "titre": "OpenBot : l'assistant qui envoie un mail sans toi",
+  "sujet": "OpenBot : l'assistant qui envoie un mail sans toi",
+  "probleme": "peur qu'il réponde à ta place",
+  "geste": "brouillon d'abord, envoi seulement après ton oui",
+  "outils": [
+    "OpenBot"
+  ],
+  "public": [
+    "D",
+    "C"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [
+    "Ton assistant peut répondre à tes mails… mais doit-il le faire seul ?",
+    "Un mail parti ne se rattrape pas, et un contenu lu peut lui dicter quoi écrire.",
+    "Le geste : il écrit un brouillon, te le montre, et n'envoie qu'après ton oui.",
+    "Limite : un oui distrait reste un oui ; relis le destinataire."
+  ],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

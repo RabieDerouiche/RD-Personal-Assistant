@@ -1,0 +1,31 @@
+{
+  "id": "hark-pro-assistant-voyage",
+  "format": "short",
+  "titre": "Hark Pro : un assistant de voyage",
+  "sujet": "Hark Pro : un assistant de voyage",
+  "probleme": "à documenter avant tout script (outil récent, peu de doc)",
+  "geste": "",
+  "outils": [
+    "Hark Pro"
+  ],
+  "public": [
+    "D"
+  ],
+  "origine": "a-verifier",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

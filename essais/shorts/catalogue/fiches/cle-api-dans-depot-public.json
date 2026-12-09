@@ -1,0 +1,30 @@
+{
+  "id": "cle-api-dans-depot-public",
+  "format": "short",
+  "titre": "Une clé d'API dans un dépôt public",
+  "sujet": "Une clé d'API dans un dépôt public",
+  "probleme": "clé poussée sur GitHub",
+  "geste": "la révoquer d'abord, puis nettoyer ; l'analyse de secrets de GitHub",
+  "outils": [],
+  "public": [
+    "C",
+    "S"
+  ],
+  "origine": "web",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

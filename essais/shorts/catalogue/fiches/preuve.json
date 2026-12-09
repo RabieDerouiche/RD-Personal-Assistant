@@ -1,0 +1,37 @@
+{
+  "id": "preuve",
+  "format": "short",
+  "titre": "« fait » seulement avec la preuve",
+  "sujet": "« fait » seulement avec la preuve",
+  "probleme": "l'assistant annonce « fait » sans l'avoir vérifié",
+  "geste": "une règle à écrire dans ses instructions : « fait » seulement avec la preuve montrée, sinon « pas vérifié »",
+  "outils": [],
+  "public": [
+    "D"
+  ],
+  "origine": "vecu",
+  "serie": 2,
+  "statut": "a-remonter",
+  "raison": "série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas",
+  "fichiers": {
+    "script": "hyper/scripts/preuve.json",
+    "film": "hyper/films/preuve.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 2 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "a-remonter",
+      "note": "série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

@@ -1,0 +1,34 @@
+{
+  "id": "contexte",
+  "format": "short",
+  "titre": "`/context`, `/compact`, `/clear`",
+  "sujet": "`/context`, `/compact`, `/clear`",
+  "probleme": "la conversation devient longue et Claude Code perd le fil ou consomme trop",
+  "geste": "/context, /compact (avec ce qu'il faut garder), /clear",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "vecu",
+  "serie": 1,
+  "statut": "essai",
+  "raison": "série faite pour choisir un style (trois gardés) ; fond pas jugé",
+  "fichiers": {
+    "script": "hyper/scripts/contexte.json",
+    "film": "hyper/films/contexte.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-08",
+      "statut": "essai",
+      "note": "série 1 rendue"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

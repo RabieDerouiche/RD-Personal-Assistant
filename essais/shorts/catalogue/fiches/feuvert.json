@@ -1,0 +1,39 @@
+{
+  "id": "feuvert",
+  "format": "short",
+  "titre": "revue humaine avant qu'un outil agisse",
+  "sujet": "revue humaine avant qu'un outil agisse",
+  "probleme": "un agent n8n qui agit sans validation humaine",
+  "geste": "revue humaine d'un outil (nœud AI Agent, section Human review, canal) ; $tool.name, $tool.parameters",
+  "outils": [
+    "n8n"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "web",
+  "serie": 3,
+  "statut": "ecarte",
+  "raison": "pas gardé parmi les bases de la série 3",
+  "fichiers": {
+    "script": "hyper/scripts/feuvert.json",
+    "film": "hyper/films/feuvert.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 3 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "ecarte",
+      "note": "pas gardé parmi les bases de la série 3"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

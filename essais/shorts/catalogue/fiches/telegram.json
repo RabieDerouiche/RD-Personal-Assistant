@@ -1,0 +1,40 @@
+{
+  "id": "telegram",
+  "format": "short",
+  "titre": "le bot muet : l'identifiant autorisé",
+  "sujet": "le bot muet : l'identifiant autorisé",
+  "probleme": "Hermes Agent reste muet sur Telegram, ou répond « non autorisé »",
+  "geste": "bord droit TikTok ; titre de boucle sous 2 s",
+  "outils": [
+    "Hermes Agent"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "vecu",
+  "serie": 4,
+  "statut": "base",
+  "raison": "",
+  "fichiers": {
+    "script": "hyper/scripts/telegram.json",
+    "film": "hyper/films/telegram.html",
+    "base": "hyper/scripts/bases/telegram.json"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 4 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "base",
+      "note": ""
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}
