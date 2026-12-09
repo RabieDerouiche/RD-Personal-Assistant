@@ -1,0 +1,199 @@
+<!-- « Nod : Claude par clé d'API, et ton plafond ». Plan 2, style verre, mascotte puce. Huit tableaux : Nod réclame une clé
+     d'API ; ce qu'est Nod, et l'abonnement réservé à l'appli de bureau ; le compteur du mois qui monte avec les tâches
+     planifiées ; Settings › Models › Anthropic ; le plafond (200 $ par défaut, page Usage ou une phrase au chat) ; le seuil de
+     5 $ par tâche et le modèle léger ; l'arrêt au plafond ; un aperçu qui change. Doc relue le 9/12/2026 (nod.n8n.io/docs :
+     connect/models, use/spending ; blog.n8n.io/meet-nod). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
+#app{top:566px;height:330px}
+.champ{position:absolute;left:44px;width:800px;height:76px;border-radius:20px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.22)}
+.champ .t{left:24px;top:14px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:46px;color:var(--doux)}
+.bouton{position:absolute;height:72px;padding:0 34px;border-radius:36px;font-family:'Rubik';font-weight:800;font-size:34px;line-height:72px;color:#0D0A2A;background:#19D3C5}
+#tampon{left:560px;top:930px}
+#quoi{top:566px;height:250px}
+.chip{position:absolute;height:72px;padding:0 30px;border-radius:36px;font-size:36px;font-weight:700;line-height:68px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);white-space:nowrap}
+.rang{position:absolute;left:96px;width:888px;height:110px}
+.rang .t{left:36px;top:28px;font-size:38px;font-weight:700}
+#cpt{top:566px;height:330px}
+#cpt .val{position:absolute;left:44px;top:70px;font-family:'Rubik';font-weight:800;font-size:96px;line-height:110px;color:#FFD166}
+#cpt .fond{position:absolute;left:44px;top:210px;width:800px;height:44px;border-radius:22px;background:rgba(255,255,255,.08)}
+#cpt .niv{position:absolute;left:44px;top:210px;width:800px;height:44px;border-radius:22px;background:linear-gradient(90deg,#B8860B,#FFD166)}
+#reg{top:566px;height:400px}
+#usage{top:566px;height:300px}
+#usage .val{position:absolute;left:44px;top:80px;font-family:'Rubik';font-weight:800;font-size:96px;line-height:110px}
+.bul{position:absolute;max-width:760px;padding:20px 32px;border-radius:34px;font-size:36px;font-weight:700;line-height:48px;white-space:nowrap}
+.moi{right:210px;background:#7B5CFF;color:#fff;border-bottom-right-radius:10px}
+.lui{left:96px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-bottom-left-radius:10px}
+#leger{top:900px;height:200px}
+#stop{top:566px;height:300px}
+#stop .fond{position:absolute;left:44px;top:110px;width:800px;height:56px;border-radius:28px;background:rgba(255,255,255,.08)}
+#stop .niv{position:absolute;left:44px;top:110px;width:800px;height:56px;border-radius:28px;background:linear-gradient(90deg,#C23C86,#FF5CA8)}
+#apercu{top:566px;height:260px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · doc relue le 9/12</div>
+
+  <div id="t0" class="titre">Nod veut<br><em style="color:#FF5CA8">une clé d'API ?</em></div>
+  <div id="t1" class="titre">Nod :<br><em>ton agent</em></div>
+  <div id="t2" class="titre">Payé<br><em style="color:#FFD166">à l'usage</em></div>
+  <div id="t3" class="titre">La clé,<br><em>dans Models</em></div>
+  <div id="t4" class="titre">Ton plafond<br><em>d'abord</em></div>
+  <div id="t5" class="titre">Deux<br><em>garde-fous</em></div>
+  <div id="t6" class="titre">Au plafond,<br><em style="color:#FF5CA8">tout s'arrête</em></div>
+  <div id="t7" class="titre">Un aperçu<br><em style="color:#FFD166">qui bouge</em></div>
+  <div id="t8" class="titre">Nod veut<br><em style="color:#FF5CA8">une clé d'API ?</em></div>
+
+  <div id="tabA">
+    <div id="app" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>Nod · Anthropic</b></div>
+      <div class="t" style="left:44px;top:96px;font-size:36px;font-weight:700">Claude demande :</div>
+      <div id="ch" class="champ" style="top:150px"><div class="t">API key</div></div>
+      <div class="bouton" style="left:44px;top:242px">Connect</div></div>
+    <div id="tampon" class="puce r">et ton abonnement ?</div>
+  </div>
+
+  <div id="tabB">
+    <div id="quoi" class="verre plein"><div class="t etq" style="left:44px;top:30px">Nod · n8n Labs</div>
+      <div class="t h" style="left:44px;top:72px;font-size:50px">assistant personnel</div>
+      <div id="i1" class="chip" style="left:44px;top:150px">son ordinateur</div>
+      <div id="i2" class="chip" style="left:370px;top:150px">son navigateur</div></div>
+    <div id="r1" class="verre rang" style="top:840px"><div class="t">serveur : <span style="color:#FFD166">clé d'API</span></div></div>
+    <div id="r2" class="verre rang" style="top:970px"><div class="t">abonnement : <span style="color:var(--doux)">expérimental, appli de bureau</span></div></div>
+  </div>
+
+  <div id="tabC">
+    <div id="cpt" class="verre plein"><div class="t etq" style="left:44px;top:30px">facture du mois</div>
+      <div class="val">à l'usage</div><div class="fond"></div><div id="cn" class="niv"></div></div>
+    <div id="p-t1" class="puce" style="left:120px;top:930px">tâche planifiée</div>
+    <div id="p-t2" class="puce" style="left:470px;top:930px">tâche planifiée</div>
+    <div id="p-t3" class="puce" style="left:120px;top:1026px">tâche planifiée</div>
+  </div>
+
+  <div id="tabD">
+    <div id="reg" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>réglages de Nod</b></div>
+      <div class="ln" style="top:96px;font-size:38px">Settings <span class="g">›</span> <span id="m1" class="s">Models</span></div>
+      <div class="ln" style="top:156px;font-size:38px"><span class="g">›</span> <span id="m2">Add connection</span></div>
+      <div class="ln" style="top:216px;font-size:38px"><span class="g">›</span> <span id="m3" class="y">Anthropic</span></div>
+      <div id="ch2" class="champ" style="top:290px"><div class="t">API key  <span class="y">sk-ant-…</span></div></div></div>
+  </div>
+
+  <div id="tabE">
+    <div id="usage" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>Usage · plafond du mois</b></div>
+      <div id="v200" class="val" style="color:var(--doux)">200 $</div><div id="ray" style="position:absolute;left:44px;top:138px;height:6px;width:0;border-radius:3px;background:#FF5CA8"></div>
+      <div id="v40" class="val" style="left:380px;color:#19D3C5">40 $</div>
+      <div class="t" style="left:44px;top:206px;font-size:30px;font-weight:700;color:var(--doux)">40 $ : un exemple, choisis le tien</div></div>
+    <div id="b1" class="bul moi" style="top:900px">Set my monthly limit to $40.</div>
+    <div id="b2" class="bul lui" style="top:1010px">C'est fait.</div>
+  </div>
+
+  <div id="tabF">
+    <div id="chk" class="verre plein" style="top:566px;height:300px"><div class="t etq" style="left:44px;top:30px">par tâche, 5 $ par défaut</div>
+      <div class="ln" style="top:84px;font-size:32px;color:#FFD166">Paused at the $5 check-in.</div>
+      <div class="ln" style="top:138px;font-size:32px">Reply to keep going.</div>
+      <div class="t" style="left:44px;top:212px;font-size:32px;font-weight:700;color:var(--doux)">elle te demande avant de continuer</div></div>
+    <div id="leger" class="verre plein"><div class="t etq" style="left:44px;top:30px">routines</div>
+      <div class="t" style="left:44px;top:72px;font-size:42px;font-weight:700">un modèle <span style="color:#19D3C5">plus léger</span></div>
+      <div id="prev" class="t" style="left:44px;top:132px;font-size:32px;font-weight:700;color:var(--doux)">Scheduled : coût prévu par exécution</div></div>
+  </div>
+
+  <div id="tabG">
+    <div id="stop" class="verre plein"><div class="t etq" style="left:44px;top:30px">plafond atteint</div><div class="fond"></div><div id="sn" class="niv"></div>
+      <div class="t" style="left:44px;top:196px;font-size:40px;font-weight:700;color:#FF5CA8">routines, tâches : arrêt</div></div>
+    <div id="p-mois" class="puce j" style="left:120px;top:900px">jusqu'au mois suivant</div>
+  </div>
+
+  <div id="tabH">
+    <div id="apercu" class="verre plein"><div class="t etq" style="left:44px;top:30px">la doc de Nod</div>
+      <div class="ln" style="top:80px;font-size:40px;color:#FFD166">Early preview</div>
+      <div class="t" style="left:44px;top:150px;font-size:36px;font-weight:700">ces réglages peuvent changer</div></div>
+    <div id="p-maj" class="puce v" style="left:120px;top:860px">relis-les à chaque mise à jour</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('suffit') + 0.05, 0.5, 0.26) }}{{ son('typing', mot('Anthropic') - 0.3, 0.9, 0.2) }}{{ son('pop', mot('200') + 0.3, 0.5, 0.22) }}{{ son('typing', mot('phrase.') - 0.4, 1.0, 0.2) }}{{ son('pop', mot('suivant.') - 0.5, 0.5, 0.24) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, cle: {{mot("d'API")}}, abo: {{mot('abonnement')}}, suffit: {{mot('suffit')}},
+    ctx: {{S.contexte}}, perso: {{mot('personnel,')}}, ordi: {{mot('ordinateur')}}, nav: {{mot('navigateur.')}}, serveur: {{mot('serveur,')}}, exp: {{mot('expérimentale,')}}, bureau: {{mot('bureau.')}},
+    cout: {{S.cout}}, planif: {{mot('planifiée')}}, mois1: {{mot('mois.')}},
+    reg: {{S.cle}}, modeles: {{mot('modèles,')}}, anth: {{mot('Anthropic')}}, ecran: {{mot("l'écran.")}},
+    pla: {{S.plafond}}, usage: {{mot('Usage,')}}, d200: {{mot('200')}}, depenser: {{mot('dépenser.')}}, chat: {{mot('chat,')}}, phrase: {{mot('phrase.')}},
+    gar: {{S.garde}}, cinq: {{mot('5')}}, continuer: {{mot('continuer.')}}, leger: {{mot('léger.')}}, prevu: {{mot('prévu.')}},
+    lim: {{S.limite}}, suivant: {{mot('suivant.')}},
+    fin: {{S.fin}}, apercu: {{mot('aperçu')}}, maj: {{mot('mise')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.ctx); entre('#t1', T.ctx + 0.12); sort('#t1', T.cout); entre('#t2', T.cout + 0.12); sort('#t2', T.reg); entre('#t3', T.reg + 0.12);
+  sort('#t3', T.pla); entre('#t4', T.pla + 0.12); sort('#t4', T.gar); entre('#t5', T.gar + 0.12); sort('#t5', T.lim); entre('#t6', T.lim + 0.12);
+  sort('#t6', T.fin); entre('#t7', T.fin + 0.12); sort('#t7', T.dernier + 0.1); entre('#t8', T.dernier + 0.15, 0.45);
+
+  // A : Nod réclame une clé d'API. Le tampon est là dès la première image.
+  tl.set('#tampon', { rotation: -7 }, 0);
+  tl.to('#ch', { borderColor: '#FFD166', duration: 0.3 }, T.cle); tl.to('#tampon', { scale: 1.15, duration: 0.22, yoyo: true, repeat: 1 }, T.suffit);
+  cache('#tabA', T.ctx + 0.05, 0.3);
+
+  // B : ce qu'est Nod ; la clé sur un serveur, l'abonnement réservé à l'appli de bureau.
+  montre('#tabB', T.ctx + 0.2, 0.01); tl.set('#i1,#i2,#r1,#r2', { opacity: 0.25 }, 0);
+  tl.fromTo('#quoi', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ctx + 0.2);
+  tl.to('#i1', { opacity: 1, borderColor: '#19D3C5', duration: 0.3 }, T.ordi - 0.1); tl.to('#i2', { opacity: 1, borderColor: '#19D3C5', duration: 0.3 }, T.nav - 0.3);
+  tl.to('#r1', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.serveur); tl.to('#r2', { opacity: 1, duration: 0.4 }, T.exp - 0.3);
+  cache('#tabB', T.cout + 0.05, 0.3);
+
+  // C : la facture du mois monte avec chaque tâche planifiée.
+  montre('#tabC', T.cout + 0.2, 0.01); tl.set('#p-t1,#p-t2,#p-t3', { opacity: 0.25 }, 0); tl.set('#cn', { scaleX: 0.1, transformOrigin: '0% 50%' }, 0);
+  tl.fromTo('#cpt', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.cout + 0.2);
+  [['#p-t1', 0.35], ['#p-t2', 0.55], ['#p-t3', 0.8]].forEach(([s, k], i) => { tl.to(s, { opacity: 1, borderColor: '#FFD166', duration: 0.3 }, T.planif - 0.2 + i * 0.45); tl.to('#cn', { scaleX: k, duration: 0.4, ease: 'power2.out' }, T.planif - 0.2 + i * 0.45); });
+  cache('#tabC', T.reg + 0.05, 0.3);
+
+  // D : la clé dans Settings › Models › Add connection › Anthropic.
+  montre('#tabD', T.reg + 0.2, 0.01); tl.set('#ch2', { opacity: 0.25 }, 0);
+  tl.fromTo('#reg', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.reg + 0.2);
+  tl.to('#m1', { color: '#FFD166', duration: 0.3 }, T.modeles - 0.2); tl.to('#m2', { color: '#FFD166', duration: 0.3 }, T.modeles + 0.4);
+  tl.to('#ch2', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.anth + 0.2);
+  cache('#tabD', T.pla + 0.05, 0.3);
+
+  // E : le plafond : 200 $ par défaut, un montant choisi, ou une phrase au chat.
+  montre('#tabE', T.pla + 0.2, 0.01); tl.set('#v40', { opacity: 0 }, 0); tl.set('#b1,#b2', { opacity: 0.25 }, 0);
+  tl.fromTo('#usage', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.pla + 0.2); tl.to('#usage', { borderColor: '#19D3C5', duration: 0.3 }, T.usage);
+  tl.to('#v200', { color: '#FFD166', duration: 0.3 }, T.d200 - 0.2); tl.to('#ray', { width: 250, duration: 0.5, ease: 'power2.inOut' }, T.depenser - 1.0); pose('#v40', T.depenser - 0.4);
+  tl.to('#b1', { opacity: 1, duration: 0.3 }, T.chat - 0.2); tl.to('#b2', { opacity: 1, duration: 0.3 }, T.phrase);
+  cache('#tabE', T.gar + 0.05, 0.3);
+
+  // F : le seuil de 5 $ par tâche ; le modèle léger et le coût prévu.
+  montre('#tabF', T.gar + 0.2, 0.01); tl.set('#leger', { opacity: 0.25 }, 0); tl.set('#prev', { opacity: 0.3 }, 0);
+  tl.fromTo('#chk', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.gar + 0.2); tl.to('#chk', { borderColor: '#FFD166', duration: 0.3 }, T.cinq);
+  tl.to('#leger', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.leger - 1.0); tl.to('#prev', { opacity: 1, duration: 0.3 }, T.prevu - 1.4);
+  cache('#tabF', T.lim + 0.05, 0.3);
+
+  // G : au plafond, tout s'arrête jusqu'au mois suivant.
+  montre('#tabG', T.lim + 0.2, 0.01); tl.set('#p-mois', { opacity: 0 }, 0); tl.set('#sn', { scaleX: 0.6, transformOrigin: '0% 50%' }, 0);
+  tl.fromTo('#stop', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.lim + 0.2);
+  tl.to('#sn', { scaleX: 1, duration: 0.8, ease: 'power2.in' }, T.lim + 0.6); tl.to('#stop', { borderColor: '#FF5CA8', duration: 0.3 }, T.lim + 1.4);
+  pose('#p-mois', T.suivant - 0.8);
+  cache('#tabG', T.fin + 0.05, 0.3);
+
+  // H : un aperçu qui change ; retour à la première image.
+  montre('#tabH', T.fin + 0.2, 0.01); tl.set('#p-maj', { opacity: 0 }, 0);
+  tl.fromTo('#apercu', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#apercu', { borderColor: '#FFD166', duration: 0.3 }, T.apercu);
+  pose('#p-maj', T.maj - 0.5);
+  cache('#tabH', T.dernier + 0.25, 0.3);
+  tl.set('#ch', { borderColor: 'rgba(255,255,255,.22)' }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.7, 7.1, 12.8, 18.4, 24.1, 29.7, 35.4, 41.0, 46.7, 52.3, 58.0, 63.6, 69.3, 74.9]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.surpris(T.suffit); O.regard(6, -8, T.ctx + 0.3); O.yeux(0.7, T.bureau - 0.4, 0.35); O.yeux(1, T.cout - 0.2, 0.3); O.surpris(T.mois1 - 0.3);
+  O.regard(6, -8, T.reg + 0.3); O.content(T.ecran - 0.3, T.pla - 0.1); O.regard(6, -8, T.pla + 0.3); O.surpris(T.d200 + 0.2); O.content(T.phrase, T.gar - 0.1);
+  O.regard(6, -8, T.gar + 0.3); O.surpris(T.suivant - 0.6); O.regard(6, -8, T.fin + 0.3); O.yeux(0.7, T.maj, 0.35); O.yeux(1, T.dernier + 0.1, 0.3); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>

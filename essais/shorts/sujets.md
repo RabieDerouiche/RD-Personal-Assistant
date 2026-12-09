@@ -12,9 +12,9 @@ Déjà faits (ne pas refaire tel quel) : `essais/shorts/README.md`, tableaux des
 
 Claude Code, Nod (n8n Labs, agents hébergés chez soi), n8n, Hermes Agent, OpenBot, MausBot, Orca, Grok et les
 assistants grand public (ChatGPT, Gemini, Claude), Grok Bot (système de plusieurs bots spécialisés, raconté de l'intérieur
-sans détail d'installation), T3 Code, Antigravity et Gemini, Hark Pro ; les PWA ; les VPS. Dots, Muse, Instinct : des agents IA
-du même genre (assistant qu'on pilote, comme OpenBot) ; produit exact à identifier par une recherche avant tout script
-(aucune trace dans ce dépôt au 9/12/2026).
+sans détail d'installation), T3 Code, Antigravity et Gemini, Hark Pro ; les PWA ; les VPS. Instinct : l'assistant
+qui vit dans WhatsApp, déjà suivi (la mémoire en garde l'avis). Muse et Dots : agents IA déjà évoqués avec lui ; ce qu'il
+en sait est dans la mémoire, à relire (`memoire_rappeler`) avant tout script, pas à redécouvrir par une recherche.
 
 ## Sujets, par public
 
@@ -24,7 +24,7 @@ Public : D débutant, C confirmé, S senior. Source : « vécu » = problème re
 | Sujet | Public | Problème → geste | Source |
 |---|---|---|---|
 | Nod : un agent qui tourne chez toi | C | on veut un agent toujours allumé sans payer une plateforme → l'héberger soi-même (Docker), ce qu'il faut prévoir (mémoire, disque, mises à jour) | vécu |
-| Nod veut une clé d'API | C | un abonnement ne suffit pas, l'outil demande une clé → ce que coûte une clé, plafond de dépense chez le fournisseur | vécu |
+| Nod veut une clé d'API | C | Nod n'offre Claude que par clé d'API (vécu le 2/12, `docs/nod.md`) ; ses routines appellent Claude des dizaines de fois par passage → plafond du mois, arrêt à 5 $ par tâche, modèle léger pour les routines | vécu |
 | Nod ou n8n : lequel pour quoi | D/C | les deux viennent de la même maison → workflow fixe contre agent qui décide ; un exemple de chaque | web |
 | Les journaux qui remplissent le disque | C/S | un serveur plein sans raison visible → journaux de Docker bornés (taille, rotation) | vécu |
 | Un service qui mange toute la mémoire | S | un agent fait tomber le serveur → plafond de mémoire par service (systemd `MemoryMax`, limites Docker) | vécu |
