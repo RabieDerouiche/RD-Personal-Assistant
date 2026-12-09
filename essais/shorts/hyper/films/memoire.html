@@ -142,7 +142,7 @@
 
   // B : une exécution par message ; puis la mémoire branchée, qui marche en test et pas sur Telegram.
   montre('#tabB', T.ctx + 0.2, 0.01); tl.set('#p-seul,#canva', { opacity: 0 }, 0); tl.set('#mem,#fm', { opacity: 0.25 }, 0); tl.set('#p-test,#p-tg', { opacity: 0 }, 0);
-  tl.fromTo('#e1,#e2,#e3', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E, stagger: 0.25 }, T.exe - 0.4);
+  tl.fromTo('#e1,#e2,#e3', { opacity: 0.25 }, { opacity: 1, duration: 0.4, ease: E, stagger: 0.25 }, T.exe - 0.4);
   pose('#p-seul', T.dernier1 - 1.2);
   tl.to('#e1,#e2,#e3,#p-seul', { opacity: 0, duration: 0.25 }, T.branche - 0.4); montre('#canva', T.branche - 0.1, 0.4);
   tl.to('#mem,#fm', { opacity: 1, duration: 0.4 }, T.memory - 0.5); tl.fromTo('#mem', { y: 40 }, { y: 0, duration: 0.6, ease: E }, T.memory - 0.5);

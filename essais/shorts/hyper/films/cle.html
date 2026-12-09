@@ -8,9 +8,9 @@
 .ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
 .ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
 .ligne{position:absolute;left:44px;font-size:40px;font-weight:700;white-space:nowrap}
-#abo{top:566px;height:150px} #fac{top:740px;height:230px}
-#fac .fond{position:absolute;left:44px;top:120px;width:800px;height:52px;border-radius:26px;background:rgba(255,255,255,.08)}
-#fac .niv{position:absolute;left:44px;top:120px;width:800px;height:52px;border-radius:26px;background:linear-gradient(90deg,#C23C86,#FF5CA8)}
+#abo{top:566px;height:150px} #fac{top:740px;height:236px}
+#fac .fond{position:absolute;left:44px;top:146px;width:800px;height:52px;border-radius:26px;background:rgba(255,255,255,.08)}
+#fac .niv{position:absolute;left:44px;top:146px;width:800px;height:52px;border-radius:26px;background:linear-gradient(90deg,#C23C86,#FF5CA8)}
 #tampon{left:470px;top:1000px}
 #zsh{top:566px;height:200px} #def{top:790px;height:150px}
 #ord{top:566px;height:290px} .rang{position:absolute;left:44px;width:800px;height:64px;border-radius:20px;font-size:36px;font-weight:700;line-height:64px;padding-left:24px;white-space:nowrap}
@@ -42,7 +42,7 @@
     <div id="abo" class="verre plein"><div class="t etq" style="left:44px;top:30px">ton abonnement Claude</div>
       <div class="ligne" style="top:76px"><span style="color:#19D3C5">✓</span> payé chaque mois</div></div>
     <div id="fac" class="verre plein"><div class="t etq" style="left:44px;top:30px">et en plus</div>
-      <div class="ligne" style="top:62px;color:#FF5CA8">facturé à l'usage</div><div class="fond"></div><div id="facn" class="niv"></div></div>
+      <div class="ligne" style="top:74px;color:#FF5CA8">facturé à l'usage</div><div class="fond"></div><div id="facn" class="niv"></div></div>
     <div id="tampon" class="puce r">payé deux fois ?</div>
   </div>
 
@@ -124,10 +124,10 @@
   sort('#t6', T.fin); entre('#t7', T.fin + 0.12); sort('#t7', T.dernier + 0.1); entre('#t8', T.dernier + 0.15, 0.45);
 
   // A : l'abonnement payé, la facture à l'usage qui monte. Tout est là dès la première image.
-  tl.set('#tampon', { opacity: 0 }, 0); tl.set('#facn', { scaleX: 0.35, transformOrigin: '0% 50%' }, 0);
+  tl.set('#facn', { scaleX: 0.35, transformOrigin: '0% 50%' }, 0);
   tl.to('#abo', { borderColor: '#19D3C5', duration: 0.3 }, T.facture - 0.6);
   tl.to('#facn', { scaleX: 0.9, duration: 1.0, ease: 'power2.inOut' }, T.facture); tl.to('#fac', { borderColor: '#FF5CA8', duration: 0.3 }, T.usage);
-  tl.fromTo('#tampon', { opacity: 0, scale: 1.7, rotation: -7 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.4, ease: 'back.out(2)' }, T.facture + 0.5);
+  tl.set('#tampon', { rotation: -7 }, 0); tl.to('#tampon', { scale: 1.15, duration: 0.22, yoyo: true, repeat: 1 }, T.facture + 0.5);
   cache('#tabA', T.ctx + 0.05, 0.3);
 
   // B : la clé dans le profil du terminal.
@@ -176,7 +176,7 @@
   tl.fromTo('#fin1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); pose('#p-remb', T.rembourse);
   tl.to('#fin1', { borderColor: '#19D3C5', duration: 0.3 }, T.surprise - 0.4);
   cache('#tabH', T.dernier + 0.25, 0.3);
-  tl.set('#tampon', { opacity: 0 }, T.dernier + 0.2); tl.set('#facn', { scaleX: 0.35 }, T.dernier + 0.2); tl.set('#abo,#fac', { borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
+  tl.set('#facn', { scaleX: 0.35 }, T.dernier + 0.2); tl.set('#abo,#fac', { borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
   tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
 
   // La mascotte.

@@ -1,0 +1,180 @@
+<!-- « Hermes sur Telegram : le bot qui se tait ». Plan 2, style verre, mascotte puce. Sept tableaux : le bot muet ou
+     « non autorisé » ; bot, jeton et passerelle prêts ; la liste vide et le refus par défaut (bot trouvable, agent qui agit) ;
+     l'identifiant numérique et @userinfobot ; hermes gateway setup, la ligne du .env, le redémarrage ; l'option qui autorise
+     tout le monde ; la liste et le jeton. Doc relue le 9/12/2026 (hermesagent.com/docs/user-guide/messaging/telegram et
+     /security ; docs.openclaw.ai/channels/telegram/access-control pour le bot trouvable par son nom). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
+.bul{position:absolute;max-width:700px;padding:20px 32px;border-radius:34px;font-size:40px;font-weight:700;line-height:52px;white-space:nowrap}
+.moi{right:210px;background:#1C7FC0;color:#fff;border-bottom-right-radius:10px}
+.lui{left:96px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-bottom-left-radius:10px}
+#tete{top:566px;height:100px} #tete .t{left:40px;top:24px;font-family:'Rubik';font-weight:800;font-size:40px}
+.pas{position:absolute;left:96px;width:888px;height:110px}
+.pas .t{left:36px;top:26px;font-size:40px;font-weight:700} .pas .d{left:36px;top:70px;font-size:28px;font-weight:700;color:var(--doux)}
+#vide{top:566px;height:150px}
+.qui{position:absolute;top:760px;width:86px;height:86px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);font-family:'Rubik';font-weight:800;font-size:44px;line-height:82px;text-align:center;color:var(--doux)}
+.boite{position:absolute;height:110px;border-radius:26px;background:rgba(255,255,255,.075);border:2px solid rgba(255,255,255,.2)}
+.boite .t{left:26px;top:28px;font-family:'Rubik';font-weight:800;font-size:38px;line-height:52px}
+#barr{position:absolute;left:418px;top:730px;width:12px;height:150px;border-radius:6px;background:#FF5CA8}
+#ident{top:566px;height:230px} #ident .n{position:absolute;left:44px;top:70px;font-family:'RD Mono';font-weight:700;font-size:76px;color:#19D3C5}
+#uib{top:820px;height:190px}
+#term{top:566px;height:300px} #env{top:886px;height:140px}
+#tous{top:566px;height:240px} .raye{position:absolute;left:44px;top:120px;height:5px;width:0;background:#FF5CA8;border-radius:3px}
+#fl{top:566px;height:150px} #fj{top:740px;height:150px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · doc relue le 9/12</div>
+
+  <div id="t0" class="titre">Hermes muet<br><em style="color:#FF5CA8">sur Telegram ?</em></div>
+  <div id="t1" class="titre">Tout est<br><em>branché…</em></div>
+  <div id="t2" class="titre">Personne<br><em style="color:#FFD166">n'entre</em></div>
+  <div id="t3" class="titre">Ton numéro,<br><em>pas ton nom</em></div>
+  <div id="t4" class="titre">La liste<br><em>autorisée</em></div>
+  <div id="t5" class="titre">Tout le<br><em style="color:#FF5CA8">monde ? Non</em></div>
+  <div id="t6" class="titre">Et le jeton<br><em>reste secret</em></div>
+  <div id="t7" class="titre">Hermes muet<br><em style="color:#FF5CA8">sur Telegram ?</em></div>
+
+  <div id="tabA">
+    <div id="tete" class="verre plein"><div class="t">Hermes Agent <span style="color:var(--doux);font-size:30px">· bot Telegram</span></div></div>
+    <div id="b1" class="bul moi" style="top:700px">Salut, tu es là ?</div>
+    <div id="b2" class="bul lui" style="top:812px">…</div>
+    <div id="b3" class="bul lui" style="top:924px;color:#FF5CA8;border-color:#FF5CA8">non autorisé</div>
+  </div>
+
+  <div id="tabB">
+    <div id="s1" class="verre pas" style="top:566px"><div class="t"><span style="color:#19D3C5">✓</span> bot créé</div></div>
+    <div id="s2" class="verre pas" style="top:696px"><div class="t"><span style="color:#19D3C5">✓</span> jeton collé</div><div class="t d" style="left:360px;top:34px">son code secret</div></div>
+    <div id="s3" class="verre pas" style="top:826px"><div class="t"><span style="color:#19D3C5">✓</span> passerelle lancée</div><div class="t d" style="left:470px;top:34px">Hermes ↔ Telegram</div></div>
+    <div id="p-rien" class="puce r" style="left:120px;top:962px">réponse : rien</div>
+  </div>
+
+  <div id="tabC">
+    <div id="vide" class="verre plein"><div class="t etq" style="left:44px;top:30px">utilisateurs autorisés</div>
+      <div class="t" style="left:44px;top:74px;font-size:44px;font-weight:700;color:#FFD166">liste vide → personne</div></div>
+    <div id="q1" class="qui" style="left:110px">?</div><div id="q2" class="qui" style="left:210px">?</div><div id="q3" class="qui" style="left:310px">?</div>
+    <div id="barr"></div>
+    <div id="hb" class="boite" style="left:460px;top:748px;width:300px"><div class="t">Hermes</div></div>
+    <div id="ma" class="boite" style="left:460px;top:880px;width:424px;border-color:#FFD166"><div class="t" style="color:#FFD166">ta machine</div></div>
+    <div id="p-trouve" class="puce" style="left:120px;top:1030px">ton bot se trouve par son nom</div>
+  </div>
+
+  <div id="tabD">
+    <div id="ident" class="verre plein"><div class="t etq" style="left:44px;top:28px">ton identifiant Telegram</div>
+      <div class="n">123456789</div><div class="t" style="left:520px;top:96px;font-size:30px;font-weight:700;color:var(--doux)">(exemple)</div>
+      <div id="pasnom" class="t" style="left:44px;top:168px;font-size:34px;font-weight:700;color:#FF5CA8">✗ @ton_nom</div></div>
+    <div id="uib" class="verre plein"><div class="t etq" style="left:44px;top:28px">bot tiers cité par la doc</div>
+      <div class="t" style="left:44px;top:70px;font-family:'RD Mono';font-weight:700;font-size:44px;color:#19D3C5">@userinfobot</div>
+      <div id="rep" class="t" style="left:44px;top:128px;font-size:34px;font-weight:700">→ te renvoie ton numéro</div></div>
+  </div>
+
+  <div id="tabE">
+    <div id="term" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>terminal</b></div>
+      <div class="ln" style="top:84px"><span class="s">$ </span>{{ tape('k1', 'hermes gateway setup') }}</div>
+      <div id="q-jeton" class="ln" style="top:136px;font-size:28px"><span class="g">jeton du bot :</span> <span class="y">••••••••</span></div>
+      <div id="q-ids" class="ln" style="top:180px;font-size:28px"><span class="g">identifiants autorisés :</span> <span class="y">123456789</span></div>
+      <div id="rst" class="ln" style="top:234px"><span class="s">$ </span>{{ tape('k2', 'hermes gateway restart') }}</div></div>
+    <div id="env" class="verre plein"><div class="t etq" style="left:44px;top:24px">~/.hermes/.env</div>
+      <div class="ln" style="top:66px;font-size:28px"><span class="s">TELEGRAM_ALLOWED_USERS</span>=123456789<span id="virg" class="y">,987654321</span></div></div>
+    <div id="p-ok" class="puce v" style="left:120px;top:1046px">il te répond</div>
+  </div>
+
+  <div id="tabF">
+    <div id="tous" class="verre plein"><div class="t etq" style="left:44px;top:30px">l'option à éviter</div>
+      <div class="ln" style="top:94px;font-size:30px;color:#FF7AC8">GATEWAY_ALLOW_ALL_USERS=true</div><div id="ray" class="raye"></div>
+      <div class="t" style="left:44px;top:166px;font-size:34px;font-weight:700;color:var(--doux)">la doc : « extrême prudence »</div></div>
+    <div id="p-nui" class="puce r" style="left:120px;top:840px">n'importe qui pourrait lui parler</div>
+  </div>
+
+  <div id="tabG">
+    <div id="fl" class="verre plein"><div class="t etq" style="left:44px;top:28px">la liste</div><div class="t" style="left:44px;top:70px;font-size:44px;font-weight:700"><span style="color:#19D3C5">✓</span> filtre qui lui parle</div></div>
+    <div id="fj" class="verre plein"><div class="t etq" style="left:44px;top:28px">le jeton du bot</div><div class="t" style="left:44px;top:70px;font-size:44px;font-weight:700;color:#FFD166">un secret à garder</div></div>
+    <div id="p-fuit" class="puce r" style="left:120px;top:920px">s'il fuit, la liste ne protège plus</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('autorisé') + 0.05, 0.5, 0.26) }}{{ son('pop', mot('rien.') - 0.1, 0.5, 0.22) }}{{ son('typing', mot('configuration,') - 0.1, 1.2, 0.2) }}{{ son('typing', mot('redémarre') - 0.1, 1.1, 0.2) }}{{ son('pop', mot('extrême') + 0.05, 0.5, 0.22) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, muet: {{mot('muet,')}}, autorise: {{mot('autorisé')}},
+    ctx: {{S.contexte}}, cree: {{mot('créé')}}, jeton: {{mot('jeton,')}}, passerelle: {{mot('passerelle,')}}, rien: {{mot('rien.')}},
+    pq: {{S.pourquoi}}, liste: {{mot('liste')}}, personne: {{mot('personne,')}}, importe: {{mot("n'importe")}}, ecrire: {{mot('écrire.')}}, machine: {{mot('machine.')}},
+    id: {{S.id}}, nombre: {{mot('nombre,')}}, util: {{mot("d'utilisateur.")}}, uib: {{mot('@userinfobot')}}, renvoie: {{mot('renvoie.')}},
+    set: {{S.setup}}, config: {{mot('configuration,')}}, jeton2: {{mot('jeton,', 1)}}, idents: {{mot('identifiants')}}, env: {{mot('.env')}}, virgules: {{mot('virgules')}},
+    demarrage: {{mot('démarrage')}}, redem: {{mot('redémarre')}}, reecris: {{mot('réécris-lui.')}},
+    tous: {{S.tous}}, monde: {{mot('monde.')}}, extreme: {{mot('extrême')}},
+    fin: {{S.fin}}, filtre: {{mot('filtre')}}, protege: {{mot('protège')}}, fuit: {{mot('fuit.')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.ctx); entre('#t1', T.ctx + 0.12); sort('#t1', T.pq); entre('#t2', T.pq + 0.12); sort('#t2', T.id); entre('#t3', T.id + 0.12);
+  sort('#t3', T.set); entre('#t4', T.set + 0.12); sort('#t4', T.tous); entre('#t5', T.tous + 0.12); sort('#t5', T.fin); entre('#t6', T.fin + 0.12);
+  sort('#t6', T.dernier + 0.1); entre('#t7', T.dernier + 0.15, 0.45);
+
+  // A : le bot muet, ou « non autorisé ». La conversation est là dès la première image.
+  tl.set('#b3', { opacity: 0.3 }, 0);
+  tl.to('#b2', { opacity: 0.4, duration: 0.3 }, T.muet); tl.to('#b3', { opacity: 1, duration: 0.3 }, T.autorise - 0.2);
+  tl.to('#b3', { scale: 1.06, duration: 0.2, yoyo: true, repeat: 1, transformOrigin: '0% 50%' }, T.autorise + 0.1);
+  cache('#tabA', T.ctx + 0.05, 0.3);
+
+  // B : tout est prêt, et rien.
+  montre('#tabB', T.ctx + 0.2, 0.01); tl.set('#s2,#s3', { opacity: 0.25 }, 0); tl.set('#p-rien', { opacity: 0 }, 0);
+  tl.fromTo('#s1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.ctx + 0.2);
+  tl.to('#s2', { opacity: 1, duration: 0.35 }, T.jeton - 0.3); tl.to('#s3', { opacity: 1, duration: 0.35 }, T.passerelle - 0.2);
+  pose('#p-rien', T.rien - 0.3);
+  cache('#tabB', T.pq + 0.05, 0.3);
+
+  // C : liste vide, personne n'entre ; n'importe qui peut écrire ; Hermes agit sur la machine.
+  montre('#tabC', T.pq + 0.2, 0.01); tl.set('#q1,#q2,#q3,#hb,#ma', { opacity: 0.25 }, 0); tl.set('#barr,#p-trouve', { opacity: 0 }, 0);
+  tl.fromTo('#vide', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.pq + 0.2); tl.to('#vide', { borderColor: '#FFD166', duration: 0.3 }, T.personne - 0.2);
+  tl.to('#hb', { opacity: 1, duration: 0.3 }, T.personne - 0.6); tl.fromTo('#barr', { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.4, ease: E }, T.personne);
+  tl.fromTo('#q1,#q2,#q3', { opacity: 0.25, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: E, stagger: 0.2 }, T.importe); pose('#p-trouve', T.ecrire - 0.8);
+  tl.to('#ma', { opacity: 1, duration: 0.4 }, T.machine - 0.6);
+  cache('#tabC', T.id + 0.05, 0.3);
+
+  // D : l'identifiant numérique, @userinfobot.
+  montre('#tabD', T.id + 0.2, 0.01); tl.set('#pasnom', { opacity: 0 }, 0); tl.set('#uib', { opacity: 0.25 }, 0); tl.set('#rep', { opacity: 0 }, 0);
+  tl.fromTo('#ident', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.id + 0.2); tl.to('#ident', { borderColor: '#19D3C5', duration: 0.3 }, T.nombre);
+  montre('#pasnom', T.util - 0.4);
+  tl.to('#uib', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.uib - 0.3); montre('#rep', T.renvoie - 0.6);
+  cache('#tabD', T.set + 0.05, 0.3);
+
+  // E : l'assistant de configuration, la ligne du .env, le redémarrage.
+  montre('#tabE', T.set + 0.2, 0.01); tl.set('#q-jeton,#q-ids,#rst', { opacity: 0.2 }, 0); tl.set('#env,#p-ok', { opacity: 0 }, 0); tl.set('#virg', { opacity: 0 }, 0);
+  tl.fromTo('#term', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.set + 0.2); ecrire('#k1', T.config - 0.1, 0.05);
+  tl.to('#q-jeton', { opacity: 1, duration: 0.3 }, T.jeton2 - 0.2); tl.to('#q-ids', { opacity: 1, duration: 0.3 }, T.idents - 0.2);
+  tl.fromTo('#env', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.env - 0.6); tl.to('#env', { borderColor: '#19D3C5', duration: 0.3 }, T.env);
+  montre('#virg', T.virgules - 0.1);
+  tl.to('#rst', { opacity: 1, duration: 0.2 }, T.redem - 0.3); ecrire('#k2', T.redem - 0.2, 0.045); pose('#p-ok', T.reecris - 0.2);
+  cache('#tabE', T.tous + 0.05, 0.3);
+
+  // F : l'option qui autorise tout le monde.
+  montre('#tabF', T.tous + 0.2, 0.01); tl.set('#p-nui', { opacity: 0 }, 0); pose('#p-nui', T.monde - 0.6);
+  tl.fromTo('#tous', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.tous + 0.2);
+  tl.to('#ray', { width: 520, duration: 0.6, ease: 'power2.inOut' }, T.monde - 0.2); tl.to('#tous', { borderColor: '#FF5CA8', duration: 0.3 }, T.extreme);
+  cache('#tabF', T.fin + 0.05, 0.3);
+
+  // G : la liste et le jeton ; retour à la première image.
+  montre('#tabG', T.fin + 0.2, 0.01); tl.set('#fj', { opacity: 0.25 }, 0); tl.set('#p-fuit', { opacity: 0 }, 0);
+  tl.fromTo('#fl', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#fl', { borderColor: '#19D3C5', duration: 0.3 }, T.filtre);
+  tl.to('#fj', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.protege - 0.4); pose('#p-fuit', T.protege - 0.2);
+  cache('#tabG', T.dernier + 0.25, 0.3);
+  tl.set('#b3', { opacity: 0.3, scale: 1 }, T.dernier + 0.2); tl.set('#b2', { opacity: 1 }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.7, 7.2, 12.8, 18.5, 24.1, 29.8, 35.5, 41.1, 46.8, 52.4, 58.1, 63.7, 69.4]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.surpris(T.autorise); O.regard(6, -8, T.ctx + 0.3); O.yeux(0.7, T.rien, 0.35); O.yeux(1, T.pq - 0.2, 0.3); O.regard(6, -8, T.pq + 0.3);
+  O.surpris(T.machine - 0.3); O.regard(6, -8, T.id + 0.3); O.content(T.renvoie - 0.4, T.set - 0.1); O.regard(6, -8, T.set + 0.3);
+  O.content(T.reecris, T.tous - 0.1); O.surpris(T.extreme); O.regard(6, -8, T.fin + 0.3); O.yeux(0.7, T.fuit - 0.3, 0.35); O.yeux(1, T.dernier + 0.1, 0.3); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>

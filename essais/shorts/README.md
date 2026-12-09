@@ -40,6 +40,21 @@ Troisième série (9/12/2026) : sujets techniques sur plusieurs outils, plan 2, 
 | `feuvert` | n8n | revue humaine d'un outil (nœud AI Agent, section Human review, canal) ; `$tool.name`, `$tool.parameters` |
 | `hermes` | Hermes Agent | `MEMORY.md` et `USER.md` lus au début de session ; `/new` ; limites de taille ; `cat ~/.hermes/memories/MEMORY.md` |
 
+Quatrième série (9/12/2026) : contexte d'abord, puis la solution ; l'outil nommé dès la première image ; même cadre (plan 2,
+`verre`, `puce`), 67 à 76 s.
+
+| Film | Outil | Ce que le spectateur peut refaire |
+|---|---|---|
+| `cle` | Claude Code | `/status` ; `unset ANTHROPIC_API_KEY` et la ligne du profil du terminal ; `/config`, option « Use custom API key » ; `-p` utilise toujours la clé |
+| `memoire` | n8n | sous-nœud Simple Memory ; Session Key = identifiant du chat Telegram en texte (`.toString()`) ; Context Window Length ; mode queue |
+| `agents` | Claude Code, Codex, Cursor, Gemini CLI | un `AGENTS.md` ; `@AGENTS.md` dans un `CLAUDE.md` existant ; `context.fileName` dans `settings.json` de Gemini CLI ; le `CLAUDE.md` parent qui masque |
+| `entrainement` | Grok, ChatGPT, Gemini, Claude | le réglage d'entraînement de chacun (chemin à l'écran) ; chat temporaire de Gemini ; avis pouce et historique gardé |
+| `telegram` | Hermes Agent | identifiant numérique (@userinfobot) ; `hermes gateway setup` ; `TELEGRAM_ALLOWED_USERS` ; redémarrage ; l'option qui autorise tout le monde |
+
+Écartées après recherche : les demandes d'autorisation sans fin de Claude Code (la doc fait du mode auto le mode de départ
+des sessions interactives depuis la v2.1.283 : sujet périmé à la sortie) ; le bot Telegram ouvert à tous (Hermes Agent et
+OpenClaw refusent tout le monde par défaut : faux problème ; c'est l'inverse, le bot muet, qui a été traité).
+
 `films/mascottes.html` : planche des trois formes proposées (`follet`, `puce`, `lutin`), sans sous-titres (champ
 `sousTitres: false` du script).
 
@@ -69,9 +84,15 @@ PIPER=<piper> VOIX=<dossier des voix piper> CALER=<python avec faster-whisper> .
 HYPERFRAMES_BROWSER_PATH=<chrome-headless-shell> ./film.sh contexte rendre   # $SORTIE/contexte.mp4
 ```
 
-Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhasspy/piper-voices`).
+Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhasspy/piper-voices`). Installation mesurée le
+9/12/2026 dans un environnement Python neuf : `pip install piper-tts faster-whisper "av>=14,<17"` (avec `av` 19,
+faster-whisper 1.2.1 s'arrête sur `metadata_errors`).
 
 ### Mesures (8/12/2026, conteneur à 4 cœurs)
+
+- Quatrième série (9/12) : 67 à 76 s ; 126 à 151 mots calés sur la voix ; à l'écoute, 146 à 187 mots dits retrouvés sur
+  169 à 206, les écarts étant des homophones (« bot » entendu « beau », « Quitte » entendu « Quite ») et « Claude » parfois
+  transcrit « Cloud ».
 
 - Durées : 37 à 46 s. Contrôle : une dizaine de secondes. Planche de 15 à 20 images : une quinzaine de secondes.
 - Rendu en pleine taille : environ 70 s par film avec le `chrome-headless-shell` de Playwright, environ 150 s avec un Chrome
@@ -115,6 +136,18 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
   `docs.n8n.io/advanced-ai/human-in-the-loop-tools/` (revue humaine, canaux, `$tool.name`, `$tool.parameters`, prompt
   système) ; `hermes-agent.nousresearch.com/docs/user-guide/features/memory` (`MEMORY.md` 2 200 caractères, `USER.md`
   1 375, instantané figé au début de session, `/new`, Telegram) et `/context-files`.
+- Quatrième série, pages relues le 9/12/2026 : `code.claude.com/docs/en/authentication` (ordre de connexion, clé avant
+  l'abonnement, accord retenu, `unset`, `/status`, « Use custom API key » dans `/config`, `-p`) et
+  `support.claude.com/en/articles/11145838` (tarif de l'API), plaintes : issues GitHub `anthropics/claude-code` 58083 et
+  12249 ; `docs.n8n.io` nœud Simple Memory (Session Key, Context Window Length, mode queue) et forum n8n (fils 92475,
+  137445, 140865, 277615 : amnésie avec Telegram, identifiant en nombre qui échoue, clé fixe, expression du chat) ;
+  `code.claude.com/docs/en/memory` (AGENTS.md lu seul depuis la v2.1.277, masqué par un CLAUDE.md du dossier ou au-dessus,
+  import `@AGENTS.md`), `agents.md`, `geminicli.com/docs/cli/gemini-md` (`context.fileName`), issue 6235 (6 696
+  réactions) ; `help.openai.com/en/articles/7730893`, `privacy.claude.com/en/articles/12109829` (3/8/2026),
+  `support.google.com/gemini/answer/13594961`, `docs.grok.com/grok/faq` (le libellé exact de l'interrupteur de Grok n'a pas
+  pu être lu : le film dit de le lire avant de couper) ; `hermesagent.com/docs/user-guide/messaging/telegram` et `/security`
+  (refus par défaut, `hermes gateway setup`, `TELEGRAM_ALLOWED_USERS`, `GATEWAY_ALLOW_ALL_USERS`), FAQ de dépannage du
+  bot muet, `docs.openclaw.ai/channels/telegram/access-control` (un bot se trouve par son nom).
 - Personnalité : les guides de praticiens consultés (vidIQ, fluxnote, engineerscodex sur Fireship) convergent sur une
   accroche sans salut dans les deux premières secondes, du code lisible sur mobile, une solution rapide et le récit
   honnête de ce que l'IA a raté ; aucune donnée chiffrée fiable sur la personnalité d'une chaîne.

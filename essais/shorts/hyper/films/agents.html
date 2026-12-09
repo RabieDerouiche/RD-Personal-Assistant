@@ -1,0 +1,180 @@
+<!-- « Un seul fichier de règles pour tous tes outils ». Plan 2, style verre, mascotte puce. Sept tableaux : trois fichiers
+     de règles qui divergent ; AGENTS.md à la racine, format ouvert ; Claude Code le lit seul (version et condition) ;
+     l'import @AGENTS.md dans CLAUDE.md ; Gemini CLI et settings.json ; un CLAUDE.md parent qui masque ; vérifier chaque outil.
+     Doc relue le 9/12/2026 (code.claude.com/docs/en/memory, agents.md, geminicli.com/docs/cli/gemini-md). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
+.doc{position:absolute;top:566px;width:248px;height:450px;border-radius:30px;background:rgba(255,255,255,.075);border:2px solid rgba(255,255,255,.18)}
+.doc .nom{position:absolute;left:22px;top:24px;font-family:'RD Mono';font-weight:700;font-size:29px}
+.doc .qui{position:absolute;left:22px;top:70px;font-size:28px;font-weight:700;color:var(--doux);white-space:nowrap}
+.doc i{position:absolute;left:22px;height:18px;border-radius:9px;background:rgba(255,255,255,.16)}
+.doc b{position:absolute;left:22px;top:350px;width:204px;height:60px;border-radius:16px;font-size:28px;font-weight:700;line-height:60px;text-align:center}
+#p-plus{left:120px;top:1040px}
+#racine{top:566px;height:220px} #racine .nom{position:absolute;left:44px;top:40px;font-family:'RD Mono';font-weight:700;font-size:72px;color:#19D3C5}
+.outil{position:absolute;height:72px;padding:0 30px;border-radius:36px;font-size:36px;font-weight:700;line-height:68px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);white-space:nowrap}
+#cc{top:566px;height:300px} #cond{top:890px;height:150px}
+#ed{top:566px;height:330px} #ed2{top:566px;height:360px}
+#arbre{top:566px;height:330px}
+#fin1{top:566px;height:200px} #fin1 .nom{position:absolute;left:44px;top:56px;font-family:'RD Mono';font-weight:700;font-size:72px;color:#19D3C5}
+.coche{position:absolute;left:120px;height:72px;font-size:40px;font-weight:700;line-height:72px;white-space:nowrap}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · doc relue le 9/12</div>
+
+  <div id="t0" class="titre">Tes règles<br><em style="color:#FF5CA8">en triple ?</em></div>
+  <div id="t1" class="titre">Un seul<br><em>AGENTS.md</em></div>
+  <div id="t2" class="titre">Claude Code<br><em>le lit seul</em></div>
+  <div id="t3" class="titre">Déjà un<br><em>CLAUDE.md ?</em></div>
+  <div id="t4" class="titre">Gemini CLI :<br><em>un réglage</em></div>
+  <div id="t5" class="titre">Un piège<br><em style="color:#FF5CA8">plus haut</em></div>
+  <div id="t6" class="titre">Vérifie<br><em>chaque outil</em></div>
+  <div id="t7" class="titre">Tes règles<br><em style="color:#FF5CA8">en triple ?</em></div>
+
+  <div id="tabA">
+    <div id="d1" class="doc" style="left:120px"><div class="nom" style="color:#FF7AC8">CLAUDE.md</div><div class="qui">Claude Code</div>
+      <i style="top:130px;width:190px"></i><i style="top:166px;width:150px"></i><i id="g1" style="top:202px;width:200px"></i><i style="top:238px;width:130px"></i><b id="r1">règle v2</b></div>
+    <div id="d2" class="doc" style="left:386px"><div class="nom" style="color:#FFD166">GEMINI.md</div><div class="qui">Gemini CLI</div>
+      <i style="top:130px;width:190px"></i><i style="top:166px;width:150px"></i><i id="g2" style="top:202px;width:200px"></i><i style="top:238px;width:130px"></i><b id="r2">règle v1</b></div>
+    <div id="d3" class="doc" style="left:652px"><div class="nom" style="color:#19D3C5">AGENTS.md</div><div class="qui">Codex, Cursor</div>
+      <i style="top:130px;width:190px"></i><i style="top:166px;width:150px"></i><i id="g3" style="top:202px;width:200px"></i><i style="top:238px;width:130px"></i><b id="r3">règle v1</b></div>
+    <div id="p-plus" class="puce r">plus les mêmes consignes</div>
+  </div>
+
+  <div id="tabB">
+    <div id="racine" class="verre plein"><div class="nom">AGENTS.md</div><div class="t" style="left:44px;top:140px;font-size:34px;font-weight:700;color:var(--doux)">à la racine du projet</div></div>
+    <div class="t etq" style="left:120px;top:812px">format ouvert, lu par</div>
+    <div id="o1" class="outil" style="left:120px;top:862px">Codex</div>
+    <div id="o2" class="outil" style="left:330px;top:862px">Cursor</div>
+    <div id="o3" class="outil" style="left:550px;top:862px">Copilot</div>
+    <div id="o4" class="outil" style="left:120px;top:952px">Gemini CLI</div>
+    <div id="o5" class="outil" style="left:420px;top:952px">et bien d'autres</div>
+  </div>
+
+  <div id="tabC">
+    <div id="cc" class="verre plein"><div class="t h" style="left:44px;top:36px;font-size:56px">Claude Code</div>
+      <div class="t" style="left:44px;top:120px;font-size:36px;font-weight:700">lit <span style="font-family:'RD Mono';color:#19D3C5">AGENTS.md</span> tout seul</div>
+      <div id="ver" class="puce j" style="left:44px;top:192px">v2.1.277 ou plus</div></div>
+    <div id="cond" class="verre plein"><div class="t etq" style="left:44px;top:28px">à une condition</div>
+      <div class="t" style="left:44px;top:72px;font-size:40px;font-weight:700">pas de <span style="font-family:'RD Mono';color:#FF7AC8">CLAUDE.md</span> dans le projet</div></div>
+  </div>
+
+  <div id="tabD">
+    <div id="ed" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>CLAUDE.md</b></div>
+      <div class="ln" style="top:96px;font-size:40px;color:#19D3C5">{{ tape('k1', '@AGENTS.md') }}</div>
+      <div id="k2l" class="ln" style="top:180px;font-size:34px">{{ tape('k2', '## Claude Code') }}</div>
+      <div id="k3l" class="ln" style="top:236px;font-size:34px;color:var(--doux)">{{ tape('k3', '- ce qui est propre à Claude') }}</div></div>
+    <div id="p-seul" class="puce r" style="left:120px;top:920px">sinon, il ne lit plus que lui</div>
+    <div id="p-imp" class="puce v" style="left:120px;top:920px">le reste est importé</div>
+  </div>
+
+  <div id="tabE">
+    <div id="ed2" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>Gemini CLI · settings.json</b></div>
+      <div class="ln" style="top:90px">{</div>
+      <div class="ln" style="top:140px">  <span class="s">"context"</span>: {</div>
+      <div class="ln" style="top:190px">    <span class="s">"fileName"</span>: [<span id="fa" class="y">"AGENTS.md"</span>, <span class="g">"GEMINI.md"</span>]</div>
+      <div class="ln" style="top:240px">  }</div>
+      <div class="ln" style="top:290px;line-height:40px">}</div></div>
+    <div id="p-liste" class="puce j" style="left:120px;top:950px">ajouté à la liste des fichiers de contexte</div>
+  </div>
+
+  <div id="tabF">
+    <div id="arbre" class="verre plein"><div class="t etq" style="left:44px;top:28px">tes dossiers</div>
+      <div class="ln" style="top:80px;font-size:36px;line-height:56px"><span class="g">projets/</span></div>
+      <div id="cp" class="ln" style="top:136px;font-size:36px;line-height:56px">  <span class="k">CLAUDE.md</span></div>
+      <div class="ln" style="top:192px;font-size:36px;line-height:56px">  <span class="g">mon-app/</span></div>
+      <div id="am" class="ln" style="top:248px;font-size:36px;line-height:56px">    <span class="s">AGENTS.md</span></div></div>
+    <div id="p-masque" class="puce r" style="left:120px;top:920px">AGENTS.md masqué</div>
+  </div>
+
+  <div id="tabG">
+    <div id="fin1" class="verre plein"><div class="nom">AGENTS.md</div></div>
+    <div id="c1" class="coche" style="top:800px"><span style="color:#19D3C5">✓</span> Claude Code le lit ?</div>
+    <div id="c2" class="coche" style="top:880px"><span style="color:#19D3C5">✓</span> Codex le lit ?</div>
+    <div id="c3" class="coche" style="top:960px"><span style="color:#19D3C5">✓</span> Gemini CLI le lit ?</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('oublies') + 0.05, 0.5, 0.24) }}{{ son('pop', mot('racine') - 0.2, 0.5, 0.22) }}{{ son('typing', mot('@AGENTS.md,') - 0.2, 0.9, 0.2) }}{{ son('pop', mot('masquer') + 0.05, 0.5, 0.24) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, trois: {{mot('trois')}}, q0: {{Q[0]}},
+    ctx: {{S.contexte}}, cmd: {{mot('CLAUDE.md,')}}, gmd: {{mot('GEMINI.md,')}}, amd: {{mot('Cursor.') - 0.9}}, corriges: {{mot('corriges')}}, oublies: {{mot('oublies')}}, suivent: {{mot('suivent')}},
+    un: {{S.un}}, racine: {{mot('racine')}}, ouvert: {{mot('ouvert,')}}, copilot: {{mot('Copilot')}}, autres: {{mot("d'autres.")}},
+    cl: {{S.claude}}, recente: {{mot('récente,')}}, condition: {{mot('condition')}},
+    imp: {{S.import}}, lui: {{mot('lui.')}}, arob: {{mot('@AGENTS.md,')}}, importe: {{mot('importe')}}, dessous: {{mot('dessous,')}}, propre: {{mot('propre', 1)}},
+    gem: {{S.gemini}}, settings: {{mot('settings.json,')}}, ajoute: {{mot('ajoute')}}, contexte: {{mot('contexte.')}},
+    pi: {{S.piege}}, parent: {{mot('parent')}}, masquer: {{mot('masquer')}},
+    fin: {{S.fin}}, verifie: {{mot('vérifie')}}, vraiment: {{mot('vraiment.')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.un); entre('#t1', T.un + 0.12); sort('#t1', T.cl); entre('#t2', T.cl + 0.12); sort('#t2', T.imp); entre('#t3', T.imp + 0.12);
+  sort('#t3', T.gem); entre('#t4', T.gem + 0.12); sort('#t4', T.pi); entre('#t5', T.pi + 0.12); sort('#t5', T.fin); entre('#t6', T.fin + 0.12);
+  sort('#t6', T.dernier + 0.1); entre('#t7', T.dernier + 0.15, 0.45);
+
+  // A : trois fichiers, puis une règle corrigée dans un seul. Les trois sont là dès la première image.
+  tl.set('#p-plus', { opacity: 0 }, 0); tl.set('#r1,#r2,#r3', { opacity: 0 }, 0);
+  tl.to('#d1', { scale: 1.04, duration: 0.25, yoyo: true, repeat: 1 }, T.cmd - 0.1); tl.to('#d2', { scale: 1.04, duration: 0.25, yoyo: true, repeat: 1 }, T.gmd - 0.1);
+  tl.to('#d3', { scale: 1.04, duration: 0.25, yoyo: true, repeat: 1 }, T.amd);
+  tl.to('#g1', { background: '#19D3C5', duration: 0.3 }, T.corriges); tl.set('#r1', { background: 'rgba(25,211,197,.2)', color: '#19D3C5' }, 0); montre('#r1', T.corriges + 0.2);
+  tl.set('#r2,#r3', { background: 'rgba(255,92,168,.2)', color: '#FF5CA8' }, 0); montre('#r2,#r3', T.oublies); tl.to('#g2,#g3', { background: '#FF5CA8', duration: 0.3 }, T.oublies);
+  pose('#p-plus', T.suivent - 0.2);
+  cache('#tabA', T.un + 0.05, 0.3);
+
+  // B : un seul fichier, format ouvert.
+  montre('#tabB', T.un + 0.2, 0.01); tl.set('#o1,#o2,#o3,#o4,#o5', { opacity: 0.25 }, 0);
+  tl.fromTo('#racine', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.un + 0.2); tl.to('#racine', { borderColor: '#19D3C5', duration: 0.3 }, T.racine);
+  tl.to('#o1,#o2,#o3', { opacity: 1, borderColor: '#19D3C5', duration: 0.3, stagger: 0.35 }, T.ouvert + 0.3); tl.to('#o4,#o5', { opacity: 1, duration: 0.3, stagger: 0.3 }, T.autres - 0.5);
+  cache('#tabB', T.cl + 0.05, 0.3);
+
+  // C : Claude Code le lit seul, à une condition.
+  montre('#tabC', T.cl + 0.2, 0.01); tl.set('#ver', { opacity: 0 }, 0); tl.set('#cond', { opacity: 0.25 }, 0);
+  tl.fromTo('#cc', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.cl + 0.2); pose('#ver', T.recente);
+  tl.to('#cond', { opacity: 1, borderColor: '#FF7AC8', duration: 0.4 }, T.condition - 0.2);
+  cache('#tabC', T.imp + 0.05, 0.3);
+
+  // D : l'import dans CLAUDE.md.
+  montre('#tabD', T.imp + 0.2, 0.01); tl.set('#p-seul,#p-imp', { opacity: 0 }, 0); tl.set('#k2l,#k3l', { opacity: 0.25 }, 0);
+  tl.fromTo('#ed', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.imp + 0.2); pose('#p-seul', T.lui - 0.6);
+  ecrire('#k1', T.arob - 0.2, 0.07); tl.to('#p-seul', { opacity: 0, duration: 0.2 }, T.importe - 0.3); pose('#p-imp', T.importe);
+  tl.to('#k2l,#k3l', { opacity: 1, duration: 0.2 }, T.dessous - 0.3); const e2 = ecrire('#k2', T.dessous - 0.2, 0.05); ecrire('#k3', Math.min(e2 + 0.05, T.propre - 0.3), 0.04);
+  cache('#tabD', T.gem + 0.05, 0.3);
+
+  // E : Gemini CLI, settings.json.
+  montre('#tabE', T.gem + 0.2, 0.01); tl.set('#p-liste', { opacity: 0 }, 0);
+  tl.fromTo('#ed2', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.gem + 0.2);
+  tl.fromTo('#fa', { opacity: 0.2 }, { opacity: 1, duration: 0.3 }, T.ajoute); tl.to('#ed2', { borderColor: '#FFD166', duration: 0.3 }, T.ajoute); pose('#p-liste', T.contexte - 1.2);
+  cache('#tabE', T.pi + 0.05, 0.3);
+
+  // F : un CLAUDE.md plus haut masque le fichier commun.
+  montre('#tabF', T.pi + 0.2, 0.01); tl.set('#p-masque', { opacity: 0 }, 0);
+  tl.fromTo('#arbre', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.pi + 0.2);
+  tl.fromTo('#cp', { scale: 1 }, { scale: 1.06, duration: 0.25, yoyo: true, repeat: 1, transformOrigin: '0% 50%' }, T.parent);
+  tl.to('#am', { opacity: 0.3, duration: 0.4 }, T.masquer); pose('#p-masque', T.masquer + 0.1); tl.to('#arbre', { borderColor: '#FF5CA8', duration: 0.3 }, T.masquer);
+  cache('#tabF', T.fin + 0.05, 0.3);
+
+  // G : vérifier chaque outil ; retour à la première image.
+  montre('#tabG', T.fin + 0.2, 0.01); tl.set('#c1,#c2,#c3', { opacity: 0.25 }, 0);
+  tl.fromTo('#fin1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#fin1', { borderColor: '#19D3C5', duration: 0.3 }, T.fin + 0.8);
+  tl.to('#c1,#c2,#c3', { opacity: 1, duration: 0.3, stagger: 0.35 }, T.verifie);
+  cache('#tabG', T.dernier + 0.25, 0.3);
+  tl.set('#p-plus,#r1,#r2,#r3', { opacity: 0 }, T.dernier + 0.2); tl.set('#g1,#g2,#g3', { background: 'rgba(255,255,255,.16)' }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.7, 7.2, 12.9, 18.6, 24.4, 30.1, 35.9, 41.6, 47.4, 53.0, 58.7, 64.3, 70.0]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.regard(6, -8, T.ctx + 0.3); O.surpris(T.oublies); O.regard(6, -8, T.un + 0.3); O.content(T.racine, T.ouvert);
+  O.regard(6, -8, T.cl + 0.3); O.yeux(0.7, T.condition, 0.35); O.yeux(1, T.imp - 0.2, 0.3); O.regard(6, -8, T.imp + 0.3); O.content(T.importe, T.dessous);
+  O.regard(6, -8, T.gem + 0.3); O.surpris(T.masquer); O.regard(6, -8, T.fin + 0.3); O.content(T.vraiment - 0.4, T.dernier + 0.1); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>

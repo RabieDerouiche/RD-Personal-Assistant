@@ -1,0 +1,160 @@
+<!-- « Tes conversations entraînent-elles le modèle ? ». Plan 2, style verre, mascotte puce. Huit tableaux : les quatre
+     assistants ; ce qu'on y colle et l'entraînement ; ChatGPT (Data controls) ; Claude (Privacy) ; Gemini (chat temporaire) ;
+     Grok (Data Controls, libellé à lire) ; les deux limites (avis pouce, historique gardé) ; la fin. Aides relues le 9/12/2026
+     (help.openai.com/en/articles/7730893, privacy.claude.com/en/articles/12109829, support.google.com/gemini/answer/13594961,
+     docs.grok.com/grok/faq). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.tuile{position:absolute;width:428px;height:150px;border-radius:32px;background:rgba(255,255,255,.075);border:2px solid rgba(255,255,255,.18)}
+.tuile .t{left:36px;top:44px;font-family:'Rubik';font-weight:800;font-size:52px;line-height:60px}
+#vers{top:940px;height:130px} #vers .t{left:44px;top:38px;font-size:40px;font-weight:700}
+.doc{position:absolute;height:76px;padding:0 30px;border-radius:20px;font-size:36px;font-weight:700;line-height:72px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);white-space:nowrap}
+#chat{top:820px;height:120px} #chat .t{left:44px;top:34px;font-size:44px} #mod{top:966px;height:120px} #mod .t{left:44px;top:36px;font-size:36px;font-weight:700}
+.carte{top:566px;height:330px}
+.carte .nomo{position:absolute;left:44px;top:34px;font-family:'Rubik';font-weight:800;font-size:56px;line-height:64px}
+.inter{position:absolute;right:44px;top:40px;width:120px;height:64px;border-radius:32px;background:#19D3C5}
+.inter i{position:absolute;left:62px;top:6px;width:52px;height:52px;border-radius:50%;background:#fff}
+.mini{position:absolute;top:930px;height:64px;padding:0 24px;border-radius:32px;font-size:30px;font-weight:700;line-height:60px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.16);color:var(--doux);white-space:nowrap}
+#lim1{top:566px;height:230px} #lim2{top:820px;height:230px}
+.lim .t{white-space:nowrap}
+#fin1{top:566px;height:230px} #fin1 .h{left:44px;top:44px;font-size:62px;line-height:72px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · aides relues le 9/12</div>
+
+  <div id="t0" class="titre">Tes chats<br><em style="color:#FF5CA8">entraînent ?</em></div>
+  <div id="t1" class="titre">Tout passe<br><em style="color:#FFD166">par le chat</em></div>
+  <div id="t2" class="titre">ChatGPT</div>
+  <div id="t3" class="titre">Claude</div>
+  <div id="t4" class="titre">Gemini</div>
+  <div id="t5" class="titre">Grok</div>
+  <div id="t6" class="titre">Deux<br><em style="color:#FF5CA8">limites</em></div>
+  <div id="t7" class="titre">À garder<br><em>pour toi</em></div>
+  <div id="t8" class="titre">Tes chats<br><em style="color:#FF5CA8">entraînent ?</em></div>
+
+  <div id="tabA">
+    <div id="a1" class="tuile" style="left:96px;top:566px"><div class="t">Grok</div></div>
+    <div id="a2" class="tuile" style="left:556px;top:566px"><div class="t" style="color:#10A37F">ChatGPT</div></div>
+    <div id="a3" class="tuile" style="left:96px;top:740px"><div class="t" style="color:#4E8CFF">Gemini</div></div>
+    <div id="a4" class="tuile" style="left:556px;top:740px"><div class="t" style="color:#D97757">Claude</div></div>
+    <div id="vers" class="verre plein"><div class="t">→ <span style="color:#FFD166">leurs prochaines versions ?</span></div></div>
+  </div>
+
+  <div id="tabB">
+    <div id="d1" class="doc" style="left:120px;top:580px">un contrat</div>
+    <div id="d2" class="doc" style="left:420px;top:580px">un mail de travail</div>
+    <div id="d3" class="doc" style="left:120px;top:680px">une question de santé</div>
+    <div id="chat" class="verre plein"><div class="t h">le même chat</div></div>
+    <div id="mod" class="verre plein"><div class="t">entraînement : <span style="color:#FFD166">un réglage décide</span></div></div>
+  </div>
+
+  <div id="tabC">
+    <div id="c1" class="verre plein carte"><div class="nomo" style="color:#10A37F">ChatGPT</div><div id="i1" class="inter"><i></i></div>
+      <div class="ln" style="top:130px">Settings › Data controls</div>
+      <div class="ln" style="top:190px;color:#FFD166">Improve the model</div><div class="ln" style="top:240px;color:#FFD166">for everyone</div></div>
+    <div id="c2" class="verre plein carte"><div class="nomo" style="color:#D97757">Claude</div><div id="i2" class="inter"><i></i></div>
+      <div class="ln" style="top:130px">Settings › Privacy</div>
+      <div class="ln" style="top:190px;color:#FFD166">Help Improve our</div><div class="ln" style="top:240px;color:#FFD166">AI models</div></div>
+    <div id="c3" class="verre plein carte"><div class="nomo" style="color:#4E8CFF">Gemini</div>
+      <div class="ln" style="top:130px;color:#FFD166">Temporary chat</div>
+      <div class="t" style="left:44px;top:200px;font-size:36px;font-weight:700;color:#19D3C5">pas utilisé pour l'entraînement</div></div>
+    <div id="c4" class="verre plein carte"><div class="nomo">Grok</div>
+      <div class="ln" style="top:130px">Profile › Settings</div><div class="ln" style="top:180px">› Data Controls</div>
+      <div id="lis" class="puce j" style="left:44px;top:240px">lis le nom de l'option</div></div>
+    <div id="m1" class="mini" style="left:120px">ChatGPT</div>
+    <div id="m2" class="mini" style="left:330px">Claude</div>
+    <div id="m3" class="mini" style="left:510px">Gemini</div>
+    <div id="m4" class="mini" style="left:700px">Grok</div>
+  </div>
+
+  <div id="tabD">
+    <div id="lim1" class="verre plein lim"><div class="t etq" style="left:44px;top:30px">ChatGPT · ton avis</div>
+      <div class="t" style="left:44px;top:80px;font-size:44px;font-weight:700">pouce levé ou baissé</div>
+      <div class="t" style="left:44px;top:146px;font-size:36px;font-weight:700;color:#FF5CA8">→ peut partir à l'entraînement</div></div>
+    <div id="lim2" class="verre plein lim"><div class="t etq" style="left:44px;top:30px">couper le réglage</div>
+      <div class="t" style="left:44px;top:80px;font-size:44px;font-weight:700">ne supprime rien</div>
+      <div class="t" style="left:44px;top:146px;font-size:36px;font-weight:700;color:#FFD166">tes anciens chats restent enregistrés</div></div>
+  </div>
+
+  <div id="tabE">
+    <div id="fin1" class="verre plein"><div class="t h">Le réglage protège<br><span style="color:#19D3C5">la suite</span></div></div>
+    <div id="p-colle" class="puce r" style="left:120px;top:830px">le reste : ne le colle pas</div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('versions.') - 0.4, 0.5, 0.24) }}{{ son('pop', mot('tous.') - 0.1, 0.5, 0.22) }}{{ son('pop', mot('modèles.') - 0.1, 0.5, 0.22) }}{{ son('pop', mot('supprime') + 0.05, 0.5, 0.22) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, grok: {{mot('Grok,')}}, gpt: {{mot('ChatGPT,')}}, gem: {{mot('Gemini,')}}, cla: {{mot('Claude', 0)}}, ameliorer: {{mot('améliorer')}}, versions: {{mot('versions.')}},
+    ctx: {{S.contexte}}, contrat: {{mot('contrat,')}}, mail: {{mot('mail')}}, sante: {{mot('santé')}}, chat: {{mot('chat.')}}, entr: {{mot("l'entraînement.")}}, reglage: {{mot('réglage', 0)}}, voici: {{mot('Voici')}},
+    c1: {{S.chatgpt}}, tous: {{mot('tous.')}}, c2: {{S.claude}}, modeles: {{mot('modèles.')}}, c3: {{S.gemini}}, temp: {{mot('temporaire')}},
+    c4: {{S.grok}}, changer: {{mot('changer')}}, couper: {{mot('couper.')}},
+    lim: {{S.limites}}, pouce: {{mot('pouce')}}, envoyer: {{mot('envoyer')}}, supprime: {{mot('supprime')}}, enreg: {{mot('enregistrées.')}},
+    fin: {{S.fin}}, suite: {{mot('suite.')}}, colle: {{mot('colle')}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.ctx); entre('#t1', T.ctx + 0.12); sort('#t1', T.c1); entre('#t2', T.c1 + 0.12); sort('#t2', T.c2); entre('#t3', T.c2 + 0.12);
+  sort('#t3', T.c3); entre('#t4', T.c3 + 0.12); sort('#t4', T.c4); entre('#t5', T.c4 + 0.12); sort('#t5', T.lim); entre('#t6', T.lim + 0.12);
+  sort('#t6', T.fin); entre('#t7', T.fin + 0.12); sort('#t7', T.dernier + 0.1); entre('#t8', T.dernier + 0.15, 0.45);
+
+  // A : les quatre assistants, tous là dès la première image ; la question des prochaines versions.
+  tl.set('#vers', { opacity: 0.3 }, 0);
+  [['#a1', T.grok], ['#a2', T.gpt], ['#a3', T.gem], ['#a4', T.cla]].forEach(([s, t]) => tl.to(s, { borderColor: '#FFD166', scale: 1.04, duration: 0.2, yoyo: true, repeat: 1 }, t - 0.05));
+  tl.to('#vers', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.ameliorer - 0.2);
+  cache('#tabA', T.ctx + 0.05, 0.3);
+
+  // B : ce qu'on y colle, le même chat, l'entraînement et son réglage.
+  montre('#tabB', T.ctx + 0.2, 0.01); tl.set('#mod', { opacity: 0.25 }, 0);
+  tl.fromTo('#d1', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, T.contrat - 0.2); tl.fromTo('#d2', { opacity: 0.25, y: 0 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, T.mail - 0.1);
+  tl.fromTo('#d3', { opacity: 0.25, y: 0 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, T.sante - 0.6);
+  tl.fromTo('#chat', { opacity: 0.25 }, { opacity: 1, duration: 0.5, ease: E }, T.chat - 0.8);
+  tl.to('#d1,#d2,#d3', { y: 40, opacity: 0.45, duration: 0.6, ease: 'power2.in' }, T.chat);
+  tl.to('#mod', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.entr - 0.6);
+  cache('#tabB', T.c1 + 0.05, 0.3);
+
+  // C : un assistant après l'autre ; la rangée du bas coche ceux qui sont faits.
+  montre('#tabC', T.c1 + 0.2, 0.01); tl.set('#c2,#c3,#c4', { opacity: 0 }, 0); tl.set('#lis', { opacity: 0 }, 0);
+  tl.fromTo('#c1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.c1 + 0.2); tl.to('#m1', { color: '#E9E6FF', borderColor: '#10A37F', duration: 0.3 }, T.c1 + 0.2);
+  tl.to('#i1 i', { x: -56, duration: 0.35, ease: 'power2.inOut' }, T.tous - 0.3); tl.to('#i1', { background: 'rgba(255,255,255,.18)', duration: 0.35 }, T.tous - 0.3);
+  tl.to('#c1', { opacity: 0, duration: 0.25 }, T.c2 - 0.1);
+  tl.fromTo('#c2', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.c2 + 0.2); tl.to('#m2', { color: '#E9E6FF', borderColor: '#D97757', duration: 0.3 }, T.c2 + 0.2);
+  tl.to('#i2 i', { x: -56, duration: 0.35, ease: 'power2.inOut' }, T.modeles - 0.4); tl.to('#i2', { background: 'rgba(255,255,255,.18)', duration: 0.35 }, T.modeles - 0.4);
+  tl.to('#c2', { opacity: 0, duration: 0.25 }, T.c3 - 0.1);
+  tl.fromTo('#c3', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.c3 + 0.2); tl.to('#m3', { color: '#E9E6FF', borderColor: '#4E8CFF', duration: 0.3 }, T.c3 + 0.2);
+  tl.to('#c3', { borderColor: '#19D3C5', duration: 0.3 }, T.temp);
+  tl.to('#c3', { opacity: 0, duration: 0.25 }, T.c4 - 0.1);
+  tl.fromTo('#c4', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.c4 + 0.2); tl.to('#m4', { color: '#E9E6FF', borderColor: '#E9E6FF', duration: 0.3 }, T.c4 + 0.2);
+  pose('#lis', T.changer - 0.3);
+  cache('#tabC', T.lim + 0.05, 0.3);
+
+  // D : les deux limites.
+  montre('#tabD', T.lim + 0.2, 0.01); tl.set('#lim2', { opacity: 0.25 }, 0);
+  tl.fromTo('#lim1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.lim + 0.2); tl.to('#lim1', { borderColor: '#FF5CA8', duration: 0.3 }, T.envoyer);
+  tl.to('#lim2', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.supprime - 0.3);
+  cache('#tabD', T.fin + 0.05, 0.3);
+
+  // E : la fin ; retour à la première image.
+  montre('#tabE', T.fin + 0.2, 0.01); tl.set('#p-colle', { opacity: 0 }, 0);
+  tl.fromTo('#fin1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#fin1', { borderColor: '#19D3C5', duration: 0.3 }, T.suite);
+  pose('#p-colle', T.colle - 1.0);
+  cache('#tabE', T.dernier + 0.25, 0.3);
+  tl.set('#vers', { opacity: 0.3, borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.6, 7.0, 12.7, 18.3, 24.0, 29.6, 35.3, 41.0, 46.6, 52.3, 57.9, 63.5]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.surpris(T.versions - 0.3); O.regard(6, -8, T.ctx + 0.3); O.yeux(0.7, T.sante, 0.35); O.yeux(1, T.entr, 0.3);
+  O.content(T.tous - 0.3, T.c2 - 0.1); O.content(T.modeles - 0.3, T.c3 - 0.1); O.content(T.temp, T.c4 - 0.1); O.yeux(0.7, T.changer, 0.35); O.yeux(1, T.lim - 0.2, 0.3);
+  O.surpris(T.envoyer); O.surpris(T.supprime); O.regard(6, -8, T.fin + 0.3); O.content(T.colle - 0.2, T.dernier + 0.1); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>
