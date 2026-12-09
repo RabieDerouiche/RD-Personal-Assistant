@@ -15,6 +15,8 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Avant d'agir
 
+- **`essais/shorts/carnet.md` d'abord** : tous les scripts et leur statut, les sujets écartés (à ne pas reproposer), ce
+  qui marche et ce qui ne marche pas, avec le pourquoi. Il se met à jour après chaque avis, dans le commit de la série.
 - `essais/shorts/README.md` : pièces, commandes, mesures, licences, ce que la maquette ne fait pas.
 - Ses goûts et ses règles pour ce format sont dans la mémoire (`memoire_rappeler` : « Shorts ») : les relire avant d'écrire un
   script ou un film. Rien de sa mémoire dans le dépôt.
@@ -36,8 +38,8 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Une série part des bases gardées (9/12/2026)
 
-- **On ne refait pas tout de zéro.** Une nouvelle série commence par les films gardés comme base (liste et ce qui reste à
-  retoucher : `essais/shorts/README.md`, « Bases à retoucher ») : on retouche leur script, puis leur film, et les sujets
+- **On ne refait pas tout de zéro.** Une nouvelle série commence par les films gardés comme base (statut « base » de
+  `essais/shorts/carnet.md` ; ce qui reste à retoucher : `essais/shorts/README.md`, « Bases à retoucher ») : on retouche leur script, puis leur film, et les sujets
   nouveaux ne font que compléter le lot. Ses avis sur chaque film sont dans la mémoire (`memoire_rappeler` : « Shorts
   gardés ») ; la liste du README n'en garde que l'état.
 - **Le script d'origine reste à côté** : avant de retoucher `scripts/<id>.json`, le copier en `scripts/bases/<id>.json`

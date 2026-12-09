@@ -1,5 +1,7 @@
 # Réserve de sujets de Shorts
 
+Avant d'en piocher un : `carnet.md` (déjà fait ? écarté ?). Un sujet tourné passe dans le carnet.
+
 Où piocher le prochain sujet. Rien ici n'est vérifié : chaque fait, commande ou libellé se relit dans la documentation
 officielle le jour de l'écriture (skill `shorts`, « Règles du format »), et la fréquence du problème se prouve par des
 fils de praticiens avant d'écrire. La série vise tout le monde ; un Short peut viser un seul public (débutant, confirmé,
