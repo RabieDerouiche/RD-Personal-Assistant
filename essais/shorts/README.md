@@ -30,6 +30,16 @@ Seconde série (9/12/2026) : sujets tout public, plan 2 (image remplie), style `
 | `modele` | `anneaux` | comparer la même tâche sur un modèle léger et sur un grand |
 | `invente` | `grille` | trois réflexes : ouvrir le lien de la source, demander le passage exact, autoriser « je ne sais pas » |
 
+Troisième série (9/12/2026) : sujets techniques sur plusieurs outils, plan 2, style `verre`, mascotte `puce`, 49 à 57 s.
+
+| Film | Outil | Ce que le spectateur peut refaire |
+|---|---|---|
+| `hooks` | Claude Code | `/hooks` ; `PostToolUse` avec le filtre `Edit\|Write` ; `PreToolUse` qui bloque `rm` par le code de sortie 2 |
+| `paralleles` | Claude Code, multi-agent | `claude --worktree <nom>` dans deux terminaux ; `.worktreeinclude` pour `.env` ; `/usage` avant de lancer |
+| `mcp` | MCP (Claude Code, n8n, Hermes) | `claude mcp add --transport http <nom> <url>` ; `/mcp` ; `--scope project` et `.mcp.json` |
+| `feuvert` | n8n | revue humaine d'un outil (nœud AI Agent, section Human review, canal) ; `$tool.name`, `$tool.parameters` |
+| `hermes` | Hermes Agent | `MEMORY.md` et `USER.md` lus au début de session ; `/new` ; limites de taille ; `cat ~/.hermes/memories/MEMORY.md` |
+
 `films/mascottes.html` : planche des trois formes proposées (`follet`, `puce`, `lutin`), sans sous-titres (champ
 `sousTitres: false` du script).
 
@@ -98,6 +108,18 @@ Voix d'essai : Piper, `fr_FR-siwis-medium` et `fr_FR-tom-medium` (dépôt `rhass
   disent aussi l'aide d'OpenAI (`help.openai.com/en/articles/8313428`) et celle de Google
   (`support.google.com/gemini/answer/13594961`). Le « dix fois moins » de `modele` est la mesure d'un petit essai de ce
   dépôt (`docs/en-cours/LISEZ-MOI.md`), donnée comme telle.
+- Troisième série, pages relues le 9/12/2026 : `code.claude.com/docs/en/hooks` (événements, filtre `Edit|Write`, code de
+  sortie 2 qui bloque, exemple qui refuse `rm`), `/common-workflows` et `/worktrees` (`--worktree`, `.claude/worktrees/`,
+  branche `worktree-<nom>`, `.worktreeinclude`, fichiers ignorés perdus à la sortie), `/mcp` (`claude mcp add`, `/mcp`,
+  `--scope project`, `.mcp.json`, serveurs d'un dépôt cloné en attente d'accord) ;
+  `docs.n8n.io/advanced-ai/human-in-the-loop-tools/` (revue humaine, canaux, `$tool.name`, `$tool.parameters`, prompt
+  système) ; `hermes-agent.nousresearch.com/docs/user-guide/features/memory` (`MEMORY.md` 2 200 caractères, `USER.md`
+  1 375, instantané figé au début de session, `/new`, Telegram) et `/context-files`.
+- Personnalité : les guides de praticiens consultés (vidIQ, fluxnote, engineerscodex sur Fireship) convergent sur une
+  accroche sans salut dans les deux premières secondes, du code lisible sur mobile, une solution rapide et le récit
+  honnête de ce que l'IA a raté ; aucune donnée chiffrée fiable sur la personnalité d'une chaîne.
+- Voix d'essai : « Clôde » devient « Cloud », « agent IA » devient « agenda » ; écrire « Claude », « work tree »,
+  « slash new » dans `dit`.
 - Écarté de la seconde série parce que réservé aux développeurs : les paquets inventés (arXiv 2406.10279 : 5,2 % des
   paquets conseillés par les modèles commerciaux et 21,7 % par les modèles ouverts n'existaient pas) et `npm view`.
 - Monétisation des Shorts, relue le même jour dans l'aide de YouTube (`support.google.com/youtube/answer/72851` et

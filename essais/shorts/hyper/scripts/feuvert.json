@@ -1,0 +1,60 @@
+{
+ "id": "feuvert",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "n8n : l'agent attend ton feu vert",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "anneaux",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Ton agent envoie un mail, ou supprime une ligne, sans te demander ?",
+   "sous": "Ton agent envoie un mail, ou supprime une ligne, sans te demander ?"
+  },
+  {
+   "scene": "ou",
+   "dit": "Dans ène huit ène, il existe une revue humaine, outil par outil.",
+   "sous": "Dans n8n, il existe une revue humaine, outil par outil."
+  },
+  {
+   "scene": "reglage",
+   "dit": "Sur le nœud de l'agent, ouvre le panneau des outils, puis la section hiou-meune rivioue.",
+   "sous": "Sur le nœud AI Agent, ouvre le panneau des outils (Tools), puis la section Human review."
+  },
+  {
+   "scene": "reglage",
+   "dit": "Choisis le canal : Slack, Télégramme, dji-mèle, ou le chat de ène huit ène.",
+   "sous": "Choisis le canal : Slack, Telegram, Gmail, ou le chat de n8n."
+  },
+  {
+   "scene": "reglage",
+   "dit": "Branche dessous les outils risqués : envoyer, modifier, supprimer. Les autres restent libres.",
+   "sous": "Branche dessous les outils risqués : envoyer, modifier, supprimer. Les autres restent libres."
+  },
+  {
+   "scene": "pause",
+   "dit": "Quand l'agent veut s'en servir, tout s'arrête. Tu vois l'outil et ses paramètres. Tu approuves, ou tu refuses.",
+   "sous": "Quand l'agent veut s'en servir, tout s'arrête. Tu vois l'outil et ses paramètres. Tu approuves, ou tu refuses."
+  },
+  {
+   "scene": "pause",
+   "dit": "Dans le message, dollar toul point néime, et dollar toul point paramèteurz, te montrent l'action exacte.",
+   "sous": "Dans le message, $tool.name et $tool.parameters te montrent l'action exacte."
+  },
+  {
+   "scene": "prompt",
+   "dit": "Dernier détail : dis-le dans son prompt système. Sinon, il ne saura pas quoi faire d'un refus.",
+   "sous": "Dernier détail : dis-le dans son prompt système. Sinon, il ne saura pas quoi faire d'un refus."
+  },
+  {
+   "scene": "fin",
+   "dit": "Chez nous, rien ne sort sans un oui. Un clic de plus, et plus aucune surprise.",
+   "sous": "Chez nous, rien ne sort sans un oui. Un clic de plus, et plus aucune surprise."
+  }
+ ]
+}
