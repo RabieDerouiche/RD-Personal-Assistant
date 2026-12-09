@@ -28,6 +28,8 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 | Monteur : styles, polices, mascotte, gestes d'animation, sous-titres, effets sonores, boucle | `essais/shorts/hyper/monter.mjs` |
 | Voix et calage, montage, contrôle, images fixes, rendu | `essais/shorts/hyper/film.sh` |
 | Lecture du contrôle (une ligne par défaut, vert ou rouge) | `essais/shorts/hyper/lire-controle.mjs` |
+| Une étape sur plusieurs films, une ligne par film (voix, contrôle, planche calculée, écoute, rendu) | `essais/shorts/hyper/lot.sh` |
+| Écoute : la voix transcrite comparée au texte dit, phrase par phrase | `essais/shorts/hyper/ecouter.py` |
 
 ## La méthode qui coûte le moins
 
@@ -98,6 +100,30 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
   en fondu sur les 0,4 dernières secondes.
 - **Une image seulement quand le sujet la demande**, licence lue sur la page de la source avant usage.
 
+## Qui fait quoi (9/12/2026)
+
+Le coût d'une session vient d'abord de sa taille : chaque appel d'outil relit toute la conversation. Une session Shorts
+mesurée le 9/12 relisait environ 230 000 jetons par appel (près de 20 millions relus en une journée), surtout des pages web
+lues dans la conversation. D'où la répartition :
+
+| Étape | Qui · modèle · effort | Pourquoi |
+|---|---|---|
+| Sujet, angle, écriture et réécriture du script, mise en scène, code du film, jugement des planches | session principale · Opus · `high` ; `ultrathink` dans la demande pour une nouvelle série | c'est là que se joue la qualité |
+| Recherche : doc officielle, aide de YouTube, avis des créateurs, problème vécu dans le dépôt | agent `chercheur-shorts` · Sonnet · `medium` | rend 30 lignes sourcées au lieu de pages entières |
+| Relecture du script contre les règles, avant la voix | agent `relecteur-script` · Sonnet · `high` | regard indépendant, la skill chargée avec lui |
+| Retrouver une chose dans le dépôt | agent `eclaireur` · Haiku | une liste de `fichier:ligne` |
+| Voix, calage, contrôle, planches, écoute, rendu | `lot.sh` en arrière-plan · aucun modèle | une ligne par film, rien à raisonner |
+
+- **Un lot plutôt qu'un appel par film** : `./lot.sh voix a b c`, puis `controle`, `vues`, `ecoute`, en arrière-plan ;
+  ids omis = tous les scripts. `vues` prend ses instants dans le minutage (0, chaque scène + 1 s, les deux dernières
+  secondes) : une seule planche par film à regarder.
+- **L'écoute** signale aussi les homophones (« ses » entendu « ces », « dis » entendu « dit ») : seul un mot déformé
+  (« prouvra » pour « prouvera ») se corrige dans `dit`.
+- **Une série = une session** ; entre deux séries, `/compact` en disant quoi garder (scripts retenus, règles nouvelles,
+  défauts restants) ou une session neuve qui part de ce fichier et de `essais/shorts/README.md`.
+- Pas de plugin : aucun plugin HyperFrames au catalogue (9/12/2026) ; celui de Remotion sert l'ancien moteur ; « watch-video »
+  refait ce que font déjà `vues` et `ecouter.py`.
+
 ## HyperFrames : ce qui est sûr, ce qui ne se lance pas
 
 - Tout tourne sur la machine : `init`, `lint`, `check`, `snapshot`, `audio`, `render`, `doctor`. `film.sh` coupe la
@@ -126,5 +152,5 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Tenir cette skill
 
-À mettre à jour dans le même commit que tout changement du moteur (`voix.mjs`, `monter.mjs`, `film.sh`), d'un style, de la
+À mettre à jour dans le même commit que tout changement du moteur (`voix.mjs`, `monter.mjs`, `film.sh`, `lot.sh`, `ecouter.py`), des agents `chercheur-shorts` et `relecteur-script`, d'un style, de la
 `caler.py`, mascotte, des règles du format ou de l'état de l'essai (voix choisie, chaîne créée, arrêt).
