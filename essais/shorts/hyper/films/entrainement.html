@@ -142,7 +142,7 @@
   // E : la fin ; retour à la première image.
   montre('#tabE', T.fin + 0.2, 0.01); tl.set('#p-colle', { opacity: 0 }, 0);
   tl.fromTo('#fin1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#fin1', { borderColor: '#19D3C5', duration: 0.3 }, T.suite);
-  pose('#p-colle', T.colle - 1.0);
+  pose('#p-colle', T.suite + 0.3);
   cache('#tabE', T.dernier + 0.25, 0.3);
   tl.set('#vers', { opacity: 0.3, borderColor: 'rgba(255,255,255,.18)' }, T.dernier + 0.2);
   tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);

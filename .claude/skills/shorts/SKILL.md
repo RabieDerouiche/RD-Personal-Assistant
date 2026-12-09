@@ -23,6 +23,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 | Quoi | Où |
 |---|---|
+| La réserve de sujets (public visé, problème, geste, ébauche de script), où piocher le prochain | `essais/shorts/sujets.md` |
 | Un script (phrases, scène de chacune, style, voix, texte dit et texte affiché) | `essais/shorts/hyper/scripts/` |
 | Script → bande son et minutage (`DEST=<dossier>` choisit où écrire) | `essais/shorts/motion/voix.mjs` |
 | Minutage calé sur la voix réelle, mot par mot (faster-whisper) | `essais/shorts/hyper/caler.py` |
@@ -61,6 +62,9 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 - **Contexte d'abord, puis la solution (depuis la quatrième série, 9/12/2026)** : la situation et pourquoi ça coince, en
   deux ou trois phrases, puis une solution concrète expliquée sans se presser, avec la commande, le réglage ou le fichier
   à l'écran tel qu'il se tape. Durée libre, selon ce que demande le sujet (la quatrième série : 67 à 76 s).
+- **La série vise tout le monde, un Short peut viser un seul public** (débutant, confirmé ou senior) ou un seul outil ;
+  on varie d'un film à l'autre. Les outils traités sont listés dans `essais/shorts/sujets.md` ; un problème vécu ici se
+  raconte en général, sans nos noms de machines ni de comptes.
 - **L'outil nommé et montré dès la première image** : son nom est dans l'accroche, dite et affichée ; jamais un agent ou
   un outil découvert au milieu du film.
 - **Ni geste irréaliste, ni geste évident, ni faux problème** : on montre ce que les gens font vraiment (l'interface,
