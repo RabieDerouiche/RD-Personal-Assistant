@@ -27,6 +27,7 @@ Tu travailles pour le propriétaire de ce dépôt, qui te pilote depuis l'app Cl
 **À ne jamais oublier**
 
 - Google Auth Platform (accès Google de JARVIS) déclare la page d'accueil `https://<serveur>/` et les règles de confidentialité `https://<serveur>/confidentialite.html`, servies par son serveur (`jarvis-os/app/public/confidentialite.html`) : **ne les déplace ni ne les supprime** ; si elles doivent changer, le propriétaire met d'abord à jour Branding.
+- **Shorts** (sa chaîne de vidéos IA) ont **leur propre dépôt** depuis le 9/12/2026 (`RayDerChannel`, privé, même propriétaire : catalogue, scripts, films, skill `shorts` et ses deux agents) : plus rien des Shorts ici ; pour y travailler, une session sur ce dépôt-là.
 - **Panier** (liste de courses et recettes du foyer, sans bot ; Claude y écrit, sur le serveur, la version Thermomix et les noms depuis sa 1.27.0 du 20/11/2026) a **son propre dépôt** depuis le 19/11/2026 (`Panier`, privé, même propriétaire ; sa doc : `docs/panier.md` de ce dépôt-là) : plus rien de Panier ici, n'y touche pas depuis ce dépôt. Elle partage seulement le serveur : Caddy envoie `/courses…` à son service `panier`, et le service worker de JARVIS ignore `/courses` (exclusion à garder dans `essais/jarvis-os-maquette/sw.js`).
 - **Sécurité (relecture du 28/11/2026, 0.102.0 ; règles : `docs/jarvis-os.md`)** : Claude du serveur n'ouvre une adresse web que si elle existe déjà, telle quelle, dans la demande, une recherche ou un contenu lu (jamais composée) ; une mission n'écrit que dans son dossier ; un CRA signé venu d'une autre adresse que les destinataires du mail n'est jamais déposé sans son oui ; les routines du web d'Hermes n'ont pas de mémoire ; root n'écrit rien dans le dossier d'un agent et **lance les kits depuis `/root/rd`, jamais depuis `/opt/rd`** (le dossier de l'Hermes du portail est `/home/hermes-portail/hermes/`, pas `.hermes`) ; le rapport détaillé d'une relecture ne va jamais dans ce dépôt public, et un correctif de sécurité se pousse au moment où sa demande au serveur part (pas avant).
 - **Page Jarvis** : ne repropose pas de refonte complète (les trois propositions du 27/11/2026 sont retirées du serveur) ; l'accueil d'avant la 0.100.0 est gardé (`?accueil=ancien`) ; l'affichage pour l'iPad (`/maquettes/ipad/`, `essais/jarvis-ipad/`) **attend son avis avant d'être appliqué à l'app** ; ses goûts pour un écran : dans la mémoire (`memoire_rappeler`) avant toute proposition. Maquettes, pile « Pour moi », atome et orbite : `docs/instructions-detail.md`, « Sorti le 8/12/2026 ».
@@ -139,7 +140,6 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | Orca : arrêté et retiré le 4/12/2026 (le remettre) | `orca` |
 | Nod : les routines du web | `nod` |
 | T3 Code : Claude et Gemini sur le serveur, pilotés depuis l'iPhone | `t3code` |
-| Shorts YouTube : maquettes en motion design (HyperFrames), rien de publié | `shorts` |
 | Antigravity et Gemini (tests jusqu'au 1er janvier) | `antigravity` |
 | Toute tâche à faire sur le serveur (demande à la session « Serveur JARVIS ») | `serveur-jarvis` |
 
