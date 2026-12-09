@@ -6,9 +6,10 @@ description: Fabriquer une maquette de Short YouTube vertical en motion design (
 # Shorts (maquettes en motion design)
 
 **État (8/12/2026)** : essai, rien de publié, aucun compte créé. Le moteur est **HyperFrames** (paquet npm `hyperframes`,
-0.10.25, licence Apache 2.0) depuis le 8/12/2026 : dix films de 37 à 46 secondes dans `essais/shorts/hyper/`, en deux
-séries (la première : plan 1, trois styles, mascotte `orbe`, sujets d'outil ; la seconde, du 9/12 : plan 2, style `verre`,
-mascotte `follet`, sujets tout public). Le premier moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
+0.10.25, licence Apache 2.0) depuis le 8/12/2026 : quinze films de 37 à 57 secondes dans `essais/shorts/hyper/`, en
+trois séries (la première : plan 1, trois styles, mascotte `orbe` ; la deuxième, du 9/12 : plan 2, style `verre`, mascotte
+`follet`, sujets tout public ; la troisième, du 9/12 : plan 2, style `verre`, mascotte **`puce`, en service**,
+sujets techniques sur plusieurs outils). Le premier moteur (Remotion, `essais/shorts/motion/`) garde les cinq premières maquettes ; seul son `voix.mjs` sert encore.
 La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pas de musique.
 
 ## Avant d'agir
@@ -52,14 +53,15 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Règles du format (vérifiées par le contrôle ou sur planche)
 
-- **Concret** : chaque Short donne au moins un geste que le spectateur peut refaire (une phrase à écrire dans ses
-  instructions, une demande à poser, un réglage, une commande), écrit à l'écran tel qu'il se tape. Pas de Short fait
-  seulement de principes.
-- **Tout public** : le sujet vaut pour n'importe quel assistant et pour quelqu'un qui ne code pas ; un Short qui ne parle
-  qu'aux développeurs (paquets, tests de code, options d'un outil en ligne de commande) se réécrit ou s'écarte. Quand
-  l'astuce vaut pour plusieurs fournisseurs, on dit « un modèle léger, peu coûteux », « un grand modèle » ; un nom de produit
-  ne vient qu'en exemple, s'il a été relu sur la page du fournisseur. Ce qui distingue la chaîne est le retour d'expérience,
-  pas la technicité.
+- **Concret** : chaque Short donne au moins un geste que le spectateur peut refaire (une commande, un réglage, un
+  fichier, une phrase d'instructions), écrit à l'écran tel qu'il se tape. Pas de Short fait seulement de principes.
+- **Technique et varié (depuis le 9/12/2026)** : on entre dans le vif du sujet dès la deuxième phrase et on passe
+  l'essentiel du film sur la solution (les deux tiers), avec la commande, le réglage ou le fichier à l'écran tel qu'il se
+  tape. Un Short peut être spécialisé sur un outil (Claude Code, n8n, Hermes Agent, Grok, le multi-agent) : on varie les
+  outils d'un film à l'autre pour toucher tout le monde, sans viser seulement les débutants ni un seul fournisseur. Quand
+  l'astuce vaut pour plusieurs fournisseurs, on dit « un modèle léger », « un grand modèle ». Ce qui distingue la chaîne :
+  un vrai système multi-agent raconté de l'intérieur (ce qui a cassé, la commande qui a réparé), sans rien de notre
+  installation.
 - **Chaque commande, option ou chiffre d'un outil se relit dans sa documentation officielle le jour de l'écriture** (la page
   est notée dans `essais/shorts/README.md`), jamais de mémoire. Ce qui n'y est pas ne se cite pas.
 - **Nommer un outil ou sa commande n'est pas en faire la promotion** : le nom se dit quand il faut pour refaire le geste ;
@@ -71,11 +73,10 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 - **Rien sur notre sécurité ni notre installation** : pas de nom de serveur, d'adresse, de chemin réel, de nom d'agent.
 - **Un terme technique est expliqué à l'écran** au moment où il est dit.
 - **Une seule mascotte par série** : dessinée par `orbe()` dans `monter.mjs`, sa forme vient du champ `mascotte` du script
-  (`orbe` : la boule violette de la première série ; `follet` : une goutte de lumière à deux braises, seconde série ;
-  `puce` et `lutin` : deux autres formes proposées, planche `films/mascottes.html`). Les groupes ont les mêmes noms dans
+  (**`puce`, en service depuis la troisième série** : carré arrondi, antenne, petits pieds ; `orbe` et `follet` : les
+  deux premières séries ; `lutin` : forme proposée, non utilisée ; planche `films/mascottes.html`). Les groupes ont les mêmes noms dans
   toutes les formes, donc les mêmes gestes (`O.vie`, `O.regard`, `O.yeux`, `O.surpris`, `O.content`, `O.va`). Seule sa
-  matière suit le style. Elle réagit au propos (regard, surprise, sourire), elle ne fait pas de gag. La forme définitive
-  n'est pas arrêtée.
+  matière suit le style. Elle réagit au propos (regard, surprise, sourire), elle ne fait pas de gag.
 - **Trois styles** : `verre` (sombre), `papier` (clair, découpé), `editorial` (clair, typographie). Un style se choisit par
   le champ `style` du script.
 - **Une mise en scène par Short** : le plateau (ce qui est montré et comment) change à chaque film ; ce qui reste fixe est la
@@ -118,6 +119,9 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 - Rien n'est publié, aucun compte n'est créé, aucune clé n'est demandée sans sa demande explicite.
 - Le son, la voix et l'animation ne sont jamais dits « bons » : Claude ne voit que des images fixes et une transcription.
 - Un fait cité dans un script vient d'une note du dépôt, d'une mesure refaite ou d'une documentation officielle relue.
+- **Voix d'essai** : un terme technique se prononce par `dit` (« houk », « work tree », « slash new », « point èm cé pé
+  point jésonne ») ; essayer les variantes avec Piper et les relire par transcription avant le montage ; « Claude » se dit
+  tel quel, « Clôde » sonne « Cloud » ; éviter « agent IA » (entendu « agenda »).
 - **La monétisation ne se garantit pas** : ce qui se vérifie est dans l'aide de YouTube (seuils, contenu fait en série non
   rémunéré) ; une série au même gabarit avec une voix de synthèse est le cas que cette règle vise. Le dire, et varier la
   mise en scène.

@@ -1,0 +1,143 @@
+<!-- « MCP : brancher un outil en une ligne ». Plan 2, style verre, mascotte puce. Cinq tableaux : l'agent ne voit pas
+     tes outils, puis la prise MCP ; claude mcp add et /mcp ; --scope project et .mcp.json ; le serveur d'un dépôt cloné
+     en attente, et les droits ; une ligne pour brancher, une pour vérifier. Doc relue le 9/12/2026 (mcp). -->
+<template>
+<style>
+{{ base() }}
+.ln{position:absolute;left:44px;font-family:'RD Mono';font-weight:700;font-size:32px;line-height:50px;white-space:pre;color:#E9E6FF}
+.ln .k{color:#FF7AC8} .ln .s{color:#19D3C5} .ln .y{color:#FFD166} .ln .g{color:#8E8BB5}
+.boite{position:absolute;border-radius:30px;background:rgba(255,255,255,.075);border:2px solid rgba(255,255,255,.18)}
+.outil{top:566px;width:276px;height:150px}
+.outil .h{left:26px;top:32px;font-size:38px;line-height:50px}
+.outil .x{position:absolute;right:24px;top:26px;width:58px;height:58px;border-radius:29px;background:#FF5CA8;color:#0D0A2A;font-family:'Rubik';font-weight:800;font-size:36px;line-height:58px;text-align:center}
+#prise{position:absolute;left:390px;top:818px;width:300px;height:96px;border-radius:48px;background:#19D3C5;font-family:'Rubik';font-weight:800;font-size:52px;line-height:96px;text-align:center;color:#0D0A2A}
+#fil{position:absolute;left:346px;top:864px;width:388px;height:6px;border-radius:3px;background:rgba(25,211,197,.6)}
+#ajout{top:566px;height:290px} #verif{top:880px;height:170px}
+#json{top:566px;height:300px} #scope{top:890px;height:120px}
+#clone{top:566px;height:200px} .regle{height:96px}
+.regle .t{left:44px;top:22px;font-size:40px;font-weight:700}
+.duo{height:200px} .duo .h{left:44px;top:30px;font-size:52px;line-height:62px}
+</style>
+<div id="root" data-composition-id="film" data-width="{{L}}" data-height="{{H}}">
+<div id="plateau" class="clip" data-start="0" data-duration="{{D}}" data-track-index="0">
+  <div class="mention"><i></i>Retour d'expérience · doc relue le 9/12</div>
+
+  <div id="t0" class="titre">Ton agent<br><em style="color:#FF5CA8">est aveugle ?</em></div>
+  <div id="t1" class="titre">MCP,<br><em>la prise standard</em></div>
+  <div id="t2" class="titre">Une ligne<br><em>pour brancher</em></div>
+  <div id="t3" class="titre">Pour toute<br><em>l'équipe</em></div>
+  <div id="t4" class="titre">Et côté<br><em style="color:#FFD166">sécurité</em></div>
+  <div id="t5" class="titre">Brancher,<br><em>vérifier</em></div>
+  <div id="t6" class="titre">Ton agent<br><em style="color:#FF5CA8">est aveugle ?</em></div>
+
+  <div id="tabA">
+    <div id="o1" class="boite outil" style="left:96px"><div class="t h">agenda</div><div class="x">✕</div></div>
+    <div id="o2" class="boite outil" style="left:402px"><div class="t h">notes</div><div class="x">✕</div></div>
+    <div id="o3" class="boite outil" style="left:708px;width:276px"><div class="t h">tickets</div><div class="x">✕</div></div>
+    <div id="schema">
+      <div id="fil"></div>
+      <div class="boite" style="left:96px;top:770px;width:250px;height:190px"><div class="t h" style="left:34px;top:64px;font-size:46px">agent</div></div>
+      <div class="boite" style="left:734px;top:770px;width:250px;height:190px"><div class="t h" style="left:34px;top:64px;font-size:46px">outil</div></div>
+      <div id="prise">MCP</div>
+    </div>
+    <div id="p-cc" class="puce" style="left:120px;top:1010px">Claude Code</div>
+    <div id="p-n8n" class="puce" style="left:444px;top:1010px">n8n</div>
+    <div id="p-her" class="puce" style="left:606px;top:1010px">Hermes</div>
+  </div>
+
+  <div id="tabB">
+    <div id="ajout" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>terminal · exemple de la doc</b></div>
+      <div class="ln" style="top:92px"><span class="s">$ </span>{{ tape('k1', 'claude mcp add \\') }}</div>
+      <div class="ln" style="top:142px">{{ tape('k2', '    --transport http \\') }}</div>
+      <div class="ln" style="top:192px">{{ tape('k3', '    notion https://mcp.notion.com/mcp') }}</div></div>
+    <div id="verif" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>dans Claude Code</b></div>
+      <div class="ln" style="top:92px;font-size:40px"><span class="s">&gt; </span>{{ tape('k4', '/mcp') }}</div>
+      <div id="p-ok" class="puce v" style="left:330px;top:84px">connecté ?</div></div>
+  </div>
+
+  <div id="tabC">
+    <div id="json" class="verre plein"><div class="barre"><i style="left:30px"></i><i style="left:58px"></i><i style="left:86px"></i><b>.mcp.json · à la racine du projet</b></div>
+      <div class="ln" style="top:92px;font-size:30px">{ <span class="k">"mcpServers"</span>: { <span class="k">"notion"</span>: {</div>
+      <div class="ln" style="top:142px;font-size:30px">  <span class="k">"type"</span>: <span class="s">"http"</span>,</div>
+      <div class="ln" style="top:192px;font-size:30px">  <span class="k">"url"</span>: <span class="y">"https://mcp.notion.com/mcp"</span></div>
+      <div class="ln" style="top:242px;font-size:30px">} } }</div></div>
+    <div id="scope" class="verre plein"><div class="ln" style="top:34px;font-size:40px"><span class="y">--scope project</span></div>
+      <div id="p-commit" class="puce j" style="left:470px;top:22px">à commiter</div></div>
+  </div>
+
+  <div id="tabD">
+    <div id="clone" class="verre plein"><div class="t etq" style="left:44px;top:30px">dans un dépôt cloné</div>
+      <div class="ln" style="top:84px;font-size:38px;line-height:56px">notion · <span class="y">Pending approval</span></div>
+      <div class="t" style="left:44px;top:146px;font-size:32px;font-weight:700;color:var(--doux)">en attente de ton accord</div></div>
+    <div id="r1" class="verre plein regle" style="top:790px"><div class="t">lit et écrit <span style="color:#FF5CA8">chez toi</span></div></div>
+    <div id="r2" class="verre plein regle" style="top:902px"><div class="t">seulement ceux que tu connais</div></div>
+    <div id="r3" class="verre plein regle" style="top:1014px"><div class="t">avec le <span style="color:#19D3C5">moins de droits</span></div></div>
+  </div>
+
+  <div id="tabE">
+    <div id="d1" class="verre plein duo" style="top:566px"><div class="t h">brancher</div><div class="ln" style="top:104px;font-size:40px"><span class="s">claude mcp add</span></div></div>
+    <div id="d2" class="verre plein duo" style="top:800px"><div class="t h">vérifier</div><div class="ln" style="top:104px;font-size:40px"><span class="s">/mcp</span></div></div>
+  </div>
+
+  {{ orbe('orbe', 'left:130px;top:1310px') }}
+</div>
+</div>
+{{ son('pop', mot('MCP,') + 0.05, 0.5, 0.26) }}{{ son('typing', mot('add') - 0.3, 1.2, 0.22) }}{{ son('pop', mot('attente') + 0.05, 0.5, 0.24) }}
+<script>
+(() => {
+  {{ gestes() }}
+  const T = { D: {{D}}, agenda: {{mot('agenda,')}}, notes: {{mot('notes,')}}, tickets: {{mot('tickets')}}, quoi: {{S.quoi}}, prise: {{mot('prise')}}, parlent: {{mot('parlent.')}},
+    aj: {{S.ajout}}, add: {{mot('add')}}, transport: {{mot('--transport')}}, adresse: {{mot('adresse')}}, mcp: {{mot('/mcp,')}}, connecte: {{mot('connecté.')}},
+    eq: {{S.equipe}}, scope: {{mot('--scope')}}, json: {{mot('.mcp.json,')}}, commites: {{mot('commites.')}},
+    sec: {{S.securite}}, attente: {{mot('attente')}}, car: {{P[6]}}, connais: {{mot('connais,')}}, droits: {{mot('droits')}},
+    fin: {{S.fin}}, verifier: {{mot('vérifier.')}}, outils: {{mot('outils.', 0)}}, dernier: {{Q[Q.length - 1]}} };
+
+  // Titres.
+  sort('#t0', T.quoi); entre('#t1', T.quoi + 0.12); sort('#t1', T.aj); entre('#t2', T.aj + 0.12); sort('#t2', T.eq); entre('#t3', T.eq + 0.12);
+  sort('#t3', T.sec); entre('#t4', T.sec + 0.12); sort('#t4', T.fin); entre('#t5', T.fin + 0.12); sort('#t5', T.dernier + 0.1); entre('#t6', T.dernier + 0.15, 0.45);
+
+  // A : trois outils invisibles, puis la prise MCP et ceux qui la parlent.
+  tl.set('#schema', { opacity: 0.25 }, 0); tl.set('#p-cc,#p-n8n,#p-her', { opacity: 0 }, 0);
+  tl.fromTo('#o1 .x', { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2)' }, T.agenda); tl.fromTo('#o2 .x', { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2)' }, T.notes); tl.fromTo('#o3 .x', { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2)' }, T.tickets);
+  tl.to('#schema', { opacity: 1, duration: 0.4 }, T.quoi); tl.fromTo('#prise', { scale: 0.6 }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, T.prise - 0.2);
+  tl.to('#o1 .x,#o2 .x,#o3 .x', { backgroundColor: '#19D3C5', duration: 0.3 }, T.prise);
+  pose('#p-cc', T.parlent - 1.6, 0.45); pose('#p-n8n', T.parlent - 1.0, 0.45); pose('#p-her', T.parlent - 0.5, 0.45);
+  cache('#tabA', T.aj + 0.05, 0.3);
+
+  // B : la commande, puis /mcp.
+  montre('#tabB', T.aj + 0.2, 0.01); tl.set('#p-ok', { opacity: 0 }, 0); tl.set('#verif', { opacity: 0.3 }, 0);
+  tl.fromTo('#ajout', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.aj + 0.2);
+  ecrire('#k1', T.add - 0.9, 0.05); ecrire('#k2', T.transport - 0.2, 0.05); ecrire('#k3', T.adresse - 0.9, 0.035);
+  tl.to('#verif', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.mcp - 0.4); ecrire('#k4', T.mcp - 0.2, 0.07); pose('#p-ok', T.connecte - 0.4, 0.45);
+  cache('#tabB', T.eq + 0.05, 0.3);
+
+  // C : le fichier partagé.
+  montre('#tabC', T.eq + 0.2, 0.01); tl.set('#p-commit', { opacity: 0 }, 0); tl.set('#json', { opacity: 0.3 }, 0);
+  tl.fromTo('#scope', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.scope - 0.4);
+  tl.to('#json', { opacity: 1, borderColor: '#FFD166', duration: 0.4 }, T.json - 0.4); pose('#p-commit', T.commites - 0.3, 0.45);
+  cache('#tabC', T.sec + 0.05, 0.3);
+
+  // D : en attente d'accord, et les trois règles.
+  montre('#tabD', T.sec + 0.2, 0.01); tl.set('#r1,#r2,#r3', { opacity: 0.25 }, 0);
+  tl.fromTo('#clone', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.sec + 0.2); tl.to('#clone', { borderColor: '#FFD166', duration: 0.3 }, T.attente);
+  tl.to('#r1', { opacity: 1, duration: 0.35 }, T.car + 0.2); tl.to('#r2', { opacity: 1, duration: 0.35 }, T.connais - 0.4); tl.to('#r3', { opacity: 1, duration: 0.35 }, T.droits - 0.5);
+  cache('#tabD', T.fin + 0.05, 0.3);
+
+  // E : brancher, vérifier ; puis retour à la première image.
+  montre('#tabE', T.fin + 0.2, 0.01); tl.set('#d2', { opacity: 0.3 }, 0);
+  tl.fromTo('#d1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, T.fin + 0.2); tl.to('#d2', { opacity: 1, borderColor: '#19D3C5', duration: 0.4 }, T.verifier - 0.5);
+  cache('#tabE', T.dernier + 0.25, 0.3);
+  tl.set('#o1 .x,#o2 .x,#o3 .x', { backgroundColor: '#FF5CA8', scale: 0 }, T.dernier + 0.2); tl.set('#schema', { opacity: 0.25 }, T.dernier + 0.2); tl.set('#p-cc,#p-n8n,#p-her', { opacity: 0 }, T.dernier + 0.2);
+  tl.to('#tabA', { opacity: 1, duration: 0.45, ease: 'power2.out' }, T.dernier + 0.3);
+
+  // La mascotte.
+  O.vie(T.D, [1.5, 7.3, 13.4, 19.0, 25.2, 31.1, 37.4, 43.0, 49.2]);
+  tl.set('#orbe', { scale: 1.3 }, 0); tl.set('#orbe-r', { x: 6, y: -7 }, 0);
+  O.yeux(0.62, T.agenda, 0.35); O.yeux(1, T.quoi - 0.2, 0.3); O.content(T.prise, T.parlent);
+  O.regard(6, -8, T.aj + 0.3); O.content(T.connecte, T.eq - 0.1); O.regard(6, -8, T.eq + 0.3); O.surpris(T.attente); O.yeux(1, T.car, 0.3);
+  O.regard(6, -7, T.fin + 0.3); O.content(T.outils - 0.6, T.dernier + 0.1); O.regard(6, -7, T.dernier + 0.3);
+
+  window.__timelines['film'] = tl;
+})();
+</script>
+</template>
