@@ -12,8 +12,9 @@ Déjà faits (ne pas refaire tel quel) : `essais/shorts/README.md`, tableaux des
 
 Claude Code, Nod (n8n Labs, agents hébergés chez soi), n8n, Hermes Agent, OpenBot, MausBot, Orca, Grok et les
 assistants grand public (ChatGPT, Gemini, Claude), Grok Bot (système de plusieurs bots spécialisés, raconté de l'intérieur
-sans détail d'installation), T3 Code, Antigravity et Gemini, Hark Pro ; les PWA ; les VPS. Dots, Muse, Instinct : à
-identifier avant tout script (aucune trace dans ce dépôt au 9/12/2026).
+sans détail d'installation), T3 Code, Antigravity et Gemini, Hark Pro ; les PWA ; les VPS. Dots, Muse, Instinct : des agents IA
+du même genre (assistant qu'on pilote, comme OpenBot) ; produit exact à identifier par une recherche avant tout script
+(aucune trace dans ce dépôt au 9/12/2026).
 
 ## Sujets, par public
 
