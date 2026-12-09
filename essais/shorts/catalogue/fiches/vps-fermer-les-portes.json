@@ -1,0 +1,37 @@
+{
+  "id": "vps-fermer-les-portes",
+  "format": "short",
+  "titre": "Ton agent sur un VPS : fermer les portes",
+  "sujet": "Ton agent sur un VPS : fermer les portes",
+  "probleme": "un petit serveur ouvert sur Internet",
+  "geste": "SSH par clé, pare-feu, rien d'exposé, accès par réseau privé (Tailscale)",
+  "outils": [
+    "VPS"
+  ],
+  "public": [
+    "D",
+    "C"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [
+    "Ton agent tourne sur un VPS à quelques euros, ouvert à tout Internet ?",
+    "Un serveur neuf reçoit des tentatives de connexion dès les premières minutes.",
+    "Le geste : connexion SSH par clé seulement, pare-feu fermé par défaut, et l'accès par un réseau privé.",
+    "Limite : ça ne protège pas une clé d'API laissée dans un fichier lisible."
+  ],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

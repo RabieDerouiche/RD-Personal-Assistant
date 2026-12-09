@@ -15,8 +15,10 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Avant d'agir
 
-- **`essais/shorts/carnet.md` d'abord** : tous les scripts et leur statut, les sujets écartés (à ne pas reproposer), ce
-  qui marche et ce qui ne marche pas, avec le pourquoi. Il se met à jour après chaque avis, dans le commit de la série.
+- **Le catalogue d'abord** (`essais/shorts/catalogue/LISEZ-MOI.md`) : une fiche par vidéo ou par idée, avec son statut
+  et sa raison (gardé, écarté, à remonter…), et les leçons, avec leur pourquoi. `essais/shorts/carnet.md` en est généré.
+  Avant de proposer un sujet : `node essais/shorts/catalogue/catalogue.mjs cherche <mots>`. Un écarté ne se repropose pas.
+  Après chaque avis : un `statut` par film et une leçon, dans le commit de la série (banc `shorts-catalogue`).
 - `essais/shorts/README.md` : pièces, commandes, mesures, licences, ce que la maquette ne fait pas.
 - Ses goûts et ses règles pour ce format sont dans la mémoire (`memoire_rappeler` : « Shorts ») : les relire avant d'écrire un
   script ou un film. Rien de sa mémoire dans le dépôt.
@@ -25,7 +27,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 | Quoi | Où |
 |---|---|
-| La réserve de sujets (public visé, problème, geste, ébauche de script), où piocher le prochain | `essais/shorts/sujets.md` |
+| Les vidéos et les idées (statut, raison, public, ébauche), les leçons ; le carnet généré | `essais/shorts/catalogue/`, `essais/shorts/carnet.md` |
 | Un script (phrases, scène de chacune, style, voix, texte dit et texte affiché) | `essais/shorts/hyper/scripts/` |
 | Script → bande son et minutage (`DEST=<dossier>` choisit où écrire) | `essais/shorts/motion/voix.mjs` |
 | Minutage calé sur la voix réelle, mot par mot (faster-whisper) | `essais/shorts/hyper/caler.py` |
@@ -38,8 +40,8 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 
 ## Une série part des bases gardées (9/12/2026)
 
-- **On ne refait pas tout de zéro.** Une nouvelle série commence par les films gardés comme base (statut « base » de
-  `essais/shorts/carnet.md` ; ce qui reste à retoucher : `essais/shorts/README.md`, « Bases à retoucher ») : on retouche leur script, puis leur film, et les sujets
+- **On ne refait pas tout de zéro.** Une nouvelle série commence par les films gardés comme base (statut `base` du
+  catalogue : `node essais/shorts/catalogue/catalogue.mjs liste statut=base`) : on retouche leur script, puis leur film, et les sujets
   nouveaux ne font que compléter le lot. Ses avis sur chaque film sont dans la mémoire (`memoire_rappeler` : « Shorts
   gardés ») ; la liste du README n'en garde que l'état.
 - **Le script d'origine reste à côté** : avant de retoucher `scripts/<id>.json`, le copier en `scripts/bases/<id>.json`
@@ -78,7 +80,7 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
   deux ou trois phrases, puis une solution concrète expliquée sans se presser, avec la commande, le réglage ou le fichier
   à l'écran tel qu'il se tape. Durée libre, selon ce que demande le sujet (la quatrième série : 67 à 76 s).
 - **La série vise tout le monde, un Short peut viser un seul public** (débutant, confirmé ou senior) ou un seul outil ;
-  on varie d'un film à l'autre. Les outils traités sont listés dans `essais/shorts/sujets.md` ; un problème vécu ici se
+  on varie d'un film à l'autre. Les outils traités sont listés dans `essais/shorts/catalogue/LISEZ-MOI.md` ; un problème vécu ici se
   raconte en général, sans nos noms de machines ni de comptes.
 - **L'outil nommé et montré dès la première image** : son nom est dans l'accroche, dite et affichée ; jamais un agent ou
   un outil découvert au milieu du film.

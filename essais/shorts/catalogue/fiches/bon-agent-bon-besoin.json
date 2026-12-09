@@ -1,0 +1,30 @@
+{
+  "id": "bon-agent-bon-besoin",
+  "format": "short",
+  "titre": "Le bon agent au bon besoin",
+  "sujet": "Le bon agent au bon besoin",
+  "probleme": "on garde un agent parce qu'il est déjà là",
+  "geste": "comparer besoin par besoin, regrouper si rien n'est perdu",
+  "outils": [],
+  "public": [
+    "C",
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

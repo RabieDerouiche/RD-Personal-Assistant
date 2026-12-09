@@ -1,0 +1,39 @@
+{
+  "id": "memoire",
+  "format": "short",
+  "titre": "un agent qui oublie d'un message à l'autre",
+  "sujet": "un agent qui oublie d'un message à l'autre",
+  "probleme": "un agent n8n qui oublie d'un message à l'autre",
+  "geste": "sous-nœud Simple Memory ; Session Key = identifiant du chat Telegram en texte (.toString()) ; Context Window Length ; mode queue",
+  "outils": [
+    "n8n"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "web",
+  "serie": 4,
+  "statut": "ecarte",
+  "raison": "pas gardé parmi les bases",
+  "fichiers": {
+    "script": "hyper/scripts/memoire.json",
+    "film": "hyper/films/memoire.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 4 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "ecarte",
+      "note": "pas gardé parmi les bases"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

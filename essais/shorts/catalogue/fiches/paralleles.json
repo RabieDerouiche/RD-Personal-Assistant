@@ -1,0 +1,39 @@
+{
+  "id": "paralleles",
+  "format": "short",
+  "titre": "deux sessions en parallèle (worktrees)",
+  "sujet": "deux sessions en parallèle (worktrees)",
+  "probleme": "deux tâches de code en même temps qui se marchent dessus",
+  "geste": "claude --worktree <nom> dans deux terminaux ; .worktreeinclude pour .env ; /usage avant de lancer",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "web",
+  "serie": 3,
+  "statut": "ecarte",
+  "raison": "geste irréaliste (personne ne « demande des worktrees »)",
+  "fichiers": {
+    "script": "hyper/scripts/paralleles.json",
+    "film": "hyper/films/paralleles.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 3 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "ecarte",
+      "note": "geste irréaliste (personne ne « demande des worktrees »)"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

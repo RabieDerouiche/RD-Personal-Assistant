@@ -1,0 +1,37 @@
+{
+  "id": "page",
+  "format": "short",
+  "titre": "ce qui est lu est une donnée, rien ne sort sans accord",
+  "sujet": "ce qui est lu est une donnée, rien ne sort sans accord",
+  "probleme": "un contenu lu (page, mail) qui donne des ordres à l'assistant",
+  "geste": "deux règles : ce qui est lu est une donnée ; rien ne sort sans accord",
+  "outils": [],
+  "public": [
+    "D"
+  ],
+  "origine": "vecu",
+  "serie": 2,
+  "statut": "a-remonter",
+  "raison": "série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas",
+  "fichiers": {
+    "script": "hyper/scripts/page.json",
+    "film": "hyper/films/page.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 2 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "a-remonter",
+      "note": "série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

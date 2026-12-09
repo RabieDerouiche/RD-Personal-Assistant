@@ -1,0 +1,35 @@
+{
+  "id": "eclaireur",
+  "format": "short",
+  "titre": "un sous-agent en lecture seule sur un petit modèle",
+  "sujet": "un sous-agent en lecture seule sur un petit modèle",
+  "probleme": "une session lourde relit tout à chaque appel, coûteuse pour une simple lecture",
+  "geste": "un sous-agent en lecture seule sur un modèle léger : le fichier .claude/agents/<nom>.md et ses quatre champs",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "C",
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": 1,
+  "statut": "essai",
+  "raison": "série faite pour choisir un style",
+  "fichiers": {
+    "script": "hyper/scripts/eclaireur.json",
+    "film": "hyper/films/eclaireur.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-08",
+      "statut": "essai",
+      "note": "série 1 rendue"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

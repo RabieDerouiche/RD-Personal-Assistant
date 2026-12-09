@@ -1,0 +1,35 @@
+{
+  "id": "fenetre",
+  "format": "short",
+  "titre": "`/usage` avant de lancer, une réserve partagée",
+  "sujet": "`/usage` avant de lancer, une réserve partagée",
+  "probleme": "la réserve d'usage vidée trop vite",
+  "geste": "/usage avant de lancer, et trois règles pour ne pas vider une réserve partagée",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "D",
+    "C"
+  ],
+  "origine": "vecu",
+  "serie": 1,
+  "statut": "essai",
+  "raison": "série faite pour choisir un style",
+  "fichiers": {
+    "script": "hyper/scripts/fenetre.json",
+    "film": "hyper/films/fenetre.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-08",
+      "statut": "essai",
+      "note": "série 1 rendue"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

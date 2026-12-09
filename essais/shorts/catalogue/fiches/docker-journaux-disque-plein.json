@@ -1,0 +1,35 @@
+{
+  "id": "docker-journaux-disque-plein",
+  "format": "short",
+  "titre": "Les journaux qui remplissent le disque",
+  "sujet": "Les journaux qui remplissent le disque",
+  "probleme": "un serveur plein sans raison visible",
+  "geste": "journaux de Docker bornés (taille, rotation)",
+  "outils": [],
+  "public": [
+    "C",
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [
+    "Ton serveur est plein, et tu n'as rien installé de nouveau ?",
+    "Docker garde tout ce que tes conteneurs écrivent, sans limite, tant que tu ne lui en donnes pas.",
+    "Le geste : une taille maximale et un nombre de fichiers pour ses journaux, dans son fichier de réglages, à l'écran.",
+    "Limite : ça vaut pour les conteneurs créés après ; les anciens se recréent."
+  ],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

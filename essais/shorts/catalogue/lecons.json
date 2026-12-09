@@ -1,0 +1,91 @@
+[
+  {
+    "id": "trois-styles-gardes-papier-decoupe-clair",
+    "texte": "Trois styles gardés : papier découpé clair, éditorial clair à grande typographie, sombre à cartes translucides (verre)",
+    "pourquoi": "choisis sur cinq maquettes",
+    "vue_sur": [
+      "serie-1"
+    ],
+    "date": "2026-12-08"
+  },
+  {
+    "id": "viser-plus-haut-que-le-grand",
+    "texte": "Viser plus haut que le grand débutant, sans tomber dans la niche des développeurs",
+    "pourquoi": "la série 2 était trop simple",
+    "vue_sur": [
+      "serie-2"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "un-vrai-probleme-que-des-gens",
+    "texte": "Un vrai problème que des gens ont, jamais un faux",
+    "pourquoi": "un faux problème ne retient personne et décrédibilise",
+    "vue_sur": [
+      "serie-3"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "l-outil-nomme-et-montre-des",
+    "texte": "L'outil nommé et montré dès la première image",
+    "pourquoi": "découvert au milieu, le spectateur ne sait pas s'il est concerné",
+    "vue_sur": [
+      "serie-3"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "le-geste-que-les-gens-font",
+    "texte": "Le geste que les gens font vraiment (l'interface, le réglage), pas une commande que personne ne tape ni une évidence",
+    "pourquoi": "sinon rien à refaire chez soi, ou rien d'appris",
+    "vue_sur": [
+      "serie-3"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "contexte-d-abord-la-situation-pourquoi",
+    "texte": "Contexte d'abord (la situation, pourquoi ça coince), puis la solution expliquée sans se presser ; durée libre",
+    "pourquoi": "la série 3 allait trop vite à la solution",
+    "vue_sur": [
+      "serie-3",
+      "serie-4"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "melanger-les-outils-et-les-publics",
+    "texte": "Mélanger les outils et les publics d'une série à l'autre ; un Short peut ne viser qu'un public",
+    "pourquoi": "une chaîne pour tous, pas chaque film",
+    "vue_sur": [
+      "serie-4"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "le-vecu-fait-les-meilleurs-sujets",
+    "texte": "Le vécu fait les meilleurs sujets (clé qui fait payer, bot muet, fichier d'instructions commun)",
+    "pourquoi": "concret, prouvé, rare en ligne",
+    "vue_sur": [
+      "serie-4"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "ne-jamais-ecrire-sur-un-outil",
+    "texte": "Ne jamais écrire sur un outil qu'on utilise comme si on le découvrait",
+    "pourquoi": "on perd le vécu, qui est la valeur du film",
+    "vue_sur": [
+      "nod"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "id": "les-series-se-construisent-sur-les",
+    "texte": "Les séries se construisent sur les bases, pas de zéro",
+    "pourquoi": "on améliore ce qui marche au lieu de tout rejouer",
+    "vue_sur": [],
+    "date": "2026-12-09"
+  }
+]

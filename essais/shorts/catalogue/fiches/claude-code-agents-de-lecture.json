@@ -1,0 +1,34 @@
+{
+  "id": "claude-code-agents-de-lecture",
+  "format": "short",
+  "titre": "Claude Code : des agents moins chers pour lire",
+  "sujet": "Claude Code : des agents moins chers pour lire",
+  "probleme": "une session lourde relit tout à chaque appel",
+  "geste": "la lecture confiée à un agent en lecture seule sur un petit modèle",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "C",
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [],
+  "voir_aussi": [
+    "eclaireur"
+  ],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

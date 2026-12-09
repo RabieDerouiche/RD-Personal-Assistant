@@ -1,0 +1,36 @@
+{
+  "id": "claude-code-tache-longue-reprise",
+  "format": "short",
+  "titre": "Claude Code : une tâche longue qui reprend seule",
+  "sujet": "Claude Code : une tâche longue qui reprend seule",
+  "probleme": "la limite coupe le travail",
+  "geste": "sauvegarder l'étape, note de reprise, relance à la levée",
+  "outils": [
+    "Claude Code"
+  ],
+  "public": [
+    "S"
+  ],
+  "origine": "vecu",
+  "serie": null,
+  "statut": "idee",
+  "raison": "",
+  "fichiers": {},
+  "ebauche": [
+    "Claude Code s'arrête à la limite d'usage au milieu d'une longue tâche ?",
+    "Sans trace écrite, la session suivante repart de zéro.",
+    "Le geste : chaque étape finie est sauvegardée avec une note de reprise ; au réveil, il reprend là.",
+    "Limite : une étape à moitié faite se refait."
+  ],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "idee",
+      "note": "reprise de sujets.md"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

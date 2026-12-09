@@ -1,0 +1,41 @@
+{
+  "id": "mcp",
+  "format": "short",
+  "titre": "brancher un serveur MCP",
+  "sujet": "brancher un serveur MCP",
+  "probleme": "brancher un outil externe à son agent",
+  "geste": "claude mcp add --transport http <nom> <url> ; /mcp ; --scope project et .mcp.json",
+  "outils": [
+    "Claude Code",
+    "n8n",
+    "Hermes"
+  ],
+  "public": [
+    "C"
+  ],
+  "origine": "web",
+  "serie": 3,
+  "statut": "ecarte",
+  "raison": "geste évident (ajouter un MCP en ligne de commande)",
+  "fichiers": {
+    "script": "hyper/scripts/mcp.json",
+    "film": "hyper/films/mcp.html"
+  },
+  "ebauche": [],
+  "voir_aussi": [],
+  "historique": [
+    {
+      "date": "2026-12-09",
+      "statut": "brouillon",
+      "note": "série 3 : écrit et rendu, en attente d'avis"
+    },
+    {
+      "date": "2026-12-09",
+      "statut": "ecarte",
+      "note": "geste évident (ajouter un MCP en ligne de commande)"
+    }
+  ],
+  "lot": null,
+  "publications": [],
+  "mesures": {}
+}

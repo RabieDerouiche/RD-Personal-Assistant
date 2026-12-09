@@ -53,7 +53,7 @@ sur la voix réelle, dernière phrase complète.** **Troisième série (9/12) : 
 Agent) ; règles ajoutées à la skill.** Chaque Short donne un geste à refaire, relu
 dans une documentation officielle. Les cinq
 premières maquettes (Remotion, `essais/shorts/motion/`) restent ; seul leur `voix.mjs` sert encore. Rien de publié, aucun compte,
-voix d'essai (Piper), pas de musique. Reste : son avis sur la quatrième série, puis la voix définitive.
+voix d'essai (Piper), pas de musique. Depuis le 9/12/2026, tout film ou idée a sa fiche dans `essais/shorts/catalogue/` (statut, raison, leçons ; carnet généré, banc `shorts-catalogue`). Reste : retoucher les bases (cle, agents, telegram, hermes), remonter la série 2, puis refaire `nod` du vécu.
 
 **Chantier : les sujets, ses affaires menées de A à Z par JARVIS (0.185.0).** Détail : `docs/sujets.md` (référence),
 `docs/jarvis-os.md` (0.185.0), `docs/journal-jarvis.md` (8/12), `docs/openbot.md` (8/12).
