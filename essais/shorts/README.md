@@ -61,11 +61,12 @@ film ; ils entreront dans un lot de sortie une fois revus. Ce qui reste connu à
 | `cle` | `scripts/bases/cle.json` | bord droit TikTok ; titre de boucle sous 2 s |
 | `agents` | `scripts/bases/agents.json` | bord droit TikTok ; titre de boucle sous 2 s |
 | `telegram` | `scripts/bases/telegram.json` | bord droit TikTok ; titre de boucle sous 2 s |
+| `hermes` | `scripts/bases/hermes.json` | série 3 : à remettre au cadre de la série 4 (contexte d'abord, durée libre) ; faits à revérifier |
 
-Les séries 1 à 3 n'y ont encore aucun film : à ajouter quand une base y est désignée.
+Statut de chaque film, écartés compris : `carnet.md`.
 
 Brouillon en attente : `nod` (script et film écrits, ni voix ni rendu), écrit d'après la doc publique au lieu de notre
-expérience de Nod (`docs/nod.md`) : à reprendre de là.
+expérience de Nod (`docs/nod.md`) : à refaire du vécu, après les bases.
 
 Écartées après recherche : les demandes d'autorisation sans fin de Claude Code (la doc fait du mode auto le mode de départ
 des sessions interactives depuis la v2.1.283 : sujet périmé à la sortie) ; le bot Telegram ouvert à tous (Hermes Agent et
