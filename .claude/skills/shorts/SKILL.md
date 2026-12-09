@@ -123,6 +123,11 @@ lues dans la conversation. D'où la répartition :
   défauts restants) ou une session neuve qui part de ce fichier et de `essais/shorts/README.md`.
 - Pas de plugin : aucun plugin HyperFrames au catalogue (9/12/2026) ; celui de Remotion sert l'ancien moteur ; « watch-video »
   refait ce que font déjà `vues` et `ecouter.py`.
+- **Higgsfield** (examiné le 9/12/2026, non installé) : clips filmés par IA, pas du motion design ; CLI, skills et MCP
+  officiels liés à un compte payant (crédits qui expirent chaque mois, coût d'un clip non publié) ; Higgsfield peut
+  entraîner ses modèles sur ce qu'on y met ; YouTube ne rémunère pas les clips IA génériques assemblés en série. Seul usage
+  plausible : un fond unique pour un sujet qui le demande, ce que font déjà les images libres de droits. Sources : conditions
+  `higgsfield.ai/terms` (art. 4.4, 10.4), `higgsfield.ai/pricing.md`, aide YouTube `support.google.com/youtube/answer/1311392`.
 
 ## HyperFrames : ce qui est sûr, ce qui ne se lance pas
 
