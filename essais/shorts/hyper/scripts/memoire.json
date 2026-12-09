@@ -18,28 +18,28 @@
   },
   {
    "scene": "contexte",
-   "dit": "Dans le chat de test, il se souvient. Branché sur Télégramme, il repart de zéro à chaque message.",
-   "sous": "Dans le chat de test, il se souvient. Branché sur Telegram, il repart de zéro à chaque message."
+   "dit": "Chaque message lance une exécution neuve : sans mémoire, l'agent ne voit que le dernier.",
+   "sous": "Chaque message lance une exécution neuve : sans mémoire, l'agent ne voit que le dernier."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Alors tu branches le sous-nœud simple mémori. Dans le chat de test, il se souvient. Sur Télégramme, toujours rien.",
+   "sous": "Alors tu branches le sous-nœud Simple Memory. Dans le chat de test, il se souvient. Sur Telegram, toujours rien."
   },
   {
    "scene": "pourquoi",
-   "dit": "Chaque message lance une exécution neuve. Sans mémoire branchée, l'agent ne voit que le dernier.",
-   "sous": "Chaque message lance une exécution neuve. Sans mémoire branchée, l'agent ne voit que le dernier."
-  },
-  {
-   "scene": "pourquoi",
-   "dit": "Et seul le chat de test fournit un identifiant de conversation. Avec Télégramme, c'est à toi de le donner.",
-   "sous": "Et seul le chat de test fournit un identifiant de conversation. Avec Telegram, c'est à toi de le donner."
-  },
-  {
-   "scene": "branche",
-   "dit": "Sous le nœud de l'agent, branche le sous-nœud simple mémori.",
-   "sous": "Sous le nœud de l'agent, branche le sous-nœud Simple Memory."
+   "dit": "La mémoire range l'historique sous une clé de session. Le déclencheur de chat de ène huit ène la fournit tout seul. Télégramme, non.",
+   "sous": "La mémoire range l'historique sous une clé de session. Le déclencheur de chat de n8n la fournit tout seul. Telegram, non."
   },
   {
    "scene": "cle",
-   "dit": "Dans sa clé de session, mets l'identifiant du chat Télégramme, converti en texte. L'expression est à l'écran.",
-   "sous": "Dans sa clé de session, mets l'identifiant du chat Telegram, converti en texte. L'expression est à l'écran."
+   "dit": "Dans cette clé de session, mets l'identifiant du chat Télégramme. L'expression est à l'écran.",
+   "sous": "Dans cette clé de session, mets l'identifiant du chat Telegram. L'expression est à l'écran."
+  },
+  {
+   "scene": "cle",
+   "dit": "Et convertis-le en texte : un nombre fait échouer la mémoire.",
+   "sous": "Et convertis-le en texte : un nombre fait échouer la mémoire."
   },
   {
    "scene": "cle",
@@ -48,18 +48,18 @@
   },
   {
    "scene": "fenetre",
-   "dit": "Un dernier réglage fixe combien d'échanges il relit : assez pour suivre, sans alourdir chaque appel.",
-   "sous": "Un dernier réglage fixe combien d'échanges il relit : assez pour suivre, sans alourdir chaque appel."
+   "dit": "Le réglage affiché à l'écran décide combien d'échanges il relit. Plus il est grand, plus chaque appel est lourd.",
+   "sous": "Le réglage affiché à l'écran décide combien d'échanges il relit. Plus il est grand, plus chaque appel est lourd."
   },
   {
    "scene": "limite",
-   "dit": "Une limite : en mode file d'attente, cette mémoire simple ne marche pas en production. Il faut alors une mémoire en base de données.",
-   "sous": "Une limite : en mode file d'attente, cette mémoire simple ne marche pas en production. Il faut alors une mémoire en base de données."
+   "dit": "Une limite : si ton ène huit ène répartit le travail en mode file d'attente, cette mémoire simple ne marche pas en production.",
+   "sous": "Une limite : si ton n8n répartit le travail en mode file d'attente (queue), cette mémoire simple ne marche pas en production."
   },
   {
    "scene": "fin",
-   "dit": "Une mémoire, et une clé par conversation : c'est tout ce qui lui manquait.",
-   "sous": "Une mémoire, et une clé par conversation : c'est tout ce qui lui manquait."
+   "dit": "Il te faudra alors une autre mémoire, stockée dans une base de données.",
+   "sous": "Il te faudra alors une autre mémoire, stockée dans une base de données."
   }
  ]
 }

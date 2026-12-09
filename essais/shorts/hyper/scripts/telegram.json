@@ -13,23 +13,23 @@
  "phrases": [
   {
    "scene": "accroche",
-   "dit": "Ton Hermès sur Télégramme reste muet, ou te répond : non autorisé ?",
+   "dit": "Ton Hermès Agent sur Télégramme reste muet, ou te répond : non autorisé ?",
    "sous": "Ton Hermes Agent sur Telegram reste muet, ou te répond « non autorisé » ?"
   },
   {
    "scene": "contexte",
-   "dit": "Tu as créé le bot, collé son jeton, la passerelle tourne… et rien.",
-   "sous": "Tu as créé le bot, collé son jeton, la passerelle tourne… et rien."
+   "dit": "Tu as créé le bot, collé son jeton, son code secret. La passerelle, qui relie Hermès à Télégramme, tourne… et rien.",
+   "sous": "Tu as créé le bot, collé son jeton, son code secret. La passerelle, qui relie Hermes à Telegram, tourne… et rien."
   },
   {
    "scene": "pourquoi",
-   "dit": "C'est voulu : sans liste d'utilisateurs autorisés, Hermès refuse tout le monde, par sécurité.",
-   "sous": "C'est voulu : sans liste d'utilisateurs autorisés, Hermes refuse tout le monde, par sécurité."
+   "dit": "C'est voulu : sans liste d'utilisateurs autorisés, Hermès n'accepte personne, par sécurité.",
+   "sous": "C'est voulu : sans liste d'utilisateurs autorisés, Hermes n'accepte personne, par sécurité."
   },
   {
    "scene": "pourquoi",
-   "dit": "Ton bot est public : n'importe qui peut trouver son nom et lui écrire. Et Hermès agit sur ta machine.",
-   "sous": "Ton bot est public : n'importe qui peut trouver son nom et lui écrire. Et Hermes agit sur ta machine."
+   "dit": "Car n'importe qui peut trouver le nom de ton bot et lui écrire. Et Hermès peut agir sur ta machine.",
+   "sous": "Car n'importe qui peut trouver le nom de ton bot et lui écrire. Et Hermes peut agir sur ta machine."
   },
   {
    "scene": "id",
@@ -38,8 +38,8 @@
   },
   {
    "scene": "id",
-   "dit": "Pour l'obtenir, écris à iouzeur info bott : il te le renvoie.",
-   "sous": "Pour l'obtenir, écris à @userinfobot : il te le renvoie."
+   "dit": "Pour l'obtenir, la documentation cite un bot tiers, iouzeur info bott : écris-lui, il te le renvoie.",
+   "sous": "Pour l'obtenir, la documentation cite un bot tiers, @userinfobot : écris-lui, il te le renvoie."
   },
   {
    "scene": "setup",
@@ -53,18 +53,18 @@
   },
   {
    "scene": "setup",
-   "dit": "Redémarre la passerelle, et réécris-lui.",
-   "sous": "Redémarre la passerelle, et réécris-lui."
+   "dit": "La liste est lue au démarrage : redémarre la passerelle, et réécris-lui.",
+   "sous": "La liste est lue au démarrage : redémarre la passerelle, et réécris-lui."
   },
   {
    "scene": "tous",
-   "dit": "Ne cède pas à l'option qui autorise tout le monde : la doc dit de s'en servir avec une extrême prudence.",
-   "sous": "Ne cède pas à l'option qui autorise tout le monde : la doc dit de s'en servir avec une extrême prudence."
+   "dit": "Il existe une option qui autorise tout le monde. La documentation demande de s'en servir avec une extrême prudence.",
+   "sous": "Il existe une option qui autorise tout le monde. La documentation demande de s'en servir avec une extrême prudence."
   },
   {
    "scene": "fin",
-   "dit": "La liste choisit qui lui parle. Le jeton du bot, lui, reste un secret à garder.",
-   "sous": "La liste choisit qui lui parle. Le jeton du bot, lui, reste un secret à garder."
+   "dit": "La liste filtre qui lui parle. Elle ne protège plus rien si le jeton du bot fuit.",
+   "sous": "La liste filtre qui lui parle. Elle ne protège plus rien si le jeton du bot fuit."
   }
  ]
 }

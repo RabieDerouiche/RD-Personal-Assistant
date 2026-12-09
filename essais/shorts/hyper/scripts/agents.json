@@ -18,8 +18,8 @@
   },
   {
    "scene": "contexte",
-   "dit": "Chaque outil a son fichier : Claude point èm dé, jémini point èm dé, agents point èm dé pour Codex ou Cursor.",
-   "sous": "Chaque outil a son fichier : CLAUDE.md, GEMINI.md, AGENTS.md pour Codex ou Cursor."
+   "dit": "Chaque outil lit ses consignes dans son propre fichier : Claude point èm dé, jémini point èm dé, agents point èm dé pour Codex ou Cursor.",
+   "sous": "Chaque outil lit ses consignes dans son propre fichier : CLAUDE.md, GEMINI.md, AGENTS.md pour Codex ou Cursor."
   },
   {
    "scene": "contexte",
@@ -38,8 +38,8 @@
   },
   {
    "scene": "claude",
-   "dit": "Claude Code le lit tout seul depuis sa version deux point un point deux cent soixante-dix-sept, tant que le projet n'a pas de Claude point èm dé.",
-   "sous": "Claude Code le lit tout seul depuis sa version 2.1.277, tant que le projet n'a pas de CLAUDE.md."
+   "dit": "Claude Code le lit tout seul depuis une version récente, indiquée à l'écran. À une condition : pas de Claude point èm dé dans le projet.",
+   "sous": "Claude Code le lit tout seul depuis une version récente, indiquée à l'écran. À une condition : pas de CLAUDE.md dans le projet."
   },
   {
    "scene": "import",
@@ -53,18 +53,18 @@
   },
   {
    "scene": "gemini",
-   "dit": "Pour Jémini, une ligne dans sétingues point jésonne : son fichier de contexte devient agents point èm dé.",
-   "sous": "Pour Gemini CLI, une ligne dans settings.json : son fichier de contexte devient AGENTS.md."
+   "dit": "Pour Jémini, dans son fichier de réglages, à l'écran, ajoute agents point èm dé à la liste des fichiers de contexte.",
+   "sous": "Pour Gemini CLI, dans son fichier de réglages, settings.json, ajoute AGENTS.md à la liste des fichiers de contexte."
   },
   {
    "scene": "piege",
-   "dit": "Piège : un Claude point èm dé dans un dossier parent suffit, lui aussi, à masquer ton fichier commun.",
-   "sous": "Piège : un CLAUDE.md dans un dossier parent suffit, lui aussi, à masquer ton fichier commun."
+   "dit": "Un piège : un Claude point èm dé dans un dossier parent suffit, lui aussi, à masquer ton fichier commun.",
+   "sous": "Un piège : un CLAUDE.md dans un dossier parent suffit, lui aussi, à masquer ton fichier commun."
   },
   {
    "scene": "fin",
-   "dit": "Un seul fichier à tenir, et tous tes outils suivent enfin les mêmes règles.",
-   "sous": "Un seul fichier à tenir, et tous tes outils suivent enfin les mêmes règles."
+   "dit": "Un seul fichier à tenir, donc. Mais vérifie une fois que chacun de tes outils le lit vraiment.",
+   "sous": "Un seul fichier à tenir, donc. Mais vérifie une fois que chacun de tes outils le lit vraiment."
   }
  ]
 }

@@ -13,8 +13,8 @@
  "phrases": [
   {
    "scene": "accroche",
-   "dit": "Grok, Tchatte gé pé té, Jémini, Claude : ce que tu leur écris peut servir à entraîner leurs modèles.",
-   "sous": "Grok, ChatGPT, Gemini, Claude : ce que tu leur écris peut servir à entraîner leurs modèles."
+   "dit": "Grok, Tchatte gé pé té, Jémini, Claude : ce que tu leur écris peut servir à améliorer leurs prochaines versions.",
+   "sous": "Grok, ChatGPT, Gemini, Claude : ce que tu leur écris peut servir à améliorer leurs prochaines versions."
   },
   {
    "scene": "contexte",
@@ -23,8 +23,8 @@
   },
   {
    "scene": "contexte",
-   "dit": "Chez les quatre, un réglage décide si tes conversations aident à entraîner les prochains modèles. Voici où il se trouve.",
-   "sous": "Chez les quatre, un réglage décide si tes conversations aident à entraîner les prochains modèles. Voici où il se trouve."
+   "dit": "Ça s'appelle l'entraînement. Chez chacun, un réglage décide si tes conversations y servent. Voici où il se trouve.",
+   "sous": "Ça s'appelle l'entraînement. Chez chacun, un réglage décide si tes conversations y servent. Voici où il se trouve."
   },
   {
    "scene": "chatgpt",
@@ -38,23 +38,23 @@
   },
   {
    "scene": "gemini",
-   "dit": "Chez Jémini, c'est l'historique : coupe-le, ou passe en chat temporaire, qui ne sert pas à l'entraînement.",
-   "sous": "Chez Gemini, c'est l'historique : coupe-le, ou passe en chat temporaire, qui ne sert pas à l'entraînement."
+   "dit": "Chez Jémini, passe en chat temporaire : il ne sert pas à l'entraînement.",
+   "sous": "Chez Gemini, passe en chat temporaire : il ne sert pas à l'entraînement."
   },
   {
    "scene": "grok",
-   "dit": "Chez Grok : réglages du profil, puis contrôle des données.",
-   "sous": "Chez Grok : réglages du profil, puis contrôle des données."
+   "dit": "Chez Grok, c'est dans les réglages du profil, partie contrôle des données. Le nom de l'option peut changer : lis-le avant de couper.",
+   "sous": "Chez Grok, c'est dans les réglages du profil, partie contrôle des données. Le nom de l'option peut changer : lis-le avant de couper."
   },
   {
    "scene": "limites",
-   "dit": "Deux limites. Un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement.",
-   "sous": "Deux limites. Un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement."
+   "dit": "Deux limites. Chez Tchatte gé pé té, un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement.",
+   "sous": "Deux limites. Chez ChatGPT, un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement."
   },
   {
    "scene": "limites",
-   "dit": "Et couper ne supprime rien : chez Tchatte gé pé té, tes anciennes conversations restent enregistrées.",
-   "sous": "Et couper ne supprime rien : chez ChatGPT, tes anciennes conversations restent enregistrées."
+   "dit": "Et couper ne supprime rien : tes anciennes conversations restent enregistrées.",
+   "sous": "Et couper ne supprime rien : tes anciennes conversations restent enregistrées."
   },
   {
    "scene": "fin",

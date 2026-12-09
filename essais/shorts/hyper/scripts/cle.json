@@ -18,8 +18,8 @@
   },
   {
    "scene": "contexte",
-   "dit": "Le scénario : une clé d'API traîne dans ton terminal, ajoutée un jour pour un autre projet.",
-   "sous": "Le scénario : une clé d'API traîne dans ton terminal, ajoutée un jour pour un autre projet."
+   "dit": "Le scénario : une clé d'API, un code d'accès payé à l'usage, traîne dans ton terminal. Ajoutée un jour pour un autre projet.",
+   "sous": "Le scénario : une clé d'API, un code d'accès payé à l'usage, traîne dans ton terminal. Ajoutée un jour pour un autre projet."
   },
   {
    "scene": "ordre",
@@ -33,8 +33,8 @@
   },
   {
    "scene": "ordre",
-   "dit": "Chaque demande part alors au tarif de l'API, sur tes crédits, pas sur ton forfait.",
-   "sous": "Chaque demande part alors au tarif de l'API, sur tes crédits, pas sur ton forfait."
+   "dit": "Chaque demande est alors facturée à l'usage, au prix de l'A, P, I, et non sur ton forfait.",
+   "sous": "Chaque demande est alors facturée à l'usage, au tarif de l'API, et non sur ton forfait."
   },
   {
    "scene": "status",
@@ -43,13 +43,13 @@
   },
   {
    "scene": "retirer",
-   "dit": "Si c'est la clé : quitte, retire la variable avec la commande à l'écran, puis relance.",
-   "sous": "Si c'est la clé : quitte, retire la variable avec la commande à l'écran, puis relance."
+   "dit": "Si c'est la clé : elle vient d'une variable d'environnement, un réglage que garde ton terminal. Son nom est à l'écran.",
+   "sous": "Si c'est la clé : elle vient d'une variable d'environnement, un réglage que garde ton terminal. Son nom est à l'écran."
   },
   {
    "scene": "retirer",
-   "dit": "Pour que ça tienne, enlève aussi la ligne de ton profil de terminal, là où elle a été ajoutée.",
-   "sous": "Pour que ça tienne, enlève aussi la ligne de ton profil de terminal, là où elle a été ajoutée."
+   "dit": "Quitte, retire-la avec la commande affichée, puis relance. Et enlève sa ligne de ton profil de terminal, pour que ça tienne.",
+   "sous": "Quitte, retire-la avec la commande affichée, puis relance. Et enlève sa ligne de ton profil de terminal, pour que ça tienne."
   },
   {
    "scene": "config",
@@ -58,13 +58,13 @@
   },
   {
    "scene": "limite",
-   "dit": "Attention aux scripts : avec l'option tiret p, la clé est toujours utilisée, sans question.",
-   "sous": "Attention aux scripts : avec l'option -p, la clé est toujours utilisée, sans question."
+   "dit": "Attention aux scripts : en mode sans interface, avec l'option tiret p, la clé est toujours utilisée.",
+   "sous": "Attention aux scripts : en mode sans interface, avec l'option -p, la clé est toujours utilisée."
   },
   {
    "scene": "fin",
-   "dit": "Un coup d'œil à slash status avant une longue session, et la facture n'a plus rien d'une surprise.",
-   "sous": "Un coup d'œil à /status avant une longue session, et la facture n'a plus rien d'une surprise."
+   "dit": "Slash status ne rembourse rien de ce qui est passé, mais il t'évite la prochaine surprise.",
+   "sous": "/status ne rembourse rien de ce qui est passé, mais il t'évite la prochaine surprise."
   }
  ]
 }
