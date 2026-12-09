@@ -1,0 +1,70 @@
+{
+ "id": "cle",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Claude Code : la clé qui fait payer deux fois",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "barres",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Abonné à Claude, et Claude Code te facture quand même à l'usage ?",
+   "sous": "Abonné à Claude, et Claude Code te facture quand même à l'usage ?"
+  },
+  {
+   "scene": "contexte",
+   "dit": "Le scénario : une clé d'API traîne dans ton terminal, ajoutée un jour pour un autre projet.",
+   "sous": "Le scénario : une clé d'API traîne dans ton terminal, ajoutée un jour pour un autre projet."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Or Claude Code choisit sa connexion dans un ordre fixe, et cette clé passe avant ton abonnement.",
+   "sous": "Or Claude Code choisit sa connexion dans un ordre fixe, et cette clé passe avant ton abonnement."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Au lancement, il te demande s'il doit l'utiliser. Un oui distrait, et c'est retenu.",
+   "sous": "Au lancement, il te demande s'il doit l'utiliser. Un oui distrait, et c'est retenu."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Chaque demande part alors au tarif de l'API, sur tes crédits, pas sur ton forfait.",
+   "sous": "Chaque demande part alors au tarif de l'API, sur tes crédits, pas sur ton forfait."
+  },
+  {
+   "scene": "status",
+   "dit": "Pour savoir où tu en es, tape slash status : la méthode active s'affiche.",
+   "sous": "Pour savoir où tu en es, tape /status : la méthode active s'affiche."
+  },
+  {
+   "scene": "retirer",
+   "dit": "Si c'est la clé : quitte, retire la variable avec la commande à l'écran, puis relance.",
+   "sous": "Si c'est la clé : quitte, retire la variable avec la commande à l'écran, puis relance."
+  },
+  {
+   "scene": "retirer",
+   "dit": "Pour que ça tienne, enlève aussi la ligne de ton profil de terminal, là où elle a été ajoutée.",
+   "sous": "Pour que ça tienne, enlève aussi la ligne de ton profil de terminal, là où elle a été ajoutée."
+  },
+  {
+   "scene": "config",
+   "dit": "Tu gardes la clé pour un autre outil ? Dans slash config, coupe l'option de clé personnalisée.",
+   "sous": "Tu gardes la clé pour un autre outil ? Dans /config, coupe l'option de clé personnalisée."
+  },
+  {
+   "scene": "limite",
+   "dit": "Attention aux scripts : avec l'option tiret p, la clé est toujours utilisée, sans question.",
+   "sous": "Attention aux scripts : avec l'option -p, la clé est toujours utilisée, sans question."
+  },
+  {
+   "scene": "fin",
+   "dit": "Un coup d'œil à slash status avant une longue session, et la facture n'a plus rien d'une surprise.",
+   "sous": "Un coup d'œil à /status avant une longue session, et la facture n'a plus rien d'une surprise."
+  }
+ ]
+}

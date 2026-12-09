@@ -1,0 +1,65 @@
+{
+ "id": "entrainement",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Tes conversations entraînent-elles le modèle ?",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "anneaux",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Grok, Tchatte gé pé té, Jémini, Claude : ce que tu leur écris peut servir à entraîner leurs modèles.",
+   "sous": "Grok, ChatGPT, Gemini, Claude : ce que tu leur écris peut servir à entraîner leurs modèles."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Un contrat, un mail de travail, une question de santé : tout passe par le même chat.",
+   "sous": "Un contrat, un mail de travail, une question de santé : tout passe par le même chat."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Chez les quatre, un réglage décide si tes conversations aident à entraîner les prochains modèles. Voici où il se trouve.",
+   "sous": "Chez les quatre, un réglage décide si tes conversations aident à entraîner les prochains modèles. Voici où il se trouve."
+  },
+  {
+   "scene": "chatgpt",
+   "dit": "Chez Tchatte gé pé té : réglages, contrôle des données, puis l'option d'amélioration du modèle pour tous.",
+   "sous": "Chez ChatGPT : réglages, contrôle des données, puis l'option d'amélioration du modèle pour tous."
+  },
+  {
+   "scene": "claude",
+   "dit": "Chez Claude : réglages, confidentialité, et l'interrupteur d'aide à l'amélioration des modèles.",
+   "sous": "Chez Claude : réglages, confidentialité, et l'interrupteur d'aide à l'amélioration des modèles."
+  },
+  {
+   "scene": "gemini",
+   "dit": "Chez Jémini, c'est l'historique : coupe-le, ou passe en chat temporaire, qui ne sert pas à l'entraînement.",
+   "sous": "Chez Gemini, c'est l'historique : coupe-le, ou passe en chat temporaire, qui ne sert pas à l'entraînement."
+  },
+  {
+   "scene": "grok",
+   "dit": "Chez Grok : réglages du profil, puis contrôle des données.",
+   "sous": "Chez Grok : réglages du profil, puis contrôle des données."
+  },
+  {
+   "scene": "limites",
+   "dit": "Deux limites. Un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement.",
+   "sous": "Deux limites. Un pouce levé ou baissé peut encore envoyer la conversation à l'entraînement."
+  },
+  {
+   "scene": "limites",
+   "dit": "Et couper ne supprime rien : chez Tchatte gé pé té, tes anciennes conversations restent enregistrées.",
+   "sous": "Et couper ne supprime rien : chez ChatGPT, tes anciennes conversations restent enregistrées."
+  },
+  {
+   "scene": "fin",
+   "dit": "Le réglage protège la suite. Ce qui ne doit jamais sortir, ne le colle pas.",
+   "sous": "Le réglage protège la suite. Ce qui ne doit jamais sortir, ne le colle pas."
+  }
+ ]
+}

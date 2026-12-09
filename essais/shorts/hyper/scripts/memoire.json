@@ -1,0 +1,65 @@
+{
+ "id": "memoire",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "n8n : l'agent qui t'oublie",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "vagues",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Ton agent ène huit ène oublie ton prénom dès le deuxième message ?",
+   "sous": "Ton agent n8n oublie ton prénom dès le deuxième message ?"
+  },
+  {
+   "scene": "contexte",
+   "dit": "Dans le chat de test, il se souvient. Branché sur Télégramme, il repart de zéro à chaque message.",
+   "sous": "Dans le chat de test, il se souvient. Branché sur Telegram, il repart de zéro à chaque message."
+  },
+  {
+   "scene": "pourquoi",
+   "dit": "Chaque message lance une exécution neuve. Sans mémoire branchée, l'agent ne voit que le dernier.",
+   "sous": "Chaque message lance une exécution neuve. Sans mémoire branchée, l'agent ne voit que le dernier."
+  },
+  {
+   "scene": "pourquoi",
+   "dit": "Et seul le chat de test fournit un identifiant de conversation. Avec Télégramme, c'est à toi de le donner.",
+   "sous": "Et seul le chat de test fournit un identifiant de conversation. Avec Telegram, c'est à toi de le donner."
+  },
+  {
+   "scene": "branche",
+   "dit": "Sous le nœud de l'agent, branche le sous-nœud simple mémori.",
+   "sous": "Sous le nœud de l'agent, branche le sous-nœud Simple Memory."
+  },
+  {
+   "scene": "cle",
+   "dit": "Dans sa clé de session, mets l'identifiant du chat Télégramme, converti en texte. L'expression est à l'écran.",
+   "sous": "Dans sa clé de session, mets l'identifiant du chat Telegram, converti en texte. L'expression est à l'écran."
+  },
+  {
+   "scene": "cle",
+   "dit": "Chaque personne a ainsi sa propre conversation. Avec une clé fixe, tout le monde partagerait la même mémoire.",
+   "sous": "Chaque personne a ainsi sa propre conversation. Avec une clé fixe, tout le monde partagerait la même mémoire."
+  },
+  {
+   "scene": "fenetre",
+   "dit": "Un dernier réglage fixe combien d'échanges il relit : assez pour suivre, sans alourdir chaque appel.",
+   "sous": "Un dernier réglage fixe combien d'échanges il relit : assez pour suivre, sans alourdir chaque appel."
+  },
+  {
+   "scene": "limite",
+   "dit": "Une limite : en mode file d'attente, cette mémoire simple ne marche pas en production. Il faut alors une mémoire en base de données.",
+   "sous": "Une limite : en mode file d'attente, cette mémoire simple ne marche pas en production. Il faut alors une mémoire en base de données."
+  },
+  {
+   "scene": "fin",
+   "dit": "Une mémoire, et une clé par conversation : c'est tout ce qui lui manquait.",
+   "sous": "Une mémoire, et une clé par conversation : c'est tout ce qui lui manquait."
+  }
+ ]
+}
