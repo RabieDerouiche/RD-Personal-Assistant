@@ -14,6 +14,8 @@ sont dans la mémoire (`memoire_rappeler` : « Shorts ») ; ici on ne tient que 
 4. **Une nouvelle série** part des bases (statut « base ») ; les sujets nouveaux complètent le lot. Script d'origine
    copié une fois dans `hyper/scripts/bases/`.
 
+Ordre de travail (9/12) : les bases d'abord, puis la série 2 remontée, puis `nod`.
+
 Statuts : **base** (gardé, à retoucher puis à sortir) · **à remonter** (bon sujet, trop simple) · **à revoir** (pas
 d'avis précis : à lui montrer de nouveau avant de le jeter ou de le garder) · **écarté** (ne se reprend pas) ·
 **brouillon** (pas fini) · **essai** (fait pour tester le format, pas pour sortir).
@@ -27,22 +29,22 @@ d'avis précis : à lui montrer de nouveau avant de le jeter ou de le garder) ·
 | `instructions` | 1 · un fichier d'instructions court, « où lire quoi » · Claude Code | essai, idem |
 | `silence` | 1 · mesurer le délai d'un programme qui attend · `curl` | essai, idem |
 | `fenetre` | 1 · `/usage` avant de lancer, une réserve partagée · Claude Code | essai, idem |
-| `preuve` | 2 · « fait » seulement avec la preuve · tout assistant | à remonter : série jugée trop basique (pour grands débutants) |
-| `oubli` | 2 · repartir sur une conversation neuve avec une passation · tout assistant | à remonter, idem |
-| `page` | 2 · ce qui est lu est une donnée, rien ne sort sans accord · tout assistant | à remonter, idem |
-| `modele` | 2 · même tâche, petit et grand modèle · tout assistant | à remonter, idem |
-| `invente` | 2 · la source inventée, trois réflexes · tout assistant | à remonter, idem |
+| `preuve` | 2 · « fait » seulement avec la preuve · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `oubli` | 2 · repartir sur une conversation neuve avec une passation · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `page` | 2 · ce qui est lu est une donnée, rien ne sort sans accord · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `modele` | 2 · même tâche, petit et grand modèle · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
+| `invente` | 2 · la source inventée, trois réflexes · tout assistant | à remonter (9/12) : série trop basique ; les meilleurs se réécrivent d'un niveau au-dessus, outil nommé et vrai cas |
 | `hooks` | 3 · `PostToolUse`, `PreToolUse` · Claude Code | écarté : sujet trop spécifique, il ne parle qu'à peu de monde |
-| `paralleles` | 3 · deux sessions en parallèle (worktrees) · Claude Code | à revoir : geste irréaliste (personne ne « demande des worktrees ») ; le besoin, lui, est réel |
-| `mcp` | 3 · brancher un serveur MCP · Claude Code, n8n, Hermes | à revoir : geste évident (ajouter un MCP en ligne de commande) |
-| `feuvert` | 3 · revue humaine avant qu'un outil agisse · n8n | à revoir : série « presque bonne », pas d'avis sur ce film |
-| `hermes` | 3 · sa mémoire, `MEMORY.md` et `USER.md` · Hermes Agent | à revoir, idem |
+| `paralleles` | 3 · deux sessions en parallèle (worktrees) · Claude Code | écarté (9/12) : geste irréaliste (personne ne « demande des worktrees ») |
+| `mcp` | 3 · brancher un serveur MCP · Claude Code, n8n, Hermes | écarté (9/12) : geste évident (ajouter un MCP en ligne de commande) |
+| `feuvert` | 3 · revue humaine avant qu'un outil agisse · n8n | écarté (9/12) : pas gardé parmi les bases de la série 3 |
+| `hermes` | 3 · sa mémoire, `MEMORY.md` et `USER.md` · Hermes Agent | **base** (9/12) : à remettre au cadre de la série 4 (contexte d'abord) |
 | `cle` | 4 · une clé d'API qui fait payer à l'usage au lieu de l'abonnement · Claude Code | **base** |
-| `memoire` | 4 · un agent qui oublie d'un message à l'autre · n8n | à revoir : pas dans les bases désignées |
+| `memoire` | 4 · un agent qui oublie d'un message à l'autre · n8n | écarté (9/12) : pas gardé parmi les bases |
 | `agents` | 4 · un seul `AGENTS.md` pour plusieurs outils · Claude Code, Codex, Cursor, Gemini CLI | **base** |
-| `entrainement` | 4 · le réglage qui sert à entraîner le modèle · Grok, ChatGPT, Gemini, Claude | à revoir : pas dans les bases désignées |
+| `entrainement` | 4 · le réglage qui sert à entraîner le modèle · Grok, ChatGPT, Gemini, Claude | écarté (9/12) : pas gardé parmi les bases |
 | `telegram` | 4 · le bot muet : l'identifiant autorisé · Hermes Agent | **base** |
-| `nod` | 4 bis · Claude par clé d'API, plafond du mois · Nod | brouillon : écrit d'après la doc publique comme si l'outil était nouveau, alors qu'on l'utilise ; à reprendre de `docs/nod.md` |
+| `nod` | 4 bis · Claude par clé d'API, plafond du mois · Nod | brouillon : écrit d'après la doc publique comme si l'outil était nouveau ; à refaire du vécu (`docs/nod.md`), après les bases |
 | `mascottes` | planche des trois mascottes | essai (pas un Short) |
 
 ## Écartés : ne pas reproposer
@@ -54,6 +56,11 @@ d'avis précis : à lui montrer de nouveau avant de le jeter ou de le garder) ·
 | Le bot Telegram ouvert à tous | faux problème : Hermes Agent et OpenClaw refusent tout le monde par défaut | 9/12 |
 | Ajouter un serveur MCP en ligne de commande, comme geste | geste évident | 9/12 |
 | « Demande des worktrees » comme geste | geste irréaliste | 9/12 |
+| Deux sessions en parallèle (`paralleles`) | geste irréaliste ; film non gardé | 9/12 |
+| Brancher un serveur MCP (`mcp`) | geste évident ; film non gardé | 9/12 |
+| Revue humaine d'un outil dans n8n (`feuvert`) | film non gardé | 9/12 |
+| Un agent n8n qui oublie d'un message à l'autre (`memoire`) | film non gardé | 9/12 |
+| Le réglage qui entraîne le modèle (`entrainement`) | film non gardé | 9/12 |
 | Les astuces pour grands débutants seuls (niveau de la série 2) | trop basique ; on monte d'un niveau sans tomber dans la niche des développeurs | 9/12 |
 
 ## Ce qui marche, ce qui ne marche pas
