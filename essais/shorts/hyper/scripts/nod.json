@@ -1,0 +1,75 @@
+{
+ "id": "nod",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Nod : Claude par clé d'API, et ton plafond",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "barres",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Nod, le nouvel agent de ène huit ène, réclame une clé d'API pour Claude ? Ton abonnement ne suffit pas.",
+   "sous": "Nod, le nouvel agent de n8n, réclame une clé d'API pour Claude ? Ton abonnement ne suffit pas."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Nod est un assistant personnel, avec son propre ordinateur et son navigateur. Tu peux l'héberger chez toi.",
+   "sous": "Nod est un assistant personnel, avec son propre ordinateur et son navigateur. Tu peux l'héberger chez toi."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Mais sur un serveur, Claude n'y entre que par une clé d'API. La connexion par abonnement est expérimentale, et réservée à l'appli de bureau.",
+   "sous": "Mais sur un serveur, Claude n'y entre que par une clé d'API. La connexion par abonnement est expérimentale, et réservée à l'appli de bureau."
+  },
+  {
+   "scene": "cout",
+   "dit": "Une clé, c'est payé à l'usage. Et chaque tâche planifiée compte dans la facture du mois.",
+   "sous": "Une clé, c'est payé à l'usage. Et chaque tâche planifiée compte dans la facture du mois."
+  },
+  {
+   "scene": "cle",
+   "dit": "Ajoute la clé dans les réglages, partie des modèles, puis une connexion Anthropic. Le chemin est à l'écran.",
+   "sous": "Ajoute la clé dans les réglages, partie des modèles, puis une connexion Anthropic. Le chemin est à l'écran."
+  },
+  {
+   "scene": "plafond",
+   "dit": "Puis, avant de lancer la moindre routine, ouvre la page iousage, et fixe ton plafond du mois.",
+   "sous": "Puis, avant de lancer la moindre routine, ouvre la page Usage, et fixe ton plafond du mois."
+  },
+  {
+   "scene": "plafond",
+   "dit": "Par défaut, Nod le met à deux cents dollars. Choisis plutôt ce que tu acceptes de dépenser.",
+   "sous": "Par défaut, Nod le met à 200 $. Choisis plutôt ce que tu acceptes de dépenser."
+  },
+  {
+   "scene": "plafond",
+   "dit": "Tu peux aussi le lui demander dans le chat, en une phrase. Elle est à l'écran.",
+   "sous": "Tu peux aussi le lui demander dans le chat, en une phrase. Elle est à l'écran."
+  },
+  {
+   "scene": "garde",
+   "dit": "Autre garde-fou : au-delà de cinq dollars, une tâche s'arrête et te demande si elle doit continuer.",
+   "sous": "Autre garde-fou : au-delà de 5 $, une tâche s'arrête et te demande si elle doit continuer."
+  },
+  {
+   "scene": "garde",
+   "dit": "Pour les routines, prends un modèle plus léger. La page des tâches planifiées affiche leur coût prévu.",
+   "sous": "Pour les routines, prends un modèle plus léger. La page des tâches planifiées affiche leur coût prévu."
+  },
+  {
+   "scene": "limite",
+   "dit": "Limite : au plafond, tout s'arrête, routines comprises, jusqu'au mois suivant.",
+   "sous": "Limite : au plafond, tout s'arrête, routines comprises, jusqu'au mois suivant."
+  },
+  {
+   "scene": "fin",
+   "dit": "Et Nod n'est encore qu'un aperçu : relis ces réglages après chaque mise à jour.",
+   "sous": "Et Nod n'est encore qu'un aperçu : relis ces réglages après chaque mise à jour."
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "id": "agents",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Un seul fichier de règles pour tous tes outils",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "points",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Tes règles, tu les écris trois fois : pour Claude Code, Codex et Jémini ?",
+   "sous": "Tes règles, tu les écris trois fois : pour Claude Code, Codex et Gemini ?"
+  },
+  {
+   "scene": "contexte",
+   "dit": "Chaque outil lit ses consignes dans son propre fichier : Claude point èm dé, jémini point èm dé, agents point èm dé pour Codex ou Cursor.",
+   "sous": "Chaque outil lit ses consignes dans son propre fichier : CLAUDE.md, GEMINI.md, AGENTS.md pour Codex ou Cursor."
+  },
+  {
+   "scene": "contexte",
+   "dit": "Tu corriges une règle dans l'un, tu oublies les autres, et tes outils ne suivent plus les mêmes consignes.",
+   "sous": "Tu corriges une règle dans l'un, tu oublies les autres, et tes outils ne suivent plus les mêmes consignes."
+  },
+  {
+   "scene": "un",
+   "dit": "La solution : un seul fichier, agents point èm dé, à la racine du projet.",
+   "sous": "La solution : un seul fichier, AGENTS.md, à la racine du projet."
+  },
+  {
+   "scene": "un",
+   "dit": "C'est un format ouvert, lu par Codex, Cursor, Copilot et bien d'autres.",
+   "sous": "C'est un format ouvert, lu par Codex, Cursor, Copilot et bien d'autres."
+  },
+  {
+   "scene": "claude",
+   "dit": "Claude Code le lit tout seul depuis une version récente, indiquée à l'écran. À une condition : pas de Claude point èm dé dans le projet.",
+   "sous": "Claude Code le lit tout seul depuis une version récente, indiquée à l'écran. À une condition : pas de CLAUDE.md dans le projet."
+  },
+  {
+   "scene": "import",
+   "dit": "Tu en as déjà un ? Alors il ne lit plus que lui. Mets-y une ligne, arobase agents point èm dé, et il importe le reste.",
+   "sous": "Tu en as déjà un ? Alors il ne lit plus que lui. Mets-y une ligne, @AGENTS.md, et il importe le reste."
+  },
+  {
+   "scene": "import",
+   "dit": "En dessous, garde seulement ce qui est propre à Claude.",
+   "sous": "En dessous, garde seulement ce qui est propre à Claude."
+  },
+  {
+   "scene": "gemini",
+   "dit": "Pour Jémini, dans son fichier de réglages, à l'écran, ajoute agents point èm dé à la liste des fichiers de contexte.",
+   "sous": "Pour Gemini CLI, dans son fichier de réglages, settings.json, ajoute AGENTS.md à la liste des fichiers de contexte."
+  },
+  {
+   "scene": "piege",
+   "dit": "Un piège : un Claude point èm dé dans un dossier parent suffit, lui aussi, à masquer ton fichier commun.",
+   "sous": "Un piège : un CLAUDE.md dans un dossier parent suffit, lui aussi, à masquer ton fichier commun."
+  },
+  {
+   "scene": "fin",
+   "dit": "Un seul fichier à tenir, donc. Mais vérifie une fois que chacun de tes outils le lit vraiment.",
+   "sous": "Un seul fichier à tenir, donc. Mais vérifie une fois que chacun de tes outils le lit vraiment."
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "id": "cle",
+ "style": "verre",
+ "voix": "tom",
+ "titre": "Claude Code : la clé qui fait payer deux fois",
+ "debit": 1.05,
+ "plan": 2,
+ "mascotte": "puce",
+ "decor": "barres",
+ "pauses": {
+  "fin": 0.9
+ },
+ "phrases": [
+  {
+   "scene": "accroche",
+   "dit": "Abonné à Claude, et Claude Code te facture quand même à l'usage ?",
+   "sous": "Abonné à Claude, et Claude Code te facture quand même à l'usage ?"
+  },
+  {
+   "scene": "contexte",
+   "dit": "Le scénario : une clé d'API, un code d'accès payé à l'usage, traîne dans ton terminal. Ajoutée un jour pour un autre projet.",
+   "sous": "Le scénario : une clé d'API, un code d'accès payé à l'usage, traîne dans ton terminal. Ajoutée un jour pour un autre projet."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Or Claude Code choisit sa connexion dans un ordre fixe, et cette clé passe avant ton abonnement.",
+   "sous": "Or Claude Code choisit sa connexion dans un ordre fixe, et cette clé passe avant ton abonnement."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Au lancement, il te demande s'il doit l'utiliser. Un oui distrait, et c'est retenu.",
+   "sous": "Au lancement, il te demande s'il doit l'utiliser. Un oui distrait, et c'est retenu."
+  },
+  {
+   "scene": "ordre",
+   "dit": "Chaque demande est alors facturée à l'usage, au prix de l'A, P, I, et non sur ton forfait.",
+   "sous": "Chaque demande est alors facturée à l'usage, au tarif de l'API, et non sur ton forfait."
+  },
+  {
+   "scene": "status",
+   "dit": "Pour savoir où tu en es, tape slash status : la méthode active s'affiche.",
+   "sous": "Pour savoir où tu en es, tape /status : la méthode active s'affiche."
+  },
+  {
+   "scene": "retirer",
+   "dit": "Si c'est la clé : elle vient d'une variable d'environnement, un réglage que garde ton terminal. Son nom est à l'écran.",
+   "sous": "Si c'est la clé : elle vient d'une variable d'environnement, un réglage que garde ton terminal. Son nom est à l'écran."
+  },
+  {
+   "scene": "retirer",
+   "dit": "Quitte, retire-la avec la commande affichée, puis relance. Et enlève sa ligne de ton profil de terminal, pour que ça tienne.",
+   "sous": "Quitte, retire-la avec la commande affichée, puis relance. Et enlève sa ligne de ton profil de terminal, pour que ça tienne."
+  },
+  {
+   "scene": "config",
+   "dit": "Tu gardes la clé pour un autre outil ? Dans slash config, coupe l'option de clé personnalisée.",
+   "sous": "Tu gardes la clé pour un autre outil ? Dans /config, coupe l'option de clé personnalisée."
+  },
+  {
+   "scene": "limite",
+   "dit": "Attention aux scripts : en mode sans interface, avec l'option tiret p, la clé est toujours utilisée.",
+   "sous": "Attention aux scripts : en mode sans interface, avec l'option -p, la clé est toujours utilisée."
+  },
+  {
+   "scene": "fin",
+   "dit": "Slash status ne rembourse rien de ce qui est passé, mais il t'évite la prochaine surprise.",
+   "sous": "/status ne rembourse rien de ce qui est passé, mais il t'évite la prochaine surprise."
+  }
+ ]
+}

@@ -51,6 +51,22 @@ Quatrième série (9/12/2026) : contexte d'abord, puis la solution ; l'outil nom
 | `entrainement` | Grok, ChatGPT, Gemini, Claude | le réglage d'entraînement de chacun (chemin à l'écran) ; chat temporaire de Gemini ; avis pouce et historique gardé |
 | `telegram` | Hermes Agent | identifiant numérique (@userinfobot) ; `hermes gateway setup` ; `TELEGRAM_ALLOWED_USERS` ; redémarrage ; l'option qui autorise tout le monde |
 
+### Bases à retoucher (état au 9/12/2026)
+
+Films gardés comme point de départ : on retouche leur script (l'original copié une fois dans `scripts/bases/`), puis le
+film ; ils entreront dans un lot de sortie une fois revus. Ce qui reste connu à retoucher :
+
+| Film | Script d'origine | Reste connu |
+|---|---|---|
+| `cle` | `scripts/bases/cle.json` | bord droit TikTok ; titre de boucle sous 2 s |
+| `agents` | `scripts/bases/agents.json` | bord droit TikTok ; titre de boucle sous 2 s |
+| `telegram` | `scripts/bases/telegram.json` | bord droit TikTok ; titre de boucle sous 2 s |
+
+Les séries 1 à 3 n'y ont encore aucun film : à ajouter quand une base y est désignée.
+
+Brouillon en attente : `nod` (script et film écrits, ni voix ni rendu), écrit d'après la doc publique au lieu de notre
+expérience de Nod (`docs/nod.md`) : à reprendre de là.
+
 Écartées après recherche : les demandes d'autorisation sans fin de Claude Code (la doc fait du mode auto le mode de départ
 des sessions interactives depuis la v2.1.283 : sujet périmé à la sortie) ; le bot Telegram ouvert à tous (Hermes Agent et
 OpenClaw refusent tout le monde par défaut : faux problème ; c'est l'inverse, le bot muet, qui a été traité).

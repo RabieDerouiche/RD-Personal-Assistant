@@ -34,6 +34,19 @@ La voix est une voix d'essai (Piper) ; la voix définitive n'est pas choisie. Pa
 | Une étape sur plusieurs films, une ligne par film (voix, contrôle, planche calculée, écoute, rendu) | `essais/shorts/hyper/lot.sh` |
 | Écoute : la voix transcrite comparée au texte dit, phrase par phrase | `essais/shorts/hyper/ecouter.py` |
 
+## Une série part des bases gardées (9/12/2026)
+
+- **On ne refait pas tout de zéro.** Une nouvelle série commence par les films gardés comme base (liste et ce qui reste à
+  retoucher : `essais/shorts/README.md`, « Bases à retoucher ») : on retouche leur script, puis leur film, et les sujets
+  nouveaux ne font que compléter le lot. Ses avis sur chaque film sont dans la mémoire (`memoire_rappeler` : « Shorts
+  gardés ») ; la liste du README n'en garde que l'état.
+- **Le script d'origine reste à côté** : avant de retoucher `scripts/<id>.json`, le copier en `scripts/bases/<id>.json`
+  (une fois, jamais réécrit), pour comparer et revenir à l'idée de départ.
+- **La sortie se fera par lots** (plus tard, rien n'est publié) : ni tout d'un coup, ni un par jour ou par semaine ; un film
+  n'entre dans un lot qu'une fois retouché, rendu et revu par lui.
+- **Avant d'écrire sur un outil qu'on utilise déjà** (Nod, Hermes, OpenBot, Instinct…) : lire sa doc et sa skill dans le
+  dépôt, et la mémoire, puis partir de ce qu'on a vécu ; la doc publique sert à vérifier, pas à découvrir l'outil.
+
 ## La méthode qui coûte le moins
 
 1. **Le script d'abord**, une phrase par ligne, chaque phrase rattachée à une scène. `dit` est ce que la voix prononce
