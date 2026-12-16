@@ -1603,6 +1603,25 @@ srv.listen(0, async () => {
         ok('note : le lien d’une notification (#voir-note-…) ouvre la note', await q.evaluate(() => !document.getElementById('sheet').hidden && document.getElementById('sheet-title').textContent === 'Note de la box de novembre'));
         await q.context().close(); }
     });
+    await seg(193, async () => {
+      /* 0.194.0 (16/12/2026 : la note de la box de décembre coupée en route ; son oui effacé, plus aucun bouton, alors que la notification
+         disait « à relancer ») : la dernière note pas créée de sa sorte revient dans « Pour moi », « Réessayer la création » la relance */
+      { const q = await pageWith({notesEchec: true}, '#demandes'); await q.waitForTimeout(900);
+        const c = await q.evaluate(() => { const W = document.documentElement.clientWidth, a = document.querySelector('article.ndf-card[data-note="box:2026-12"]');
+          return {panel: [...document.querySelectorAll('#view h2')].map((x) => x.textContent).find((t) => /Notes de frais/.test(t)) || '', dec: !!a, nov: !!document.querySelector('article.ndf-card[data-note="box:2026-11"]'), etat: a ? a.querySelector('.ndf-etat').textContent : '', faits: a ? a.querySelector('.ndf-faits').textContent : '',
+            bouton: a ? [...a.querySelectorAll('button')].map((x) => x.firstChild.textContent.trim()).join() : '', dehors: a ? [...a.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && (k.right > W + 1 || k.left < -1); }).length : -1}; });
+        ok('0.194 note pas créée : dans « Pour moi » (« Pas créée », la raison, « Relire et réessayer ») ; celle du mois d’avant ne revient pas ; rien ne dépasse', /Notes de frais pas créées/.test(c.panel) && c.dec && !c.nov && c.etat === 'Pas créée' && /coupée en route/.test(c.faits) && c.bouton === 'Relire et réessayer' && c.dehors === 0, JSON.stringify(c));
+        await q.evaluate(() => [...document.querySelector('article.ndf-card').querySelectorAll('button')].find((x) => /^Relire et réessayer/.test(x.textContent)).click()); await q.waitForTimeout(700);
+        const dit = await q.waitForFunction(() => /rien en double/.test((document.querySelector('#sheet') || {}).textContent || ''), null, {timeout: 8000}).then(() => true, () => false);   /* la phrase s'écrit lettre par lettre */
+        const s = await q.evaluate(() => ({acts: [...document.querySelectorAll('#sheet .sheet-actions .btn')].map((x) => x.firstChild.textContent.trim())})); s.say = dit ? 'rien en double' : '';
+        ok('0.194 feuille de la note pas créée : « Réessayer la création » en premier, et le doublon cherché d’abord est dit', s.acts[0] === 'Réessayer la création' && /rien en double/.test(s.say), JSON.stringify(s.acts));
+        await q.evaluate(() => [...document.querySelectorAll('#sheet .sheet-actions .btn')].find((x) => /^Réessayer la création/.test(x.textContent)).click()); await q.waitForTimeout(400);
+        const conf = await q.evaluate(() => [...document.querySelectorAll('#sheet .btn')].some((x) => /^Oui : réessayer la création/.test(x.textContent)));
+        await q.evaluate(() => { const b = [...document.querySelectorAll('#sheet .btn')].find((x) => /^Oui : réessayer la création/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(900);
+        const f = await q.evaluate(() => ({toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' || '), card: !!document.querySelector('article.ndf-card')}));
+        ok('0.194 « Réessayer la création » demande confirmation, puis la note quitte « Pour moi » (relancée)', conf && /Création relancée/.test(f.toasts) && !f.card, JSON.stringify(f));
+        await q.context().close(); }
+    });
     await seg(55, async () => {
       { const q = await pageWith({draftPj: true}, '#demandes');
         await q.evaluate(() => { const c = [...document.querySelectorAll('article.draft-card')].find((x) => /Dossier location/.test(x.textContent)); if (c) [...c.querySelectorAll('button')].find((x) => /^Relire et envoyer/.test(x.textContent)).click(); }); await q.waitForTimeout(700);

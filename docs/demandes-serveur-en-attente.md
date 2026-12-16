@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 16/12/2026, après la fusion de la 0.194.0) : demande groupée nᵒ 25, JARVIS 0.194.0 et le kit du portail (relancer une note de frais pas créée)**
+- Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis` ; `git -C /root/rd pull --ff-only` ; version servie 0.194.0.
+- Kit du portail : `bash /root/rd/jarvis-os/hermes/portail/install.sh` (depuis `/root/rd`) ; contrôle : `grep -c ndf_oui_heure /usr/local/sbin/hermes-portail` = 2 ou plus ; `sudo hermes-portail ndf etat`.
+- Ensuite lui : « Réessayer la création » sur la note de la box de décembre dans JARVIS ; lecture du résultat de `hermes-portail-ndf` (« Résultat note : creee » ou « deja »).
+- Retour arrière : `reset --hard` des deux copies au commit d'avant, redémarrage de JARVIS, `install.sh` du portail relancé.
+- Déjà fait le 16/12 (demande du même chantier, son oui) : ligne `box 2026-12` retirée de `tentees.txt`, copie `/root/tentees.txt.avant-box-20261216`.
+
 **FAITE (8/12/2026, 23 h 04, Paris, « Serveur JARVIS 5 ») : demande groupée nᵒ 24.** `/root/rd` à `976ce6a` ; copie de la nuit `memoire-2026-12-08` (300 souvenirs) ; 3 891 Mo disponibles avant. Relecture : 3 d'essai (1 → 3, 4, 4 souvenirs) puis 44 en 394 s ; coffre 47 → 171 souvenirs, 0 bloc ; 0 erreur au journal ; disponible jamais sous 3 611 Mo ; service 1 251 Mo, pic 2 487 Mo. Rappels 2,7 à 3,5 s. Écart : le script dit « relecture finie », pas « completed » (jugé sur les souvenirs et le journal). Détail : `docs/memoire.md`.
 
 **Texte d'origine : ENVOYÉE (Claude, 8/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `976ce6a`, PR #504) : demande groupée nᵒ 24, la mémoire mesurée puis les notes du coffre relues par l'IA**

@@ -861,6 +861,7 @@ du Canal, section H de sa fiche), ni « Facture reçue » ni la note Grok Bot (l
 - *créer* : `ndf-auto` (minuterie de 5 minutes, `hermes-portail-ndf.timer`) lit son oui et fait créer la note par Hermes
   (« MODE NOTE » de la skill : doublon vérifié d'abord, un seul clic qui crée, liste relue) ; registre de root (`creees.txt`) :
   jamais deux fois ; compte rendu « créée » (première exécution : il vérifie), « déjà présente » ou « pas créée » ;
+- *relancer* (0.194.0, 16/12/2026, après la note de la box de décembre coupée en route) : une tentative par oui (`tentees.txt` : sorte, mois, empreinte et heure du oui) ; une note « pas créée » se relance dans JARVIS (« Réessayer la création », un nouvel oui sur la même empreinte), y compris une sorte déjà validée (« auto ») ; Hermes cherche d'abord la dépense sur le portail ;
 - *ensuite* : une sorte créée une fois après son oui part seule (posée « auto », créée aussitôt), et il est notifié.
 Déclenchement : `notes-auto` chaque jour à 12 h 20 (`hermes-portail-teletravail.timer`) : télétravail le dernier jour, box à
 partir du `jour` de ses réglages (15), Claude et Grok Bot dès que leur facture du mois est dans Gmail (sinon réessayée le lendemain ; Grok Bot s'arrête le 3/12 : une

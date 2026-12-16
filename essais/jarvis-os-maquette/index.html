@@ -12836,6 +12836,13 @@ void main(){
       return NT.loading;
     }
     const aValider = () => (NT.data || []).filter((n) => n.etat === 'a_valider' && !n.valide);
+    /* 0.194.0 (16/12/2026 : la note de la box de décembre coupée en route ; son oui effacé, plus aucun bouton, alors que la notification
+       disait « à relancer ») : la dernière note de chaque sorte « pas créée » (échec) se relance par un nouvel oui (« Réessayer la création ») ;
+       Hermes cherche d'abord la dépense sur le portail, rien en double. Une note d'un mois plus ancien que la dernière de sa sorte ne revient pas. */
+    const aRelancer = () => { const l = NT.data || [], der = {};
+      l.forEach((n) => { if (!der[n.sorte] || n.mois > der[n.sorte].mois) der[n.sorte] = n; });
+      return Object.values(der).filter((n) => n.etat === 'echec' && n.empreinte && !n.valide); };
+    const enEchec = (n) => n.etat === 'echec' && !n.valide;
     /* 0.119.0 (ses captures du 30/11/2026 : « pour moi ça veut rien dire, c'est moche, aucune info » ; « le but, c'est que JARVIS résume ce
        qu'il a fait : les dépenses, le calcul, la formule, les documents joints, la chronologie ») : la carte dit le montant, d'où il vient et
        où en est la note (la frise des cartes de Travail) ; la feuille déroule le calcul, ce qu'Hermes a fait dans l'ordre, les pièces du
@@ -12935,45 +12942,49 @@ void main(){
         att ? h('p', {class: 'ndf-note', text: 'Ton oui porte sur ce montant, ces champs et ce justificatif : si l’un change, JARVIS te le redemande. Le portail contrôle et rembourse ensuite seul ; les mois suivants, cette sorte de note partira sans te déranger.'}) : null);
     }
     async function noteValider(n) {
-      const api = notesAPI();
-      if (!api) { n.valide = true; toast('Note validée (maquette)', 'Sur ton serveur, Hermes la créerait dans les 5 minutes.'); renderView(true); return; }
+      const api = notesAPI(), relance = enEchec(n);
+      if (!api) { n.valide = true; if (relance) n.etat = 'a_valider'; toast(relance ? 'Création relancée (maquette)' : 'Note validée (maquette)', 'Sur ton serveur, Hermes la créerait dans les 5 minutes.'); renderView(true); return; }
       const r = await api.noteValider(n.sorte, n.mois, n.empreinte);
-      if (r.ok) { toast('Note validée', 'Hermes la crée dans les 5 minutes, puis JARVIS te prévient pour que tu vérifies.'); notesLoad(true); }
-      else toast('Note pas validée', r.error || 'Erreur.');
+      if (r.ok) { toast(relance ? 'Création relancée' : 'Note validée', relance ? 'Hermes cherche d’abord si elle existe déjà sur le portail, puis la crée dans les 5 minutes.' : 'Hermes la crée dans les 5 minutes, puis JARVIS te prévient pour que tu vérifies.'); notesLoad(true); }
+      else toast(relance ? 'Création pas relancée' : 'Note pas validée', r.error || 'Erreur.');
     }
     SHEETCFG.note = (n) => ({kicker: 'Note de frais · ' + moisDit(n.mois), title: (n.nom || 'Note de frais') + ' de ' + NOMS_MOIS[+n.mois.slice(5, 7) - 1],
-      say: n.etat === 'a_valider' && !n.valide ? 'C’est la première ' + String(n.nom || 'note').toLowerCase() + ' : voici ce qu’Hermes a préparé. À ton oui, il la crée sur le portail.' : n.valide ? 'Validée : Hermes la crée dans les 5 minutes.' : n.texte || '',
+      say: n.etat === 'a_valider' && !n.valide ? 'C’est la première ' + String(n.nom || 'note').toLowerCase() + ' : voici ce qu’Hermes a préparé. À ton oui, il la crée sur le portail.' : n.valide ? 'Validée : Hermes la crée dans les 5 minutes.'
+        : enEchec(n) ? (n.texte || 'Pas créée.') + ' Tu peux relancer la création : Hermes cherche d’abord si elle existe déjà sur le portail, rien en double.' : n.texte || '',
       extraTop: () => noteBox(n),
       actions: n.etat === 'a_valider' && !n.valide ? [act('Valider et créer', {tone: 'main', confirm: true, showExtra: true, cost: 'free', go: () => { noteValider(n); return null; }}),
-        act('Pas maintenant', {cost: 'free', go: () => null})] : []});
+        act('Pas maintenant', {cost: 'free', go: () => null})]
+        : enEchec(n) && n.empreinte ? [act('Réessayer la création', {tone: 'main', confirm: true, showExtra: true, cost: 'free', go: () => { noteValider(n); return null; }}),
+          act('Pas maintenant', {cost: 'free', go: () => null})] : []});
     function noteCard(n) {
-      const pcs = notePieces(n), att = n.etat === 'a_valider' && !n.valide, tt = n.sorte === 'teletravail';
+      const pcs = notePieces(n), ech = enEchec(n), att = (n.etat === 'a_valider' && !n.valide) || ech, tt = n.sorte === 'teletravail';
       return h('article', {class: 'card item ndf-card', 'data-note': n.cle},
-        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Note de frais · ' + moisDit(n.mois)}), h('span', {class: 'ndf-etat' + (att ? '' : ' ok'), text: att ? 'Attend ton oui' : 'Validée'})),
+        h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Note de frais · ' + moisDit(n.mois)}), h('span', {class: 'ndf-etat' + (att ? '' : ' ok'), text: ech ? 'Pas créée' : att ? 'Attend ton oui' : 'Validée'})),
         h('h3', {class: 'item-title', text: n.nom || 'Note de frais'}),
         h('div', {class: 'ndf-sum'}, h('b', {text: euros(n.montant)}), h('span', {text: noteDou(n)})),
         noteFrise(n),
         h('ul', {class: 'ndf-faits'},
           tt ? h('li', {}, h('span', {class: 'ic', html: icon('bolt', 13)}), h('span', {}, h('b', {text: 'Calcul : '}), 'frais du logement du mois × part du bureau × jours télétravaillés')) : null,
           pcs.length ? h('li', {}, h('span', {class: 'ic', html: icon('doc', 13)}), h('span', {}, h('b', {text: 'Justificatif : '}), pcs.length > 1 ? 'un PDF de ' + pcs.length + ' pièces (' + pcs.map((p) => p.nom.toLowerCase()).join(', ') + ')' : pcs[0].nom.toLowerCase() + (pcs[0].source ? ', ' + pcs[0].source : ''))) : null,
-          h('li', {}, h('span', {class: 'ic', html: icon('check', 13)}), h('span', {}, h('b', {text: 'À blanc : '}), 'remplie sur le portail puis annulée, rien n’est encore créé'))),
-        h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main', onclick: () => openItem('note', n)}, 'Relire et valider', costTag({cost: 'free'}))));
+          h('li', {}, h('span', {class: 'ic', html: icon('check', 13)}), h('span', {}, h('b', {text: 'À blanc : '}), 'remplie sur le portail puis annulée, rien n’est encore créé')),
+          ech ? h('li', {}, h('span', {class: 'ic', html: icon('bolt', 13)}), h('span', {}, h('b', {text: 'Création : '}), String(n.texte || 'pas faite').replace(/^Pas créée\s*:\s*/i, ''))) : null),
+        h('div', {class: 'row-actions'}, h('button', {type: 'button', class: 'btn main', onclick: () => openItem('note', n)}, ech ? 'Relire et réessayer' : 'Relire et valider', costTag({cost: 'free'}))));
     }
     const VD_NDF = VIEWS.demandes;
     VIEWS.demandes = (el) => {
       VD_NDF(el); notesLoad();
-      const l = aValider(); if (!l.length) return;
-      const box = panel('Notes de frais à valider', h('span', {class: 'aside', text: l.length + ' · la première de chaque sorte'}), l.map(noteCard));
+      const lv = aValider(), lr = aRelancer(), l = lv.concat(lr); if (!l.length) return;
+      const box = panel(lv.length ? 'Notes de frais à valider' : 'Notes de frais pas créées', h('span', {class: 'aside', text: lr.length && !lv.length ? lr.length + ' · à relancer' : l.length + ' · la première de chaque sorte'}), l.map(noteCard));
       el.prepend(box);
       el.querySelectorAll(':scope > .empty').forEach((x) => x.remove());
     };
     const PMN_NDF = pourMoiN;
-    pourMoiN = function () { return PMN_NDF() + aValider().length; };
+    pourMoiN = function () { return PMN_NDF() + aValider().length + aRelancer().length; };
     if (SHEETCFG.travail) {
       const ST_NDF = SHEETCFG.travail;
       SHEETCFG.travail = (r) => {
         const c = ST_NDF(r), n = r && r.note && (NT.data || []).find((x) => x.cle === r.note.cle);
-        if (n && n.etat === 'a_valider' && !n.valide) c.actions = [act('Relire et valider la note', {tone: 'main', cost: 'free', stay: true, go: () => openItem('note', n)})].concat((c.actions || []).map((a) => (a.tone === 'main' ? Object.assign({}, a, {tone: 'main2'}) : a)));
+        if (n && ((n.etat === 'a_valider' && !n.valide) || (enEchec(n) && n.empreinte))) c.actions = [act(enEchec(n) ? 'Relire et réessayer la note' : 'Relire et valider la note', {tone: 'main', cost: 'free', stay: true, go: () => openItem('note', n)})].concat((c.actions || []).map((a) => (a.tone === 'main' ? Object.assign({}, a, {tone: 'main2'}) : a)));
         return c;
       };
     }

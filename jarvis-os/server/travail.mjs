@@ -152,7 +152,7 @@ export function createTravail({file, jours, retours = '/var/lib/hermes-portail-r
           const qd = jjmm(new Date(n.at).toISOString().slice(0, 10)), mo = MOIS[+n.mois.slice(5, 7) - 1];
           derniere = {quand: qd, quoi: mo + ' : ' + ({a_valider: oui ? 'validée, en cours de création' : 'préparée, à valider', auto: 'préparée, part seule', creee: 'créée', deja: 'déjà présente', echec: 'pas créée', arret: 'arrêtée'}[n.etat] || n.etat), par: 'Hermes', ok: !['echec', 'arret'].includes(n.etat)};
           if (n.etat === 'a_valider' && !oui) toi = 'Note de ' + mo + ' à valider : relis-la, puis « Valider et créer ».';
-          else if (['echec', 'arret'].includes(n.etat)) toi = 'Note de ' + mo + ' pas créée : ' + n.texte;
+          else if (['echec', 'arret'].includes(n.etat)) toi = 'Note de ' + mo + ' pas créée : ' + n.texte + (n.etat === 'echec' && n.empreinte ? ' Relance-la depuis la note (« Réessayer la création »), ou fais-la à la main.' : '');   /* 0.194.0 */
           note = {cle: k, etat: n.etat, valide: !!oui};
         } else if (N.id === 'teletravail') {   /* le passage du dernier jour arrêté avant d'avoir une note (pièce manquante, jour sans lieu) */
           const TT = (jours.brut() || {}).teletravail || {}, kt = Object.keys(TT).filter((x) => x <= ym).sort().pop(), tt = kt ? TT[kt] : null;
