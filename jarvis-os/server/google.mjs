@@ -83,10 +83,11 @@ function partOf(part, type) {
   return '';
 }
 /* 0.52.0 : les pièces jointes d'un mail (nom, type, taille, identifiant pour les lire) ; le Radar lit les PDF des factures sans montant */
-function piecesDe(part, out = []) {
+function piecesDe(part, out = [], internes = false) {
   if (!part || out.length >= 10) return out;
-  if (part.filename && part.body && (part.body.attachmentId || part.body.data)) out.push({filename: String(part.filename).slice(0, 200), mimeType: part.mimeType || '', size: +part.body.size || 0, ...(part.body.attachmentId ? {attachmentId: part.body.attachmentId} : {data: part.body.data})});
-  for (const p of part.parts || []) piecesDe(p, out);
+  const cid = internes && /^image\//i.test(part.mimeType) ? String((part.headers || []).find(h => /^content-id$/i.test(h.name))?.value || '').replace(/[<>]/g, '') : '';
+  if ((part.filename || cid) && part.body && (part.body.attachmentId || part.body.data)) out.push({...(cid ? {cid} : {}), filename: String(part.filename || '').slice(0, 200), mimeType: part.mimeType || '', size: +part.body.size || 0, ...(part.body.attachmentId ? {attachmentId: part.body.attachmentId} : {data: part.body.data})});
+  for (const p of part.parts || []) piecesDe(p, out, internes);
   return out;
 }
 export function textOf(part) {
@@ -101,8 +102,13 @@ function mailMsg(m, withBody, avecImages = false) {
   const at = +m.internalDate || Date.parse(hdr(m, 'Date')) || 0;
   const o = {id: m.id, threadId: m.threadId, sender: from.emailAddress, addressDisplayNames: [from], toRecipients: addrs(hdr(m, 'To')).map((a) => a.emailAddress), ccRecipients: addrs(hdr(m, 'Cc')).map((a) => a.emailAddress),
     subject: hdr(m, 'Subject'), snippet: m.snippet || '', date: new Date(at).toISOString(), internalDate: String(at), labelIds: m.labelIds || [], viewUrl: 'https://mail.google.com/mail/#all/' + m.threadId};
-  if (withBody) { o.plaintextBody = textOf(m.payload); o.attachments = piecesDe(m.payload); }
-  if (withBody && avecImages) o.images = imagesDe(partOf(m.payload, 'text/html'));
+  if (withBody) { o.plaintextBody = textOf(m.payload); o.attachments = piecesDe(m.payload, [], avecImages); }
+  if (withBody && avecImages) {
+    const html = partOf(m.payload, 'text/html');
+    o.images = imagesDe(html, true);
+    const texte = sansBalises(html);
+    if (texte && texte !== o.plaintextBody) o.texteHtml = texte;
+  }
   return o;
 }
 /* un objet hors ASCII : mots encodés UTF-8 (RFC 2047). 0.71.0 : un objet long est coupé en mots de 45 octets au plus, jamais au milieu

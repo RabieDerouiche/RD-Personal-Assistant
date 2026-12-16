@@ -54,6 +54,7 @@ import {createDepot} from './depot.mjs';   /* 0.91.0 : rangement des papiers par
 import {texteDePdf} from './pdf.mjs';   /* 0.172.0 : papiers_lire (OpenBot) */
 import {createOcr} from './ocr.mjs';   /* 0.148.0 : lire une photo ou un PDF scanné de Papiers */
 import {createRecherche} from './recherche.mjs';
+import {hoteCodeOk} from './codes-colis.mjs';
 import {createTelechargeur} from './images-mail.mjs';   /* 0.151.0 : la photo des articles commandés */
 import {createLaPoste} from './laposte.mjs';
 import {catalogue as catalogueAgents} from './relier.mjs';   /* 0.171.0 : « Relier un agent », en un passage */   /* 0.153.0 : le suivi officiel des colis La Poste (Suivi v2) */
@@ -71,7 +72,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.194.0';
+const VERSION = '0.195.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2289,7 +2290,9 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
 /* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
    prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
 const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
-  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true})},
+  gmail: {lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true}),
+    pj: (messageId, attachmentId) => GG.tool('Gmail', 'get_attachment', {messageId, attachmentId})},
+  imageColis: createTelechargeur({autorise: hoteCodeOk, min: 24, max: 1e6, delai: 5000}),
   /* 0.151.0 : la photo de l'article, prise dans le mail (domaines vérifiés, images-mail.mjs), téléchargée par le serveur, gardée sous commandes-photos/ */
   photo: createTelechargeur(), photos: path.join(DATA, 'commandes-photos'),
   /* 0.153.0 : l'état des colis Colissimo, Chronopost et La Poste lu chez La Poste (clé tapée par lui : jarvis-os/laposte/cle.sh) ; sans clé, rien */
