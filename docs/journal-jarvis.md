@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 16/12/2026 : 0.194.0, une note de frais pas créée se relance (« Réessayer la création »)
+- **Pourquoi** : la note de la box de décembre, validée par lui, a vu sa création coupée en route sur le serveur ; JARVIS effaçait son oui et n'offrait plus aucun bouton (la notification disait pourtant « à relancer »). Serveur et kit du portail : `docs/jarvis-os.md`, 0.194.0.
+- **Fait** (bloc des notes de frais, 0.86.0) : `aRelancer()` (la dernière note de chaque sorte en échec, avec empreinte, pas encore relancée) ; « Pour moi » montre « Notes de frais pas créées » quand il n'y a qu'elles ; la carte dit « Pas créée », la raison (ligne « Création ») et « Relire et réessayer » ; la feuille dit que Hermes cherche d'abord la dépense sur le portail et propose « Réessayer la création » (confirmation « Oui : réessayer la création ») ; `noteValider` dit « Création relancée » ; la feuille d'une carte de Travail propose « Relire et réessayer la note » ; le compteur de « Pour moi » les compte.
+- **Testé** : banc de l'app, segment 193 (3 contrôles, vus rouges sur la page d'avant : carte, mois d'avant écarté, rien ne dépasse de l'écran ; feuille ; confirmation puis la carte quitte « Pour moi ») ; segment 54 (la note à valider) inchangé et vert.
+- **Reste** : non vu sur son iPhone.
+
 ### 8/12/2026 : 0.183.0, « OpenBot cette semaine » (Équipe › Coût) ; la liste des passages de Nod suit sa frise
 - **Pourquoi** : la mesure du serveur du 8/12 montre que le premier poste du forfait est ce que l'Assistant d'OpenBot relit à chaque appel ; aucun écran ne le montrait. Serveur : `docs/jarvis-os.md`, 0.183.0.
 - **Fait** :

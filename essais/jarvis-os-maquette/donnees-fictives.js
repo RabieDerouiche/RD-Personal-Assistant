@@ -749,6 +749,10 @@
   if (SCEN.notes) window.__NOTES = {notes: [{cle: 'box:2026-11', sorte: 'box', mois: '2026-11', nom: 'Note de la box', etat: 'a_valider', valide: false, montant: 39, date: '2026-11-05', jours: null,
     champs: [['Date', '05/11/2026'], ['Vendeur', 'Fournisseur inventé'], ['Catégorie', 'Internet'], ['Montant TTC', '39,00'], ['Commentaire', 'Box novembre 2026']], justificatif: 'facture.pdf', taille: 48213,
     empreinte: 'abcdef0123456789abcdef0123456789', texte: 'Préparée et vérifiée à blanc sur le portail.', at: now - 3600000}]};
+  /* 0.194.0 : une note de la box pas créée (coupée en route), à relancer ; celle du mois d'avant, aussi en échec, ne revient pas (données inventées) */
+  if (SCEN.notesEchec) { const nb = {sorte: 'box', nom: 'Note de la box', valide: false, montant: 39, jours: null, champs: [['Date', '05/12/2026'], ['Vendeur', 'Fournisseur inventé'], ['Montant TTC', '39,00']], justificatif: 'facture.pdf', taille: 48213};
+    window.__NOTES = {notes: [{...nb, cle: 'box:2026-12', mois: '2026-12', etat: 'echec', date: '2026-12-05', empreinte: '0123456789abcdef0123456789abcdef', texte: 'Pas créée : la connexion d’Hermes a été coupée en route.', at: now - 1800000},
+      {...nb, cle: 'box:2026-11', mois: '2026-11', etat: 'echec', date: '2026-11-05', empreinte: 'abcdef0123456789abcdef0123456789', texte: 'Pas créée : alerte du portail.', at: now - 30 * 864e5}]}; }
   /* 0.120.0 : ses commandes lues dans ses mails (marchands, articles, numéros et montants inventés) */
   if (SCEN.commandes) { const ci = (n) => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const lien = (f) => ({objet: 'Confirmation de commande', url: 'https://mail.google.com/mail/u/0/#all/' + f});

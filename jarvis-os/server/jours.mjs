@@ -508,7 +508,7 @@ export function createJours({file, agenda, claude = null, push = async () => [],
       if (etat === 'a_valider') await push({title: L + ' : à valider', body: 'Hermes l’a préparée et vérifiée à blanc. C’est la première : relis-la dans JARVIS, puis « Valider et créer ».', url, tag}).catch(() => {});
       else if (etat === 'creee') await push({title: (r.premiere ? 'Première exécution d’Hermes : ' : '') + L + ' créée', body: r.premiere ? 'Vérifie-la dans le portail de notes de frais, et dis-moi si un champ est faux.' : 'Créée par Hermes, avec son justificatif.', url, tag}).catch(() => {});
       else if (etat === 'deja') await push({title: L + ' : déjà présente', body: 'Une dépense pareille existait : rien de créé en double.', url, tag}).catch(() => {});
-      else if (etat === 'echec' || etat === 'arret') await push({title: L + ' : pas créée', body: TXT(D.notes[k].texte + ' À faire à la main, ou à relancer.', 230), url, tag}).catch(() => {});
+      else if (etat === 'echec' || etat === 'arret') await push({title: L + ' : pas créée', body: TXT(D.notes[k].texte + (etat === 'echec' && D.notes[k].empreinte ? ' Relance-la depuis la note (« Réessayer la création »), ou fais-la à la main.' : ' À faire à la main.'), 230), url, tag}).catch(() => {});
     }
   }
   const noteVue = (k) => { const n = D.notes[k]; return n ? {...n, cle: k, nom: NOTE_NOM[n.sorte], valide: !!(n.oui && n.oui.empreinte === n.empreinte)} : null; };
@@ -516,8 +516,12 @@ export function createJours({file, agenda, claude = null, push = async () => [],
   function validerNote(s, ym, empreinte) {
     const k = s + ':' + ym, n = D.notes[k];
     if (!okSorte(s) || !okMois(ym) || !n) return {ok: false, error: 'Note introuvable.'};
-    if (n.etat !== 'a_valider') return {ok: false, error: n.etat === 'creee' || n.etat === 'deja' ? 'Cette note est déjà créée.' : 'Cette note n’attend pas de validation.'};
+    /* 0.194.0 (16/12/2026 : la note de la box de décembre coupée en route, son oui effacé et plus aucun bouton) : une note « pas créée »
+       (échec) se relance par un nouvel oui, sur la même empreinte ; root compte une tentative par oui (son heure, `oui.at`) et Hermes cherche
+       d'abord la dépense sur le portail : rien en double. Une note arrêtée par un garde-fou (« arret ») ne se relance pas ainsi. */
+    if (n.etat !== 'a_valider' && n.etat !== 'echec') return {ok: false, error: n.etat === 'creee' || n.etat === 'deja' ? 'Cette note est déjà créée.' : 'Cette note n’attend pas de validation.'};
     if (!n.empreinte || String(empreinte || '') !== n.empreinte) return {ok: false, error: 'La note a changé depuis son affichage : relis-la.'};
+    if (n.etat === 'echec') { n.etat = 'a_valider'; n.relance = now(); }
     n.oui = {empreinte: n.empreinte, at: now()}; noter();
     return {ok: true, note: noteVue(k)};
   }

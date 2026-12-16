@@ -250,6 +250,18 @@ fs.rmSync(DIR, {recursive: true, force: true});
     fs.writeFileSync(path.join(RT2, 'ndf-claude-2026-11.json'), JSON.stringify({...base, sorte: 'claude', etat: 'echec', texte: 'Pas créée : alerte du portail.', at: Tm + 5000}));
     const n1 = M2.push.length; await JM.tic();
     ok('notes : une sorte inconnue ignorée ; un échec notifié « pas créée », à faire à la main', M2.push.length === n1 + 1 && /abonnement Claude de novembre : pas créée/.test(M2.push[M2.push.length - 1].title) && !JM.brut().notes['autre:2026-11'], JSON.stringify(M2.push.slice(-1)));
+    /* 0.194.0 (16/12/2026, la note de la box de décembre coupée en route : son oui effacé, plus aucun bouton) : une note pas créée se relance par un nouvel oui */
+    { const rx = await JM.traiter('POST', '/api/jours/note/valider', async () => ({sorte: 'claude', mois: '2026-11', empreinte: 'autre'}));
+      ok('0.194 note pas créée : un oui sur une autre empreinte reste refusé', rx.status === 409 && /changé/.test(rx.body.error), JSON.stringify(rx.body));
+      const rr = await JM.traiter('POST', '/api/jours/note/valider', async () => ({sorte: 'claude', mois: '2026-11', empreinte: base.empreinte}));
+      const vc = JM.notesVues().find((x) => x.cle === 'claude:2026-11') || {}, jc = JSON.parse(fs.readFileSync(path.join(DIR, 'jm.json'), 'utf8')).notes['claude:2026-11'] || {};
+      ok('0.194 note pas créée : un nouvel oui la relance (de nouveau « à valider » et validée, son oui gardé pour root avec son heure)', rr.status === 200 && vc.etat === 'a_valider' && vc.valide && jc.oui && jc.oui.empreinte === base.empreinte && jc.oui.at > 0, JSON.stringify([rr.body, vc.etat]));
+      fs.writeFileSync(path.join(RT2, 'ndf-claude-2026-11.json'), JSON.stringify({...base, sorte: 'claude', etat: 'echec', texte: 'Pas créée : coupée en route.', at: Tm + 5500}));
+      await JM.tic(); const v2 = JM.notesVues().find((x) => x.cle === 'claude:2026-11') || {};
+      ok('0.194 note relancée puis de nouveau en échec : son oui retombe, elle attend un autre oui ; la notification dit comment la relancer', v2.etat === 'echec' && !v2.valide && /Réessayer la création/.test(M2.push[M2.push.length - 1].body), JSON.stringify([v2.etat, M2.push.slice(-1)]));
+      fs.writeFileSync(path.join(RT2, 'ndf-claude-2026-11.json'), JSON.stringify({...base, sorte: 'claude', etat: 'arret', texte: 'Arrêtée : facture hors période.', at: Tm + 5600}));
+      await JM.tic(); const ra = await JM.traiter('POST', '/api/jours/note/valider', async () => ({sorte: 'claude', mois: '2026-11', empreinte: base.empreinte}));
+      ok('0.194 note arrêtée par un garde-fou : pas de relance par un oui', ra.status === 409, JSON.stringify(ra.body)); }
     fs.rmSync(path.join(RT2, 'ndf-autre-2026-11.json')); }
   /* 0.119.0 (sa demande du 30/11/2026 : « que JARVIS résume les dépenses, le calcul, la formule, les documents joints ») : le détail du kit */
   { const NT = path.join(RT2, 'ndf-teletravail-2026-10.json'), emp = '0123456789abcdef0123456789abcdef', b0 = {sorte: 'teletravail', mois: '2026-10', etat: 'a_valider', montant: 21.4, jours: 8, champs: [['Montant TTC', '21,40']], justificatif: 'note-2026-10.pdf', taille: 2000, empreinte: emp, texte: 'Préparée.'};

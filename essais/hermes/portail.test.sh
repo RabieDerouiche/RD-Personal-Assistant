@@ -909,8 +909,8 @@ verif "note de télétravail posée à valider (la première de sa sorte) : comp
 n0=$(grep -c ENREGISTREE $T/traces/portail.jsonl)
 bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf0.log 2>&1
 verif "ndf-auto sans son oui : rien de créé" bash -c "[ \"\$(grep -c ENREGISTREE $T/traces/portail.jsonl)\" = $n0 ] && [ \"\$(cat $NDFV/teletravail-2026-11/etat)\" = a_valider ] && [ ! -s $NDFV/creees.txt ]"
-oui() {   # oui <clé sorte:mois> <empreinte> : son oui, écrit comme JARVIS l'écrit dans jours.json (le faux JARVIS du banc)
-  python3 -I -c "import json,sys; f=sys.argv[1]; D=json.load(open(f)); D.setdefault('notes',{})[sys.argv[2]]={'etat':'a_valider','oui':{'empreinte':sys.argv[3],'at':1}}; json.dump(D,open(f,'w'))" $FT/donnees/jours.json "$1" "$2"
+oui() {   # oui <clé sorte:mois> <empreinte> [heure du oui] : son oui, écrit comme JARVIS l'écrit dans jours.json (le faux JARVIS du banc)
+  python3 -I -c "import json,sys; f=sys.argv[1]; D=json.load(open(f)); D.setdefault('notes',{})[sys.argv[2]]={'etat':'a_valider','oui':{'empreinte':sys.argv[3],'at':int(sys.argv[4])}}; json.dump(D,open(f,'w'))" $FT/donnees/jours.json "$1" "$2" "${3:-1}"
 }
 oui teletravail:2026-11 autre-empreinte
 bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf1.log 2>&1
@@ -931,6 +931,17 @@ python3 -I -c "import json,sys,time; json.dump({'reprise': int(time.time()) + 36
 bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf-lim2.log 2>&1
 verif "… tant que la limite tient : ndf-auto ne tente rien" bash -c "grep -q 'Limite du forfait Claude jusqu' $T/ndf-lim2.log && [ \"\$(grep -c ENREGISTREE $T/traces/portail.jsonl)\" = $n0 ]"
 rm -f $LIMV/attente.json
+# 0.194.0 (16/12/2026 : la note de la box de décembre coupée en route, « Gateway disconnected ») : un échec, puis plus rien sur le même oui ;
+# un nouvel oui dans JARVIS (« Réessayer la création », une autre heure) la relance, une fois
+cat > $T/note-coupee.txt <<FIN
+SUITE: []
+DIRE: "Error: Gateway disconnected; turn outcome is unknown."
+FIN
+HERMES_BANC_NOTE_EN_PLUS=$T/note-coupee.txt bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf-coupe.log 2>&1
+verif "ndf-auto, création coupée en route : rien créé, compte rendu « echec », la tentative comptée pour ce oui" bash -c "grep -q 'Résultat note : echec' $T/ndf-coupe.log && [ \"\$(grep -c ENREGISTREE $T/traces/portail.jsonl)\" = $n0 ] && [ ! -s $NDFV/creees.txt ] && grep -q '^teletravail 2026-11 ' $NDFV/tentees.txt && python3 -I -c \"import json,sys; r=json.load(open('$RN')); sys.exit(0 if r['etat']=='echec' else 1)\""
+HERMES_BANC_NOTE_EN_PLUS=$T/note-suite.txt bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf-coupe2.log 2>&1
+verif "… le même oui : pas de seconde tentative (« un nouveau oui dans JARVIS »)" bash -c "grep -q 'nouveau oui dans JARVIS' $T/ndf-coupe2.log && [ \"\$(grep -c ENREGISTREE $T/traces/portail.jsonl)\" = $n0 ]"
+oui teletravail:2026-11 "$(python3 -I -c "import json; print(json.load(open('$NDFV/teletravail-2026-11/prepare.json'))['empreinte'])")" 2
 HERMES_BANC_NOTE_EN_PLUS=$T/note-suite.txt bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf2.log 2>&1
 verif "ndf-auto : son oui sur cette empreinte → la note créée pour de vrai (MODE NOTE, justificatif joint), une fois ; registre de root ; compte rendu « créée », première exécution" bash -c "grep -q 'Résultat note : creee' $T/ndf2.log && [ \"\$(grep -c ENREGISTREE $T/traces/portail.jsonl)\" = $((n0 + 1)) ] && grep -q 'MODE NOTE' $T/traces/modele.jsonl && grep -q 'justificatif.pdf' $T/traces/modele.jsonl && grep -q '^teletravail 2026-11 .* creee$' $NDFV/creees.txt && [ \"\$(stat -c '%U %a' $NDFV/creees.txt)\" = 'root 600' ] && python3 -I -c \"import json,sys; r=json.load(open('$RN')); sys.exit(0 if r['etat']=='creee' and r['premiere'] is True else 1)\""
 HERMES_BANC_NOTE_EN_PLUS=$T/note-suite.txt bash /usr/local/sbin/hermes-portail ndf-auto > $T/ndf3.log 2>&1
