@@ -720,3 +720,9 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Mesuré** : segments 136, 137 et 93 ; 7 contrôles 0.137 de Jeux et 1 des commandes vus rouges sur la page d'avant (pastilles non alignées, marge de 1 px, libellés coupés, double geste, pas de courbe, « C'est livré » sur un colis à retirer), verts ensuite ; segment 86 (dépassements) dans le passage complet.
 - **Reste** : son avis sur l'iPhone ; la recherche PS5 réelle à la veille de 18 h.
 
+
+### 16/12/2026 — 0.195.0, confidentialité des montants dans Argent
+
+- Sur la tuile Argent d’Espaces et dans la carte en haut d’Argent, l’œil active ou retire un flou doux. L’app garde le choix dans ce navigateur. Au premier usage, les montants restent visibles.
+- Le flou reprend la couleur du texte et laisse le symbole € net. Il remplace les chiffres dans le résumé, sur l’accueil et dans les totaux en haut de « Le mois ». Le lecteur d’écran annonce « Montant masqué ». Le détail des opérations reste accessible.
+- Vérification sur données fictives avec le segment 195 du banc mobile. Reste à vérifier sur iPhone réel après mise en ligne.
