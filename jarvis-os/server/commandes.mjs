@@ -118,6 +118,23 @@ export function articlesDe(texte) {
     if (cur) { const pv = prixDe(l); if (pv !== null) { cur.prix = pv; cur = null; continue; }
       if (++cur._l > 3) { cur = null; continue; }
       if (cur._l === 1 && l.length <= 40 && !/^https?:|^[-=_*]{3,}$|^\(/.test(l)) cur.variante = TXT(l, 40); } }
+  // Certaines boutiques séparent le libellé et la quantité par une catégorie.
+  // Chercher le nom dans les cellules voisines d'une quantité et d'un prix.
+  if (!arts.length) {
+    const lignes = lignesDe(texte).filter(Boolean);
+    const libelle = s => s && s.length <= 180 && /[a-zà-ÿ]{3}/i.test(s) &&
+      !RE_FIN.test(s) && !/[:@<>]|https?|^(?:vendu par|gratuit|quantit[ée]|d[ée]tail|commande|votre |produits?$)/i.test(s) && prixDe(s) === null;
+    for (let i = 1; i < lignes.length - 1 && arts.length < 20; i++) {
+      const q = lignes[i].match(/^(?:quantit[ée]|quantity|qté|qty)\s*:?\s*([1-9]\d?)$/i);
+      if (!q || !/[€$£]|EUR/i.test(lignes[i + 1])) continue;
+      const prix = prixDe(lignes[i + 1]);
+      if (prix === null) continue;
+      let nom = lignes[i - 1];
+      if (libelle(lignes[i - 2]) && nom.length < 35 &&
+          (plat(lignes[i - 2]).includes(plat(nom)) || (nom.split(' ').length <= 2 && lignes[i - 2].length > nom.length + 12))) nom = lignes[i - 2];
+      if (libelle(nom)) arts.push({nom: nomArticle(nom.replace(/\s+--$/, '')), quantite: +q[1], prix, variante: ''});
+    }
+  }
   return arts.map(({_l, ...x}) => x);
 }
 export function totauxDe(texte) {
@@ -145,7 +162,9 @@ export function lireCommande(m) {
   const etat = service ? ETATS.find(([, re]) => re.test(o + ' \n ' + t.slice(0, 1500))) : null, genre = etat ? etat[0] : m.aCode && (genre0 === 'autre' || genre0 === 'info') ?
     (/retrait|retirer|relais|locker|consigne|pick[- ]?up|collection/.test(tout) ? 'retrait' : 'livraison') : avis && ['autre', 'info'].includes(genre0) ? 'expedition' : genre0;
   const confirmation = m.cible && !porteur && /merci (?:pour|de) (?:votre |ton )?(?:achat|commande)|thank you for (?:your )?(?:order|purchase)|confirmation de commande|r[ée]capitulatif de (?:votre |la )?commande|order (?:summary|confirmation)|votre commande (?:a [ée]t[ée]|est) (?:confirm[ée]e|valid[ée]e|enregistr[ée]e)/i.test(source);
-  const typeLu = confirmation && ['autre', 'info'].includes(genre) ? 'commande' :
+  const retard = !porteur && /(?:expedition (?:de votre colis |de votre commande )?(?:a pris du retard|est retardee)|fournisseur a pris du retard)/.test(t.slice(0, 3000)) &&
+    /(?:votre commande|n[°º] de commande|commande n[°º])/.test(t);
+  const typeLu = retard && ['autre', 'info', 'expedition'].includes(genre) ? 'preparation' : confirmation && ['autre', 'info'].includes(genre) ? 'commande' :
     m.cible && !porteur && suivi && genre === 'autre' ? 'expedition' : genre;
   if (typeLu === 'autre') return {...base, genre: typeLu};
   /* un transporteur n'est jamais le marchand : le nom écrit après « votre colis » est son expéditeur (parfois un logisticien) */
@@ -238,7 +257,7 @@ const CODES_LP = {DR1: 'preparation', PC1: 'expedition', PC2: 'expedition', ET1:
   DO1: 'expedition', DO2: 'expedition', DO3: 'expedition', MD2: 'livraison', AG1: 'retrait', ND1: 'echec', DI1: 'livree', DI2: 'retour', RE1: 'retour'};
 const PORTEURS_LP = ['Colissimo', 'Chronopost', 'La Poste'];
 const filUrl = (fil) => (fil ? 'https://mail.google.com/mail/u/0/#all/' + fil : '');
-const REQUETE = '{subject:commande subject:order subject:shipment subject:package subject:envoi from:fedex.com from:colissimo.fr subject:"code de remise" subject:"code de sécurité de votre colis" subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
+const REQUETE = '{subject:commande subject:order subject:shipment subject:package subject:envoi "expédition de votre colis a pris du retard" from:fedex.com from:colissimo.fr subject:"code de remise" subject:"code de sécurité de votre colis" subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
 export function createCommandes({file, gmail, sujets = () => [], push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, imageColis = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
   const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, liens: [], recherches: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});

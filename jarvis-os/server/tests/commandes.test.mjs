@@ -361,6 +361,13 @@ if (M) try {
       ['Livraison, suivi 004455667788, code postal : 75000, code promo : 123456', 'Votre code de connexion : 123456', 'Code de sécurité : 111111 pour la validation du paiement, livraison offerte', 'Point relais : code de vérification de votre compte : 220011'].every(t => !extraire(t)));
     const png = Buffer.alloc(250); png.writeUInt32BE(0x89504e47); png.writeUInt32BE(220, 16); png.writeUInt32BE(80, 20);
     const uri = 'data:image/png;base64,' + png.toString('base64');
+    const barre = 'https://www.colissimo.fr/notification/cab/avis-fictif';
+    const flash = 'https://www.colissimo.fr/entreprise/nad-bo/qrcode.htm?code=exemple';
+    const livraison = indicesColis({subject: 'Votre colis arrive !', plaintextBody: 'Présentez au livreur ce QR code ou ce code confidentiel suivant : | 004213', images: [{src: flash}]});
+    const retrait = indicesColis({subject: 'Votre colis vous attend !', plaintextBody: 'Présentez ce code barre suivant muni d’une pièce d’identité originale.', images: [{src: barre}, {src: 'https://exemple.fr/notification/cab/faux'}]});
+    ok('Colissimo : code confidentiel suivi du mot suivant, QR et image de retrait sans légende',
+      livraison.codes.join() === '004213' && livraison.images[0]?.src === flash && retrait.images.length === 1 && retrait.images[0].src === barre &&
+      await chargerCode(retrait.images[0], 'avis', {}, async url => url === barre ? {buf: png} : null) === uri);
     const images = imagesDe('<img src="cid:i1" alt="Code-barres"><img src="' + uri + '" alt="QR code">', true);
     const attachment = {filename: 'photo.png', mimeType: 'image/png', cid: 'i1', attachmentId: 'secret'};
     const rep = indicesColis({subject: 'Colis en point relais', images, attachments: [attachment]});
@@ -636,6 +643,16 @@ if (M) try {
     const retire = await C.traiter('POST', '/api/commandes/retirer', {id: historique[0].id});
     ok('retirer la fiche regroupée ne fait pas réapparaître son doublon au redémarrage', !retire.body.commandes.length && !relire().etat().commandes.length);
     ok('une expédition retardée ne signifie pas que le colis est parti', lu('Votre commande : expédition retardée', '').genre === 'preparation');
+
+    const detail = {...m1, subject: 'Votre commande fnac.com est confirmée !',
+      plaintextBody: 'N° de commande : ABC57RT8V01X\nQuantité : 0 Gratuit\nMontant total TTC 42,50 €',
+      texteHtml: 'N° de commande : ABC57RT8V01X\nFrais de livraison : Gratuits | Radio portable Exemple avec lampe | \r\n | Radio | \r\n Quantité : 1 | \r\n42,50 €'};
+    const delai = {...m1, id: 'retard', threadId: 'retard', subject: 'Un peu plus long que prévu',
+      date: '2026-11-05T07:00:00Z', plaintextBody: 'Commande N° : ABC57RT8V01X | L’expédition de votre colis a pris du retard. Lors de la validation de votre commande, nous avions prévu une autre date.'};
+    const boutique = banc([detail, delai]); await boutique.C.lire();
+    const [achat] = boutique.C.etat().commandes;
+    ok('reçu HTML : produit distinct de sa catégorie et avis de retard sans fausse expédition', boutique.C.etat().commandes.length === 1 &&
+      achat.titre === 'Radio portable Exemple avec lampe' && achat.articles[0]?.prix === 42.5 && achat.total === 42.5 && achat.statut === 'preparee', JSON.stringify(achat));
 
     const memeNumero = [ {...m1, subject: 'Confirmation de votre commande Fnac ABC57RT8V01X'},
       {...m2, subject: 'Commande n° ABC57RT8V01X expédiée'},

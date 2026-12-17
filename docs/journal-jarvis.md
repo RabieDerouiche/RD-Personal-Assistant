@@ -671,7 +671,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 
 Les sujets étaient ajoutés après le calcul de la liste des commandes. Le serveur compare désormais aussi leur référence lors du regroupement. La fiche indique la raison du rapprochement. Valider une livraison s’applique aussi aux colis rattachés, pour éviter de les retrouver séparément dans l’historique.
 
-Le banc mobile passe par le vrai serveur et deux mails fictifs espacés de quatre semaines. Il vérifie une seule carte avec le marchand, l’article, le prix et l’état de l’expédition. Le banc Commandes vérifie également la reprise des fiches enregistrées, la conservation du code et les cas où deux achats doivent rester distincts.
+Le banc mobile passe par le vrai serveur et deux mails fictifs espacés de quatre semaines. Il vérifie une seule carte avec le marchand, l’article, le prix et l’état de l’expédition. Le banc Commandes vérifie également la reprise des fiches enregistrées, la conservation du code et les cas où deux achats doivent rester distincts. Des exemples fictifs reprennent la structure des tableaux Fnac et des deux formats de remise Colissimo.
 
 ### 0.202.1 — Corriger les avis Colissimo et afficher le code déjà lu
 
