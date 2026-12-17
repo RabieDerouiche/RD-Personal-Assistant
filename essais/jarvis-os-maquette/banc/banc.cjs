@@ -3025,14 +3025,16 @@ srv.listen(0, async () => {
       const l = await q.evaluate(() => ({statut: (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut, feuille: !document.getElementById('sheet').hidden}));
       ok('0.135 Commandes : « C’est livré » sur la carte enregistre le geste sans ouvrir la fiche', l.statut === 'livree' && !l.feuille, JSON.stringify(l));
       await q.evaluate(async () => {
-        window.__COMMANDES.commandes.unshift({id: 'fed', marchand: 'Colis FedEx', transportSeul: true, transporteur: 'FedEx',
+        window.__COMMANDES.commandes.find(c => c.id === 'c6').rapprochement = 'Référence de commande';
+        window.__COMMANDES.commandes.unshift({id: 'fed', marchand: 'Atelier Lune', expediteur: 'ATELIER LUNE', transportSeul: true, transporteur: 'FedEx',
           commandeLe: '2026-12-01', statut: 'expediee', colis: {numero: '123456789012'}, etapes: [], articles: []});
         await window.__CMD120.load(true);
       });
       const orphelin = q.locator('.cmd-card[data-cmd="fed"]');
       const info = await orphelin.innerText();
-      ok('0.197 Colis sans article : suivi, date de l’avis et identification accessible', /Contenu à identifier/.test(info) && /avis du/.test(info) && /123456789012/.test(info));
-      await orphelin.locator('.cmd-modifier').click();
+      ok('0.199 Colis sans article confirmé : expéditeur en titre et suivi sans action manuelle demandée', /Atelier Lune/.test(info) && /avis du/.test(info) && /123456789012/.test(info) && !/Identifier/.test(info));
+      await orphelin.locator('.cmd-id b').click();
+      await q.locator('#sheet .cmd-modifier').click();
       await q.locator('#sheet .cmd-identifier input').fill('Casque de voyage');
       await q.locator('#sheet .cmd-nommer').click();
       await q.waitForTimeout(380);
@@ -3045,6 +3047,8 @@ srv.listen(0, async () => {
       await q.locator('#sheet .cmd-confirmer').click();
       await q.waitForTimeout(380);
       ok('0.197 Fusion manuelle sans suggestion, une seule carte', !(await orphelin.count()) && (await q.locator('.cmd-card[data-cmd="c6"]').count()) === 1);
+      await q.locator('.cmd-card[data-cmd="c6"] .cmd-id b').click();
+      ok('0.199 La fiche explique comment le colis a été retrouvé', /Rapprochement automatique.*Référence de commande/.test(await q.locator('#sheet .cmd-fiche').innerText()));
       await q.context().close();
       /* « Pour moi » : la question, ses deux réponses */
       const p = await pageWith({grokOff: true, commandes: 'doublon'}, '#demandes'); await calme(p);

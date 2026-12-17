@@ -14,7 +14,7 @@
    le serveur par l'option injectée `photo` (ce module n'ouvre aucune adresse), gardée sous photos/ (600), servie par /api/commandes/photo/. */
 import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path';
 import {choisirPhotos, hoteImageOk, hoteDe} from './images-mail.mjs';
-import {contenuDe, expediteurDe, suiviDe} from './identification-colis.mjs';
+import {contenuDe, enseigneAffichee, enseigneDomaine, expediteurDe, rechercheAchat, referenceEnvoi, suiviDe} from './identification-colis.mjs';
 import {indicesColis, imageCode, chargerCode} from './codes-colis.mjs';
 import {NUMERO_LP} from './laposte.mjs';
 /* Rien n'est importé du Radar (son banc l'interdit : aucun module ne doit pouvoir lire ses montants) : les deux petites aides sont recopiées ici. */
@@ -138,15 +138,18 @@ export function lireCommande(m) {
   /* le genre se lit dans l'objet ; le début du texte ne précise que si l'objet parle déjà d'une commande ou d'un colis (une lettre commerciale qui écrit « expédié sous 24 h » n'est pas une expédition) */
   const go = (GENRES.find(([, re]) => re.test(o)) || [])[0] || 'autre', genre0 = go === 'info' ? (GENRES.slice(0, GENRES.findIndex(([k]) => k === 'commande')).find(([, re]) => re.test(t.slice(0, 400))) || [])[0] || 'info' : go;
   /* 0.126.0 : un transporteur ou un service de suivi écrit le même objet pour des états différents (« Votre colis arrive ! » = en transit) : l'état se lit dans le texte */
-  const source = objet + '\n' + texte.slice(0, 12000);
+  const source = objet + '\n' + texte.slice(0, 12000) + '\n' + String(m.texteHtml || '').slice(0, 12000);
   const suivi = suiviDe(source, porteur && /fedex/.test(nomP + dom)) || m.suiviHtml || '';
   const avis = porteur && suivi && /shipment|package|expedition|envoi|colis|delivery|livraison|tracking|fedex/.test(o);
   const etat = service ? ETATS.find(([, re]) => re.test(o + ' \n ' + t.slice(0, 1500))) : null, genre = etat ? etat[0] : m.aCode && (genre0 === 'autre' || genre0 === 'info') ?
     (/retrait|retirer|relais|locker|consigne|pick[- ]?up|collection/.test(tout) ? 'retrait' : 'livraison') : avis && ['autre', 'info'].includes(genre0) ? 'expedition' : genre0;
-  if (genre === 'autre') return {...base, genre};
+  const confirmation = m.cible && !porteur && /merci (?:pour|de) (?:votre |ton )?(?:achat|commande)|thank you for (?:your )?(?:order|purchase)|confirmation de commande|r[ée]capitulatif de (?:votre |la )?commande|order (?:summary|confirmation)|votre commande (?:a [ée]t[ée]|est) (?:confirm[ée]e|valid[ée]e|enregistr[ée]e)/i.test(source);
+  const typeLu = confirmation && ['autre', 'info'].includes(genre) ? 'commande' :
+    m.cible && !porteur && suivi && genre === 'autre' ? 'expedition' : genre;
+  if (typeLu === 'autre') return {...base, genre: typeLu};
   /* un transporteur n'est jamais le marchand : le nom écrit après « votre colis » est son expéditeur (parfois un logisticien) */
   const marchand = porteur ? '' : marchandDe({...m, objet, texte: texte.slice(0, 3000)}, o), cle = plat(marchand).replace(/[^a-z0-9]/g, '');
-  const ex = porteur ? texte.slice(0, 4000).match(/(?:[Vv]otre|remettre votre) colis ([A-ZÀ-Ý0-9][^.|\n!]{1,50}?)(?:\s+(?:est|sera|a été|arrive|vous attend|va être)(?![\wÀ-ÿ])|\s*[.!|])/) : null, expediteur = (porteur && expediteurDe(source)) || (ex && !/^\d+$/.test(ex[1].replace(/\s/g, '')) && !/\d{8,}/.test(ex[1]) ? TXT(ex[1], 50) : '');
+  const ex = porteur ? texte.slice(0, 4000).match(/(?:[Vv]otre|remettre votre) colis ([A-ZÀ-Ý0-9][^.|\n!]{1,50}?)(?:\s+(?:est|sera|a été|arrive|vous attend|va être)(?![\wÀ-ÿ])|\s*[.!|])/) : null, expediteur = (porteur && (expediteurDe(source) || enseigneAffichee(m.nom, TRANSPORTEURS.find(([, re]) => re.test(nomP + ' ' + dom))?.[0]))) || (ex && !/^\d+$/.test(ex[1].replace(/\s/g, '')) && !/\d{8,}/.test(ex[1]) ? TXT(ex[1], 50) : '');
   /* le numéro de commande : il porte au moins un chiffre */
   let numero = '';
   for (const src of [objet, texte.slice(0, 6000)]) { for (const x of src.matchAll(/(?:commande|order|cde)\s*(?:n°|nº|no\.?|numéro|numero|number|num\.?)?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9-]{3,19})\b|#\s?([A-Z0-9][A-Z0-9-]{3,19})\b/gi)) { const v = (x[1] || x[2] || '').toUpperCase(); if (!(x[2] && (porteur || v === suivi)) && /\d/.test(v) && !/^\d{1,3}$/.test(v)) { numero = v; break; } } if (numero) break; }
@@ -155,9 +158,10 @@ export function lireCommande(m) {
     if (fort && /^[A-Z0-9][A-Z0-9-]{3,19}$/.test(fort[1])) numero = fort[1]; else if (nn) numero = nn[1]; }
   const contenu = porteur ? contenuDe(source) : '';
   const articles = articlesDe(texte);
+  if (!articles.length && m.texteHtml && !porteur) articles.push(...articlesDe(m.texteHtml));
   if (!articles.length && !service) { const cite = objet.match(/(?:^|[\s:])(?:["“«]\s?([^"”»]{4,80}?)\s?["”»]|'([A-ZÀ-Ý0-9][^']{3,80}?)')(?=$|[\s.,!])/); if (cite) articles.push({nom: TXT((cite[1] || cite[2]).replace(/\s*(\.{3}|…)\s*$/, '…'), 80), quantite: 1, prix: null, variante: ''}); }
   /* 0.135.0 : un libellé du mail (« Article : … », « Produit : … ») nomme l'achat quand aucune liste n'est lisible */
-  if (!articles.length && !service) { const lb = texte.slice(0, 6000).match(/(?:^|[\n|])\s*(?:articles?|produits?|d[ée]signation|product|item)\s*:\s*([^\n|]{3,120})/i);
+  if (!articles.length && !service) { const lb = source.match(/(?:^|[\n|])\s*(?:articles?|produits?|d[ée]signation|product|item)\s*:\s*([^\n|]{3,120})/i);
     if (lb && /[A-Za-zÀ-ÿ]{3}/.test(lb[1]) && !/^\s*\d/.test(lb[1])) articles.push({nom: nomArticle(lb[1]), quantite: 1, prix: null, variante: ''}); }
   const tx = totauxDe(texte), tots = [...texte.slice(0, 20000).matchAll(/total(?: ttc| de la commande| payé| à payer)?[^\d€\n]{0,24}?(\d[\d   .,]*)\s*€/gi)], total = typeof tx.total === 'number' ? tx.total : tots.length ? montantDe(tots[tots.length - 1][1]) : null;
   const sj = objet.match(/\bsur la vente ([^.!|]{2,40}?)\s+(?:est|a été|sera)(?![\wÀ-ÿ])/i), sujet = sj ? 'Vente ' + TXT(sj[1], 40) : '';
@@ -170,7 +174,8 @@ export function lireCommande(m) {
   const transporteur = ((porteur && TRANSPORTEURS.find(([, re]) => re.test(nomP + ' ' + dom))) || TRANSPORTEURS.find(([, re]) => re.test(o)) || TRANSPORTEURS.find(([, re]) => re.test(t.slice(0, 4000))) || TRANSPORTEURS.find(([, re]) => re.test(nomP + ' ' + dom)) || [])[0] || '';
   const urls = (texte.match(/https:\/\/[^\s\])>"']+/g) || []).filter(urlSure), suiviUrl = urls.find((u) => /suivi|track|colis|parcel|shipment|livraison/i.test(u)) || '';
   const nb = (v) => (typeof v === 'number' ? v : null);
-  return {...base, genre, marchand, cle, numero, suivi, articles, total: typeof total === 'number' && total > 0 && total < 1e6 ? total : null, sousTotal: nb(tx.sousTotal), fraisLivraison: nb(tx.fraisLivraison), taxes: nb(tx.taxes), remise: nb(tx.remise),
+  return {...base, genre: typeLu, marchand, cle, numero, suivi, articles,
+    enseigne: !service ? enseigneDomaine(dom) : '', reference: porteur ? referenceEnvoi(source) : '', total: typeof total === 'number' && total > 0 && total < 1e6 ? total : null, sousTotal: nb(tx.sousTotal), fraisLivraison: nb(tx.fraisLivraison), taxes: nb(tx.taxes), remise: nb(tx.remise),
     prevue, prevueFin, retourJusqua, retraitJusqua, transporteur, suiviUrl, expediteur, contenu, sujet, facture, par: porteur ? 't' : 'm',
     transit: genre === 'expedition' && service && /en transit|en cours d'acheminement/.test(t.slice(0, 1500)), bientot: genre === 'echec' && /va etre mis a disposition/.test(o + ' ' + t.slice(0, 1500))};
 }
@@ -233,7 +238,7 @@ const filUrl = (fil) => (fil ? 'https://mail.google.com/mail/u/0/#all/' + fil : 
 const REQUETE = '{subject:commande subject:order subject:shipment subject:package subject:envoi from:fedex.com subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
 export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, imageColis = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
-  const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, liens: [], doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});
+  const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, liens: [], recherches: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});
   let C = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.recs)) throw new Error('forme'); C = {...VIDE(), ...j};
       /* 0.126.0 : les relevés d'avant ont été lus avec les anciennes règles (un transporteur pris pour le marchand, pas de prix par article) : tout est
@@ -296,8 +301,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       const b = cmds.find(c => c.recs.some(r => r.id === lien.b));
       if (a && b && a !== b) reunir(cmds, a, b);
     }
-    const suggestions = rapprocherColis(cmds);
-    const paires = fusionner(cmds).concat(suggestions), out = cmds.map(deriver).filter(Boolean), parId = new Map(out.map((c) => [c.id, c]));
+    const paires = fusionner(cmds).concat(rapprocherColis(cmds)), out = cmds.map(deriver).filter(Boolean), parId = new Map(out.map((c) => [c.id, c]));
     DBL = paires.filter(d => parId.has(d.a) && parId.has(d.b) && d.a !== d.b &&
       !parId.get(d.a).finie && !parId.get(d.b).finie).map((d) => doublon(d, parId.get(d.a), parId.get(d.b)));
     return out;
@@ -323,23 +327,73 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     cmds.splice(cmds.indexOf(y), 1);
   }
   function rapprocherColis(cmds) {
-    const questions = [];
-    // Après lecture de TOUS les mails, on connaît aussi les autres achats du vendeur.
+    const questions = [], marchands = cmds.filter(c => c.cle);
+    // N'apprendre un autre nom d'expéditeur que d'un suivi commun vérifié
+    // ou d'une fusion explicite. Un entrepôt partagé ne désigne pas un vendeur.
+    const connus = new Map();
+    for (const achat of marchands) {
+      for (const r of achat.recs) {
+        if (!r.expediteur || r.par !== 't') continue;
+        const preuve = r.suivi && achat.recs.some(x => x.par === 'm' && x.suivi === r.suivi);
+        if (!preuve && !C.liens.some(l => (l.b === r.id || l.a === r.id) && achat.recs.some(x => x.par === 'm' && (l.a === x.id || l.b === x.id)))) continue;
+        const k = cleDe(r.expediteur);
+        if (!connus.has(k)) connus.set(k, new Set());
+        connus.get(k).add(achat.cle);
+      }
+    }
+    const actifs = marchands.filter(c => !c.clos && !c.livree).map(achat => {
+      const arts = articlesC(achat.recs);
+      const enseignes = [achat.marchand, ...achat.recs.map(r => r.enseigne), ...arts.map(x => x.marque)].filter(Boolean);
+      return {achat, a: idDe(achat), arts, enseignes};
+    }).filter(({a}) => !C.main[a] && !C.retirees.includes(a));
     for (const colis of cmds.filter(c => !c.cle && !c.clos)) {
-      const avis = colis.recs[0], transporteur = avis.transporteur;
-      if (C.main[idDe(colis)]) continue;
-      const possibles = cmds.filter(c => c.cle && !c.clos && !c.livree && !C.main[idDe(c)] &&
-        !(c.numero && colis.numero && c.numero !== colis.numero) &&
-        !(c.suivis.size && colis.suivis.size) &&
-        Math.abs(Date.parse(c.recs[0].le) - Date.parse(avis.le)) <= 30 * 864e5);
-      const directs = possibles.filter(c => colis.etiquetteDite && memeVendeur(c.marchand, colis.etiquetteDite));
-      const proches = directs.length ? directs : possibles.filter(c => transporteur &&
-        c.recs.some(r => r.transporteur === transporteur && Math.abs(Date.parse(r.le) - Date.parse(avis.le)) <= 7 * 864e5));
-      if (proches.length !== 1) continue;
-      const achat = proches[0], a = idDe(achat), b = idDe(colis), id = 'd' + hash([a, b].join('|'));
-      if (C.memes[id] === 'non' || C.retirees.includes(a) || C.retirees.includes(b)) continue;
-      if (directs.length || C.memes[id] === 'oui') reunir(cmds, achat, colis);
-      else if (!colis.livree) questions.push({id, a, b});
+      const b = idDe(colis);
+      if (C.main[b] || C.retirees.includes(b)) continue;
+      const avis = colis.recs[0], date = Date.parse(avis.le);
+      const exp = colis.recs.map(r => r.expediteur).filter(Boolean);
+      const refs = new Set(colis.recs.map(r => cleDe(r.reference)).filter(Boolean));
+      const descriptions = colis.recs.filter(r => r.contenu).map(r => mots(r.contenu));
+      const dates = new Set(colis.recs.flatMap(r => [r.prevue, ['livraison', 'retrait', 'livree'].includes(r.genre) && ymdParis(Date.parse(r.le))]).filter(Boolean));
+      const candidats = [];
+      for (const {achat, a, arts, enseignes} of actifs) {
+        const id = 'd' + hash([a, b].join('|'));
+        if (C.memes[id] === 'non' || (achat.numero && colis.numero && achat.numero !== colis.numero) ||
+            (achat.suivis.size && colis.suivis.size)) continue;
+        const ecart = (date - Date.parse(achat.recs[0].le)) / 864e5;
+        if (ecart < -1 || ecart > 60) continue;
+        const reference = achat.numero && refs.has(cleDe(achat.numero));
+        const vendeur = exp.some(e => enseignes.some(n => memeVendeur(n, e)));
+        const alias = exp.some(e => {
+          const v = connus.get(cleDe(e));
+          return v?.size === 1 && v.has(achat.cle);
+        });
+        const contenu = descriptions.some(d => d.length >= 2 && arts.some(x => memeArt(mots(x.nom), d)));
+        const transport = achat.recs.some(r => r.transporteur && r.transporteur === avis.transporteur);
+        const jour = achat.recs.some(r => r.prevue && dates.has(r.prevue) && (!r.prevueFin || r.prevueFin === r.prevue));
+        const parti = achat.recs.some(r => ['expedition', 'livraison'].includes(r.genre) && Math.abs(Date.parse(r.le) - date) <= 3 * 864e5);
+        // Une date ou un transporteur commun ne suffit jamais à lui seul.
+        if (!reference && ecart > 30 && !jour) continue;
+        const raison = reference ? 'Référence de commande' : vendeur ? 'Expéditeur' :
+          alias && (transport || jour || parti) ? 'Expéditeur déjà associé' :
+          contenu && (transport || jour || parti) ? 'Article' :
+          !exp.length && transport && jour && parti ? 'Expédition et date de livraison' : '';
+        if (!raison && !(transport && ecart <= 7)) continue;
+        candidats.push({achat, a, id, raison, reference, contenu, vendeur, jour, transport});
+      }
+      let choix = candidats.filter(x => x.raison);
+      // Départager deux achats de la même enseigne par des indices indépendants.
+      for (const indice of ['reference', 'vendeur', 'contenu', 'jour', 'transport']) {
+        const precis = choix.filter(x => x[indice]);
+        if (precis.length) choix = precis;
+      }
+      if (choix.length === 1) {
+        const x = choix[0];
+        x.achat.rapprochement = x.raison;
+        reunir(cmds, x.achat, colis);
+      } else if (!choix.length && candidats.length === 1 && !colis.livree) {
+        const {id, a} = candidats[0];
+        questions.push({id, a, b});
+      }
     }
     return questions;
   }
@@ -408,12 +462,12 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
         texte: 'Ton colis t’attend en point de retrait depuis ' + depuis + ' jours : ' + (retraitJusqua ? 'à retirer avant le ' + fr(retraitJusqua) + ' inclus (ensuite il repart chez l’expéditeur).' : 'un point de retrait ne le garde que quelques jours avant de le renvoyer.')}; }
     const titrePerso = dernier('titrePerso');
     const transportSeul = !c.cle;
-    const titre = titrePerso || (princ && princ.nom) || dernier('sujet') || dernier('nomIA') || dernier('contenu') || '';
+    const titre = titrePerso || (princ && princ.nom) || dernier('contenu') || dernier('sujet') || dernier('nomIA') || '';
     return {id, marchand: c.marchand || (transporteur ? 'Colis ' + transporteur : 'Colis'), numero: c.numero || '',
       /* 0.126.0 : le titre est le produit principal ; la fiche a tout le contenu, le détail du prix, le colis, la facture */
       /* 0.135.0 : jamais « Commande chez … » : l'article principal, ce que l'objet nomme, sinon le nom donné par l'IA ; vide si rien (l'écran montre le vendeur) */
       titre, transportSeul, titrePerso, _ancre: (recs.find(r => !r.lp) || premier).id, _mails: recs.map(r => r.id),
-      expediteur: dernier('expediteur'), suivis: [...c.suivis], marque: (princ && princ.marque) || '', autres: Math.max(0, arts.length - 1),
+      expediteur: dernier('expediteur'), _reference: dernier('reference'), rapprochement: c.rapprochement || '', suivis: [...c.suivis], marque: (princ && princ.marque) || '', autres: Math.max(0, arts.length - 1),
       articles: arts.map((x, i) => ({nom: x.nom, marque: x.marque || '', quantite: x.quantite || 1, photo: (urls[i] && C.photos[urls[i]] && C.photos[urls[i]].f) || '', prix: nb(x.prix), variante: x.variante || '', principal: x === princ})), total: rp.total || null,
       prix: {sousTotal: nb(rp.sousTotal), livraison: nb(rp.fraisLivraison), taxes: nb(rp.taxes), remise: nb(rp.remise), total: rp.total || null},
       colis: {transporteur, numero: dernier('suivi'), url: dernier('suiviUrl')}, retraitJusqua, facture: rf ? {nom: rf.facture, mail: filUrl(rf.fil)} : null,
@@ -423,7 +477,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       _sources: finie ? [] : recs.filter(r => r.fil && !r.lp && r.aCode !== false).reverse(),
       mail: {objet: conf.objet || '', url: conf.fil ? 'https://mail.google.com/mail/u/0/#all/' + conf.fil : ''}, main: !!main, finie, _fils: [...new Set(recs.map((r) => r.fil).filter(Boolean))], _conf: recs.some((r) => r.genre === 'commande'), _clos: c.clos, _cle: c.cle, _photos: urls.filter(Boolean), _rappel: rappel};
   }
-  const propre = ({_ancre, _mails, _conf, _clos, _cle, _photos, _rappel, _fils, _sources, ...c}) => c;
+  const propre = ({_reference, _ancre, _mails, _conf, _clos, _cle, _photos, _rappel, _fils, _sources, ...c}) => c;
   /* 0.130.0 (sa demande du 2/12/2026) : date de livraison en premier, statut en second (le plus proche en tête) ; livrées aussitôt dans les passées */
   const PRIO_COURS = {a_retirer: 0, non_remise: 0, en_livraison: 1, expediee: 2, preparee: 3, commandee: 4};
   const PRIO_FIN = {livree: 0, retournee: 1, remboursee: 2, annulee: 3};
@@ -517,39 +571,82 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (occupe) return occupe;
     occupe = (async () => {
       if (!gmail.lie()) return;
-      const depart = !C.depart, reprise = !C.codesLus || !C.identificationLue, r = await gm(() => gmail.chercher(REQUETE + (depart || reprise ? ' newer_than:60d' : ' newer_than:3d'), 100)), vus = new Set(C.vus), recs = [], marques = {fils: [], vus: []}, extraits = new Map();
-      for (const t of (r && r.threads) || []) { const h = t.historyId ? String(t.historyId) : '';
+      const depart = !C.depart, reprise = !C.codesLus || !C.identificationLue || !C.rapprochementLu;
+      const r = await gm(() => gmail.chercher(REQUETE + (depart || reprise ? ' newer_than:60d' : ' newer_than:3d'), 100));
+      const vus = new Set(C.vus), recs = [], marques = {fils: [], vus: []}, extraits = new Map();
+      const connus = new Map(C.recs.map(x => [x.id, x]));
+      const traiterMail = (m, fil, cible = null) => {
+        if ((m.labelIds || []).some(l => ['SENT', 'SPAM', 'TRASH', 'DRAFT'].includes(l))) return;
+        const ancien = connus.get(m.id);
+        if (cible ? ancien && ancien.genre !== 'info' : !reprise && vus.has(m.id)) return;
+        if (!cible && !vus.has(m.id)) { vus.add(m.id); marques.vus.push(m.id); }
+        const {present: aCode, codes} = indicesColis(m);
+        const masquer = v => {
+          let s = String(v || '');
+          for (const code of codes) s = s.replace(new RegExp('(?<![A-Za-z0-9])' + code.split('').join('[\\s\\u200b]*') + '(?![A-Za-z0-9])', 'g'), '••••');
+          return s;
+        };
+        let lu;
+        try {
+          lu = lireCommande({id: m.id, fil: m.threadId || fil, sender: m.sender, nom: m.addressDisplayNames?.[0]?.displayName,
+            objet: masquer(m.subject), texte: masquer(m.plaintextBody), texteHtml: masquer(m.texteHtml), suiviHtml: m.suiviHtml,
+            date: m.date, pieces: m.attachments, aCode, cible: !!cible});
+        } catch { return; }
+        if (lu.genre === 'autre') return;
+        if (cible) {
+          // Un résultat Gmail peut n'être qu'une mention ou une publicité.
+          if (lu.par !== 'm' || !lu.cle) return;
+          const numero = lu.numero && [cible.numero, cible._reference].some(n => n && cleDe(n) === cleDe(lu.numero));
+          const suivi = lu.suivi && cible.suivis.includes(lu.suivi);
+          const exp = cible.expediteur || (!cible.transportSeul && cible.marchand);
+          const vendeur = exp && [lu.marchand, lu.enseigne, ...lu.articles.map(a => nomArticlePropre(a.nom).marque)].some(n => n && memeVendeur(n, exp));
+          if (!suivi && !numero && !(vendeur && ['commande', 'preparation', 'expedition'].includes(lu.genre))) return;
+          if (!suivi && cible.numero && lu.numero && !numero) return;
+          if (!vus.has(m.id)) { vus.add(m.id); marques.vus.push(m.id); }
+        }
+        lu.aCode = aCode;
+        if (Array.isArray(m.images)) imagesDuMail(lu, m.images);
+        if (ancien) { delete ancien.imgs; Object.assign(ancien, lu); }
+        else { recs.push(lu); connus.set(lu.id, lu); }
+        if (ia && !aCode && lu.cle && !lu.articles.length && !lu.sujet && lu.par === 'm' && !ancien?.iaVu && !ancien?.nomIA && !ancien?.titrePerso)
+          extraits.set(lu.id, {objet: lu.objet, marchand: lu.marchand, texte: TXT(m.plaintextBody || m.texteHtml, 1500)});
+      };
+      for (const t of (r && r.threads) || []) {
+        const h = t.historyId ? String(t.historyId) : '';
         if (!reprise && h && C.fils[t.id] === h) continue;
         let x; try { x = await gm(() => gmail.fil(t.id)); } catch (e) { if (estQuota(e)) throw e; log('commandes : fil illisible'); continue; }
         if (h) marques.fils.push([t.id, h]);
-        for (const m of (x && x.messages) || []) {
-          if ((m.labelIds || []).some(l => ['SENT', 'SPAM', 'TRASH', 'DRAFT'].includes(l)) || (!reprise && vus.has(m.id))) continue;
-          const {present: aCode, codes} = indicesColis(m);
-          // Première mise à jour : compléter les anciens relevés sans perdre les gestes ni les titres.
-          const ancien = reprise && C.recs.find(y => y.id === m.id);
-          if (!vus.has(m.id)) { vus.add(m.id); marques.vus.push(m.id); }
-          const masquer = v => {
-            let s = String(v || '');
-            for (const code of codes) s = s.replace(new RegExp('(?<![A-Za-z0-9])' + code.split('').join('[\\s\\u200b]*') + '(?![A-Za-z0-9])', 'g'), '••••');
-            return s;
-          };
-          let lu = null;
-          try { lu = lireCommande({id: m.id, fil: m.threadId || t.id, sender: m.sender, nom: m.addressDisplayNames?.[0]?.displayName,
-            objet: masquer(m.subject), texte: masquer(m.plaintextBody), suiviHtml: m.suiviHtml, date: m.date, pieces: m.attachments, aCode}); } catch { continue; }
-          if (lu.genre === 'autre') continue;
-          lu.aCode = aCode;
-          if (Array.isArray(m.images)) imagesDuMail(lu, m.images);
-          if (ancien) { delete ancien.imgs; Object.assign(ancien, lu); continue; }
-          recs.push(lu);
-          if (ia && !aCode && lu.cle && !lu.articles.length && !lu.sujet && lu.par === 'm') extraits.set(lu.id, {objet: lu.objet, marchand: lu.marchand, texte: TXT(m.plaintextBody, 1500)});
+        for (const m of x?.messages || []) traiterMail(m, t.id);
+      }
+      C.codesLus = true; C.identificationLue = true; C.rapprochementLu = true;
+      const limite = now() - 150 * 864e5;
+      C.recs = C.recs.concat(recs).filter(x => Date.parse(x.le) > limite).slice(-600);
+      // L'objet du reçu ne parle pas toujours d'une commande. Rechercher aussi le
+      // vendeur et les références dans les corps des mails, sans attendre un clic.
+      const avantRecherche = recs.length;
+      let budget = 3;
+      for (const c of construire().filter(c => !c.finie && !c.titrePerso && (c.transportSeul || (!c.titre && c.transporteur))).sort(trierCmd)) {
+        const q = rechercheAchat(c), cle = hash(q);
+        if (!q || (C.recherches[cle] && now() - C.recherches[cle] < 864e5)) continue;
+        if (budget === 0) break;
+        budget--;
+        try {
+          const resultat = await gmail.chercher(q, 8);
+          for (const t of (resultat?.threads || []).slice(0, 8)) {
+            const x = await gmail.fil(t.id);
+            for (const m of x?.messages || []) traiterMail(m, t.id, c);
+          }
+          C.recherches[cle] = now();
+        } catch (e) {
+          log('commandes : recherche complémentaire reportée');
+          if (estQuota(e)) break;
         }
       }
-      C.codesLus = true; C.identificationLue = true;
-      /* retenus d'abord, marqués « déjà lus » ensuite : une lecture coupée ne perd rien */
-      const limite = now() - 150 * 864e5; C.recs = C.recs.concat(recs).filter((x) => Date.parse(x.le) > limite).slice(-600);
+      for (const [k, t] of Object.entries(C.recherches)) if (now() - t > 7 * 864e5) delete C.recherches[k];
+      C.recs = C.recs.concat(recs.slice(avantRecherche)).filter(x => Date.parse(x.le) > limite).slice(-600);
       for (const [id, h] of marques.fils) C.fils[id] = h; const cles = Object.keys(C.fils); if (cles.length > 3000) for (const k of cles.slice(0, cles.length - 3000)) delete C.fils[k];
       C.vus = C.vus.concat(marques.vus).slice(-4000);
-      if (extraits.size) await nommer(recs, extraits);
+      if (extraits.size) await nommer(C.recs.filter(r => extraits.has(r.id)), extraits);
       await colisLaPoste(); await suite(depart || reprise); await garderPhotos(); C.depart = true; C.lu = now(); erreur = ''; sauver();
     })().catch((e) => { erreur = estQuota(e) ? 'Google limite la lecture de tes mails : nouvel essai dans un quart d’heure.' : 'Lecture de tes mails de commande interrompue.'; log('commandes : lecture impossible (' + TXT((e && e.message) || e, 160) + ')'); }).finally(() => { occupe = null; });
     return occupe;
@@ -564,7 +661,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     const lot = recs.filter((r) => extraits.has(r.id) && !r.iaVu && !(r.numero && deja.has(r.cle + '|' + r.numero))).slice(0, Math.max(0, maxIA - C.ia.n));
     C.ia.n += lot.length; for (const r of lot) r.iaVu = true;
     for (let i = 0; i < lot.length; i += parLotIA) { const part = lot.slice(i, i + parLotIA);
-      const prompt = 'Pour chaque mail de commande, dis ce qui a été acheté : l’article principal en quelques mots (sans la marque, sans « commande »), ou à défaut sa catégorie (ex. « Coffret de parfums », « Vêtements pour enfant »). Rends seulement [{"id": "…", "nom": "…" ou null}].\n\n'
+      const prompt = 'Pour chaque mail de commande, relève l’article principal ou sa catégorie si le texte le permet. Le nom du vendeur seul ne prouve pas le contenu. En cas de doute, réponds null. Rends seulement [{"id": "…", "nom": "…" ou null}].\n\n'
         + part.map((r) => { const x = extraits.get(r.id); return '[mail ' + r.id + ']\nVendeur : ' + x.marchand + '\nObjet : ' + x.objet + '\n' + x.texte; }).join('\n\n');
       let res; try { res = await ia(prompt, SYS_IA); } catch (e) { res = {ok: false, error: TXT((e && e.message) || e, 120)}; }
       if (!res || !res.ok) { log('commandes : l’IA n’a pas nommé un lot (' + TXT((res && res.error) || '?', 120) + ')'); continue; }

@@ -14015,7 +14015,7 @@ void main(){
        produit principal ») : le titre est le produit principal (le serveur le choisit : le plus cher) ; les autres articles sont comptés à part */
     const arts = (c) => (c.articles || []).filter((x) => x && x.nom), princ = (c) => arts(c).find((x) => x.principal) || arts(c)[0] || null;
     /* 0.135.0 (« dans le nom il rajoute commande… commande chez, ça ne sert à rien ») : sans article ni nom, le titre est le vendeur, jamais « Commande chez … » */
-    const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.transportSeul ? 'Contenu à identifier' : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
+    const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.transportSeul ? (c.expediteur ? c.marchand || c.expediteur : 'Contenu non précisé') : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
     const autres = (c) => Math.max(0, typeof c.autres === 'number' ? c.autres : arts(c).length - 1);
     const quand = (e) => jj(e.le) + (e.heure ? ' à ' + e.heure : ''), recent = (c) => (c.etapes || []).slice().sort((a, b) => (a.le + (a.heure || '') < b.le + (b.heure || '') ? 1 : -1));
     /* 0.151.0 : la photo de l'article, prise dans le mail de commande et gardée par le serveur (un nom de fichier, lu avec la clé de l'appareil) ;
@@ -14161,7 +14161,7 @@ void main(){
         $('sheet').scrollTop = 0;
       };
       openSheet({kicker: suiviDit(c) || 'Commande', title: inconnu(c) ? 'Identifier ce colis' : titre(c),
-        say: inconnu(c) ? 'Le mail ne précise pas le contenu. Donne un nom au colis ou rattache-le à ton achat.' : 'Tu peux changer le nom affiché ou regrouper deux fiches du même achat.', actions: [],
+        say: inconnu(c) ? 'Je vérifie les nouveaux mails automatiquement. Tu peux aussi préciser le contenu ici.' : 'Tu peux changer le nom affiché ou regrouper deux fiches du même achat.', actions: [],
         extraTop: () => h('div', {class: 'stack cmd-identifier'},
           c.mail?.url?.startsWith('https://mail.google.com/') ? h('a', {class: 'btn sm', href: c.mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null,
           h('label', {class: 'cmd-sec'}, 'Nom du colis', nom),
@@ -14187,6 +14187,7 @@ void main(){
             nbr(px.taxes) ? ligne('dont taxes', eur2(px.taxes)) : null, nbr(px.total) ? ligne('Total', eur2(px.total), 'tot') : null)) : null,
           aColis ? sec('colis', 'Colis', h('ul', {class: 'cmd-faits'}, col.transporteur ? fait('send', 'Transporteur', col.transporteur) : null, col.numero ? fait('tag', c.suivis?.length > 1 ? 'N° de suivi des colis' : 'N° de suivi', c.suivis?.length ? c.suivis.join(' · ') : col.numero) : null,
             c.expediteur ? fait('send', 'Expéditeur', c.expediteur) : null,
+            c.rapprochement ? fait('check', 'Rapprochement automatique', c.rapprochement) : null,
             prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', prevueDite(c)) : null, c.statut === 'a_retirer' && c.retraitJusqua ? fait('map', 'À retirer', 'avant le ' + jj(c.retraitJusqua) + ' inclus') : null,
             retourDit ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null), RANG[c.statut] && c.statut !== 'livree' ? lien(col.url, 'Suivre le colis', 'btn sm main') : null) : null,
           et.length ? sec('chrono', 'Chronologie', h('ol', {class: 'cmd-chrono'}, et.map((e) => { const l = lien(e.mail, 'Ouvrir ce mail'); return h('li', {}, h('time', {text: quand(e)}), h('span', {text: e.texte || ST[e.statut] || ''}), e.de || l ? h('small', {}, e.de || '', e.de && l ? ' · ' : '', l) : null); }))) : null,
@@ -14215,6 +14216,7 @@ void main(){
           mq ? h('span', {class: 'cmd-marque', text: mq}) : null, nb ? h('span', {class: 'cmd-plus', text: '+ ' + nb + (nb > 1 ? ' autres articles' : ' autre article')}) : null, h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
         cmdFrise(c),
         h('ul', {class: 'cmd-faits'},
+          inconnu(c) && c.expediteur ? fait('cart', 'Contenu', 'Aucun article confirmé pour le moment') : null,
           c.transportSeul && suiviDit(c) ? fait('tag', 'Suivi', suiviDit(c)) : null,
           c.suivis?.length > 1 ? fait('send', 'Colis', c.suivis.length + ' envois pour cet achat') : null,
           pv && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', pv + (c.transporteur ? ', par ' + c.transporteur : '')) : null,
@@ -14224,7 +14226,7 @@ void main(){
         /* 0.191.0 : la commande nomme le sujet qui la suit, et y mène */
         c.sujet && c.sujet.id ? h('button', {type: 'button', class: 'cmd-sujet', 'data-sujet': c.sujet.id, onclick: () => voirUrl('#voir-sujet-' + c.sujet.id)}, h('span', {class: 'ic', html: icon(ICONS.sujets ? 'sujets' : 'bolt', 15)}), h('span', {class: 't'}, 'Suivi dans tes sujets : ', h('b', {text: c.sujet.titre || ''})), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})) : null,
         h('div', {class: 'cmd-acts'},
-          inconnu(c) && !estFinie(c) ? btn('Identifier', () => identifierSheet(c), 'sm main cmd-modifier') : null, boutonCode(c),
+          boutonCode(c),
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: c.codeDisponible ? 'btn sm' : 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
           RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (!c.codeDisponible && RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
       /* 0.135.0 (« quand tu cliques sur la commande ça fait rien ; le bouton Détail sert à rien ») : toucher la carte ouvre la fiche ; un bouton ou un lien de la carte garde son geste */

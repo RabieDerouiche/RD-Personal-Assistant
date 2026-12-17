@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.199.0 — Retrouver automatiquement l’achat derrière le colis
+
+Jarvis cherche le reçu dans Gmail à partir de l’expéditeur et du suivi. La fiche de la commande indique ce qui a permis le rapprochement. Si aucun article n’est confirmé, la carte montre l’expéditeur connu. Les commandes manuelles de correction restent dans la fiche.
+
+Le segment 135 vérifie le titre et le motif affiché. Les tests Commandes utilisent des avis et des reçus fictifs, dont un achat absent de la recherche par objet.
+
 ### 0.197.0 — Identifier un colis et fusionner deux fiches
 
 Achats › Commandes montre l’article du vendeur en priorité, puis le contenu indiqué par le transporteur. En l’absence de description, la carte affiche « Contenu à identifier », la date de l’avis et le suivi disponible. « Identifier » ouvre le mail, permet de donner un nom au colis ou de le rattacher à un achat en cours. Depuis chaque fiche active, « Renommer ou fusionner » donne le même choix. Il faut confirmer avant de regrouper les deux fiches.

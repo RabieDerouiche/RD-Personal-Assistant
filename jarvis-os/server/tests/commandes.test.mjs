@@ -477,6 +477,56 @@ if (M) try {
     ok('mise à jour : corrige les anciens avis déjà lus sans doublon ni notification', reprend.C.etat().commandes.length === 1 && !reprend.pushs.length && JSON.parse(fs.readFileSync(b.fichier)).recs.length === 4);
   }
 
+  /* 0.199 — Identification automatique, y compris les reçus hors de la recherche habituelle. */
+  {
+    const transport = {sender: 'tracking@fedex.com', nom: 'FedEx'};
+    const avis = (texte, de = transport) => msg('av', 'colis-seul', 'Votre colis est en cours de livraison', 'Tracking ID: 123456789012\n' + texte, '2026-11-30T09:00:00Z', de);
+    const achat = (id, article, texte = '') => msg(id, 'f-' + id, 'Confirmation de commande #' + id, 'Article : ' + article + '\n' + texte, '2026-11-27T09:00:00Z');
+    const jouerAuto = async mails => { const b = banc(mails); await b.C.lire(); return b.C.etat(); };
+    const sac = achat('AA100', 'Sac à dos', 'Livraison prévue le 1 décembre 2026');
+    const livre = achat('AA200', 'Livre sonore', 'Livraison prévue le 30 novembre 2026');
+    const seul = (etat, titre) => etat.commandes.filter(c => c.colis.numero === '123456789012').length === 1 && etat.commandes.find(c => c.colis.numero === '123456789012')?.titre === titre;
+    const parDate = await jouerAuto([sac, livre, avis('Expéditeur : JOUET EXEMPLE SAS')]);
+    ok('automatique : deux commandes chez le même expéditeur, la date annoncée départage', parDate.commandes.length === 2 && seul(parDate, 'Livre sonore') && !parDate.doublons.length, JSON.stringify(parDate));
+    const parRef = await jouerAuto([sac, livre, avis('Shipper: Entrepôt Nord\nShipper reference: AA100')]);
+    ok('automatique : la référence expéditeur relie l’achat même sous un nom logistique différent', parRef.commandes.length === 2 && seul(parRef, 'Sac à dos'));
+    const parMarque = await jouerAuto([achat('CO601', 'ATELIER LUNEÉcharpe de soie'), avis('Expéditeur : ATELIER LUNE')]);
+    ok('automatique : la marque vendue sur une place de marché est aussi l’expéditeur', seul(parMarque, 'Écharpe de soie'), JSON.stringify(parMarque));
+    const parDomaine = await jouerAuto([{...sac, sender: 'commandes@boutique-lavande.fr'}, avis('', {sender: 'avis@fedex.com', nom: 'Boutique Lavande via FedEx'})]);
+    ok('automatique : nom affiché via FedEx et domaine du marchand', seul(parDomaine, 'Sac à dos'), JSON.stringify(parDomaine));
+    const historique = [
+      {...achat('AN900', 'Lampe'), date: '2026-11-03T08:00:00Z', plaintextBody: 'Suivi : 987654321098'},
+      {...avis(''), id: 'prev', threadId: 'ancien', subject: 'Votre colis a été livré', plaintextBody: 'Suivi : 987654321098\nExpéditeur : LOGIS MONTAGNE', date: '2026-11-05T08:00:00Z'}];
+    const connu = await jouerAuto([...historique, achat('CA700', 'Casque audio', 'FedEx'), avis('Expéditeur : LOGIS MONTAGNE')]);
+    ok('automatique : un expéditeur logistique connu par un suivi commun et le même transporteur', seul(connu, 'Casque audio') && connu.commandes.length === 2, JSON.stringify(connu));
+    const partage = historique.map(m => ({...m, id: m.id + '2', threadId: m.threadId + '2', subject: m.subject.replace('AN900', 'AN901'),
+      ...(m.id === 'AN900' ? {sender: 'shop@exemple.fr', addressDisplayNames: [{displayName: 'Autre boutique'}]} : {}), plaintextBody: m.plaintextBody.replace('987654321098', '999999000000')}));
+    const entrepot = await jouerAuto([...historique, ...partage, achat('CA700', 'Casque audio', 'FedEx'), avis('Expéditeur : LOGIS MONTAGNE')]);
+    ok('automatique : un entrepôt partagé entre marchands ne suffit pas', !seul(entrepot, 'Casque audio'));
+    const attendu = {...livre, subject: 'Votre commande AA200 est expédiée', plaintextBody: livre.plaintextBody + '\nTransporteur : FedEx'};
+    const sansNom = await jouerAuto([attendu, avis('')]);
+    ok('automatique : sans expéditeur, expédition récente, transporteur et date exacte concordent', seul(sansNom, 'Livre sonore'));
+    const recherches = [], prompts = [];
+    const lettre = avis('Code de livraison : 120034');
+    lettre.texteHtml = 'Expéditeur : JOUET EXEMPLE';
+    const recu = msg('recu', 'hors', 'Merci pour votre achat', 'Voici votre achat de la veille. Le puzzle de 500 pièces sera envoyé demain.', '2026-11-29T11:00:00Z');
+    const pub = msg('pub', 'hors', 'Newsletter', 'Merci pour votre achat. Article : Promos du mois', '2026-11-29T10:00:00Z');
+    const gmail = {lie: () => true, chercher: async q => {
+      recherches.push(q);
+      return {threads: [{id: q.includes('subject:commande') ? 'colis-seul' : 'hors', historyId: '1'}]};
+    }, fil: async id => ({messages: id === 'colis-seul' ? [lettre] : [pub, recu]})};
+    const b = createCommandes({file: path.join(DIR, 'cible.json'), gmail, now, ia: async prompt => {
+      prompts.push(prompt); return {ok: true, text: JSON.stringify([{id: 'recu', nom: 'Puzzle de 500 pièces'}])};
+    }});
+    await b.lire(); await b.lire();
+    const e = b.etat();
+    ok('automatique : recherche Gmail par expéditeur HTML et suivi, reçu à objet atypique, IA sur le reçu seul, une seule fiche', e.commandes.length === 1 && seul(e, 'Puzzle de 500 pièces') &&
+      e.commandes[0].codeDisponible && recherches.length === 3 && recherches[1].includes('jouet exemple') && recherches[1].includes('123456789012') &&
+      prompts.length === 1 && prompts[0].includes('puzzle') && !JSON.stringify([recherches, prompts, e]).includes('120034'), JSON.stringify([recherches,e]));
+    const codes = await b.traiter('POST', '/api/commandes/codes', {id: e.commandes[0].id});
+    ok('automatique : le code de l’avis reste accessible dans la fiche de l’achat retrouvé', codes.body.groupes[0]?.codes[0] === '120034');
+  }
+
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
   ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
