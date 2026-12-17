@@ -773,7 +773,12 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - `VERSION` passe à `'17.17'`. Testé : `node essais/bancs.mjs ia`.
 
 
-### 17/12/2026 — v17.18 (0.202.0), Trafic en station et à bord
+### 17/12/2026 — v17.18 (0.202.0), le relais
+
+- Réglages › IA, sous le moteur principal : « Relais si le moteur principal refuse » (le principal grisé) et son explication ; après une bascule faite seule, l'annonce « Passé seul sur … le … : … refusait. Pour revenir, choisis … ci-dessus. ». L'écosystème montre une ligne de plus : Hermes des routines.
+- `VERSION` passe à `'17.18'`. Testé : `node essais/bancs.mjs ia` (25 contrôles).
+
+### 17/12/2026 — v17.19 (0.203.0), Trafic en station et à bord
 
 - Le sélecteur distinguait mal les trois entrées A du catalogue IDFM. Les bus de remplacement restent dans Bus. Les branches principales des RER et du T13 donnent un repère avant le choix de la gare. Une fois la gare choisie, les directions proposées viennent des courses annoncées.
 - Chaque véhicule a son propre repère. Un appui ouvre le détail des arrêts et de la progression. Le suivi peut continuer après le départ. La fiche distingue les estimations entre arrêts, les informations à quai et les coordonnées GPS reçues. En l’absence de données suffisantes, elle le dit.

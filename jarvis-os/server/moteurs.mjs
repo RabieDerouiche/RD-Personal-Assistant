@@ -53,6 +53,7 @@ export const USAGES = {
 export const ECOSYSTEME = {
   memoire: {nom: 'Mémoire', peut: ['claude', 'codex', 'agy']},
   hermes: {nom: 'Hermes (portail : CRA, notes de frais)', peut: ['claude', 'codex']},
+  routines: {nom: 'Hermes (routines : Veille, Réveil, Bilan…)', peut: ['claude', 'codex']},   /* 0.202.0 */
   openbot: {nom: 'OpenBot', peut: ['claude', 'codex', 'agy'], verifier: ['codex', 'agy']},
   panier: {nom: 'Panier', peut: ['claude', 'codex', 'agy']},
   nod: {nom: 'Nod', peut: ['claude', 'codex'], verifier: ['codex']}};
@@ -114,9 +115,18 @@ export function valider(x, base = DEFAUT()) {
   for (const f of Object.keys(c.gardes)) for (const g of Object.keys(GARDES)) { const m = x.gardes?.[f]?.[g]; if (MODES_GARDE.includes(m) && !(m === 'traduit' && GARDES[g][f].aucunEquivalent)) c.gardes[f][g] = m; }
   for (const k of Object.keys(ECOSYSTEME)) { const v = x.ecosysteme?.[k]; if (v === 'suit' || v === 'garde' || ECOSYSTEME[k].peut.includes(v)) c.ecosysteme[k] = v; }
   if (x.modelesVus && typeof x.modelesVus === 'object') for (const f of IDS) if (Array.isArray(x.modelesVus[f])) c.modelesVus[f] = x.modelesVus[f].map((m) => propre(m)).filter(Boolean).slice(0, 40);
+  /* 0.202.0 : la dernière bascule faite seul par le relais (montrée dans Réglages › IA ; effacée par un nouveau choix du moteur principal) */
+  const b = x.bascule;
+  if (b && typeof b === 'object' && IDS.includes(b.de) && IDS.includes(b.vers) && b.vers === c.actif) c.bascule = {de: b.de, vers: b.vers, at: +b.at || 0, motif: String(b.motif || '').slice(0, 160)};
+  else delete c.bascule;
   c.maj = +x.maj || 0;
   return c;
 }
+
+/* 0.202.0 — le relais. Ce qui dit un refus DURABLE (connexion refusée, abonnement fini), et rien d'autre : une surcharge, une coupure du
+   réseau, une limite d'usage (elle revient toute seule) ne font jamais basculer. */
+const REFUS = /oauth token (has )?expired|token (has )?(expired|been revoked)|invalid (api[ _-]?key|bearer token|x-api-key|access token|refresh token|credentials?|token)|authentication[_ ]error|unauthori[sz]ed|\b401\b|not logged in|please run \/login|login required|re-?authenticate|subscription (has )?(ended|expired|lapsed|been cancel+ed)|no active subscription|(account|organization) (is |has been )?(suspended|disabled)|plan (has )?(ended|expired)|refresh_token_reused/i;
+export const refusDurable = (t) => REFUS.test(String(t || ''));
 
 /* palier d'un modèle de Claude passé par un appel (« haiku », « claude-opus-5-5 »…) */
 export function palierDe(model) {
@@ -232,7 +242,7 @@ export function amical(f, s) {
 }
 
 /* ---------- le module ---------- */
-export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}), now = Date.now, log = () => {}, garde = '', mcp = () => null, ecosysteme = null, eco = ''}) {
+export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}), now = Date.now, log = () => {}, garde = '', mcp = () => null, ecosysteme = null, eco = '', sonde = null, prevenir = () => {}}) {
   const FICHIER = path.join(dir, 'moteurs.json'), SECRETS = path.join(dir, 'moteurs-secrets.json'), ECO = eco || path.join(dir, 'ia-ecosysteme.json');
   const bin = (f) => bins[f] || (f === 'claude' ? 'claude' : f);
   let choix = DEFAUT();
@@ -285,8 +295,10 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
   const etatRoot = () => { try { const j = JSON.parse(fs.readFileSync(path.join(path.dirname(ECO), 'etat.json'), 'utf8')); return j && typeof j === 'object' && j.outils ? j : null; } catch { return null; } };
   /* ce que ia-partager a fait de la connexion de JARVIS (partage.json, à côté : qui l'a reçue, rien de secret) */
   const partageRoot = () => { try { const j = JSON.parse(fs.readFileSync(path.join(path.dirname(ECO), 'partage.json'), 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
-  function changer(x) {
-    choix = valider({...choix, ...x, maj: now()}, choix);
+  function changer(x, auto = false) {
+    const avant = choix.actif, {bascule, ...y} = x || {};   /* « bascule » : posée par le relais seul, jamais par l'app */
+    choix = valider({...choix, ...y, ...(auto ? {bascule} : {}), maj: now()}, choix);
+    if (!auto && choix.actif !== avant) delete choix.bascule;   /* il a choisi lui-même : l'annonce de la bascule automatique s'efface */
     ecrire(FICHIER, choix);
     try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o644); /* lu par Panier et par la commande root : rien de secret */ } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
     if (ecosysteme) try { ecosysteme(ecoFichier()); } catch { /* le signal est un plus */ }
@@ -457,5 +469,36 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
     log('entretien de la connexion ChatGPT : ' + (r.ok ? 'renouvelée' : 'échec (' + amical('codex', r.out).slice(0, 120) + ')'));
     return {fait: true, ok: r.ok};
   }
-  return {choix: () => choix, jetonClaude, entretien, changer, noter, origine: (id) => ORIGINES.get(id) || '', nom: (f) => FOURNISSEURS[f]?.nom || f, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
+  /* 0.202.0 — le relais. Un appel au moteur principal a échoué : si l'erreur dit un refus durable, une petite demande d'essai (sonde) le
+     confirme ; refusé encore, et le moteur de relais choisi dans Réglages › IA connecté, TOUT passe sur lui (l'app, les usages réglés sur
+     l'ancien moteur, l'écosystème par le fichier commun), et le propriétaire est prévenu. Jamais pour une panne passagère ; une seule
+     vérification à la fois, au plus une toutes les 10 minutes ; jamais de retour tout seul (il revient lui-même, dans Réglages › IA). */
+  let relaisEnCours = null, relaisVu = 0;
+  function echec(f, brut) {
+    const vers = choix.relais;
+    if (!refusDurable(brut) || f !== choix.actif || !vers || vers === f) return Promise.resolve(false);
+    if (relaisEnCours) return relaisEnCours;
+    if (now() - relaisVu < 600000) return Promise.resolve(false);
+    relaisVu = now();
+    relaisEnCours = (async () => {
+      try {
+        const s1 = sonde ? await sonde(f) : {ok: false, brut};
+        if (!s1 || s1.ok || !refusDurable(s1.brut || s1.error)) { log('relais : ' + f + ' a raté une fois, mais répond à l’essai : on reste'); return false; }
+        const st = await statut(vers);
+        const nf = FOURNISSEURS[f].nom, nv = FOURNISSEURS[vers].nom;
+        if (!st.connecte) { log('relais : ' + nf + ' refuse et ' + nv + ' n’est pas connecté'); try { prevenir('IA : ' + nf + ' refuse', nf + ' refuse la connexion (abonnement fini ou connexion expirée), et ' + nv + ', ton relais, n’est pas connecté : Réglages › IA.'); } catch { /* rien */ } return false; }
+        const usages = {};
+        for (const [u, v] of Object.entries(choix.usages || {})) { if (v.fournisseur === f) { const {modele, effort, ...reste} = v; usages[u] = {...reste, fournisseur: vers}; } else usages[u] = v; }
+        const ecoNeuf = {};
+        for (const [k, v] of Object.entries(choix.ecosysteme)) ecoNeuf[k] = v === f ? 'suit' : v;
+        changer({actif: vers, usages, ecosysteme: ecoNeuf, bascule: {de: f, vers, at: now(), motif: String(s1.brut || s1.error || brut).replace(/sk-[A-Za-z0-9_-]{8,}/g, '[jeton]').replace(/\s+/g, ' ').trim().slice(0, 160)}}, true);
+        log('relais : ' + nf + ' refuse ; tout passe sur ' + nv);
+        try { prevenir('IA : passé sur ' + nv, nf + ' refuse la connexion (abonnement fini ou connexion expirée). Ton assistant et tout l’écosystème passent sur ' + nv + '. Pour revenir : Réglages › IA.'); } catch { /* rien */ }
+        return true;
+      } finally { relaisEnCours = null; }
+    })();
+    return relaisEnCours;
+  }
+
+  return {choix: () => choix, jetonClaude, entretien, changer, echec, noter, origine: (id) => ORIGINES.get(id) || '', nom: (f) => FOURNISSEURS[f]?.nom || f, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
 }

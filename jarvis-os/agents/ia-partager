@@ -34,10 +34,10 @@ ETC = R + '/etc/jarvis-ia'
 REF = R + '/var/lib/ia-partage/reference.json'
 LIMITE = 65536
 # outil du fichier commun -> compte du serveur ; jarvis est la source
-COMPTES = {'memoire': 'memoire', 'hermes': 'hermes-portail', 'panier': 'panier'}
+COMPTES = {'memoire': 'memoire', 'hermes': 'hermes-portail', 'routines': 'hermes', 'panier': 'panier'}   # routines : 0.202.0
 # le premier fichier de chaque liste est la connexion elle-même ; les suivants l'accompagnent s'ils existent
 FICHIERS = {'codex': ['.codex/auth.json'], 'agy': ['.gemini/antigravity-cli/antigravity-oauth-token', '.config/antigravity/credential-user-scope']}
-PEUT = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'panier': {'claude', 'codex', 'agy'}}
+PEUT = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'routines': {'claude', 'codex'}, 'panier': {'claude', 'codex', 'agy'}}
 SERVICES_CLAUDE = ['panier.service']
 MEM_ENV = R + '/etc/memoire/env'
 # une clé d'API (facturée) dans un fichier de connexion : Google (AIza…), OpenAI ou Anthropic (sk-…), ou un champ « api_key » rempli

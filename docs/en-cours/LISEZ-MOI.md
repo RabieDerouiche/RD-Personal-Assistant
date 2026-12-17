@@ -14,11 +14,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Trafic (0.202.0, Codex)** — Choix du sens, détail des véhicules et itinéraires locaux. Voir `docs/journal-jarvis.md`. Déploiement et contrôle sur le flux PRIM du serveur à confirmer.
+**Trafic (0.203.0, Codex)** — Choix du sens, détail des véhicules et itinéraires locaux. Voir `docs/journal-jarvis.md`. Déploiement et contrôle sur le flux PRIM du serveur à confirmer.
 
-**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.2 ; Panier 1.28.1).**
-- *Sur le serveur* : 0.201.1 et Panier 1.28.1 (demande nᵒ 27 faite le 17/12). Elle a montré trois défauts, corrigés en 0.201.2 : le bac à sable de Codex interdit par le durcissement de JARVIS, le mauvais fichier de connexion d'agy, la variable du jeton Claude de la mémoire. Détail : `docs/jarvis-os.md`, 0.201.2.
-- *Reste* : 0.201.2 fusionnée (PR #532) ; compte rendu de la demande nᵒ 28, envoyée le 17/12 (`docs/demandes-serveur-en-attente.md`), puis ses connexions (Réglages › IA, une par abonnement). ChatGPT et Gemini ne se connectent qu'après la nᵒ 28 ; Claude peut l'être avant.
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
+- *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
+- *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
+- *Reste* : fusion de la 0.202.0, demande nᵒ 29 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
