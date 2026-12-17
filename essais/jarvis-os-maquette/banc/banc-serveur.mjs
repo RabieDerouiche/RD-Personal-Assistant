@@ -47,6 +47,32 @@ try {
   ok('retour de Google : page « relié »', /Google est relié/.test(await p.textContent('body')), (await p.textContent('body')).slice(0, 80));
   await p.goto(BASE + '/?serveur#reglages'); await p.waitForTimeout(2500);
   ok('Réglages : compte Google affiché', await p.evaluate(() => /proprietaire@example\.org/.test(document.querySelector('.set-wrap').textContent)));
+  /* Commandes : téléphone relié, vrai pont, mail HTML dans Gmail, puis fil indisponible au clic. */
+  {
+    FG.recherche = q => q.includes('subject:commande') ? [{id: 'avis201', historyId: '4'}] : null;
+    const html = '<p>Votre colis Atelier Exemple est disponible en point de retrait.</p><p>N° du colis 6A00000000789</p>' +
+      '<p>Votre code de retrait :</p><table><tr><td>00</td><td>13</td><td>09</td></tr></table><p>Ne perdez pas votre colis de vue !</p>';
+    FG.fils.avis201 = [{id: 'msg201', threadId: 'avis201', internalDate: String(Date.now()), labelIds: ['INBOX'],
+      payload: {mimeType: 'text/html', headers: [{name: 'From', value: '"Colissimo" <contact@colissimo.fr>'},
+        {name: 'Subject', value: 'Votre colis vous attend !'}], body: {data: Buffer.from(html).toString('base64url')}}}];
+    const app = await ctx.newPage();
+    await p.evaluate(() => window.JarvisServeur.commandes.relire());
+    await p.waitForFunction(async () => (await window.JarvisServeur.commandes.lire())?.commandes.some(c => c.colis.numero === '6A00000000789'));
+    FG.fils.avis201 = [];
+    FG.recherche = null;
+    await app.goto(BASE + '/?serveur#achats');
+    await app.locator('#view .dm-seg button').filter({hasText: /^Commandes/}).click();
+    const carte = app.locator('#view .cmd-card').filter({hasText: '6A00000000789'});
+    const texte = await carte.innerText();
+    await carte.locator('.cmd-code').click();
+    await app.waitForFunction(() => document.querySelector('.cmd-codes') && !/Recherche/.test(document.querySelector('.cmd-codes').textContent));
+    ok('Commandes en direct : expéditeur du colis et code du tableau disponibles même si Gmail ne répond plus au clic',
+      texte.includes('Atelier Exemple') && !texte.includes('001309') && texte.includes('Afficher le code') &&
+      await app.locator('.cmd-pass strong').first().textContent({timeout: 1500}).catch(() => '') === '001309',
+      JSON.stringify([texte.slice(0, 100), await app.locator('.cmd-codes').innerText()]));
+    await app.close();
+    delete FG.fils.avis201;
+  }
   /* 0.73.0 — lot C (« Retirer dans Réglages ») : la carte « Serveur JARVIS » liste les appareils reliés ; celui-ci, nommé par son genre, sans bouton */
   { const ap = await p.evaluate(() => [...document.querySelectorAll('.set-card .app-it')].map((x) => ({t: x.innerText.replace(/\s+/g, ' ').trim(), btn: x.querySelectorAll('button').length})));
     ok('Réglages (0.73.0) : appareils reliés : « JARVIS OS · iPhone · relié le … », « Cet appareil », sans « Retirer » sur le sien', ap.length === 1 && /^JARVIS OS · iPhone · relié le \d{1,2} \S+ à \d\dh\d\d Cet appareil$/.test(ap[0].t) && ap[0].btn === 0, JSON.stringify(ap)); }
