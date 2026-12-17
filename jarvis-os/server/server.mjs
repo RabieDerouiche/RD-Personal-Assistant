@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.203.0';
+const VERSION = '0.203.1';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2379,6 +2379,7 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
 /* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
    prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
 const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
+  sujets: () => SUJETS_ACTIF() ? SUJETS.sujetsCommandes() : [],
   gmail: {session: () => GG.status('').linkedAt, lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true}),
     pj: (messageId, attachmentId) => GG.tool('Gmail', 'get_attachment', {messageId, attachmentId})},
   imageColis: createTelechargeur({autorise: hoteCodeOk, min: 24, max: 1e6, delai: 5000}),

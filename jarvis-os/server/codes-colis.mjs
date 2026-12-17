@@ -8,7 +8,7 @@ const visuel = /qr[-_ ]?code|\bqr\b|code[-_ ]?[àa]?[-_ ]?barres?|bar[-_ ]?code|
 const etiquette = /\b(?:code(?: pin| secret| personnel| unique| confidentiel)? (?:de |du |pour (?:le |la )?)?(?:retrait|livraison|remise(?: du colis)?|collecte|r[ée]cup[ée]ration|consigne|casier|locker|d['’]ouverture)|(?:pick[- ]?up|collection|delivery|locker) (?:code|pin|password|passcode|otp)|(?:code|mot de passe) (?:[àa] (?:communiquer|donner|montrer|pr[ée]senter|remettre) au (?:livreur|facteur|relais|transporteur)|pour retirer (?:votre|le) colis))\b/gi;
 const personnel = /\b(?:code (?:pin|secret|personnel|confidentiel|unique|de s[ée]curit[ée])|mot de passe [àa] usage unique|one[- ]time (?:password|passcode)|otp|pin|votre code|your code|code [àa] \d chiffres|code(?=\s*[:|]))(?![a-zà-ÿ0-9])/gi;
 const sensible = /connexion|authentification|r[ée]initialis|v[ée]rification de (?:votre |l['’])?compte|sign[- ]?in|log[- ]?in|3d secure|validation du paiement/i;
-const valeur = /^\s*(?:(?:de|pour) (?:votre|le) colis\s*)?(?:(?:pour (?:la livraison|le retrait)|[àa] (?:communiquer|donner|montrer|pr[ée]senter|remettre) au (?:livreur|facteur|relais|transporteur))\s*)?(?:(?:[àa] \d chiffres|\(\d chiffres\))\s*)?(?:(?:est|is)(?: le suivant)?\s*)?[:#=|–-]*\s*(\d{3} \d{3}|\d{2}(?: \d{2}){1,3}|\d(?: \d){3,7}|[a-z0-9][a-z0-9-]{2,14}[a-z0-9])(?![a-z0-9-]|[.,]\d|\s*[%€])/i;
+const valeur = /^\s*(?:(?:de|pour) (?:votre|le) colis\s*)?(?:(?:pour (?:la livraison|le retrait)|[àa] (?:communiquer|donner|montrer|pr[ée]senter|remettre) au (?:livreur|facteur|relais|transporteur))\s*)?(?:(?:[àa] \d chiffres|\(\d chiffres\))\s*)?(?:(?:(?:est|is)(?: le suivant)?|suivant)\s*)?[:#=|–-]*\s*(\d{3} \d{3}|\d{2}(?: \d{2}){1,3}|\d(?: \d){3,7}|[a-z0-9][a-z0-9-]{2,14}[a-z0-9])(?![a-z0-9-]|[.,]\d|\s*[%€])/i;
 
 export function indicesColis(m) {
   const texte = [m.subject, m.plaintextBody, m.texteHtml].filter(Boolean).join('\n').slice(0, 120000)
@@ -55,7 +55,8 @@ export function indicesColis(m) {
 }
 
 export function imageCode(i) {
-  return !!i && typeof i.src === 'string' && (visuel.test(i.alt) || visuel.test(i.src.split('?')[0].slice(0, 300)));
+  return !!i && typeof i.src === 'string' && (visuel.test(i.alt) || visuel.test(i.src.split('?')[0].slice(0, 300)) ||
+    /^https:\/\/(?:www\.)?colissimo\.fr\/notification\/cab\/[^/?#]+/i.test(i.src));
 }
 
 // Les mêmes contrôles réseau que les photos, avec les sites des transporteurs uniquement sur demande.
