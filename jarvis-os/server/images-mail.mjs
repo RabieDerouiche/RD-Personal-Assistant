@@ -33,12 +33,17 @@ export const hoteDe = (u) => { try { return new URL(u).hostname.toLowerCase().sl
 const ENT = {amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', '#39': "'", '#x27': "'", '#47': '/', '#x2f': '/'};
 const decode = (s) => String(s || '').replace(/&(amp|quot|apos|lt|gt|#39|#x27|#47|#x2f);/gi, (m, k) => ENT[k.toLowerCase()] || m);
 const attr = (tag, nom) => { const m = new RegExp('\\s' + nom + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4] ?? '') : ''; };
-export function imagesDe(html) {
+export function imagesDe(html, internes = false) {
   const out = [], s = String(html || '').slice(0, 2e6);
-  for (const m of s.matchAll(/<img\b[^>]{0,4000}>/gi)) {
+  // Réduire les longues images intégrées avant d’analyser les attributs bornés.
+  const donnees = [];
+  const balises = internes ? s.replace(/data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+/gi, u => 'interne:' + (donnees.push(u) - 1)) : s;
+  for (const m of balises.matchAll(/<img\b[^>]{0,4000}>/gi)) {
     if (out.length >= 40) break;
-    const src = attr(m[0], 'src').trim();
-    if (!/^https:\/\//i.test(src) || src.length > 2000) continue;
+    let src = attr(m[0], 'src').trim();
+    if (internes && /^interne:\d+$/.test(src) && donnees[+src.slice(8)]) src = donnees[+src.slice(8)];
+    else if (internes && /^cid:.{1,200}$/.test(src)) { /* pièce jointe */ }
+    else if (!/^https:\/\//i.test(src) || src.length > 2000) continue;
     const w = parseInt(attr(m[0], 'width'), 10), h = parseInt(attr(m[0], 'height'), 10);
     out.push({src, alt: attr(m[0], 'alt').replace(/\s+/g, ' ').trim().slice(0, 200), ...(Number.isFinite(w) ? {w} : {}), ...(Number.isFinite(h) ? {h} : {})});
   }
@@ -79,12 +84,12 @@ export function dimsImage(b) {
   } catch { /* image illisible */ }
   return null;
 }
-export function createTelechargeur({fetch: f = globalThis.fetch, sure = (u) => adresseSure(u), max = 2e6, min = 60, delai = 10000} = {}) {
+export function createTelechargeur({fetch: f = globalThis.fetch, sure = (u) => adresseSure(u), max = 2e6, min = 60, delai = 10000, autorise = hoteImageOk} = {}) {
   return async function telecharger(u0) {
     let u = String(u0 || '');
     try {
       for (let saut = 0; saut < 4; saut++) {
-        if (!hoteImageOk(u) || !(await sure(u))) return null;
+        if (!autorise(u) || !(await sure(u))) return null;
         const r = await f(u, {redirect: 'manual', headers: {accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.5', 'user-agent': UA}, signal: AbortSignal.timeout(delai)});
         if (r.status >= 300 && r.status < 400) { const l = r.headers.get('location'); if (!l) return null; u = new URL(l, u).href; continue; }
         if (!r.ok) return null;

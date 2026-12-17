@@ -2584,6 +2584,9 @@ void main(){
   function closeSheet(now) {
     const s = $('sheet'), back = $('sheet-back');
     if (!s || s.hidden) return;
+    // Effacer aussi le contenu retenu par la feuille et ignorer une réponse encore en route.
+    const codes = s.querySelector('.cmd-codes');
+    if (codes) { codes.replaceChildren(); codes.remove(); }
     s.classList.remove('on'); back.classList.remove('on');
     const done = () => { s.hidden = true; back.hidden = true; if (!APP.id) document.body.classList.remove('noscroll'); };
     if (now === true) done(); else setTimeout(done, 260);
@@ -14002,6 +14005,8 @@ void main(){
       + '.cmd-id{display:grid;gap:4px;min-width:0;justify-items:start}.cmd-id small{font-size:12.5px;color:var(--muted)}.cmd-id b{font:600 16px/1.25 var(--display);overflow-wrap:anywhere}'
       + '.cmd-st{font:600 11.5px var(--sans);letter-spacing:.03em;padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--c2),.5);color:rgb(var(--c2));background:rgba(var(--c1),.1);white-space:nowrap}.cmd-st.lui{border-color:rgba(var(--warn),.55);color:#fde68a;background:rgba(var(--warn),.1)}.cmd-st.fin{border-color:var(--line-2);color:var(--muted);background:none}'
       + '.cmd-faits{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cmd-faits li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:start;font-size:13.5px;line-height:1.35;color:var(--muted)}.cmd-faits .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.12)}.cmd-faits .ic svg{width:13px;height:13px}.cmd-faits b{color:var(--fg);font-weight:600}'
+      + '.cmd-codes,.cmd-pass{display:grid;gap:12px;min-width:0;text-align:center;overflow-wrap:anywhere}.cmd-pass{border:1px solid var(--line-2);border-radius:18px;padding:14px}.cmd-codes small{color:var(--muted);font-size:13px}'
+      + '.cmd-pass strong{font:700 clamp(26px,9vw,42px)/1.2 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.08em;user-select:text;-webkit-user-select:text}.cmd-pass img{box-sizing:border-box;width:100%;max-width:330px;max-height:42vh;object-fit:contain;justify-self:center;padding:16px;background:white;border-radius:12px}'
       + '.cmd-acts{display:flex;flex-wrap:wrap;gap:8px}.cmd-acts .btn{min-height:42px}.cmd-fin summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}.cmd-fin .cmd-card{opacity:.82}'
       + '.cmd-chrono{list-style:none;margin:0;padding:0;display:grid}.cmd-chrono li{position:relative;padding:0 0 12px 24px}.cmd-chrono li:last-child{padding-bottom:0}.cmd-chrono li::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;border:2px solid rgb(var(--c2));background:rgb(var(--k1));z-index:1}'
       + '.cmd-chrono li::after{content:"";position:absolute;left:8px;top:16px;bottom:-4px;width:2px;background:linear-gradient(180deg,rgba(var(--c1),.5),rgba(var(--c1),.12))}.cmd-chrono li:last-child::after{display:none}.cmd-chrono time{display:block;font:600 12px var(--display);color:rgb(var(--c2))}.cmd-chrono span{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}'
@@ -14036,6 +14041,49 @@ void main(){
     /* 0.126.0 (« l'écran détail ne sert presque à rien : il devrait afficher des détails de la commande, une chronologie, un truc qui n'est pas
        affiché dans l'écran des commandes ») : la fiche montre ce que la carte ne montre pas : le contenu complet (quantité, variante, prix), le
        détail du prix, le colis (transporteur, numéro de suivi), la chronologie mail par mail (heure, qui l'a écrit, le mail), la facture jointe */
+    function boutonCode(c) {
+      if (c.finie || !RANG[c.statut] || c.statut === 'livree') return null;
+      const b = btn(c.codeDisponible ? 'Afficher le code' : enRelais(c) ? 'Code de retrait' : 'Code de livraison',
+        () => codesColis(c), 'sm cmd-code' + (c.codeDisponible ? ' main' : ''), 'tag');
+      b.setAttribute('aria-haspopup', 'dialog');
+      return b;
+    }
+    async function codesColis(c) {
+      const box = h('div', {class: 'cmd-codes', 'aria-live': 'polite', text: 'Recherche dans tes mails…'});
+      const lien = u => /^https:\/\/mail\.google\.com\//.test(u || '') ? h('a', {class: 'btn sm', href: u, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null;
+      openSheet({kicker: [c.marchand, c.transporteur].filter(Boolean).join(' · '), title: enRelais(c) ? 'Code de retrait' : 'Code de livraison',
+        say: titre(c) + (c.retraitJusqua ? ' · À retirer avant le ' + jj(c.retraitJusqua) + ' inclus' : ''), actions: [], extraTop: () => box});
+      $('sheet').scrollTop = 0;
+      let r;
+      try { r = SRV_OS ? await cmdAPI().codes(c.id) : {groupes: window.__CODES_COLIS?.[c.id] || []}; } catch { /* erreur réseau */ }
+      if (!box.isConnected) return;
+      box.replaceChildren();
+      if (!r?.groupes || r.incomplet) {
+        box.append(h('small', {text: r?.error || 'Certains mails sont inaccessibles pour le moment.'}), btn('Réessayer', () => codesColis(c), 'sm'));
+      }
+      if (!r?.groupes?.length) {
+        if (r?.groupes && !r.incomplet) box.append(h('small', {text: 'Aucun code trouvé pour le moment. Je vérifierai les prochains mails de cette commande.'}));
+        const mail = lien(recent(c).find(e => e.mail)?.mail || c.mail?.url);
+        if (mail) box.append(mail);
+      }
+      for (const g of r?.groupes || []) {
+        const pass = h('section', {class: 'cmd-pass'},
+          h('small', {text: [g.suivi && 'Colis ' + g.suivi, g.le && 'Mail du ' + jj(g.le)].filter(Boolean).join(' · ')}),
+          g.codes.map(code => h('strong', {text: code})));
+        const indisponible = () => h('small', {text: 'Ouvre le mail pour présenter le code d’origine.'});
+        for (const src of g.visuels) {
+          if (!/^data:image\/(png|jpeg|webp);base64,/.test(src)) continue;
+          const im = h('img', {alt: 'Code à scanner'});
+          im.onerror = () => im.replaceWith(indisponible());
+          im.src = src;
+          pass.append(im);
+        }
+        if (!g.codes.length && !g.visuels.length) pass.append(indisponible());
+        const mail = lien(g.mail);
+        if (mail) pass.append(mail);
+        box.append(pass);
+      }
+    }
     function cmdSheet(c) {
       const et = recent(c), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), px = c.prix || {}, col = c.colis || {}, as = arts(c).slice().sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0)), nbr = (v) => typeof v === 'number';
       const sec = (k, t, ...x) => h('section', {class: 'cmd-sec', 'data-sec': k}, h('h4', {text: t}), ...x), ligne = (k, v, cl) => h('div', cl ? {class: cl} : {}, h('span', {text: k}), h('b', {text: v}));
@@ -14045,7 +14093,7 @@ void main(){
       const aColis = !!(col.transporteur || col.numero || /^https:\/\//.test(String(col.url || '')) || c.retraitJusqua || retourDit);
       openSheet({kicker: 'Commande' + (c.marchand ? ' · ' + c.marchand : '') + (c.numero ? ' · n° ' + c.numero : ''), title: titre(c), actions: [],
         say: ST[c.statut] + (c.statut === 'livree' && c.retour && c.retour.jusqua ? ' : retour possible jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours, estimé)' : '') + '.' : prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? ' : livraison prévue ' + prevueDite(c) + '.' : '.'),
-        extra: () => h('div', {class: 'stack cmd-fiche'},
+        extra: () => h('div', {class: 'stack cmd-fiche'}, boutonCode(c),
           as.length ? sec('contenu', 'Contenu' + (as.length > 1 ? ' · ' + as.length + ' articles' : ''), h('ul', {class: 'cmd-arts'}, as.map((a) => h('li', {class: a.principal && as.length > 1 ? 'princ' : ''}, h('span', {class: 'q', text: (a.quantite || 1) + ' ×'}),
             h('span', {class: 'n'}, h('b', {text: a.nom}), a.variante ? h('small', {text: a.variante}) : null), h('span', {class: 'p' + (a.prix === 0 ? ' off' : ''), text: nbr(a.prix) ? (a.prix === 0 ? 'Offert' : eur2(a.prix)) : ''}))))) : null,
           aPrix ? sec('prix', 'Prix', h('div', {class: 'cmd-prix'}, nbr(px.sousTotal) ? ligne('Sous-total', eur2(px.sousTotal)) : null, nbr(px.livraison) ? ligne('Livraison', px.livraison === 0 ? 'Offerte' : eur2(px.livraison)) : null, nbr(px.remise) && px.remise > 0 ? ligne('Remise', '− ' + eur2(px.remise)) : null,
@@ -14084,9 +14132,9 @@ void main(){
           der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
         /* 0.191.0 : la commande nomme le sujet qui la suit, et y mène */
         c.sujet && c.sujet.id ? h('button', {type: 'button', class: 'cmd-sujet', 'data-sujet': c.sujet.id, onclick: () => voirUrl('#voir-sujet-' + c.sujet.id)}, h('span', {class: 'ic', html: icon(ICONS.sujets ? 'sujets' : 'bolt', 15)}), h('span', {class: 't'}, 'Suivi dans tes sujets : ', h('b', {text: c.sujet.titre || ''})), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})) : null,
-        h('div', {class: 'cmd-acts'},
-          /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
-          RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
+        h('div', {class: 'cmd-acts'}, boutonCode(c),
+          /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: c.codeDisponible ? 'btn sm' : 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
+          RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (!c.codeDisponible && RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
       /* 0.135.0 (« quand tu cliques sur la commande ça fait rien ; le bouton Détail sert à rien ») : toucher la carte ouvre la fiche ; un bouton ou un lien de la carte garde son geste */
       const ouvrir = (e) => { if (e.target.closest('a, button, .btn, summary')) return; cmdSheet(c); };
       carte.addEventListener('click', ouvrir);

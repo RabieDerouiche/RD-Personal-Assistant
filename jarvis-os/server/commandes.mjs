@@ -14,6 +14,7 @@
    le serveur par l'option injectée `photo` (ce module n'ouvre aucune adresse), gardée sous photos/ (600), servie par /api/commandes/photo/. */
 import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path';
 import {choisirPhotos, hoteImageOk, hoteDe} from './images-mail.mjs';
+import {indicesColis, imageCode, chargerCode} from './codes-colis.mjs';
 import {NUMERO_LP} from './laposte.mjs';
 /* Rien n'est importé du Radar (son banc l'interdit : aucun module ne doit pouvoir lire ses montants) : les deux petites aides sont recopiées ici. */
 const INTERMEDIAIRES = /^(paypal\.(fr|com)|stripe\.com|link\.com|wise\.com|lydia-app\.com|sumup\.com|paddle\.com|klarna\.com|alma\.eu|oney\.fr|cofidis\.fr|floa\.fr|floabank\.fr|younited-credit\.com|scalapay\.com)$/;
@@ -56,8 +57,8 @@ const GENRES = [['remboursement', /\brembours|\brefund/], ['annulation', /\bannu
   ['preparation', /va etre (remis|expedie|envoye)/],   /* 0.126.0 : « va être remis à Colissimo » n'est pas encore une expédition */
   ['echec', /n'avons pas pu|n'a pas pu etre (livre|remis)|avis de passage|tentative de livraison|tente sans succes|va etre mis a disposition|delivery attempt|could not be delivered|missed delivery/],
   ['livree', /\b(a ete|est|bien) livree?s?\b|colis livre|livraison effectuee|(has|have) been delivered|was delivered|\bdelivered\b/],
-  ['retrait', /point (de )?retrait|point relais|\ba retirer\b|disponible en (point|magasin|relais)|ready for (pickup|collection)|mis a disposition/],
-  ['livraison', /en cours de livraison|arrive aujourd|colis arrive|out for delivery|sera livree? aujourd|livraison (prevue )?aujourd/],
+  ['retrait', /code (?:de )?retrait|pick[- ]?up code|collection code|point (de )?retrait|point relais|\ba retirer\b|disponible en (point|magasin|relais)|ready for (pickup|collection)|mis a disposition/],
+  ['livraison', /code (?:de )?livraison|delivery code|en cours de livraison|arrive aujourd|colis arrive|out for delivery|sera livree? aujourd|livraison (prevue )?aujourd/],
   ['expedition', /expedi|\bremise? (a|au|aux) |pris en charge|\bshipped\b|on its way|\ben route\b|en cours d'acheminement|a quitte/],
   ['preparation', /en (cours de )?preparation|being prepared|preparons|is being processed/],
   ['commande', /confirmation de (votre |ta )?commande|commande .{0,24}(confirmee|recue|enregistree|validee)|merci pour (votre|ta) commande|order .{0,30}(confirm|received)|order confirmation|\byour order\b/],
@@ -136,7 +137,8 @@ export function lireCommande(m) {
   /* le genre se lit dans l'objet ; le début du texte ne précise que si l'objet parle déjà d'une commande ou d'un colis (une lettre commerciale qui écrit « expédié sous 24 h » n'est pas une expédition) */
   const go = (GENRES.find(([, re]) => re.test(o)) || [])[0] || 'autre', genre0 = go === 'info' ? (GENRES.slice(0, GENRES.findIndex(([k]) => k === 'commande')).find(([, re]) => re.test(t.slice(0, 400))) || [])[0] || 'info' : go;
   /* 0.126.0 : un transporteur ou un service de suivi écrit le même objet pour des états différents (« Votre colis arrive ! » = en transit) : l'état se lit dans le texte */
-  const etat = service ? ETATS.find(([, re]) => re.test(o + ' \n ' + t.slice(0, 1500))) : null, genre = etat ? etat[0] : genre0;
+  const etat = service ? ETATS.find(([, re]) => re.test(o + ' \n ' + t.slice(0, 1500))) : null, genre = etat ? etat[0] : m.aCode && (genre0 === 'autre' || genre0 === 'info') ?
+    (/retrait|retirer|relais|locker|consigne|pick[- ]?up|collection/.test(tout) ? 'retrait' : 'livraison') : genre0;
   if (genre === 'autre') return {...base, genre};
   /* un transporteur n'est jamais le marchand : le nom écrit après « votre colis » est son expéditeur (parfois un logisticien) */
   const marchand = porteur ? '' : marchandDe({...m, objet, texte: texte.slice(0, 3000)}, o), cle = plat(marchand).replace(/[^a-z0-9]/g, '');
@@ -147,7 +149,10 @@ export function lireCommande(m) {
   if (!numero) { const src = objet + '\n' + texte.slice(0, 6000);   /* 0.126.0 : un numéro tout en lettres n'est cru qu'après un libellé explicite ; « N° … » après « commande confirmée » */
     const fort = src.match(/(?:num[ée]ro de commande|n[°º] de commande|order number|commande n[°º]|r[ée]f[ée]rence de (?:la |votre )?commande)\s*:?\s*#?\s*(\S{4,20})/i), nn = src.match(/commande[^\n]{0,80}?\bN[°º]\s*:?\s*(\d{6,20})\b/i);
     if (fort && /^[A-Z0-9][A-Z0-9-]{3,19}$/.test(fort[1])) numero = fort[1]; else if (nn) numero = nn[1]; }
-  const sv = (objet + ' ' + texte.slice(0, 8000)).match(/(?:suivi|tracking|colis|parcel)\s*(?:n°|nº|no\.?|numéro|numero|number)?\s*:?\s*#?\s*([A-Z0-9]{10,30})\b/i), suivi = sv && (sv[1].match(/\d/g) || []).length >= 8 ? sv[1].toUpperCase() : '';
+  let suivi = '';
+  for (const sv of (objet + ' ' + texte.slice(0, 8000)).matchAll(/(?:suivi|tracking|colis|parcel)\s*(?:n°|nº|no\.?|numéro|numero|number)?\s*:?\s*#?\s*([A-Z0-9]{8,30})\b/gi)) {
+    if ((sv[1].match(/\d/g) || []).length >= 8) { suivi = sv[1].toUpperCase(); break; }
+  }
   const articles = articlesDe(texte);
   if (!articles.length && !service) { const cite = objet.match(/(?:^|[\s:])(?:["“«]\s?([^"”»]{4,80}?)\s?["”»]|'([A-ZÀ-Ý0-9][^']{3,80}?)')(?=$|[\s.,!])/); if (cite) articles.push({nom: TXT((cite[1] || cite[2]).replace(/\s*(\.{3}|…)\s*$/, '…'), 80), quantite: 1, prix: null, variante: ''}); }
   /* 0.135.0 : un libellé du mail (« Article : … », « Produit : … ») nomme l'achat quand aucune liste n'est lisible */
@@ -224,9 +229,9 @@ const CODES_LP = {DR1: 'preparation', PC1: 'expedition', PC2: 'expedition', ET1:
   DO1: 'expedition', DO2: 'expedition', DO3: 'expedition', MD2: 'livraison', AG1: 'retrait', ND1: 'echec', DI1: 'livree', DI2: 'retour', RE1: 'retour'};
 const PORTEURS_LP = ['Colissimo', 'Chronopost', 'La Poste'];
 const filUrl = (fil) => (fil ? 'https://mail.google.com/mail/u/0/#all/' + fil : '');
-const REQUETE = '{subject:commande subject:order subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:"point de retrait" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
+const REQUETE = '{subject:commande subject:order subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
-export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
+export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, imageColis = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
   const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});
   let C = VIDE();
   try { if (fs.existsSync(file)) { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (!j || typeof j !== 'object' || !Array.isArray(j.recs)) throw new Error('forme'); C = {...VIDE(), ...j};
@@ -248,11 +253,21 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       let c = null;
       if (r.numero) c = cmds.find((x) => x.numero === r.numero && (!r.cle || !x.cle || x.cle === r.cle)) || (r.cle ? cmds.find((x) => x.cle === r.cle && !x.numero && !x.clos && proche(x, r, 30)) : null);
       if (!c && r.suivi) c = cmds.find((x) => x.suivis.has(r.suivi));
+      // Pour un code isolé, préférer le même fil à une estimation par le vendeur.
+      if (!c && r.aCode && r.fil && !r.numero) {
+        const memeFil = cmds.filter(x => !x.clos && !x.livree && x.recs.some(y => y.fil === r.fil));
+        if (memeFil.length === 1) c = memeFil[0];
+      }
       /* 0.126.0 : le colis d'un transporteur rejoint la commande ouverte du vendeur que son étiquette nomme ; sinon un colis déjà vu sous la même étiquette */
       const et = !r.cle && r.expediteur ? jetons(r.expediteur).join('') : '';
-      if (!c && et) c = cmds.slice().reverse().find((x) => !x.clos && !x.livree && proche(x, r, 30) && (x.cle ? memeVendeur(x.marchand, r.expediteur) : x.etiquette === et));
+      // Deux achats ouverts chez le même vendeur : ne pas deviner auquel appartient le code.
+      const trouver = test => {
+        const possibles = cmds.filter(x => test(x) && (!r.aCode || (!x.livree && !(r.suivi && x.suivis.size && !x.suivis.has(r.suivi)))));
+        return r.aCode && possibles.length !== 1 ? null : possibles.at(-1);
+      };
+      if (!c && et) c = trouver(x => !x.clos && !x.livree && proche(x, r, 30) && (x.cle ? memeVendeur(x.marchand, r.expediteur) : x.etiquette === et));
       if (!c && r.cle) { const col = cmds.find((x) => !x.cle && x.etiquetteDite && !x.clos && proche(x, r, 30) && memeVendeur(r.marchand, x.etiquetteDite)); if (col) { c = col; c.cle = r.cle; c.marchand = r.marchand; } }
-      if (!c && r.cle && !r.numero) c = cmds.slice().reverse().find((x) => x.cle === r.cle && !x.clos && proche(x, r, 45));
+      if (!c && r.cle && !r.numero) c = trouver((x) => x.cle === r.cle && !x.clos && proche(x, r, 45));
       if (!c) { if (r.lp || ['info', 'retour', 'remboursement'].includes(r.genre) || (!r.cle && !r.transporteur)) continue;   /* 0.153.0 : La Poste seule ne crée pas de commande */   /* rien à quoi le rattacher : pas une commande à lui seul */
         c = {recs: [], cle: r.cle, marchand: r.marchand || (r.expediteur ? joli(r.expediteur) : ''), etiquette: et, etiquetteDite: et ? r.expediteur : '', numero: '', suivis: new Set(), clos: false, livree: false}; cmds.push(c); }
       if (r.suivi && r.cle) { const col = cmds.find((x) => x !== c && !x.cle && x.suivis.has(r.suivi)); if (col) { c.recs.push(...col.recs); cmds.splice(cmds.indexOf(col), 1); } }   /* le colis d'un transporteur rejoint sa commande */
@@ -349,9 +364,11 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       colis: {transporteur, numero: dernier('suivi'), url: dernier('suiviUrl')}, retraitJusqua, facture: rf ? {nom: rf.facture, mail: filUrl(rf.fil)} : null,
       statut, etapes: etapes.slice(-20), commandeLe: ymdParis(Date.parse(conf.le)), livreLe: livreLe || null, prevue: dernier('prevue') || null, prevueFin: dernier('prevueFin') || null, transporteur, suiviUrl: dernier('suiviUrl'),
       retour, alerte,
+      codeDisponible: !finie && recs.some(r => r.aCode),
+      _sources: finie ? [] : recs.filter(r => r.fil && !r.lp && r.aCode !== false).reverse(),
       mail: {objet: conf.objet || '', url: conf.fil ? 'https://mail.google.com/mail/u/0/#all/' + conf.fil : ''}, main: !!main, finie, _fils: [...new Set(recs.map((r) => r.fil).filter(Boolean))], _conf: recs.some((r) => r.genre === 'commande'), _clos: c.clos, _cle: c.cle, _photos: urls.filter(Boolean), _rappel: rappel};
   }
-  const propre = ({_conf, _clos, _cle, _photos, _rappel, _fils, ...c}) => c;
+  const propre = ({_conf, _clos, _cle, _photos, _rappel, _fils, _sources, ...c}) => c;
   /* 0.130.0 (sa demande du 2/12/2026) : date de livraison en premier, statut en second (le plus proche en tête) ; livrées aussitôt dans les passées */
   const PRIO_COURS = {a_retirer: 0, non_remise: 0, en_livraison: 1, expediee: 2, preparee: 3, commandee: 4};
   const PRIO_FIN = {livree: 0, retournee: 1, remboursee: 2, annulee: 3};
@@ -400,7 +417,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
   /* 0.151.0 : les images d'un mail de commande : celles des domaines vérifiés gardées avec le relevé (12 au plus) ; un autre domaine qui
      montrait une image de taille produit est compté, sans son chemin (pour compléter la liste à partir de ses vrais mails) */
   function imagesDuMail(lu, images) {
-    const im = images.filter((i) => i && typeof i.src === 'string').slice(0, 40), num = (v) => (Number.isFinite(v) ? v : undefined);
+    const im = images.filter((i) => i && /^https:/i.test(i.src) && !imageCode(i)).slice(0, 40), num = (v) => (Number.isFinite(v) ? v : undefined);
     const ok = im.filter((i) => hoteImageOk(i.src)).slice(0, 12).map((i) => ({src: i.src.slice(0, 2000), alt: TXT(i.alt, 200), w: num(i.w), h: num(i.h)}));
     if (ok.length) lu.imgs = ok;
     for (const i of im) { if (hoteImageOk(i.src) || i.w < 60 || i.h < 60) continue; const h = hoteDe(i.src); if (h) C.hotesImages[h] = (C.hotesImages[h] || 0) + 1; }
@@ -445,15 +462,36 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (occupe) return occupe;
     occupe = (async () => {
       if (!gmail.lie()) return;
-      const depart = !C.depart, r = await gm(() => gmail.chercher(REQUETE + (depart ? ' newer_than:60d' : ' newer_than:3d'), 100)), vus = new Set(C.vus), recs = [], marques = {fils: [], vus: []}, extraits = new Map();
+      const depart = !C.depart, reprise = !C.codesLus, r = await gm(() => gmail.chercher(REQUETE + (depart || reprise ? ' newer_than:60d' : ' newer_than:3d'), 100)), vus = new Set(C.vus), recs = [], marques = {fils: [], vus: []}, extraits = new Map();
       for (const t of (r && r.threads) || []) { const h = t.historyId ? String(t.historyId) : '';
-        if (h && C.fils[t.id] === h) continue;
+        if (!reprise && h && C.fils[t.id] === h) continue;
         let x; try { x = await gm(() => gmail.fil(t.id)); } catch (e) { if (estQuota(e)) throw e; log('commandes : fil illisible'); continue; }
         if (h) marques.fils.push([t.id, h]);
-        for (const m of (x && x.messages) || []) { if (vus.has(m.id) || (m.labelIds || []).includes('SENT')) continue; vus.add(m.id); marques.vus.push(m.id);
-          let lu = null; try { lu = lireCommande({id: m.id, fil: m.threadId || t.id, sender: m.sender, nom: ((m.addressDisplayNames || [])[0] || {}).displayName, objet: m.subject, texte: m.plaintextBody, date: m.date, pieces: (m.attachments || []).slice(0, 10).map((x) => ({filename: x && x.filename, mimeType: x && x.mimeType}))}); } catch { lu = null; }
-          if (lu && lu.genre !== 'autre' && Array.isArray(m.images)) imagesDuMail(lu, m.images);
-          if (lu && lu.genre !== 'autre') { recs.push(lu); if (ia && lu.cle && !lu.articles.length && !lu.sujet && lu.par === 'm') extraits.set(lu.id, {objet: lu.objet, marchand: lu.marchand, texte: TXT(m.plaintextBody, 1500)}); } } }
+        for (const m of (x && x.messages) || []) {
+          if ((m.labelIds || []).some(l => ['SENT', 'SPAM', 'TRASH', 'DRAFT'].includes(l)) || (!reprise && vus.has(m.id))) continue;
+          const {present: aCode, codes} = indicesColis(m);
+          // Première mise à jour : compléter les anciens relevés sans perdre les gestes ni les titres.
+          const ancien = reprise && C.recs.find(y => y.id === m.id);
+          if (ancien && !aCode) { ancien.aCode = false; continue; }
+          if (vus.has(m.id) && !aCode) continue;
+          if (!vus.has(m.id)) { vus.add(m.id); marques.vus.push(m.id); }
+          const masquer = v => {
+            let s = String(v || '');
+            for (const code of codes) s = s.replace(new RegExp('(?<![A-Za-z0-9])' + code.split('').join('[\\s\\u200b]*') + '(?![A-Za-z0-9])', 'g'), '••••');
+            return s;
+          };
+          let lu = null;
+          try { lu = lireCommande({id: m.id, fil: m.threadId || t.id, sender: m.sender, nom: m.addressDisplayNames?.[0]?.displayName,
+            objet: masquer(m.subject), texte: masquer(m.plaintextBody), date: m.date, pieces: m.attachments, aCode}); } catch { continue; }
+          if (lu.genre === 'autre') continue;
+          lu.aCode = aCode;
+          if (Array.isArray(m.images)) imagesDuMail(lu, m.images);
+          if (ancien) { delete ancien.imgs; Object.assign(ancien, lu); continue; }
+          recs.push(lu);
+          if (ia && !aCode && lu.cle && !lu.articles.length && !lu.sujet && lu.par === 'm') extraits.set(lu.id, {objet: lu.objet, marchand: lu.marchand, texte: TXT(m.plaintextBody, 1500)});
+        }
+      }
+      C.codesLus = true;
       /* retenus d'abord, marqués « déjà lus » ensuite : une lecture coupée ne perd rien */
       const limite = now() - 150 * 864e5; C.recs = C.recs.concat(recs).filter((x) => Date.parse(x.le) > limite).slice(-600);
       for (const [id, h] of marques.fils) C.fils[id] = h; const cles = Object.keys(C.fils); if (cles.length > 3000) for (const k of cles.slice(0, cles.length - 3000)) delete C.fils[k];
@@ -496,6 +534,39 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     else C.refus = C.refus.concat([id]).slice(-300);
     C.props = C.props.filter((x) => x.id !== id); sauver(); return {status: 200, body: {ok: true, ...etat()}};
   }
+  // Relire uniquement les messages de cette commande à la demande. Aucun PIN,
+  // identifiant de pièce ni octet de QR dans l'état public ou le cache des photos.
+  async function montrerCodes(id) {
+    const active = () => construire().find(c => c.id === id && !c.finie);
+    const absente = {status: 404, body: {error: 'Cette commande n’est plus en cours.'}};
+    const c = active();
+    if (!c) return absente;
+    const fils = new Map(), groupes = [], suivis = new Set();
+    let incomplet = false;
+    for (const r of c._sources.slice(0, 8)) {
+      if (groupes.length >= 4) break;
+      const cle = r.suivi || c.colis.numero;
+      if (suivis.has(cle)) continue;
+      try {
+        if (!fils.has(r.fil)) fils.set(r.fil, await gmail.fil(r.fil));
+        const m = fils.get(r.fil)?.messages?.find(x => x.id === r.id);
+        if (!m || (m.labelIds || []).some(l => ['SENT', 'SPAM', 'TRASH', 'DRAFT'].includes(l))) { incomplet = true; continue; }
+        const {present, codes, images} = indicesColis(m);
+        if (!present) continue;
+        const visuels = [];
+        for (const i of images) {
+          try {
+            const src = await chargerCode(i, r.id, gmail, imageColis);
+            if (src && !visuels.includes(src)) visuels.push(src);
+          } catch { /* le mail reste accessible */ }
+        }
+        groupes.push({codes, visuels, mail: filUrl(r.fil), suivi: r.suivi, le: ymdParis(Date.parse(r.le))});
+        suivis.add(cle); // Le dernier envoi remplace les codes précédents du même colis.
+      } catch { incomplet = true; }
+    }
+    if (!active()) return absente;
+    return {status: 200, body: {groupes, incomplet}};
+  }
   async function traiter(method, p, corps) {
     const b = async () => { try { return (typeof corps === 'function' ? await corps() : corps) || {}; } catch { return {}; } };
     if (p === '/api/commandes' && method === 'GET') return {status: 200, body: etat()};
@@ -503,6 +574,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (mp && method === 'GET') { const f = mp[1], x = photos && /^[0-9a-f]{24}\.(jpg|png|webp)$/.test(f) ? path.join(photos, f) : '';
       return x && fs.existsSync(x) ? {status: 200, fichier: x} : {status: 404, body: {error: 'Photo inconnue.'}}; }
     if (method !== 'POST') return null;
+    if (p === '/api/commandes/codes') return montrerCodes(String((await b()).id || ''));
     if (p === '/api/commandes/statut') { const x = await b(); return statutMain(String(x.id || ''), String(x.statut || '')); }
     if (p === '/api/commandes/retirer') { const x = await b(), id = String(x.id || ''); if (!construire().some((c) => c.id === id)) return {status: 404, body: {ok: false, error: 'Commande introuvable.'}};
       C.retirees = C.retirees.concat([id]).slice(-300); C.props = C.props.filter((q) => q.commande !== id); delete C.main[id]; sauver(); return {status: 200, body: {ok: true, ...etat()}}; }

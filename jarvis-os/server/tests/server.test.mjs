@@ -257,6 +257,8 @@ try {
       ok('invité : sa clé n’ouvre rien d’autre de JARVIS (401 partout)', autres.every((s) => s === 401), JSON.stringify(autres));
       { const ini = await G('/api/initiatives'), inc = await G('/api/initiatives/repondre', {id: 'inconnue', oui: true});   /* 0.121.0 */
         ok('0.121 initiatives : le propriétaire lit ses propositions (liste) ; répondre à une proposition inconnue est refusé (404)', ini.status === 200 && Array.isArray(ini.body.propositions) && inc.status === 404, JSON.stringify([ini.status, ini.body, inc.status])); }
+      { const p = '/api/commandes/codes', invite = await fetch(BASE + p, {method: 'POST', headers: IH, body: '{}'}), inconnu = await G(p, {id: 'inconnue'});
+        ok('0.195 codes colis : invité refusé et commande inconnue inaccessible', invite.status === 401 && inconnu.status === 404); }
       { const ph = await G('/api/commandes/photo/' + 'a'.repeat(24) + '.jpg'), ph2 = await G('/api/commandes/photo/..%2F..%2Fstate.json');   /* 0.151.0 */
         ok('0.151 photo d’article : l’appareil relié demande une photo inconnue ou un chemin : 404 (et l’invité : 401, plus haut)', ph.status === 404 && ph2.status === 404, JSON.stringify([ph.status, ph2.status])); }
       { const pg = await G('/api/pages'), pa = await G('/api/pages/ajouter', {url: 'https://exemple.fr/'}), pn = await fetch(BASE + '/api/pages').then((x) => x.status);   /* 0.152.0 */
@@ -1731,6 +1733,28 @@ try {
           const ret = await envoi('/api/depot/retirer', A, JSON.stringify({id: a3.id}), 'application/json');
           ok('0.91 dépôt : « Retirer » efface le fichier en attente du serveur', ret.status === 200 && fs.readdirSync(DEP).length === 0 && (await lire()).body.attente.length === 0);
           delete FG.scope; await P('/api/raccourci/retirer', {}); await P('/api/mcp/retirer', {id: jl.body.id}); await P('/api/mcp/retirer', {id: je.body.id}); await call('/api/invites/' + inv.body.id, {method: 'DELETE', headers: A}); }
+        { // 0.195 : vrai chemin de lecture Gmail → commande → ouverture, données fictives.
+          const img = Buffer.alloc(250);
+          img.writeUInt32BE(0x89504e47); img.writeUInt32BE(180, 16); img.writeUInt32BE(180, 20);
+          FG.pieces['mcqr/qr1'] = img;
+          FG.recherche = q => q.includes('subject:commande') ? [{id: 'thqr', historyId: '4'}] : null;
+          FG.fils.thqr = [{id: 'mcqr', threadId: 'thqr', internalDate: String(Date.now()), labelIds: ['INBOX'],
+            payload: {mimeType: 'multipart/related', headers: [{name: 'From', value: '"Mondial Relay" <contact@mondialrelay.fr>'}, {name: 'Subject', value: 'Votre colis est disponible en point relais'}],
+              parts: [{mimeType: 'text/html', body: {data: Buffer.from('<p>Commande EX98276</p><p>Code de retrait : 001309</p><img src="cid:i125" alt="QR code">').toString('base64url')}},
+                {mimeType: 'image/png', headers: [{name: 'Content-ID', value: '<i125>'}], body: {attachmentId: 'qr1', size: img.length}}]}}];
+          await P('/api/commandes/lire', {});
+          let etat;
+          for (let i = 0; i < 50; i++) {
+            etat = (await call('/api/commandes', {headers: A})).body;
+            if (!etat.lecture?.enCours) break;
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          const c = etat.commandes?.find(x => x.numero === 'EX98276');
+          const r = await P('/api/commandes/codes', {id: c?.id}), g = r.body.groupes?.[0];
+          ok('0.195 Gmail : le code et son QR intégré ne sortent que sur demande', c?.codeDisponible && !JSON.stringify(etat).includes('001309') &&
+            g?.codes[0] === '001309' && g.visuels[0] === 'data:image/png;base64,' + img.toString('base64'), JSON.stringify([c?.statut, r.status, etat.lecture]));
+          delete FG.pieces['mcqr/qr1']; delete FG.fils.thqr; FG.recherche = null;
+        }
         FG.onglets = null; delete FG.fils.thpj; delete FG.events['ech@group.calendar.example']; await P('/api/google/unlink', {}); }
       /* 0.41.0 : les routines planifiées (une phrase → un moment et une tâche ; à l'heure dite, sa mission) et le brief du matin sans IA */
       { const RJ = (u, b, m) => call(u, {method: m || (b ? 'POST' : 'GET'), headers: A, ...(b ? {body: JSON.stringify(b)} : {})});

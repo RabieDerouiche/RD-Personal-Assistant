@@ -348,6 +348,83 @@ if (M) try {
     const sansLP = banc(mails.map((m) => ({...m, _cache: false}))); await sansLP.C.lire();
     ok('0.153 La Poste : sans l’option (pas de clé), comme avant : l’état vient des mails seuls', (sansLP.C.etat().commandes.find((x) => x.numero === 'EX8800') || {}).statut === 'expediee'); }
 
+  /* Codes de livraison et de retrait. Les données restent dans le faux Gmail. */
+  {
+    const {indicesColis, chargerCode, hoteCodeOk} = await import('../codes-colis.mjs');
+    const {imagesDe} = await import('../images-mail.mjs');
+    const extraire = plaintextBody => indicesColis({plaintextBody}).codes.join();
+    ok('codes : PIN avec zéros, espaces, code mixte et mot de passe de livraison',
+      extraire('Code de retrait : 0 1 2 3 4 5') === '012345' && extraire('Pick-up code: aB12CD') === 'aB12CD' &&
+      extraire('Votre mot de passe à usage unique pour la livraison est : 002 345') === '002345' &&
+      extraire('Code de sécurité à communiquer au livreur : 4455') === '4455' && extraire('Livraison : 0045 à remettre au livreur') === '0045');
+    ok('codes : aucune confusion avec suivi, code postal, promo, compte ou paiement',
+      ['Livraison, suivi 004455667788, code postal : 75000, code promo : 123456', 'Votre code de connexion : 123456', 'Code de sécurité : 111111 pour la validation du paiement, livraison offerte', 'Point relais : code de vérification de votre compte : 220011'].every(t => !extraire(t)));
+    const png = Buffer.alloc(250); png.writeUInt32BE(0x89504e47); png.writeUInt32BE(220, 16); png.writeUInt32BE(80, 20);
+    const uri = 'data:image/png;base64,' + png.toString('base64');
+    const images = imagesDe('<img src="cid:i1" alt="Code-barres"><img src="' + uri + '" alt="QR code">', true);
+    const attachment = {filename: 'photo.png', mimeType: 'image/png', cid: 'i1', attachmentId: 'secret'};
+    const rep = indicesColis({subject: 'Colis en point relais', images, attachments: [attachment]});
+    let appel;
+    const pj = async (id, a) => { appel = [id, a]; return {data: png.toString('base64url')}; };
+    ok('codes : image intégrée et pièce jointe identifiée par son Content-ID, lues sans changer les pixels',
+      rep.images.length === 2 && await chargerCode(rep.images[0], 'mess', {pj}) === uri && appel.join() === 'mess,secret' &&
+      await chargerCode(rep.images[1], 'mess', {}) === uri);
+    let ouvert = false;
+    ok('codes : pas de HTML, de pixel ou d’hôte tiers, contrôle du domaine exact',
+      !await chargerCode({data: Buffer.from('<html>').toString('base64')}, 'm', {}) &&
+      !await chargerCode({src: 'https://evil.example/qr.png'}, 'm', {}, () => { ouvert = true; }) && !ouvert &&
+      hoteCodeOk('https://www.mondialrelay.fr/qrcode') && !hoteCodeOk('https://mondialrelay.fr.example/qrcode'));
+    const mails = CYCLE().slice(0, 2);
+    const ia = [];
+    const b = banc(mails, {ia: async text => { ia.push(text); return '[]'; }});
+    await b.C.lire();
+    const id = b.C.etat().commandes[0].id;
+    const ouvrir = () => b.C.traiter('POST', '/api/commandes/codes', {id});
+    ok('codes : aucune valeur inventée si aucun message ne contient de code', !(await ouvrir()).body.groupes.length);
+    mails.push(msg('a7', 'fc', 'Votre code de retrait : 009873', 'Colis 8A00000000001. Présentez ce QR code au relais.', '2026-11-30T08:00:00Z',
+      {sender: 'contact@mondialrelay.fr', nom: 'Mondial Relay', pieces: [{filename: 'qrcode.png', mimeType: 'image/png', data: png.toString('base64url')}]}));
+    await b.C.lire();
+    const commande = b.C.etat().commandes[0], g = (await ouvrir()).body.groupes;
+    ok('codes : le colis rejoint sa commande par le suivi, bouton disponible et mail du transporteur',
+      commande.id === id && commande.codeDisponible && g.length === 1 && g[0].codes.join() === '009873' && g[0].visuels[0] === uri && g[0].mail.endsWith('/fc'), JSON.stringify(g));
+    ok('codes : rien dans les photos, le fichier, le flux normal, les sujets, les notifications ou les demandes IA',
+      !/009873|iVBORw|_sources/.test(JSON.stringify([b.C.etat(), b.C.fils(), ia, b.pushs]) + fs.readFileSync(b.fichier, 'utf8')));
+    mails.push(msg('a8', 'fc', 'Votre code de retrait', 'Colis 8A00000000001. Code de retrait : 999132', '2026-11-30T09:00:00Z',
+      {sender: 'contact@mondialrelay.fr', nom: 'Mondial Relay'}));
+    await b.C.lire();
+    const remplace = (await ouvrir()).body.groupes;
+    ok('codes : le dernier du même colis remplace l’ancien', remplace.length === 1 && remplace[0].codes.join() === '999132' && !remplace[0].visuels.length);
+    await b.C.traiter('POST', '/api/commandes/statut', {id, statut: 'livree'});
+    ok('codes : une commande passée ne donne plus accès au code', !b.C.etat().commandes[0].codeDisponible && (await ouvrir()).status === 404);
+    const ancienne = JSON.parse(fs.readFileSync(b.fichier));
+    delete ancienne.codesLus;
+    for (const r of ancienne.recs) delete r.aCode;
+    fs.writeFileSync(b.fichier, JSON.stringify(ancienne));
+    const reprise = banc(mails, {fichier: b.fichier});
+    await reprise.C.lire();
+    await reprise.C.traiter('POST', '/api/commandes/statut', {id, statut: 'auto'});
+    ok('codes : reprise des fils déjà lus sans doublon', reprise.C.etat().commandes.length === 1 && reprise.C.etat().commandes[0].codeDisponible && JSON.parse(fs.readFileSync(b.fichier)).recs.length === 4);
+  }
+
+  {
+    const mails = [msg('p1', 'un', 'Confirmation de commande #EX1420', '', '2026-11-27T09:00:00Z'),
+      msg('p2', 'deux', 'Confirmation de commande #EX1421', '', '2026-11-27T10:00:00Z'),
+      msg('p3', 'un', 'Code de livraison : 100200', '', '2026-11-28T08:00:00Z'),
+      msg('p4', 'trois', 'Code de livraison : 302010', '', '2026-11-28T09:00:00Z')];
+    const b = banc(mails);
+    await b.C.lire();
+    const l = b.C.etat().commandes;
+    const ouvrir = async numero => (await b.C.traiter('POST', '/api/commandes/codes', {id: l.find(c => c.numero === numero).id})).body.groupes;
+    ok('codes : même vendeur, priorité au fil et aucun code attribué au hasard', (await ouvrir('EX1420'))[0]?.codes.join() === '100200' &&
+      !(await ouvrir('EX1421')).length && l.some(c => !c.numero && c.codeDisponible));
+    const multi = banc([mails[0],
+      msg('p5', 'quatre', 'Votre commande EX1420 est disponible en point relais', 'Colis 12345678. Code de retrait : 010203', '2026-11-28T08:00:00Z'),
+      msg('p6', 'cinq', 'Votre commande EX1420 est disponible en point relais', 'Colis 12345679. Code de retrait : 040506', '2026-11-29T08:00:00Z')]);
+    await multi.C.lire();
+    const g = (await multi.C.traiter('POST', '/api/commandes/codes', {id: multi.C.etat().commandes[0].id})).body.groupes;
+    ok('codes : deux colis de la même commande gardent leurs propres codes', g.map(x => x.suivi + '/' + x.codes.join()).join() === '12345679/040506,12345678/010203');
+  }
+
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
   ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
