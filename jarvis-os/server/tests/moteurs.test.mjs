@@ -3,7 +3,7 @@
    de leurs événements, les erreurs dites en français, la connexion par lien et code, la clé d'API facultative. Faux programmes seulement. */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createMoteurs, valider, resoudre, argsCodex, argsAgy, outilsJarvis, effortPour, palierDe, lecteur, amical, IDS, USAGES} from '../moteurs.mjs';
+import {createMoteurs, refusDurable, valider, resoudre, argsCodex, argsAgy, outilsJarvis, effortPour, palierDe, lecteur, amical, IDS, USAGES} from '../moteurs.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
@@ -134,6 +134,37 @@ ok('clé d’API Gemini : dans l’environnement de l’appel seulement', traces
 ok('clé d’API : une clé absurde est refusée', !!(await M.cle('agy', 'court')).error);
 const E = await M.etat();
 ok('écran : trois moteurs, leurs modèles (vus d’abord), efforts, garde-fous, écosystème', E.fournisseurs.agy.modeles[0] === 'gemini-4-neon' && E.fournisseurs.codex.efforts.includes('ultra') && E.gardes.budget.codex.aucunEquivalent && E.ecosysteme.nod.peut.length === 2 && !E.ecosysteme.nod.peut.includes('agy') && E.fournisseurs.codex.caps.json && E.fournisseurs.agy.caps.effort && E.fin.agy === '2027-01-01');
+
+/* ---------- 0.202.0 : le relais ---------- */
+{
+  const DR = fs.mkdtempSync(path.join(os.tmpdir(), 'moteurs-relais-')); let horloge = 1e12; const notifs = [], sondes = []; let sondeDit = {ok: false, brut: 'API Error: 401 {"type":"error","error":{"type":"authentication_error","message":"OAuth token has expired."}}'};
+  const MR = createMoteurs({dir: DR, bins: {codex: path.join(BIN, 'codex'), agy: path.join(BIN, 'agy'), claude: path.join(HERE, 'fake-claude.mjs')}, envDe, now: () => horloge,
+    sonde: async (f) => { sondes.push(f); return sondeDit; }, prevenir: (titre, texte) => notifs.push(titre + ' — ' + texte)});
+  ok('relais : refus durable reconnu (jeton expiré, 401, abonnement fini), jamais une surcharge, une coupure ni une limite', refusDurable('OAuth token has expired') && refusDurable('Failed to authenticate. API Error: 401') && refusDurable('Your subscription has ended') && refusDurable('Invalid API key · Please run /login')
+    && !refusDurable('API Error: 529 overloaded_error') && !refusDurable('Claude AI usage limit reached|1797000000') && !refusDurable('ECONNRESET') && !refusDurable('Request timed out'));
+  ok('relais : sans relais choisi, rien ne bouge', (await MR.echec('claude', 'OAuth token has expired')) === false && MR.choix().actif === 'claude' && !sondes.length);
+  MR.changer({relais: 'codex', usages: {chat: {fournisseur: 'claude', modele: 'claude-opus-5-5', palier: 'profond'}, page: {fournisseur: 'agy'}}, ecosysteme: {memoire: 'claude', hermes: 'suit', routines: 'suit', openbot: 'suit', panier: 'garde', nod: 'suit'}});
+  ok('relais : une panne passagère ne fait ni essai ni bascule', (await MR.echec('claude', 'API Error: 529 Overloaded')) === false && !sondes.length && MR.choix().actif === 'claude');
+  sondeDit = {ok: true, texte: 'oui'};
+  ok('relais : un refus, mais l’essai répond : on reste sur Claude', (await MR.echec('claude', 'OAuth token has expired')) === false && sondes.length === 1 && MR.choix().actif === 'claude' && !notifs.length);
+  sondeDit = {ok: false, brut: 'Invalid bearer token sk-ant-oat01-Secret_Jeton_0123456789 · Please run /login'};
+  ok('relais : au plus une vérification toutes les 10 minutes', (await MR.echec('claude', 'OAuth token has expired')) === false && sondes.length === 1);
+  horloge += 11 * 60000;
+  const [b1, b2] = await Promise.all([MR.echec('claude', 'OAuth token has expired'), MR.echec('claude', 'OAuth token has expired')]);
+  const ch = MR.choix(), ecoR = JSON.parse(fs.readFileSync(path.join(DR, 'ia-ecosysteme.json'), 'utf8'));
+  ok('relais : refus confirmé par l’essai, ChatGPT connecté : tout passe sur lui (une seule vérification pour deux échecs)', b1 === true && b2 === true && sondes.length === 2 && ch.actif === 'codex' && ch.bascule && ch.bascule.de === 'claude' && ch.bascule.vers === 'codex');
+  ok('relais : les usages réglés sur Claude suivent (sans son modèle), les autres restent ; l’écosystème suit, « ne bouge pas » reste', ch.usages.chat.fournisseur === 'codex' && !ch.usages.chat.modele && ch.usages.chat.palier === 'profond' && ch.usages.page.fournisseur === 'agy'
+    && ch.ecosysteme.memoire === 'suit' && ch.ecosysteme.panier === 'garde' && ecoR.outils.memoire.fournisseur === 'codex' && ecoR.outils.routines.fournisseur === 'codex' && ecoR.outils.panier.garde === true);
+  ok('relais : il est prévenu, et rien de secret n’est gardé ni dit', notifs.length === 1 && /passé sur ChatGPT/i.test(notifs[0]) && !/Secret_Jeton/.test(JSON.stringify(ch) + notifs.join('') + fs.readFileSync(path.join(DR, 'moteurs.json'), 'utf8')) && /\[jeton\]/.test(ch.bascule.motif));
+  ok('relais : relu au redémarrage avec l’annonce', createMoteurs({dir: DR, bins: {}, envDe}).choix().bascule.vers === 'codex');
+  MR.changer({...MR.choix(), actif: 'claude'});
+  ok('relais : il revient lui-même sur Claude : l’annonce s’efface (l’app ne peut pas en poser une)', MR.choix().actif === 'claude' && !MR.choix().bascule && (MR.changer({bascule: {de: 'codex', vers: 'claude', at: 1}}), !MR.choix().bascule));
+  horloge += 11 * 60000; ENV.FAUX_MOTEUR_DECONNECTE = '1';
+  ok('relais : le relais n’est pas connecté : pas de bascule, mais il est prévenu', (await MR.echec('claude', 'OAuth token has expired')) === false && MR.choix().actif === 'claude' && notifs.length === 2 && /pas connecté/.test(notifs[1]));
+  delete ENV.FAUX_MOTEUR_DECONNECTE;
+  ok('relais : un échec d’un moteur qui n’est pas le principal ne fait rien', (horloge += 11 * 60000, await MR.echec('agy', 'OAuth token has expired')) === false && MR.choix().actif === 'claude');
+  fs.rmSync(DR, {recursive: true, force: true});
+}
 
 fs.rmSync(D, {recursive: true, force: true});
 console.log(results.join('\n'));
