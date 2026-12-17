@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 17/12/2026, après la fusion de la 0.201.2) : demande groupée nᵒ 28, JARVIS 0.201.2 (bac à sable de Codex, connexion d'agy, jeton de la mémoire)**
+**ENVOYÉE (Claude, 17/12/2026, Paris, à « Serveur JARVIS 5 » ; main au commit `81e1929`, PR #532) : demande groupée nᵒ 28, JARVIS 0.201.2 (bac à sable de Codex, connexion d'agy, jeton de la mémoire)**
 - Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only` ; `git -C /root/rd pull --ff-only`.
 - Installation : `sudo bash /root/rd/jarvis-os/agents/ia-installer.sh` (depuis `/root/rd`) : il réécrit `jarvis.service.d/ia.conf` (`RestrictNamespaces=` puis `RestrictNamespaces=user mnt pid net ipc uts cgroup`, pour le bac à sable de Codex), `memoire.service.d/ia-partage.conf` (`/etc/jarvis-ia/memoire.env`), la surveillance des deux fichiers d'agy, et lance un passage d'`ia-basculer`. Puis `systemctl daemon-reload`, `systemctl restart jarvis` (0.201.2 servie), `systemctl show jarvis -p RestrictNamespaces`.
 - Essai du bac à sable, sans connexion : le même essai que le 17/12 (`codex sandbox -- sh -c "echo isolé-ok"`) dans une unité qui reprend le bac de JARVIS avec ce nouveau fichier : il doit répondre « isolé-ok ».
