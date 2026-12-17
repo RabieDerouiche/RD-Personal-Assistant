@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.201.0';
+const VERSION = '0.201.1';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -399,8 +399,9 @@ async function rappelsDus() {
 setInterval(() => { rappelsInvites().catch(() => {}); }, Number(process.env.JARVIS_RAPPEL_TICK_MS) || 30000).unref();
 
 /* ---------- Claude Code ---------- */
-const childEnv = () => { const e = {...process.env}; for (const k of PAID_ENV) delete e[k]; return e; };
-const envMoteur = (f) => { const e = childEnv(); if (f !== 'claude') for (const k of PAID_ENV_AUTRES) delete e[k]; return e; };   /* 0.201.0 */
+/* 0.201.1 : le jeton d'un an de Claude (Réglages › IA › Claude › Connecter), s'il y en a un, sert à tous les appels de Claude ; jamais aux autres programmes */
+const childEnv = (jeton = true) => { const e = {...process.env}; for (const k of PAID_ENV) delete e[k]; delete e.CLAUDE_CODE_OAUTH_TOKEN; const j = jeton && MOT ? MOT.jetonClaude() : ''; if (j) e.CLAUDE_CODE_OAUTH_TOKEN = j; return e; };
+const envMoteur = (f) => { const e = childEnv(f === 'claude'); if (f !== 'claude') for (const k of PAID_ENV_AUTRES) delete e[k]; return e; };   /* 0.201.0 */
 const SYSTEM = `Tu es JARVIS, l'assistant vocal personnel du propriétaire, dans son app JARVIS OS sur iPhone. Tu parles français et tu le tutoies.
 ${PERSO_ORAL}
 Tes réponses sont lues à voix haute : une à trois phrases courtes, naturelles, sans liste, sans markdown, sans emoji, sans adresse web.
@@ -2212,6 +2213,7 @@ function mcpInterne() {
 MOT = createMoteurs({dir: DATA, bins: {claude: CLAUDE, codex: process.env.JARVIS_CODEX_BIN || 'codex', agy: process.env.JARVIS_AGY_BIN || 'agy'}, envDe: envMoteur, now,
   garde: process.execPath + ' ' + JSON.stringify(GUARD), mcp: mcpInterne, log: (t) => console.log('[moteurs] ' + t),
   eco: process.env.JARVIS_IA_ECOSYSTEME || (fs.existsSync('/var/lib/jarvis-ia') ? '/var/lib/jarvis-ia/ecosysteme.json' : '')});
+setInterval(() => { MOT.entretien().catch(() => {}); }, 3600000).unref();   /* 0.201.1 : JARVIS renouvelle la connexion ChatGPT partagée */
 /* une question d'essai, sans outil : « Tester » de Réglages › IA (une toute petite demande sur l'abonnement choisi) */
 async function essaiMoteur(f, modele) {
   const o = {kind: 'essai', titre: 'Essai du moteur', prompt: 'Réponds seulement : « Prêt. »', system: 'Essai de connexion.', tools: {allow: [], deny: ['Bash', 'Read', 'Write', 'Edit', 'WebFetch', 'WebSearch']}, cwd: path.join(DATA, 'work'), timeoutMs: 120000, settings: guardSettings('chat')};
@@ -2722,7 +2724,7 @@ function installEcoute() {
   const log = path.join(DATA, 'ecoute-install.log');
   ECOUTE_INSTALL = {state: 'running', at: now(), tail: ''};
   ECOUTE.stop(); TOUR.stop();
-  const child = spawn('bash', [process.env.JARVIS_ECOUTE_SCRIPT || path.join(HERE, 'install', 'ecoute.sh')], {env: {...childEnv(), JARVIS_WHISPER_DIR: WHISPER_DIR}, stdio: ['ignore', 'pipe', 'pipe']});
+  const child = spawn('bash', [process.env.JARVIS_ECOUTE_SCRIPT || path.join(HERE, 'install', 'ecoute.sh')], {env: {...childEnv(false), JARVIS_WHISPER_DIR: WHISPER_DIR}, stdio: ['ignore', 'pipe', 'pipe']});
   const out = fs.createWriteStream(log);
   const keep = (d) => { out.write(d); ECOUTE_INSTALL.tail = (ECOUTE_INSTALL.tail + d).slice(-600); };
   child.stdout.on('data', keep); child.stderr.on('data', keep);

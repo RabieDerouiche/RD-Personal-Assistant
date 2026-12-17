@@ -240,6 +240,33 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
   const ecrire = (f, o) => { fs.writeFileSync(f + '.tmp', JSON.stringify(o, null, 2), {mode: 0o600}); fs.renameSync(f + '.tmp', f); };
   const secrets = () => { try { return JSON.parse(fs.readFileSync(SECRETS, 'utf8')) || {}; } catch { return {}; } };
 
+  /* 0.201.1 — une connexion par abonnement, pour tout le serveur. La connexion faite ici (Réglages › IA › Connecter) est reprise par la
+     commande root ia-basculer pour la mémoire, Hermes du portail et Panier : JARVIS ne fait que signaler « connecté le … » dans le fichier
+     commun (rien de secret). Claude : `claude setup-token` (un jeton d'un an, qui ne se renouvelle pas, donc partageable sans se gêner) ;
+     il est vérifié par une vraie demande avant d'être gardé, dans secret/ à côté du fichier commun (dossier 0700, fichier 0600, à jarvis :
+     root le lit EN TANT QUE jarvis). Il ne passe jamais par l'écran, ni par le journal, ni par une réponse de l'API. ChatGPT et Gemini :
+     leur programme garde sa connexion dans le dossier de jarvis ; root la recopie (voir ia-basculer). */
+  const SECRET_DIR = path.join(path.dirname(ECO), 'secret'), JETON = path.join(SECRET_DIR, 'claude.jeton'), FPARTAGE = path.join(dir, 'moteurs-partage.json');
+  const RE_JETON = /sk-ant-[A-Za-z0-9_-]{20,}/g, JETON_OK = /^sk-ant-oat\d\d-[A-Za-z0-9_-]{20,300}$/;
+  let partage = {}; try { const p = JSON.parse(fs.readFileSync(FPARTAGE, 'utf8')); for (const f of IDS) if (Number.isFinite(p?.[f])) partage[f] = p[f]; } catch { /* rien de partagé encore */ }
+  let jetonVu = {cle: '', v: ''};
+  function jetonClaude() {
+    let st; try { st = fs.lstatSync(JETON); } catch { return ''; }
+    if (!st.isFile()) return '';
+    const cle = st.mtimeMs + ':' + st.size; if (cle === jetonVu.cle) return jetonVu.v;
+    let v = ''; try { v = fs.readFileSync(JETON, 'utf8').trim(); } catch { /* illisible */ }
+    jetonVu = {cle, v: JETON_OK.test(v) ? v : ''}; return jetonVu.v;
+  }
+  function garderJeton(v) {
+    fs.mkdirSync(SECRET_DIR, {recursive: true, mode: 0o700}); try { fs.chmodSync(SECRET_DIR, 0o700); } catch { /* pas à nous */ }
+    const t = JETON + '.tmp'; fs.writeFileSync(t, v + '\n', {mode: 0o600}); fs.renameSync(t, JETON); jetonVu = {cle: '', v: ''};
+  }
+  function signaler(f) {
+    partage[f] = now(); try { ecrire(FPARTAGE, partage); } catch (e) { log('moteurs-partage.json : ' + e.message); }
+    try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o644); } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
+    if (ecosysteme) try { ecosysteme(ecoFichier()); } catch { /* le signal est un plus */ }
+  }
+
   /* le fichier que lit la commande root (agents/ia-basculer) : rien de secret, seulement qui suit quoi */
   function ecoFichier() {
     const outils = {};
@@ -250,12 +277,14 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
       if (!ECOSYSTEME[k].peut.includes(f)) f = 'claude';   /* ce qu'il ne sait pas suivre reste sur Claude, et l'écran le dit */
       outils[k] = {fournisseur: f, modele: choix.paliers[f].equilibre};
     }
-    return {v: 1, maj: choix.maj, outils};
+    return {v: 1, maj: choix.maj, outils, partage: {...partage}};
   }
   /* au démarrage : le fichier commun existe (Panier le lit), même s'il n'a encore rien choisi */
   if (eco && !fs.existsSync(ECO)) try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o644); } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
   /* ce que la commande root a fait (etat.json, à côté du fichier commun) : par outil, fait ou non, connecté sous son compte */
   const etatRoot = () => { try { const j = JSON.parse(fs.readFileSync(path.join(path.dirname(ECO), 'etat.json'), 'utf8')); return j && typeof j === 'object' && j.outils ? j : null; } catch { return null; } };
+  /* ce que ia-partager a fait de la connexion de JARVIS (partage.json, à côté : qui l'a reçue, rien de secret) */
+  const partageRoot = () => { try { const j = JSON.parse(fs.readFileSync(path.join(path.dirname(ECO), 'partage.json'), 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
   function changer(x) {
     choix = valider({...choix, ...x, maj: now()}, choix);
     ecrire(FICHIER, choix);
@@ -294,22 +323,39 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
   function connecter(f) {
     if (!IDS.includes(f)) return Promise.resolve({error: 'Moteur inconnu.'});
     const vieux = CONNEXIONS[f]; if (vieux && vieux.enCours) try { vieux.c.kill('SIGTERM'); } catch { /* fini */ }
-    const args = f === 'claude' ? ['auth', 'login'] : f === 'codex' ? ['login', '--device-auth'] : ['login', '--no-browser'];
-    const k = CONNEXIONS[f] = {enCours: true, ok: false, texte: '', url: '', code: '', debut: now(), message: ''};
+    const args = f === 'claude' ? ['setup-token'] : f === 'codex' ? ['login', '--device-auth'] : ['login', '--no-browser'];   /* Claude : le jeton d'un an, pour tout le serveur */
+    const k = CONNEXIONS[f] = {enCours: true, ok: false, texte: '', brut: '', url: '', code: '', debut: now(), message: ''};
     return new Promise((res) => {
       let rendu = false; const rendre = () => { if (rendu) return; rendu = true; res(vue(f)); };
       try { k.c = spawn(bin(f), args, {env: envDe(f), stdio: ['pipe', 'pipe', 'pipe']}); }
       catch (e) { k.enCours = false; k.message = FOURNISSEURS[f].programme + ' n’est pas installé sur le serveur.'; rendre(); return; }
       k.c.stdin.on('error', () => {});
       const lit = (d) => {
-        k.texte = (k.texte + d).slice(-4000);
+        k.brut = (k.brut + d).slice(-8000);   /* ce que le programme dit, jeton compris : jamais montré ; l'écran a « texte », jeton masqué */
+        k.texte = k.brut.replace(RE_JETON, '[jeton]').slice(-4000);
         const u = k.texte.match(/https:\/\/[^\s"'<>)]+/g); if (u) k.url = u[u.length - 1];
         const c = k.texte.replace(/https:\/\/\S+/g, '').match(/\b([A-Z0-9]{4,5}-[A-Z0-9]{4,5})\b/); if (c) k.code = c[1];
         if (k.url && (k.code || f !== 'codex')) rendre();
       };
       k.c.stdout.on('data', lit); k.c.stderr.on('data', lit);
       k.c.on('error', () => { k.enCours = false; k.message = FOURNISSEURS[f].programme + ' n’est pas installé sur le serveur.'; rendre(); });
-      k.c.on('close', (code) => { k.enCours = false; k.ok = code === 0; k.message = code === 0 ? 'Connecté.' : 'La connexion n’a pas abouti' + (k.texte ? ' (« ' + k.texte.trim().split('\n').pop().slice(0, 140) + ' »)' : '') + '.'; delete CAPS[f]; rendre(); });
+      k.c.on('close', async (code) => {
+        const jetons = f === 'claude' ? k.brut.match(RE_JETON) : null; k.brut = '';
+        const rate = 'La connexion n’a pas abouti' + (k.texte ? ' (« ' + k.texte.trim().split('\n').pop().slice(0, 140) + ' »)' : '') + '.';
+        if (code === 0 && f === 'claude') {
+          const j = jetons ? jetons[jetons.length - 1] : '';
+          if (!JETON_OK.test(j)) { k.enCours = false; k.ok = false; k.message = 'Claude n’a pas donné de jeton lisible : recommence.'; delete CAPS[f]; rendre(); return; }
+          k.message = 'Vérification du jeton…';
+          const v = await run('claude', ['-p', '--output-format', 'json', '--model', 'haiku', '--strict-mcp-config'], {env: {...envDe('claude'), CLAUDE_CODE_OAUTH_TOKEN: j}, input: 'Réponds par le seul mot : oui', timeout: 120000});
+          let rep = null; try { rep = JSON.parse(v.out.trim().split('\n').filter(Boolean).pop() || ''); } catch { /* pas du JSON */ }
+          if (!v.ok || !rep || rep.is_error) { k.enCours = false; k.ok = false; k.message = 'Le jeton de Claude est refusé (' + amical('claude', String(rep?.result || v.out).replace(RE_JETON, '[jeton]')).slice(0, 160) + ') : rien n’est changé.'; delete CAPS[f]; rendre(); return; }
+          try { garderJeton(j); } catch (e) { k.enCours = false; k.ok = false; k.message = 'Jeton bon, mais pas pu être gardé (' + e.code + ').'; rendre(); return; }
+          k.enCours = false; k.ok = true; k.message = 'Connecté pour tout le serveur (jeton d’un an).'; delete CAPS[f]; signaler(f); rendre(); return;
+        }
+        k.enCours = false; k.ok = code === 0; k.message = code === 0 ? 'Connecté pour tout le serveur.' : rate; delete CAPS[f];
+        if (code === 0) signaler(f);
+        rendre();
+      });
       k.t = setTimeout(() => { if (k.enCours) { try { k.c.kill('SIGTERM'); } catch { /* fini */ } k.message = 'Délai de 15 minutes dépassé : recommence.'; } }, 15 * 60000);
       setTimeout(rendre, 20000);   /* sans lien au bout de 20 s : l'écran montre ce que le programme a dit */
     });
@@ -386,12 +432,30 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
       const [caps, st] = statuts ? await Promise.all([f === 'claude' ? Promise.resolve({installe: true}) : capacites(f), statut(f)]) : [CAPS[f] || null, null];
       fx[f] = {...FOURNISSEURS[f], modeles: [...new Set([...(choix.modelesVus[f] || []), ...FOURNISSEURS[f].modeles])], caps, statut: st, connexion: vue(f), cleApi: f === 'agy' ? !!secrets().agyCle : undefined};
     }
-    return {choix, fournisseurs: fx, usages: USAGES, paliers: PALIERS, gardes: GARDES, modesGarde: MODES_GARDE, ecosysteme: ECOSYSTEME, ecoFichier: ecoFichier(), ecoEtat: etatRoot(),
+    return {choix, fournisseurs: fx, usages: USAGES, paliers: PALIERS, gardes: GARDES, modesGarde: MODES_GARDE, ecosysteme: ECOSYSTEME, ecoFichier: ecoFichier(), ecoEtat: etatRoot(), ecoPartage: partageRoot(),
       fin: {agy: '2027-01-01'}};
   }
 
   /* quelle session vient de quel moteur (une session n'est jamais reprise par un autre) : en mémoire, 500 au plus */
   const ORIGINES = new Map();
   const noter = (id, f) => { if (!id) return; ORIGINES.delete(id); ORIGINES.set(id, f); if (ORIGINES.size > 500) ORIGINES.delete(ORIGINES.keys().next().value); };
-  return {choix: () => choix, changer, noter, origine: (id) => ORIGINES.get(id) || '', nom: (f) => FOURNISSEURS[f]?.nom || f, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
+  /* 0.201.1 — seul JARVIS garde le jeton de renouvellement de ChatGPT (ia-partager ne donne aux autres comptes que le jeton d'accès) :
+     il doit donc renouveler même quand lui-même n'utilise pas ChatGPT. Codex renouvelle de lui-même à son premier appel passé 8 jours ;
+     si un outil est sur ChatGPT et que sa connexion a plus de 8 jours, une toute petite demande le déclenche (au plus une fois en 6 h).
+     Le renouvellement change son auth.json, que root surveille : les copies suivent aussitôt. */
+  let entretenuLe = 0;
+  async function entretien() {
+    const eco = ecoFichier();
+    if (!Object.values(eco.outils).some((o) => o.fournisseur === 'codex') || now() - entretenuLe < 6 * 3600000) return {fait: false};
+    const e = envDe('codex'), f = path.join(e.CODEX_HOME || path.join(e.HOME || '', '.codex'), 'auth.json');
+    let j = null; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {fait: false, motif: 'pas connecté'}; }
+    if (!j || j.OPENAI_API_KEY || !j.tokens) return {fait: false, motif: 'pas une connexion ChatGPT'};
+    const age = now() - Date.parse(j.last_refresh || 0);
+    if (!(age >= 8 * 86400000)) return {fait: false, age};
+    entretenuLe = now();
+    const r = await run('codex', argsCodex({modele: choix.paliers.codex.rapide, effort: 'low'}), {input: 'Réponds par le seul mot : oui', timeout: 120000});
+    log('entretien de la connexion ChatGPT : ' + (r.ok ? 'renouvelée' : 'échec (' + amical('codex', r.out).slice(0, 120) + ')'));
+    return {fait: true, ok: r.ok};
+  }
+  return {choix: () => choix, jetonClaude, entretien, changer, noter, origine: (id) => ORIGINES.get(id) || '', nom: (f) => FOURNISSEURS[f]?.nom || f, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
 }

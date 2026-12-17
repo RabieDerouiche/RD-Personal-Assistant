@@ -55,7 +55,7 @@ try {
   ok('connexion ChatGPT : le lien et le code à saisir', await p.evaluate(() => { const z = document.querySelector('.ia-moteur[data-moteur="codex"] .ia-connexion'); return !!z && /auth\.openai\.example/.test(z.textContent) && /ABCD-12345/.test(z.textContent); }));
   await p.screenshot({path: SH + 'ia-3-connexion-chatgpt.png', fullPage: false});
   await p.waitForTimeout(6500);
-  ok('connexion ChatGPT : finie, « Connecté. »', /Connecté\./.test(await p.evaluate(() => (document.querySelector('.ia-moteur[data-moteur="codex"]') || {}).textContent || '')));
+  ok('connexion ChatGPT : finie, connectée pour tout le serveur', /Connecté pour tout le serveur/.test(await p.evaluate(() => (document.querySelector('.ia-moteur[data-moteur="codex"]') || {}).textContent || '')));
   /* connexion de Gemini : le code collé */
   await p.evaluate(() => { const d = document.querySelector('.ia-moteur[data-moteur="agy"]'); d.open = true; d.dispatchEvent(new Event('toggle')); });
   await p.tap('.ia-moteur[data-moteur="agy"] [data-geste="connecter"]'); await p.waitForTimeout(2500);
@@ -67,9 +67,10 @@ try {
   ok('« Tester » Gemini : il répond', /Répond \(« Réponse de Gemini/.test(await p.evaluate(() => document.querySelector('.ia-moteur[data-moteur="agy"]').textContent)));
   /* ce que la commande root a fait, relu par JARVIS et montré en face de chaque outil */
   fs.writeFileSync(path.join(DATA, 'etat.json'), JSON.stringify({at: 1, outils: {openbot: {fournisseur: 'codex', ok: false, connecte: '?', compte: '', message: 'À choisir dans l’app OpenBot.'}, memoire: {fournisseur: 'codex', ok: true, connecte: '0', compte: 'memoire', message: 'Passée sur openai-codex.'}}}));
+  fs.writeFileSync(path.join(DATA, 'partage.json'), JSON.stringify({at: 1, claude: {ok: true, message: 'Jeton partagé.'}, codex: {ok: true, comptes: ['jarvis', 'memoire'], message: 'Partagée : jarvis, memoire.'}}));
   await p.evaluate(() => { const d = document.querySelector('.ia-eco'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(300);
   await p.selectOption('.ia-eco-l[data-outil="openbot"] select', 'codex'); await p.waitForTimeout(1200);
-  ok('état de la commande root : montré en face de l’outil (fait, connexion sous son compte)', await p.evaluate(() => { const m = document.querySelector('.ia-eco-l[data-outil="memoire"] .ia-eco-fait'), o = document.querySelector('.ia-eco-l[data-outil="openbot"] .ia-eco-fait'); return !!m && /Pas encore connecté sous son compte \(memoire\)/.test(m.textContent) && !!o && /app OpenBot/.test(o.textContent); }));
+  ok('état de la commande root : montré en face de l’outil (fait ; la connexion de JARVIS partagée, 0.201.1)', await p.evaluate(() => { const m = document.querySelector('.ia-eco-l[data-outil="memoire"] .ia-eco-fait'), o = document.querySelector('.ia-eco-l[data-outil="openbot"] .ia-eco-fait'); return !!m && /Connexion partagée par ton assistant/.test(m.textContent) && !!o && /app OpenBot/.test(o.textContent); }));
   /* l'écosystème : Nod ne peut pas Gemini, Hermes non plus */
   await p.evaluate(() => { const d = document.querySelector('.ia-eco'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(300);
   ok('écosystème : Gemini grisé pour Hermes et Nod', await p.evaluate(() => ['hermes', 'nod'].every((k) => document.querySelector('.ia-eco-l[data-outil="' + k + '"] option[value="agy"]').disabled)));
