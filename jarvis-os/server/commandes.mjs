@@ -235,7 +235,7 @@ const CODES_LP = {DR1: 'preparation', PC1: 'expedition', PC2: 'expedition', ET1:
   DO1: 'expedition', DO2: 'expedition', DO3: 'expedition', MD2: 'livraison', AG1: 'retrait', ND1: 'echec', DI1: 'livree', DI2: 'retour', RE1: 'retour'};
 const PORTEURS_LP = ['Colissimo', 'Chronopost', 'La Poste'];
 const filUrl = (fil) => (fil ? 'https://mail.google.com/mail/u/0/#all/' + fil : '');
-const REQUETE = '{subject:commande subject:order subject:shipment subject:package subject:envoi from:fedex.com subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
+const REQUETE = '{subject:commande subject:order subject:shipment subject:package subject:envoi from:fedex.com from:colissimo.fr subject:"code de remise" subject:"code de sécurité de votre colis" subject:expédié subject:expédiée subject:expédition subject:shipped subject:livraison subject:livré subject:livrée subject:delivered subject:colis subject:retrait subject:"pickup code" subject:"collection code" subject:"delivery code" subject:"point relais" subject:locker "code de retrait" "code de livraison" "au livreur" subject:retour subject:remboursement subject:refund subject:annulée subject:cancelled} -in:spam -in:trash -in:sent -category:promotions';
 
 export function createCommandes({file, gmail, push = async () => [], now = Date.now, log = () => {}, prix = {suivis: async () => [], acheter: async () => ({ok: false, error: 'Pilotage absent.'})}, periode = 15 * 60000, pauseQuota = 60000, ia = null, photo = null, imageColis = null, photos = '', maxIA = 12, parLotIA = 6, laposte = null, attenteLP = 2 * 3600000}) {
   const VIDE = () => ({v: 2, recs: [], vus: [], fils: {}, main: {}, retirees: [], props: [], refus: [], examinees: [], alertes: [], depart: false, statuts: {}, lu: 0, memes: {}, liens: [], recherches: {}, doublonsVus: [], ia: {jour: '', n: 0}, photos: {}, hotesImages: {}, lp: {}});
@@ -639,7 +639,8 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
         if (lu.genre === 'autre') return;
         if (cible) {
           // Un résultat Gmail peut n'être qu'une mention ou une publicité.
-          if (lu.par === 't' ? !lu.suivi || !cible.suivis.includes(lu.suivi) : !lu.cle) return;
+          if (lu.par === 't' && !cible.suivis.includes(lu.suivi)) return;
+          if (lu.par !== 't' && !lu.cle) return;
           const numero = lu.numero && [cible.numero, cible._reference].some(n => n && cleDe(n) === cleDe(lu.numero));
           const suivi = lu.suivi && cible.suivis.includes(lu.suivi);
           const exp = cible.expediteur || (!cible.transportSeul && cible.marchand);
@@ -653,7 +654,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
         lu.mentionCode = indices.mention ? lu.fil : '';
         if (aCode) await retenir(lu.id, indices, compte);
         else passes.delete(lu.id);
-        if (Array.isArray(m.images)) imagesDuMail(lu, m.images);
+        if (!aCode && !indices.mention && Array.isArray(m.images)) imagesDuMail(lu, m.images);
         if (ancien) { delete ancien.imgs; Object.assign(ancien, lu); }
         else { recs.push(lu); connus.set(lu.id, lu); }
         if (ia && !aCode && !indices.mention && lu.cle && !lu.articles.length && !lu.sujet && lu.par === 'm' && !ancien?.iaVu && !ancien?.nomIA && !ancien?.titrePerso)
@@ -664,8 +665,9 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
       const aRevoir = new Set(construire().filter(c => !c.finie).flatMap(c => [
         ...c._mails.map(id => connus.get(id)).filter(x => x?.fil && !x.avisLu),
         ...c._sources.filter(x => x.aCode && !passe(x.id))
-      ]).map(x => x.fil).slice(0, 12));
-      const fils = new Map([...aRevoir].map(id => [id, {id}]));
+      ]).map(x => x.fil));
+      const prioritaires = [...aRevoir].slice(0, 12);
+      const fils = new Map(prioritaires.map(id => [id, {id}]));
       for (const t of r?.threads || []) fils.set(t.id, t);
       for (const t of fils.values()) {
         const h = t.historyId ? String(t.historyId) : '';
@@ -754,10 +756,39 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
     if (compte === null) return delie;
     const fils = new Map(), groupes = [], suivis = new Set();
     let error = '', mail = '';
-    for (const r of c._sources.slice(0, 8)) {
+    // Un avis peut arriver dans un autre fil, avec un objet hors de la recherche
+    // périodique. Vérifier le numéro dans chaque message, même au sein d'un fil.
+    const sources = [...c._sources];
+    const numeros = c.suivis.filter(n => /^[A-Z0-9]{8,30}$/.test(n)).slice(-4);
+    if (!sources.length && numeros.length) {
+      try {
+        const q = '{' + numeros.map(n => '"' + n + '"').join(' ') + '} newer_than:150d -in:trash -in:spam -in:sent';
+        const resultat = await gmail.chercher(q, 6);
+        for (const t of (resultat?.threads || []).slice(0, 6)) {
+          let fil;
+          try { fil = await gmail.fil(t.id); }
+          catch (e) {
+            if (estQuota(e)) throw e;
+            error = 'Un des fils de suivi n’a pas pu être lu dans Gmail.';
+            continue;
+          }
+          fils.set(t.id, fil);
+          for (const m of fil?.messages || []) {
+            if (!lisible(m) || !m.id || !Number.isFinite(Date.parse(m.date))) continue;
+            const suivi = suiviDe([m.subject, m.plaintextBody, m.texteHtml].join('\n').slice(0, 60000), false) || m.suiviHtml;
+            if (numeros.includes(suivi) && indicesColis(m).present) sources.push({id: m.id, fil: t.id, suivi, le: m.date});
+          }
+        }
+        sources.sort((a, b) => Date.parse(b.le) - Date.parse(a.le));
+      } catch (e) {
+        error = estQuota(e) ? 'Gmail limite les lectures pour le moment.' : 'La recherche par numéro de suivi dans Gmail a échoué.';
+      }
+    }
+    for (const r of sources.slice(0, 8)) {
       if (groupes.length >= 4) break;
       const cle = r.suivi || c.colis.numero;
       if (suivis.has(cle)) continue;
+      suivis.add(cle);
       let p = passe(r.id);
       if (!p) {
         try {
@@ -769,7 +800,7 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
             continue;
           }
           const indices = indicesColis(m);
-          if (!indices.present) continue;
+          if (!indices.present) { suivis.delete(cle); continue; }
           p = await retenir(r.id, indices, compte, true);
         } catch (e) {
           error = estQuota(e) ? 'Gmail limite les lectures pour le moment.' : 'La lecture du message dans Gmail a échoué.';
@@ -785,7 +816,6 @@ export function createCommandes({file, gmail, push = async () => [], now = Date.
         continue;
       }
       groupes.push({codes: p.codes, visuels: p.visuels, mail: filUrl(r.fil), suivi: r.suivi, le: ymdParis(Date.parse(r.le))});
-      suivis.add(cle);
     }
     if (session() !== compte) return delie;
     const actuel = active();

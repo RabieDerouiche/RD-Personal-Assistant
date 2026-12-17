@@ -31,6 +31,9 @@ export function suiviDe(source, fedex) {
     const v = suite.match(/^(?:\d{4}[ -]\d{4}[ -]\d{4}|\d{3}[ -]\d{3}[ -]\d{3}[ -]\d{3}|[a-z0-9]{8,30})\b/i)?.[0]?.replace(/[ -]/g, '');
     if (v && numeroValide(v)) return v.toUpperCase();
   }
+  // Un reçu peut simplement répéter le numéro Colissimo sans libellé.
+  const colissimo = new Set((texte.match(/\b(?:6[AC]|8[A-Z])\d{11}\b/gi) || []).map(x => x.toUpperCase()));
+  if (colissimo.size === 1) return [...colissimo][0];
   if (fedex) {
     const n = texte.match(/\bfedex\b[^\n]{0,40}?(?:#|:|–|-)\s*(\d{12}|\d{15})\b/i);
     if (n) return n[1];
@@ -40,7 +43,7 @@ export function suiviDe(source, fedex) {
 }
 
 const exp = /(?:^|[\n|])\s*(?:exp[ée]diteur(?: du colis)?|envoy[ée] par|exp[ée]di[ée] par|shipper|shipped by|sender|ship from|from)\s*[:|\n]+\s*([^\n|<>]{2,65})/gi;
-const avis = /\b[Vv]otre colis\s+(?:n[°º]\s*[A-Z0-9]{8,30}\s+)?([A-ZÀ-Ý0-9][^.|\n!]{1,50}?)(?=\s+(?:est|sera|a été|arrive|vous attend|va être)(?![\wÀ-ÿ])|\s*[.!|])/g;
+const avis = /\b[Vv]otre colis\s+(?:n[°º]\s*[A-Z0-9]{8,30}\s+)?([A-ZÀ-Ý0-9][^.|\n!]{1,50}?)(?=\s+(?:est|sera|a été|arrive|vous attend|va (?:vous )?être)(?![\wÀ-ÿ])|\s*[.!|])/g;
 const provenance = /\b(?:colis|envoi|exp[ée]dition|shipment|package|parcel)\s+(?:en provenance de|de la part de|de chez|exp[ée]di[ée] par|from|de)\s+([^\n|<>]{2,55}?)(?=\s+(?:est|sera|a [ée]t[ée]|arrive|is|has|was|will)\b|[.!]?\s*(?:[\n|]|$))/gi;
 export function expediteurValide(nom) {
   return /[a-zà-ÿ]/i.test(nom) && !/@|https?:|\d{5}|\b(?:fedex|colissimo|chronopost|la poste|votre|your|suivi|tracking|livraison|delivery|colis|retrait)\b/i.test(nom) &&

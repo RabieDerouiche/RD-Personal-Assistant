@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.202.0 — Corriger les avis Colissimo et afficher le code déjà lu
+
+La formule « ne perdez pas votre colis de vue » pouvait remplacer le vrai expéditeur. La lecture privilégie maintenant le nom indiqué dans l’avis et la comparaison du contenu avec les articles de l’achat fonctionne aussi quand plusieurs commandes sont possibles.
+
+Le banc mobile passe par le vrai serveur et un Gmail fictif. Il vérifie qu’un code réparti entre les cellules d’un tableau reste lisible au clic même si le fil devient inaccessible. Les codes restent hors du fichier des commandes, de la liste, des notifications et des demandes à l’IA.
+
 ### 0.200.0 — Retrouver automatiquement l’achat derrière le colis
 
 Jarvis cherche le reçu dans Gmail à partir de l’expéditeur et du suivi. La fiche de la commande indique ce qui a permis le rapprochement. Si aucun article n’est confirmé, la carte montre l’expéditeur connu. Les commandes manuelles de correction restent dans la fiche.

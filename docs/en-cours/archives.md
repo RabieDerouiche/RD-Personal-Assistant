@@ -1,5 +1,13 @@
 # Travail en cours : les états d'avant (archive)
 
+## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
+
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.2 ; Panier 1.28.1).**
+- *Sur le serveur* : 0.201.1 et Panier 1.28.1 (demande nᵒ 27 faite le 17/12). Elle a montré trois défauts, corrigés en 0.201.2 : le bac à sable de Codex interdit par le durcissement de JARVIS, le mauvais fichier de connexion d'agy, la variable du jeton Claude de la mémoire. Détail : `docs/jarvis-os.md`, 0.201.2.
+- *Reste* : 0.201.2 fusionnée (PR #532) ; compte rendu de la demande nᵒ 28, envoyée le 17/12 (`docs/demandes-serveur-en-attente.md`), puis ses connexions (Réglages › IA, une par abonnement). ChatGPT et Gemini ne se connectent qu'après la nᵒ 28 ; Claude peut l'être avant.
+- *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
+- La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
+
 ## État au 16/12/2026 (Claude ; branche `claude/quirky-archimedes-y1kxxn`)
 
 **Chantier : la note de frais de la box de décembre, pas créée (0.194.0).**
