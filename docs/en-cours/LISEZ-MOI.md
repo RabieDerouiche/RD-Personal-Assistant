@@ -15,8 +15,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.0 ; Panier 1.28.0).**
-- *Fait dans le dépôt* : `jarvis-os/server/moteurs.mjs`, aiguillage dans `server.mjs`, onglet Réglages › IA (v17.16), commande root `ia-basculer` et son installeur, skill `moteurs-ia`. Détail : `docs/jarvis-os.md`, 0.201.0. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
-- *Reste* : la demande au serveur (`docs/demandes-serveur-en-attente.md`, nᵒ 26) : installer Codex et agy, poser `ia-basculer`, vérifier les options des deux programmes et ce que Nod et OpenBot savent faire ; puis ses connexions (Réglages › IA › Connecter ; les comptes de la mémoire, du portail et de Panier à part).
+- *Fusionné dans main* (PR #528, `489c7e0` ; Panier : PR 38 de son dépôt) : `jarvis-os/server/moteurs.mjs`, aiguillage dans `server.mjs`, onglet Réglages › IA (v17.16), commande root `ia-basculer` et son installeur, skill `moteurs-ia`. Détail : `docs/jarvis-os.md`, 0.201.0. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
+- *Reste* : le compte rendu de la demande au serveur, envoyée le 17/12 à 14 h 50 (`docs/demandes-serveur-en-attente.md`, nᵒ 26) : installer Codex et agy, poser `ia-basculer`, vérifier les options des deux programmes et ce que Nod et OpenBot savent faire ; puis ses connexions (Réglages › IA › Connecter ; les comptes de la mémoire, du portail et de Panier à part).
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
