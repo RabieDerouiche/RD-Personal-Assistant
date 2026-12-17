@@ -252,6 +252,10 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
     }
     return {v: 1, maj: choix.maj, outils};
   }
+  /* au démarrage : le fichier commun existe (Panier le lit), même s'il n'a encore rien choisi */
+  if (eco && !fs.existsSync(ECO)) try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o644); } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
+  /* ce que la commande root a fait (etat.json, à côté du fichier commun) : par outil, fait ou non, connecté sous son compte */
+  const etatRoot = () => { try { const j = JSON.parse(fs.readFileSync(path.join(path.dirname(ECO), 'etat.json'), 'utf8')); return j && typeof j === 'object' && j.outils ? j : null; } catch { return null; } };
   function changer(x) {
     choix = valider({...choix, ...x, maj: now()}, choix);
     ecrire(FICHIER, choix);
@@ -382,7 +386,7 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
       const [caps, st] = statuts ? await Promise.all([f === 'claude' ? Promise.resolve({installe: true}) : capacites(f), statut(f)]) : [CAPS[f] || null, null];
       fx[f] = {...FOURNISSEURS[f], modeles: [...new Set([...(choix.modelesVus[f] || []), ...FOURNISSEURS[f].modeles])], caps, statut: st, connexion: vue(f), cleApi: f === 'agy' ? !!secrets().agyCle : undefined};
     }
-    return {choix, fournisseurs: fx, usages: USAGES, paliers: PALIERS, gardes: GARDES, modesGarde: MODES_GARDE, ecosysteme: ECOSYSTEME, ecoFichier: ecoFichier(),
+    return {choix, fournisseurs: fx, usages: USAGES, paliers: PALIERS, gardes: GARDES, modesGarde: MODES_GARDE, ecosysteme: ECOSYSTEME, ecoFichier: ecoFichier(), ecoEtat: etatRoot(),
       fin: {agy: '2027-01-01'}};
   }
 

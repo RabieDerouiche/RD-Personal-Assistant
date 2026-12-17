@@ -1,0 +1,9 @@
+# JARVIS OS 0.201.0 — un passage de la bascule d'IA (lancé par ia-basculer.path ; posé par ia-installer.sh).
+# Exécute la copie root du script (/usr/local/sbin/ia-basculer), jamais un fichier du dépôt.
+[Unit]
+Description=Bascule d'IA de l'écosystème (mémoire, Hermes du portail ; état pour JARVIS)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ia-basculer
+TimeoutStartSec=180

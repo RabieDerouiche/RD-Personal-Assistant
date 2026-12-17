@@ -65,6 +65,11 @@ try {
   /* « Tester » */
   await p.tap('.ia-moteur[data-moteur="agy"] [data-geste="tester"]'); await p.waitForTimeout(2500);
   ok('« Tester » Gemini : il répond', /Répond \(« Réponse de Gemini/.test(await p.evaluate(() => document.querySelector('.ia-moteur[data-moteur="agy"]').textContent)));
+  /* ce que la commande root a fait, relu par JARVIS et montré en face de chaque outil */
+  fs.writeFileSync(path.join(DATA, 'etat.json'), JSON.stringify({at: 1, outils: {openbot: {fournisseur: 'codex', ok: false, connecte: '?', compte: '', message: 'À choisir dans l’app OpenBot.'}, memoire: {fournisseur: 'codex', ok: true, connecte: '0', compte: 'memoire', message: 'Passée sur openai-codex.'}}}));
+  await p.evaluate(() => { const d = document.querySelector('.ia-eco'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(300);
+  await p.selectOption('.ia-eco-l[data-outil="openbot"] select', 'codex'); await p.waitForTimeout(1200);
+  ok('état de la commande root : montré en face de l’outil (fait, connexion sous son compte)', await p.evaluate(() => { const m = document.querySelector('.ia-eco-l[data-outil="memoire"] .ia-eco-fait'), o = document.querySelector('.ia-eco-l[data-outil="openbot"] .ia-eco-fait'); return !!m && /Pas encore connecté sous son compte \(memoire\)/.test(m.textContent) && !!o && /app OpenBot/.test(o.textContent); }));
   /* l'écosystème : Nod ne peut pas Gemini, Hermes non plus */
   await p.evaluate(() => { const d = document.querySelector('.ia-eco'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(300);
   ok('écosystème : Gemini grisé pour Hermes et Nod', await p.evaluate(() => ['hermes', 'nod'].every((k) => document.querySelector('.ia-eco-l[data-outil="' + k + '"] option[value="agy"]').disabled)));
