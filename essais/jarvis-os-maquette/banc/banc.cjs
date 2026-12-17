@@ -4056,6 +4056,33 @@ srv.listen(0, async () => {
         await calme(q);
         await jusqua(q, () => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2, null, 6000);
         ok('0.150 lien profond #voir-trafic-... : ouvre proprement #trafic', await q.evaluate(() => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2));
+        await q.setViewportSize({width: 390, height: 844});
+        const tp = q.locator('#view #tp');
+        await tp.locator('.tp-route summary').first().click();
+        await tp.locator('#tp-refresh').click();
+        ok('Trafic : les arrêts du véhicule restent dépliés après actualisation et les données de démonstration sont explicites',
+          await tp.locator('details[open] li').count() === 3 && /Données de démonstration/.test(await tp.innerText())
+          && !/false|null|undefined/.test(await tp.innerText()));
+        await tp.locator('.tp-add').click();
+        await tp.locator('.tp-edit').getByText('Bus', {exact: true}).click();
+        await tp.locator('input').fill('482');
+        await tp.locator('.tp-choice').click();
+        await tp.locator('select').selectOption('0');
+        await tp.locator('.tp-primary').click();
+        await tp.locator('.tp-tabs').getByText('Bus 482').click();
+        await tp.locator('.tp-row').first().waitFor();
+        ok('Trafic : ajout et filtre du bus, décompte et destination à 390 px',
+          await tp.locator('.tp-board').count() === 1 && /Place Beltrame/.test(await tp.innerText())
+          && /3 min/.test(await tp.innerText()) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await q.reload();
+        await tp.locator('.tp-board').nth(2).waitFor();
+        await tp.locator('.tp-board').last().getByText('Modifier').click();
+        await tp.locator('select').selectOption('1');
+        await tp.locator('.tp-primary').click();
+        ok('Trafic : arrêt conservé après rechargement puis modifié', /Place Beltrame/.test(await tp.locator('.tp-station').last().innerText()));
+        await tp.locator('.tp-board').last().getByText('Modifier').click();
+        await tp.locator('.tp-edit .tp-remove').click();
+        ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
       } finally { await q.context().close(); }
 
       const m = await pageWith({grokOff: true, trafic: 'majeure'}, '#espaces');
