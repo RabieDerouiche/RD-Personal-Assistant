@@ -17,7 +17,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
 - *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
-- *Reste* : fusion de la 0.202.0, demande nᵒ 29 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
+- *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 

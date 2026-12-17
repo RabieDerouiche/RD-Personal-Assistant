@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 17/12/2026, après la fusion de la 0.202.0) : demande groupée nᵒ 29, JARVIS 0.202.0 (le relais, Hermes des routines) et lectures d'OpenBot**
+**ENVOYÉE (Claude, 17/12/2026, Paris, à « Serveur JARVIS 5 » ; main au commit `98d83c5`, PR #536) : demande groupée nᵒ 29, JARVIS 0.202.0 (le relais, Hermes des routines) et lectures d'OpenBot**
 - Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only` ; `git -C /root/rd pull --ff-only`.
 - `sudo bash /root/rd/jarvis-os/agents/ia-installer.sh` (copies root d'`ia-basculer` et `ia-partager` à jour) ; `systemctl restart jarvis` (0.202.0 servie) ; `etat.json` dit « Déjà sur claude-subscription-directsdk-experimental » pour `routines`, `/etc/hermes/config.yaml` inchangé (empreinte avant et après), `hermes-gateway` pas redémarré.
 - Lectures, sans rien changer : (1) Hermes 0.23.3 : `cron.model_provider: openai-codex` est-il accepté (ses sources : la lecture de `cron.model_provider`) ; (2) OpenBot 0.86.1 : où il garde le fournisseur et le modèle de chaque agent (fichier, base, variable), qui peut l'écrire, et s'il faut le redémarrer : rendre les noms et la forme, jamais une valeur secrète ; (3) Nod 0.10.9 : où se règle sa connexion ChatGPT (même chose).
