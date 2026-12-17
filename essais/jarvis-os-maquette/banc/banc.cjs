@@ -4161,7 +4161,11 @@ srv.listen(0, async () => {
         await tp.locator('.tp-board').last().getByText('Modifier').click();
         await tp.getByLabel('Arrêt de départ').selectOption('1');
         await tp.locator('.tp-primary').click();
-        ok('Trafic : arrêt conservé après rechargement puis modifié', /Place Beltrame/.test(await tp.locator('.tp-station').last().innerText()));
+        const stationModifiee = tp.locator('.tp-station').last();
+        await stationModifiee.scrollIntoViewIfNeeded();
+        ok('Trafic : arrêt conservé après rechargement puis modifié',
+          /Place Beltrame/.test(await stationModifiee.innerText())
+          && await q.evaluate(() => JSON.parse(localStorage.getItem('jarvis.trafic.arrets.demo')).at(-1).nom === 'Place Beltrame'));
         await tp.locator('.tp-board').last().getByText('Modifier').click();
         await tp.locator('.tp-edit .tp-remove').click();
         ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
