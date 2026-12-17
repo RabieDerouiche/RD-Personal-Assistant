@@ -36,12 +36,12 @@ export const FOURNISSEURS = {
 export const IDS = Object.keys(FOURNISSEURS);
 export const PALIERS = {rapide: 'Rapide', equilibre: 'Équilibré', profond: 'Profond'};
 
-/* les usages de JARVIS (le « kind » de runClaude) : ce que l'écran liste, dans cet ordre */
+/* les usages de JARVIS (le « kind » de runClaude, que server.mjs traduit au besoin : celui des factures s'appelle ici « factures ») : ce que l'écran liste, dans cet ordre */
 export const USAGES = {
   chat: 'Discussion à la voix', page: 'Discussion dans l’app', siri: 'Questions par Siri', mission: 'Missions', tour: 'Tour de JARVIS', verif: 'Revérifications',
   tache: 'Lignes du Canal pour Claude', bot: 'Ordres aux bots', sujet: 'Sujets : revue', 'sujet-tri': 'Sujets : rangement',
   'sujet-reponses': 'Sujets : réponses', 'sujet-inventaire': 'Sujets : inventaire', comparatif: 'Comparatifs', idees: 'Recherche d’idées',
-  radar: 'Radar : factures', commandes: 'Commandes', jours: 'Jours du mois', depot: 'Papiers : rangement', jeux: 'Jeux : prix ailleurs',
+  factures: 'Factures du mois', commandes: 'Commandes', jours: 'Jours du mois', depot: 'Papiers : rangement', jeux: 'Jeux : prix ailleurs',
   module: 'Modules du tableau de bord', autre: 'Le reste'};
 
 /* les autres outils de son écosystème, basculés par la commande root à liste fermée (agents/ia-basculer) ; ce qu'ils peuvent suivre

@@ -531,7 +531,8 @@ const budgetArgs = (kind) => (CAPS.budget && MISSION_BUDGET && kind === 'mission
    réglage de l'usage, l'appel garde son modèle et son effort exacts (rien ne change tant qu'il ne touche à rien). Une session d'un moteur
    n'est jamais reprise par un autre. */
 function runClaude(o) {
-  const ch = MOT ? MOT.resoudre(o.kind || 'autre', {model: o.model, effort: o.effort}) : null;
+  /* l'usage des factures porte un autre nom dans moteurs.mjs : ce module-là ne cite pas le Radar (banc radar, 0.93) */
+  const ch = MOT ? MOT.resoudre(o.kind === 'radar' ? 'factures' : o.kind || 'autre', {model: o.model, effort: o.effort}) : null;
   if (ch && ch.fournisseur !== 'claude') return runAutre(o, ch);
   const resume = o.resume && MOT && MOT.origine(o.resume) && MOT.origine(o.resume) !== 'claude' ? undefined : o.resume;
   return runClaudeCode(ch ? {...o, model: ch.modele, effort: ch.effort || undefined, resume} : o).then((r) => { if (r && r.sessionId && MOT) MOT.noter(r.sessionId, 'claude'); return r; });

@@ -120,8 +120,8 @@ try {
     const carte = p.locator('#coffre-card'), onglet = (nom) => p.locator('.set-tabs [role=tab]', {hasText: nom}), choisi = () => p.locator('.set-tabs [role=tab][aria-selected=true]').textContent();
     const vus = () => p.evaluate(() => [...document.querySelectorAll('#view section[data-onglet]')].filter((x) => !x.hidden).map((x) => (x.querySelector('b, h2') || {}).textContent));
     const v0 = await vus();
-    ok('Réglages : six onglets (plus de « Tout »), « Général » ouvert (serveur, version, état des systèmes) ; le coffre et les assistants reliés sont rangés ailleurs ; un point sur « Sécurité » (coffre verrouillé)',
-      (await p.locator('.set-tabs [role=tab]').allTextContents()).join() === 'Général,Sécurité,Connexions,Voix,Alertes,Mémoire' && await choisi() === 'Général' && v0.includes('Serveur JARVIS') && v0.includes('JARVIS') && v0.includes('État des systèmes')
+    ok('Réglages : sept onglets (plus de « Tout » ; « IA » depuis la 0.201.0), « Général » ouvert (serveur, version, état des systèmes) ; le coffre et les assistants reliés sont rangés ailleurs ; un point sur « Sécurité » (coffre verrouillé)',
+      (await p.locator('.set-tabs [role=tab]').allTextContents()).join() === 'Général,IA,Sécurité,Connexions,Voix,Alertes,Mémoire' && await choisi() === 'Général' && v0.includes('Serveur JARVIS') && v0.includes('JARVIS') && v0.includes('État des systèmes')
       && !v0.includes('Coffre') && !v0.includes('Assistants reliés (MCP)') && await carte.isHidden() && await onglet('Sécurité').locator('.set-tab-pt').count() === 1 && await onglet('Général').locator('.set-tab-pt').count() === 0, JSON.stringify(v0));
     await onglet('Sécurité').tap(); const v1 = await vus();
     ok('onglet « Sécurité » : le verrou de l\'app et le coffre, rien d\'autre', v1.slice().sort().join() === 'Coffre,Verrou de l’app' && await carte.isVisible(), JSON.stringify(v1));
