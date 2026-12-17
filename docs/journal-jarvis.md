@@ -667,6 +667,11 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.197.0 — Identifier un colis et fusionner deux fiches
+
+Achats › Commandes montre l’article du vendeur en priorité, puis le contenu indiqué par le transporteur. En l’absence de description, la carte affiche « Contenu à identifier », la date de l’avis et le suivi disponible. « Identifier » ouvre le mail, permet de donner un nom au colis ou de le rattacher à un achat en cours. Depuis chaque fiche active, « Renommer ou fusionner » donne le même choix. Il faut confirmer avant de regrouper les deux fiches.
+
+Le segment 135 couvre la carte sans contenu, le nom, le choix de la seconde commande, la confirmation et la fusion proposée dans Pour moi. Ces contrôles utilisent des données fictives.
 ### 0.196.0 — Trafic, prochains passages en Île-de-France
 
 - La page `#trafic` affiche les départs par ligne et arrêt, les temps d’attente, les destinations, les quais, les retards et les suppressions disponibles. La liste est enregistrée sur l’appareil, séparément pour la maquette et le serveur. Elle démarre avec le T13 et le RER A à leur terminus commun. Les alertes automatiques existantes restent indépendantes.
@@ -733,7 +738,7 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Reste** : son avis sur l'iPhone ; la recherche PS5 réelle à la veille de 18 h.
 
 
-### 17/12/2026 — 0.197.0, confidentialité des montants dans Argent
+### 17/12/2026 — 0.198.0, confidentialité des montants dans Argent
 
 - Sur la tuile Argent d’Espaces et dans la carte en haut d’Argent, l’œil active ou retire un flou doux. L’app garde le choix dans ce navigateur. Au premier usage, les montants restent visibles.
 - Le flou reprend la couleur du texte et laisse le symbole € net. Il remplace les chiffres dans le résumé, sur l’accueil et dans les totaux en haut de « Le mois ». Le lecteur d’écran annonce « Montant masqué ». Le détail des opérations reste accessible.

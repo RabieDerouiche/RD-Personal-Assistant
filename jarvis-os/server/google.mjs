@@ -5,6 +5,7 @@
    `tool(server, tool, input)` reçoit exactement les appels de la page Jarvis (outils des connecteurs claude.ai)
    et rend des réponses de la même forme, pour que la page fonctionne sans changement. */
 import crypto from 'node:crypto';
+import {suiviHtml} from './identification-colis.mjs';
 import {imagesDe} from './images-mail.mjs';   /* 0.151.0 : les images d'un mail de commande, seulement sur demande (images: true) */
 
 const FAKE = process.env.JARVIS_GOOGLE_FAKE || '';   /* banc d'essai : toutes les adresses Google vers un faux serveur */
@@ -106,6 +107,8 @@ function mailMsg(m, withBody, avecImages = false) {
   if (withBody && avecImages) {
     const html = partOf(m.payload, 'text/html');
     o.images = imagesDe(html, true);
+    const suivi = suiviHtml(html);
+    if (suivi) o.suiviHtml = suivi;
     const texte = sansBalises(html);
     if (texte && texte !== o.plaintextBody) o.texteHtml = texte;
   }
