@@ -1145,7 +1145,28 @@
     };
     const cloneTrafic = () => JSON.parse(JSON.stringify(etatTrafic));
     window.__TRAFIC = cloneTrafic();
+    const exemples = [
+      ['C02344', 'Tram', 'T13', '6e491e', 'Saint-Germain-en-Laye', 'Saint-Cyr', 'Camp des Loges', 'Q:480904'],
+      ['C01742', 'RER', 'A', 'ff1400', 'Saint-Germain-en-Laye', 'Boissy-Saint-Léger', 'Le Vésinet - Le Pecq', 'SP:43198'],
+      ['C00001', 'Bus', '482', '0055c8', 'Gare de Villeneuve', 'Place Beltrame', 'Place Soupault', 'Q:151'],
+      ['C01736', 'Train', 'N', '00a092', 'Versailles Chantiers', 'Paris Montparnasse', 'Viroflay', 'SP:151'],
+      ['C01377', 'Métro', '7', 'ce8aac', 'Opéra', 'La Courneuve', 'Chaussée d’Antin', 'Q:153']
+    ];
+    const debut = Date.now();
     window.__TRAFIC_ADMIN = {
+      suivi: async (service, params) => {
+        if (service === 'lignes') return {lignes: exemples.map(([id, mode, code, couleur, a, b]) => ({id, mode, code, couleur, detail: a + ' – ' + b}))};
+        const [, , code, , a, b, c, quai] = exemples.find(l => l[0] === params.ligne);
+        if (service === 'arrets') return {arrets: [{nom: a, quais: [quai]}, {nom: b, quais: ['Q:999']}]};
+        if (mode === 'erreur') return {erreur: 'Passages indisponibles.'};
+        const at = Date.now(), cycle = debut + Math.floor((at - debut) / 360000) * 360000;
+        return {at, passages: [3, 9, 15, 21, 27].map((minutes, i) => ({
+          id: code + '-' + i, trajet: i === 3 ? [] : [params.quai === quai ? a : b, c, params.quai === quai ? b : a].map((nom, j) => ({nom, heure: cycle + (minutes + (code === 'A' ? 2 : 0) + j * 5) * 60000})),
+          heure: cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000,
+          destination: params.quai === quai ? b : a, quai: i % 2 + 1, retard: i === 1 ? 2 : 0,
+          direct: i < 3, annule: i === 3, position: i < 2 ? {texte: i ? 'Prochain arrêt estimé · ' + c : 'À quai · ' + (params.quai === quai ? a : b), date: at} : null
+        })).filter(p => p.heure > at)};
+      },
       lire: () => Promise.resolve(cloneTrafic()),
       verifier: () => {
         if (!etatTrafic.configure) return Promise.resolve({ok: false, error: 'Clé API PRIM absente sur le serveur.'});

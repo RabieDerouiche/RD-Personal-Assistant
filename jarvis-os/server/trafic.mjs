@@ -9,6 +9,7 @@
    - Déduplication persistée dans trafic.json (0600, écriture atomique, rétention 7 jours) : une notification par nouvel incident majeur,
      jamais re-notifié si le texte change ou après un redémarrage.
    - Contrôle manuel (POST /api/trafic/verifier) : interroge PRIM aussitôt, met à jour l'état, n'envoie pas de notification push. */
+import {createPassages} from './passages.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {paris, parisMs} from './notify.mjs';
@@ -612,7 +613,9 @@ export function createTrafic(opts = {}) {
     return {nom: 'Trafic Île-de-France', ok: true, detail: D.dernierControle ? 'T13 et RER A vérifiés' : 'T13 et RER A prêts (jours sur site)', pousser: false};
   }
 
-  async function traiter(method, p) {
+  const passages = createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, parseRetryAfterMs});
+  async function traiter(method, p, params = new URLSearchParams()) {
+    if (method === 'GET' && ['/api/trafic/lignes', '/api/trafic/arrets', '/api/trafic/passages'].includes(p)) return passages(p, params);
     if (p === '/api/trafic' && method === 'GET') return {status: 200, body: await etat()};
     if (p === '/api/trafic/verifier' && method === 'POST') return {status: 200, body: await verifier({manuel: true})};
     return null;

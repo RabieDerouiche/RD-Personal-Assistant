@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.196.0 — Trafic, prochains passages en Île-de-France
+
+- La page `#trafic` affiche les départs par ligne et arrêt, les temps d’attente, les destinations, les quais, les retards et les suppressions disponibles. La liste est enregistrée sur l’appareil, séparément pour la maquette et le serveur. Elle démarre avec le T13 et le RER A à leur terminus commun. Les alertes automatiques existantes restent indépendantes.
+- Les routes authentifiées `/api/trafic/lignes`, `/api/trafic/arrets` et `/api/trafic/passages` utilisent les référentiels publics IDFM (lignes, arrêts et relations, en cache 24 h) et les services SIRI de PRIM (`estimated-timetable` puis `stop-monitoring` en secours). Seul PRIM reçoit la clé. La page visible redemande les passages toutes les 30 secondes. Une position GPS ouvre OpenStreetMap sur demande. Les arrêts signalés, les derniers passages et les estimations sont libellés séparément.
+- Vérifié avec les référentiels publics, les tests serveur `trafic` et `passages` et le segment mobile 150 de la maquette. La clé PRIM n’était pas disponible sur la machine de développement. Il reste à vérifier les droits des deux services SIRI et la couverture réelle des lignes après déploiement.
+
 ### 0.195.0 — Présenter le code d’un colis
 
 Dans Achats › Commandes, chaque carte en cours et sa fiche proposent un bouton. « Afficher le code » ressort dès que Jarvis repère un code ou un visuel. La feuille affiche les chiffres en grand et les images d’origine sur fond blanc. Elle donne aussi accès au mail, y compris si le visuel manque. Fermer la feuille efface le code. Les commandes passées perdent le bouton.
