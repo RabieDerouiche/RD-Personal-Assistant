@@ -5164,7 +5164,7 @@ void main(){
     + '.rad-flou,.hud-ro .rad-flou,.orb-foc .rad-flou{display:inline-block;white-space:nowrap;vertical-align:baseline;line-height:1;font-size:inherit;color:inherit;overflow:visible;margin:0}'
     + '.rad-flou::before{content:"";display:inline-block;width:3.1em;height:.72em;margin:0 .34em 0 .1em;background:linear-gradient(90deg,currentColor 12%,transparent 19%,currentColor 25% 35%,transparent 43%,currentColor 49% 56%,transparent 63% 67%,currentColor 71% 78%,transparent 83%,currentColor 90%);border-radius:.2em;filter:blur(.2em);opacity:.75}'
     + '.rad-flou::after{content:"€"}'
-    + '.esp-argent{position:relative;display:grid;min-width:0}.esp-argent .rad-prive{position:absolute;top:8px;right:8px;z-index:3}.esp-argent .esp-sig{right:60px}'
+    + '.esp-tile.esp-argent{padding:0;align-content:stretch;min-width:0}.esp-argent .esp-ouvrir{display:grid;align-content:start;gap:inherit;padding:14px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:none;border:0;border-radius:inherit}.esp-argent .rad-prive{position:absolute;top:8px;right:8px;z-index:3}.esp-argent .esp-sig{right:60px;pointer-events:none}'
     + '.rad-hero{margin-bottom:0}.rad-hero p{margin:4px 0 8px;color:var(--muted);font-size:13.5px}.rad-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:0;box-sizing:border-box}.rad-seg::-webkit-scrollbar{display:none}.rad-seg button{flex:0 0 auto;padding:0 12px}'
     + '.rad-amt{margin:2px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rad-amt b{font:600 17px var(--display)}.rad-up{font:600 12.5px var(--sans);color:#fde68a}'
     + '.rad-due.is-soon .ech-date b{color:#fde68a}.rad-due.is-kept{opacity:.72}.rad-al-h{display:flex;gap:10px;align-items:center}'
@@ -5219,15 +5219,19 @@ void main(){
     + '.esp-lead{color:var(--muted);margin:0 0 12px}'}));
   const escH = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   VIEWS.espaces = (el) => {
-    const tile = (id, ic, name, v, sub, o) => { o = o || {}; const b = h('button', {type: 'button', class: 'esp-tile' + (o.amb ? ' amb' : ''), 'data-go': id, onclick: () => go(id)}, h('span', {class: 'esp-ic', html: icon(ic, 18)}), h('span', {class: 'esp-n', text: name}), h('b', {class: 'esp-v'}, radValeur(v)), h('span', {class: 'esp-s', html: sub}));
+    const tile = (id, ic, name, v, sub, o = {}) => {
+      const attrs = {class: 'esp-tile' + (o.amb ? ' amb' : ''), 'data-go': id};
+      const b = h('button', {type: 'button', onclick: () => go(id), ...(o.action ? {class: 'esp-ouvrir'} : attrs)},
+        h('span', {class: 'esp-ic', html: icon(ic, 18)}), h('span', {class: 'esp-n', text: name}), h('b', {class: 'esp-v'}, radValeur(v)), h('span', {class: 'esp-s', html: sub}));
+      /* La tuile reste dans la grille, avec deux boutons indépendants. */
+      if (o.action) return h('div', {...attrs, class: attrs.class + ' esp-argent'}, b, o.action);
       if (o.photo) o.photo((url) => { if (!url || b.querySelector('img')) return; b.classList.add('pic'); b.prepend(h('img', {src: url, alt: '', decoding: 'async'})); });
       return b; };
     const T = [];
     /* Argent (le Radar) */
     if (radOn()) {
       radLoad(); const d = RAD.data, R = d ? radReste(d) : null, nv = d ? (d.propositions || []).length : 0;
-      const argent = tile('argent', 'euro', 'Argent', R ? radResumeEur(R.tTout) : 'Radar', R ? (R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie') + (nv ? ', <b>' + nv + ' à valider</b>' : '') : 'lecture de tes mails…', {amb: nv > 0});
-      T.push(h('div', {class: 'esp-argent'}, argent, radConfidentialite()));
+      T.push(tile('argent', 'euro', 'Argent', R ? radResumeEur(R.tTout) : 'Radar', R ? (R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie') + (nv ? ', <b>' + nv + ' à valider</b>' : '') : 'lecture de tes mails…', {amb: nv > 0, action: radConfidentialite()}));
     }
     /* Achats */
     const live = S.ach.filter((f) => !['achete', 'retire'].includes(famState(f))), hot = live.filter((f) => ACH_HOT.includes(famState(f)));
