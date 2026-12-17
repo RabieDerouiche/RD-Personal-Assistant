@@ -1168,8 +1168,8 @@
           return {
             id: code + '-' + i, trajet: i === 3 ? [] : [origine, c, destination].map((nom, j) => ({nom, heure: heure + j * 300000})),
             heure, destination, quai: i % 2 + 1, retard: i === 1 ? 2 : 0,
-            direct: i < 3, annule: i === 3, position: i === 0 ? {texte: 'À quai · ' + origine, date: at}
-              : i === 1 ? {de: c, vers: origine, depart: at - 120000, arrivee: heure, date: at} : null
+            direct: i < 3, annule: i === 3, position: i === 1 ? {texte: 'À quai · ' + c, date: at}
+              : i === 0 ? {de: c, vers: origine, depart: cycle - 120000, arrivee: heure, date: at} : null
           };
         }).filter(p => p.heure > at && (!params.direction || p.destination === params.direction));
         return {at, directions, passages};

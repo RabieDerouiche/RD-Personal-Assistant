@@ -676,6 +676,7 @@ Le segment 135 couvre la carte sans contenu, le nom, le choix de la seconde comm
 
 - Les cartes et filtres affichent la ligne, le départ et le terminus choisi. On peut enregistrer plusieurs directions depuis la même gare. Le serveur filtre les courses avant de limiter les résultats. Les anciens suivis se précisent avec « Modifier ».
 - La [requête par ligne de PRIM](https://prim.iledefrance-mobilites.fr/fr/apis/idfm-ivtr-requete_ligne) fournit les passages de chaque course. La [requête à l’arrêt](https://prim.iledefrance-mobilites.fr/fr/aide-et-contact/documentation/prise-en-main-des-api/prise-en-main-des-api-prochains-passages/identification-des-objets) utilise la zone de gare pour la SNCF. Un repère situe le véhicule entre deux arrêts quand des horaires cohérents le permettent. L’écran distingue les estimations, le GPS et les arrêts signalés.
+- Le départ sélectionné présente un décompte en minutes et secondes, une illustration SVG animée et, si disponible, la position du véhicule. Toucher un autre horaire le met en avant. Le repère estimé et le décompte évoluent chaque seconde sans requête supplémentaire. Les animations respectent la réduction des mouvements.
 - Tests avec des réponses SIRI simulées et le segment mobile 150. La disponibilité des données par transporteur et les droits de la clé de production restent à confirmer.
 
 ### 0.196.0 — Trafic, prochains passages en Île-de-France

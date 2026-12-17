@@ -16381,7 +16381,7 @@ void main(){
       try { localStorage.setItem(trStock, JSON.stringify(liste)); stockageErreur = false; }
       catch { stockageErreur = true; }
       for (const k of tableaux.keys()) if (!suivis.some(s => cleSuivi(s) === k)) {
-        tableaux.delete(k); ouverts.delete(k);
+        tableaux.delete(k); ouverts.delete(k); coursesChoisies.delete(k);
       }
       edition = null; filtre = ''; afficherSuivi();
     }
@@ -16509,45 +16509,160 @@ void main(){
         const part = (t - pos.depart) / (pos.arrivee - pos.depart);
         return h('div', {class: 'tp-location'},
           h('small', {text: 'Position estimée · ' + trHeure(pos.date)}),
-          h('div', {class: 'tp-rail', style: '--position:' + (100 * part) + '%', 'aria-hidden': 'true'}, h('i')),
+          h('div', {class: 'tp-rail', 'data-depart': pos.depart, 'data-arrivee': pos.arrivee, style: '--position:' + (100 * part) + '%', 'aria-hidden': 'true'}, h('i')),
           h('div', {class: 'tp-ends'}, h('span', {text: pos.de}), h('span', {text: pos.vers})));
       }
       return h('div', {class: 'tp-location'},
         h('small', {class: 'tp-position', text: (pos.vers ? 'Arrivée prévue · ' + pos.vers : pos.texte) + ' · ' + trHeure(pos.vers ? pos.arrivee : pos.date)}), carte);
     }
 
-    function passage(p, perime, suivi) {
+    // Décor illustré. Seul le repère sur la ligne représente une position estimée.
+    let sceneNumero = 0;
+    function paysage(mode) {
+      const bus = mode === 'Bus', double = mode === 'RER' || mode === 'Train';
+      const vitre = (x, y, w, hauteur, pente) => '<path d="M' + x + ' ' + y + 'l' + w + ' ' + pente + 'v' + hauteur + 'l-' + w + ' 0Z"/>';
+      const immeubles = [9,16,24,18,11,30,27,22,10,19,14,25,22,35,18,12,16,23,11,27,34,13,16,32,28,40,21,24,31,16,14];
+      const ciel = immeubles.map((h, i) => '<rect x="' + i * 9 + '" y="' + (86 - h) + '" width="8" height="' + h + '"/>').join('');
+      const rame = [0,1,2,3,4,5,6].map(i => {
+        const d = 126 * (1 - 1 / (1 + i * .42));
+        const x = 119 + d, y = 61 + d * .195, h = 44 - d * .32, w = 119 / (1 + i * .42) - 119 / (1 + (i + 1) * .42) - 2;
+        return '<g fill="url(#glass)">' + vitre(x, y, w, double ? h * .38 : h * .7, w * .195) +
+          (double ? vitre(x, y + h * .54, w, h * .34, w * .025) : '') +
+          '<path stroke="#74a2c6" stroke-width="1.2" d="M' + (x + w / 2) + ' ' + y + 'v' + h + '"/></g>';
+      }).join('');
+      const svg = `<svg viewBox="0 0 240 160" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#f8ffff"/><stop offset=".22" stop-color="#9ad5ed"/><stop offset=".58" stop-color="#387aae"/><stop offset=".7" stop-color="#b6e2fc"/><stop offset="1" stop-color="#397399"/></linearGradient>
+          <linearGradient id="side" x2="0" y2="1"><stop stop-color="#edfaff"/><stop offset=".27" stop-color="#669abf"/><stop offset=".63" stop-color="#2c5e81"/><stop offset=".7" stop-color="#80aac4"/><stop offset="1" stop-color="#183157"/></linearGradient>
+          <linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#08172c"/><stop offset=".44" stop-color="#123061"/><stop offset="1" stop-color="#49c5e0"/></linearGradient>
+          <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".12" stop-color="#91f6ff"/><stop offset="1" stop-color="#07d2ff" stop-opacity="0"/></radialGradient>
+          <pattern id="skyline" width="279" height="90" patternUnits="userSpaceOnUse"><g fill="#205783">${ciel}</g>
+            <path stroke="#99e2ff" stroke-width="3" stroke-dasharray="1 4 2 7" d="M0 74h279M11 68h268M21 80h258" opacity=".5"/></pattern>
+        </defs>
+        <circle cx="185" cy="38" r="32" fill="url(#lamp)" opacity=".32"/><circle cx="185" cy="38" r="12" fill="#c6f4ff"/>
+        <g fill="#c3f6ff" class="tp-stars"><circle cx="64" cy="25" r="1.2"/><circle cx="89" cy="14" r=".8"/><circle cx="223" cy="42" r="1.5"/><circle cx="165" cy="15" r="1"/><circle cx="23" cy="42" r=".9"/></g>
+        <g stroke="#5099b4" fill="none" stroke-linejoin="round"><path stroke-width="2.4" d="M115 74Q139 48 140 16Q142 50 163 74L154 70Q140 47 125 70Z"/>
+          <path d="M140 5v15M137 19h6M134 39h12M127 53h26M135 39l12 14M145 39l-12 14M130 53l2 9M150 53l-2 9"/><circle cx="140" cy="6" r="1" fill="#ffaee4"/></g>
+        <path class="tp-city" fill="url(#skyline)" d="M-279 41H240V86H-279Z"/>
+        <g opacity=".65" stroke="#52c2eb"><path d="M0 152L240 102M74 160L240 105M179 155L240 109"/><path stroke-width="2" d="M40 143L240 100M114 154L240 104"/></g>
+        <path class="tp-streak" fill="none" stroke="#5ddfff" stroke-dasharray="29 42 13 40" d="M0 133L240 100M120 159L240 112M0 96L240 92"/>
+        <g class="tp-vehicle">
+          <path fill="#061529" d="M45 119L222 90L177 111L89 136L44 133Z"/>
+          <path fill="url(#side)" stroke="#81bbd5" d="M90 47L225 78L225 100L92 127Z"/>
+          <path fill="#052839" d="M107 53L228 79V81L107 58Z"/>
+          ${rame}
+          <path d="M107 111L225 96V98L107 118Z" fill="#2fe4ff"/>
+          <path d="M114 51V119M156 63V111M188 72V106" stroke="#051e32" stroke-width="2" opacity=".65"/>
+          ${bus ? '<g fill="#091320" stroke="#7eaabd" stroke-width="2"><ellipse cx="124" cy="118" rx="8" ry="12"/><ellipse cx="200" cy="104" rx="4" ry="7"/></g>' : '<path d="M108 53L94 36L116 43L109 51M86 35L107 37" stroke="#a2c8e3" stroke-width="2" fill="none"/>'}
+          <path fill="url(#shell)" stroke="#dbfaff" d="${bus ? 'M34 59Q34 48 45 47L96 46Q110 47 110 57L109 119L98 128H42Q34 128 34 120Z' : 'M33 106L42 68Q47 47 66 46L92 46Q111 46 112 62L107 115Q105 126 95 129L52 132Q30 131 33 106Z'}"/>
+          <path fill="#081932" d="M39 99L46 66Q49 52 65 51L93 51Q107 52 106 65L101 97Q99 103 80 104L54 105Q38 105 39 99Z"/>
+          <path fill="url(#glass)" d="M43 94L50 71Q51 66 57 66L98 66Q103 66 102 73L98 93Q96 100 76 100L52 100Q41 100 43 94Z"/>
+          <path fill="#8de5fa" opacity=".25" d="M68 66H79L55 100H45ZM85 66H89L66 100H62Z"/>
+          <path stroke="#5e859f" d="M64 98L80 83M76 99L96 84"/>
+          <path stroke="#ffc179" stroke-width="3" stroke-dasharray="3 1 1 1 2 1" d="M60 60H91"/>
+          <path fill="#14395b" d="M34 106Q61 118 105 104L102 118Q91 123 67 124L43 123Q33 119 34 106"/>
+          <path stroke="#74f6ff" stroke-width="2" d="M36 106Q68 116 104 104"/>
+          <path stroke="#fff" stroke-width="3.5" stroke-linecap="round" d="M41 113l10 3M85 115l11-3"/>
+          <circle class="tp-lamp" cx="45" cy="114" r="21" fill="url(#lamp)"/><circle class="tp-lamp" cx="91" cy="114" r="21" fill="url(#lamp)"/>
+        </g>
+      </svg>`;
+      return h('div', {class: 'tp-scene', html: svg.replace(/(id="|url\(#)/g, '$1tr' + (++sceneNumero) + '-')});
+    }
+
+    const coursesChoisies = new Map();
+    function decompte(heure, t) {
+      const secondes = Math.max(0, Math.ceil((heure - t) / 1000));
+      return pad2(Math.floor(secondes / 60)) + ':' + pad2(secondes % 60);
+    }
+
+    function passage(p, perime, suivi, selection) {
       const min = Math.ceil((p.heure - Date.now()) / 60000);
       const etat = p.annule ? 'Supprimé' : min <= 1 ? 'Imminent' : min + ' min';
-      const detail = [p.mission, p.quai && 'Quai ' + p.quai, !p.annule && (!p.direct || perime) && 'Horaire prévu'].filter(Boolean).join(' · ');
-      return h('div', {class: 'tp-row'},
-        h('div', {}, h('b', {text: p.destination}),
-          detail && h('small', {text: detail})),
-        h('div', {class: 'tp-time'}, h('strong', {class: p.annule ? 'tp-remove' : '', text: etat}),
-          h('small', {text: trHeure(p.heure)}),
-          !p.annule && !perime && p.retard > 0 && h('small', {class: 'tp-delay', text: '+' + p.retard + ' min'})), lieuPassage(p, perime), trajetPassage(p, suivi));
+      const direct = p.direct && !perime;
+      const retard = !p.annule && !perime && p.retard > 0 && '+' + p.retard + ' min';
+      const detail = [p.mission, p.quai && 'Quai ' + p.quai, retard].filter(Boolean).join(' · ');
+      const k = cleSuivi(suivi);
+      if (selection) {
+        return h('div', {class: 'tp-row tp-hero', 'data-heure': p.heure, 'data-fin-position': !perime && p.position && !p.position.historique && Date.now() - p.position.date < 120000 ? p.position.date + 120000 : null},
+          h('div', {class: 'tp-purpose'}, h('b', {text: p.destination}),
+            h('span', {class: 'tp-feed' + (direct ? ' active' : ''), text: !SRV_OS ? 'Démo' : direct ? 'Temps réel' : 'Prévu'})),
+          h('div', {class: 'tp-visual'}, paysage(suivi.mode),
+            h('div', {class: 'tp-timer'},
+              h('small', {text: (selection === 1 ? 'Prochain départ' : 'Départ choisi') + ' · ' + trHeure(p.heure)}),
+              h('strong', {class: 'tp-count', 'data-long': min >= 100, 'aria-label': 'Départ dans ' + etat, text: decompte(p.heure, Date.now())}),
+              h('small', {class: 'tp-info', text: detail || 'Départ à ' + trHeure(p.heure)}))),
+          lieuPassage(p, perime), trajetPassage(p, suivi));
+      }
+      const pos = p.position, frais = pos && !perime && (pos.historique || Date.now() - pos.date < 120000);
+      const resume = frais && (pos.de ? 'Entre ' + pos.de + ' et ' + pos.vers + ' · estimation' : pos.texte);
+      return h('div', {class: 'tp-row tp-next', 'data-heure': p.heure},
+        trAction([h('time', {text: trHeure(p.heure)}),
+          h('span', {class: 'tp-next-name'}, h('b', {text: p.destination}),
+            !p.annule && h('small', {text: resume || detail || (direct ? 'Position non communiquée' : 'Horaire prévu')})),
+          h('strong', {class: p.annule ? 'tp-remove' : '', text: etat}),
+          !p.annule && h('span', {'aria-hidden': 'true', class: 'tp-chevron', text: '›'})], () => {
+          coursesChoisies.set(k, p.id);
+          const carte = document.querySelectorAll('#view #tp-list .tp-board')[trAffiches().indexOf(suivi)];
+          if (!carte) return;
+          carte.replaceChildren(...cartePassages(suivi).childNodes);
+          const nouveau = carte.querySelector('.tp-hero');
+          if (nouveau && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+            nouveau.animate([{opacity: .45, transform: 'translateY(7px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
+          if (carte.getBoundingClientRect().top < 55) carte.scrollIntoView({block: 'start', behavior: reduced ? 'instant' : 'smooth'});
+        }, 'tp-switch', {disabled: p.annule, 'aria-label': (p.annule ? 'Supprimé' : 'Suivre') + ' · ' + p.destination + ' · ' + trHeure(p.heure)}));
     }
 
     function cartePassages(s) {
       const k = cleSuivi(s), r = tableaux.get(k), tout = ouverts.has(k);
       const liste = (r?.passages || []).filter(p => p.heure >= Date.now());
+      const premier = liste.find(p => !p.annule);
+      const choix = liste.find(p => !p.annule && p.id === coursesChoisies.get(k)) || premier;
+      const autres = liste.filter(p => p !== choix);
       const perime = r?.at && Date.now() - r.at >= 90000;
       const note = !TR.data?.configure ? 'Passages en attente de la clé PRIM.' : r?.erreur || (perime ? 'Données anciennes' : r?.partiel ? 'Certains quais sont indisponibles' : '');
       return h('article', {class: 'card tp-board'},
         h('div', {class: 'tp-bar tp-station'}, trBadge(s),
-          h('b', {}, s.nom, h('span', {class: 'tp-towards', text: '→ ' + (s.direction || 'Toutes directions')})),
+          h('span', {class: 'tp-origin'}, s.nom, !choix && s.direction && ' → ' + s.direction),
           trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' · ' + libelleSuivi(s)})),
         note && h('small', {class: 'tp-delay', text: note}),
         r?.ligneRefusee && h('small', {class: 'tp-delay', text: 'PRIM refuse l’accès au suivi par ligne. Seuls les horaires à cet arrêt sont disponibles.'}),
-        liste.length ? liste.slice(0, tout ? 12 : 3).map(p => passage(p, perime, s)) :
-          !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
+        choix && passage(choix, perime, s, choix === premier ? 1 : 2),
+        !liste.length && !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
+        autres.length > 0 && h('div', {class: 'tp-others'}, autres.slice(0, tout ? 12 : 2).map(p => passage(p, perime, s))),
         h('div', {class: 'tp-bar tp-foot'},
-          h('small', {text: r?.at ? 'Mis à jour à ' + trHeure(r.at) : ''}),
-          liste.length > 3 && trAction(tout ? 'Réduire' : 'Voir les ' + liste.length + ' passages', () => {
+          h('small', {text: r?.at ? 'Mise à jour à ' + trHeure(r.at) : ''}),
+          autres.length > 2 && trAction(tout ? 'Réduire' : 'Voir les ' + liste.length + ' passages', () => {
             if (tout) ouverts.delete(k); else ouverts.add(k);
             rendreTableaux();
           }, '', {'aria-expanded': String(tout)})));
     }
+
+    // Le décompte et le repère évoluent sans recréer les cartes ni relancer le réseau.
+    function avancerPassages() {
+      if (TAB !== 'trafic' || document.hidden) return;
+      const zone = document.querySelector('#view #tp-list');
+      if (!zone) return;
+      const t = Date.now();
+      for (const ligne of zone.querySelectorAll('[data-heure]')) {
+        const heure = Number(ligne.dataset.heure);
+        if (heure < t || Number(ligne.dataset.finPosition) <= t) { rendreTableaux(); return; }
+        const compteur = ligne.querySelector('.tp-count');
+        if (compteur) {
+          compteur.textContent = decompte(heure, t);
+          compteur.setAttribute('aria-label', 'Départ dans ' + Math.ceil((heure - t) / 60000) + ' min');
+        }
+        else {
+          const attente = ligne.querySelector('strong:not(.tp-remove)'), min = Math.ceil((heure - t) / 60000);
+          if (attente) attente.textContent = min <= 1 ? 'Imminent' : min + ' min';
+        }
+      }
+      for (const rail of zone.querySelectorAll('.tp-rail')) {
+        const a = Number(rail.dataset.depart), b = Number(rail.dataset.arrivee);
+        if (t >= b) { rendreTableaux(); return; }
+        rail.style.setProperty('--position', (t - a) * 100 / (b - a) + '%');
+      }
+    }
+    setInterval(avancerPassages, 1000);
 
     function rendreTableaux() {
       const zone = document.querySelector('#view #tp-list');
@@ -16564,18 +16679,20 @@ void main(){
     function actualiserPassages(force = false) {
       if (TAB !== 'trafic' || document.hidden || !document.querySelector('#view #tp-list')) return;
       if (!TR.data?.configure) { tableaux.clear(); rendreTableaux(); return; }
+      let demarre = false;
       for (const s of trAffiches()) {
         const k = cleSuivi(s), ancien = tableaux.get(k);
         if (ancien?.busy || (!force && ancien && Date.now() - ancien.demande < 30000)) continue;
         const entree = {...ancien, busy: true, demande: Date.now()};
-        tableaux.set(k, entree);
+        tableaux.set(k, entree); demarre = true;
         trApi().suivi('passages', {ligne: s.id, quai: s.quai, direction: s.direction || ''}).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
           if (tableaux.get(k) !== entree) return;
           tableaux.set(k, {...r, demande: entree.demande});
           rendreTableaux();
         });
       }
-      rendreTableaux();
+      if (!document.querySelector('#view #tp-list .tp-board')) rendreTableaux();
+      else if (demarre) document.querySelector('#view #tp-refresh').disabled = true;
     }
     setInterval(actualiserPassages, 10000);
     document.addEventListener('visibilitychange', () => actualiserPassages());
@@ -16583,19 +16700,35 @@ void main(){
     function afficherSuivi(racine = document.querySelector('#view #tp')) {
       if (!racine) return;
       const lignes = suivis;
+      const x = racine.querySelector('.tp-strip')?.scrollLeft || 0;
+      const filtrer = k => {
+        filtre = filtre === k ? '' : k;
+        afficherSuivi();
+        const zone = racine.querySelector('#tp-list');
+        if (zone && !reduced) zone.animate([{opacity: .6, transform: 'translateX(8px)'}, {opacity: 1, transform: 'none'}], {duration: 240, easing: 'ease-out'});
+      };
       racine.replaceChildren(...[h('div', {class: 'tp-bar tp-head'},
         h('div', {}, h('h2', {text: 'Prochains passages'}), h('small', {text: SRV_OS ? 'Île-de-France Mobilités · toutes les 30 s' : 'Données de démonstration'})),
+        trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'}),
         trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !suivis.length})),
-        h('div', {class: 'tp-tabs'},
-          lignes.length > 1 && trAction('Toutes', () => { filtre = ''; afficherSuivi(); }, '', {'aria-pressed': String(!filtre)}),
-          lignes.length > 1 && lignes.map(l => trAction([trBadge(l), h('span', {text: libelleSuivi(l)})],
-            () => { filtre = cleSuivi(l); afficherSuivi(); }, 'tp-filter', {'aria-pressed': String(cleSuivi(l) === filtre)})),
-          trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'})),
+        lignes.length > 1 && h('div', {class: 'tp-tabs tp-strip'},
+          trAction('Toutes', () => filtrer(''), '', {'aria-pressed': String(!filtre)}),
+          lignes.map(l => trAction([trBadge(l), h('span', {text: libelleSuivi(l)})],
+            () => filtrer(cleSuivi(l)), 'tp-filter', {'aria-pressed': String(cleSuivi(l) === filtre)}))),
         stockageErreur && h('p', {role: 'alert', text: 'Choix conservé uniquement pour cette session.'}),
         edition && editeur(),
         !suivis.length && !edition && h('p', {text: 'Ajoute une ligne et choisis ton arrêt pour voir les prochains passages.'}),
         h('div', {id: 'tp-list'})].filter(Boolean));
-      queueMicrotask(() => actualiserPassages());
+      queueMicrotask(() => {
+        const bandeau = racine.querySelector('.tp-strip');
+        if (bandeau) {
+          bandeau.scrollLeft = x;
+          const cible = bandeau.querySelector('[aria-pressed=true]');
+          if (cible) bandeau.scrollBy({left: cible.getBoundingClientRect().left - bandeau.getBoundingClientRect().left,
+            behavior: reduced ? 'instant' : 'smooth'});
+        }
+        actualiserPassages();
+      });
     }
 
     document.head.append(h('style', {text: `
@@ -16612,37 +16745,19 @@ void main(){
       #tp #tp-refresh{width:44px;display:grid;place-items:center;flex:none;border:1px solid rgba(var(--c1),.25);border-radius:50%}
       #tp-refresh span{display:flex}
       #tp .tp-tabs button[aria-pressed=true],#tp .tp-primary{background:rgb(var(--c2));color:#071429;border-color:transparent;border-radius:14px}
-      #tp .tp-tabs .tp-add{color:rgb(var(--c2));border-style:dashed}
-      #tp .tp-filter{display:flex;align-items:center;text-align:left;gap:8px;flex:1 1 270px;padding:6px 9px;line-height:1.35}
-      #tp .tp-towards{display:block;color:rgb(var(--c2));margin-top:3px}
+      #tp .tp-filter{display:flex;align-items:center;text-align:left;gap:8px}
       #tp label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
       #tp .tp-edit small:empty{display:none}
-      #tp .tp-location,#tp .tp-absent{grid-column:1/-1}
-      #tp .tp-location{font-size:13px;background:rgba(var(--c1),.065);border-radius:11px;padding:9px 11px}
-      #tp .tp-location small{margin:0}
-      #tp .tp-ends{display:flex;justify-content:space-between;gap:12px}
       #tp .tp-ends span:last-child{text-align:right}
-      #tp .tp-rail{position:relative;margin:12px 5px 10px;height:3px;background:linear-gradient(to right,rgb(var(--c2)) var(--position),rgba(var(--c1),.3) 0)}
       #tp .tp-rail:before,#tp .tp-rail:after,#tp .tp-rail i{content:'';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--fg)}
       #tp .tp-rail:after{left:100%}
-      #tp .tp-rail i{left:var(--position);width:14px;height:14px;background:rgb(var(--c2));border:2px solid #082844;z-index:1;box-shadow:0 0 0 4px rgba(var(--c1),.2)}
       #tp .tp-board,#tp .tp-edit{padding:0 15px;margin-bottom:12px;overflow:hidden}
       #tp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px;align-items:start}
-      #tp .tp-board{margin:0}
-      #tp .tp-station{padding:9px 0;font-size:15px}
-      #tp .tp-station b{flex:1}
-      #tp .tp-station button{flex:none;padding-right:0}
-      #tp .tp-badge{background:linear-gradient(#0003,#0003),var(--ligne);color:white;border-radius:9px;font-size:13px;font-weight:750;padding:7px 9px;flex:none;max-width:38%;text-align:center}
-      #tp .tp-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px 0;border-top:1px solid rgba(var(--c1),.16);font-size:15px}
-      #tp .tp-route{grid-column:1/-1;color:var(--muted);font-size:13px;margin:-5px 0 -9px}
-      #tp summary{color:rgb(var(--c2));cursor:pointer;line-height:42px}
       #tp ol{list-style:none;padding:0 0 0 16px;margin:2px 0 12px 6px;border-left:2px solid rgba(var(--c1),.45)}
       #tp li{position:relative;padding:6px 0}
       #tp li:before{content:'';position:absolute;left:-22px;top:10px;width:10px;height:10px;border-radius:50%;background:rgb(var(--c2))}
       #tp time{margin-right:12px;font-variant-numeric:tabular-nums}
       #tp .tp-here{font-weight:bold;color:var(--fg)}
-      #tp .tp-time{text-align:right;font-variant-numeric:tabular-nums}
-      #tp .tp-time strong{color:rgb(var(--c2));font-size:18px}
       #tp .tp-remove,#tp strong.tp-remove{color:#fda4af}
       #tp .tp-delay{color:#fcd18b}
       #tp .tp-position{color:var(--fg);margin-top:5px}
@@ -16654,6 +16769,66 @@ void main(){
       #tp select,#tp input{width:100%;font-size:16px;background:rgb(var(--k1))}
       #tp .tp-results{max-height:240px;overflow:auto}
       #tp .tp-choice{display:flex;align-items:center;text-align:left;width:100%;color:var(--fg);gap:10px;padding:8px 0;border-bottom:1px solid rgba(var(--c1),.15)}
+      #tp .tp-head h2{font-size:18px}
+      #tp .tp-head>div{flex:1}
+      #tp .tp-add{background:#96efff;color:#042434;border-radius:22px;padding:0 15px;white-space:nowrap;box-shadow:0 3px 20px #52dfff1f}
+      #tp .tp-strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:1px 0 3px;gap:8px}
+      #tp .tp-strip::-webkit-scrollbar{display:none}
+      #tp .tp-strip button{scroll-snap-align:start;flex:none;min-height:62px;background:#0d1624;color:#dbedff;border:1px solid #263749}
+      #tp .tp-strip .tp-filter{max-width:min(86%,310px);padding:8px 11px;font-size:12px;line-height:1.45}
+      #tp .tp-strip button:focus-visible,#tp .tp-switch:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+      #tp .tp-strip button[aria-pressed=true]{color:#eaffff;border-color:#76edff;background:linear-gradient(130deg,#10425a,#0b2132)}
+      #tp .tp-strip .tp-filter span:last-child{white-space:normal}
+      #tp .tp-board{margin:0;position:relative;padding:0 16px;scroll-margin-top:78px;border:1px solid #2c4862;border-radius:24px;
+        background:radial-gradient(ellipse 75% 180px at 85% 34%,#164e72 0,transparent 95%),linear-gradient(145deg,#10243a 0%,#091424 54%,#0b111c 95%);box-shadow:inset 0 1px #bdefff18,0 8px 30px #0003}
+      #tp .tp-station{font-size:14px;gap:9px;padding:6px 0 0}
+      #tp .tp-station .tp-origin{flex:1;color:#d0e6f4;font-weight:550;line-height:1.26}
+      #tp .tp-station button{font-size:12px;color:#99b9d1}
+      #tp .tp-badge{background:linear-gradient(#0003,#0003),var(--ligne);color:white;border-radius:9px;font-size:13px;font-weight:750;padding:7px 9px;flex:none;max-width:38%;text-align:center;box-shadow:inset 0 0 0 1px #ffffff38}
+      #tp .tp-row{font-size:15px;display:block;border:0;padding:0}
+      #tp .tp-purpose{display:flex;align-items:center;gap:8px;justify-content:space-between}
+      #tp .tp-purpose b{font-size:clamp(20px,5.6vw,25px);letter-spacing:-.65px;line-height:1.14}
+      #tp .tp-purpose b:before{content:'→ ';font-weight:500;color:#74e9ff}
+      #tp .tp-feed{flex:none;color:#b8c2d7;font-weight:600;font-size:11px;letter-spacing:.25px;display:flex;align-items:center;gap:7px}
+      #tp .tp-feed.active{color:#86efff}
+      #tp .tp-feed.active:before{content:'';background:#5ef0ff;width:6px;height:6px;border-radius:50%;animation:tp-pulse 2s infinite}
+      #tp .tp-visual{position:relative;min-height:146px;display:flex;align-items:center;isolation:isolate}
+      #tp .tp-scene{position:absolute;inset:0 -16px 0 auto;width:min(70%,275px);pointer-events:none;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 22%);overflow:hidden}
+      #tp .tp-scene svg{width:100%;height:100%;display:block}
+      #tp .tp-timer:has(.tp-count[data-long]) .tp-count{font-size:clamp(31px,9vw,46px)}
+      #tp .tp-timer{max-width:49%;text-shadow:0 2px 6px #051626,0 1px 16px #041327}
+      #tp .tp-timer small{margin:0;color:#d3e6f8;font-size:12px;font-weight:550}
+      #tp .tp-timer .tp-info{color:#a7dcee}
+      #tp .tp-count{font:650 clamp(38px,11vw,56px)/1.22 system-ui,sans-serif;letter-spacing:-.07em;font-variant-numeric:tabular-nums;display:block;margin:2px 0 4px;color:#f5fcff}
+      #tp .tp-location,#tp .tp-absent{display:block;font-size:12px;padding:11px 13px;margin:0 0 4px;background:#041325aa;border:1px solid #8cc9ee26;border-radius:15px}
+      #tp .tp-location small{font-weight:500;color:#abc8df}
+      #tp .tp-location .tp-position{font-size:13px;color:#e5faff}
+      #tp .tp-rail{position:relative;background:linear-gradient(to right,#71e6ff var(--position),#294561 0);margin:17px 6px 13px;height:4px;border-radius:3px}
+      #tp .tp-rail i{left:var(--position);width:15px;height:15px;background:#a5f8ff;border:3px solid #1485b0;z-index:1;transition:left 1s linear;animation:tp-pulse 2.4s infinite}
+      #tp .tp-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:1.3;font-weight:600}
+      #tp .tp-route{margin:0}
+      #tp summary{cursor:pointer;line-height:42px;color:rgb(var(--c2));font-size:12.5px}
+      #tp .tp-others{border-top:1px solid #abceef24}
+      #tp .tp-next+.tp-next{border-top:1px solid #abceef16}
+      #tp .tp-switch{width:100%;display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;text-align:left;gap:9px;align-items:center;min-height:60px;color:#edf6ff;padding:10px 0}
+      #tp .tp-switch:not(:disabled):hover{background:#a2e8ff09}
+      #tp .tp-switch:disabled{opacity:.75}
+      #tp .tp-switch time{margin:0;color:#b6cadd;font-size:13px}
+      #tp .tp-switch strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#8cefff}
+      #tp .tp-switch strong.tp-remove{color:#ffacbc;font-size:13px}
+      #tp .tp-next-name small{font-size:11.5px;font-weight:400;line-height:1.3;color:#92aec6}
+      #tp .tp-chevron{color:#7297ac;font-size:22px;font-weight:400}
+      #tp .tp-foot small{font-size:11px}
+      #tp .tp-foot button{font-size:12px;padding:0}
+      @keyframes tp-pulse{0%,100%{box-shadow:0 0 0 3px #68eaff33,0 0 12px #63dfff66}60%{box-shadow:0 0 0 7px #68eaff08,0 0 15px #57dfffbb}}
+      @keyframes tp-city{to{transform:translateX(279px)}}
+      @keyframes tp-streak{to{stroke-dashoffset:-124}}
+      @keyframes tp-lights{50%{opacity:.5}}
+      #tp .tp-city{animation:tp-city 32s linear infinite}
+      #tp .tp-streak{animation:tp-streak 3s linear infinite}
+      #tp .tp-lamp,#tp .tp-stars{animation:tp-lights 3.5s ease-in-out infinite}
+      @media(max-width:365px){#tp .tp-head h2{font-size:16px}#tp .tp-head small{font-size:10px}#tp .tp-add{padding:0 10px}#tp .tp-count{font-size:34px}#tp .tp-scene{width:65%}#tp .tp-board{padding:0 12px}}
+      @media(prefers-reduced-motion:reduce){#tp *,#tp *:before{animation:none!important;transition:none!important}}
     `}));
 
     VIEWS.trafic = (el) => {
