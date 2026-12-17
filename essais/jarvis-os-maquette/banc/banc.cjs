@@ -4100,17 +4100,43 @@ srv.listen(0, async () => {
           await tp.locator('details[open] li').count() === 3 && /Données de démonstration/.test(await tp.innerText())
           && !/false|null|undefined/.test(await tp.innerText()));
         ok('Trafic : position estimée entre deux arrêts sur le passage concerné',
-          await tp.locator('.tp-rail').count() === 2 && /Camp des Loges/.test(await tp.locator('.tp-ends').first().innerText()));
+          await tp.locator('.tp-hero .tp-rail').count() === 2 && await tp.locator('.tp-others .tp-rail').count() === 2
+          && await tp.locator('.tp-others [data-eta]').count() === 2 && /Camp des Loges/.test(await tp.locator('.tp-ends').first().innerText()));
         const carte = tp.locator('.tp-board').first();
+        await carte.locator('.tp-hero .tp-detail').click();
+        const zoom = tp.locator('.tp-zoom[open]');
+        const part = await zoom.locator('.tp-navette').getAttribute('style');
+        await jusqua(q, v => document.querySelector('.tp-navette')?.getAttribute('style') !== v, part, 4000);
+        ok('Trafic : le détail animé situe le véhicule entre ses arrêts et signale l’absence de GPS',
+          await zoom.locator('.tp-navette').getAttribute('style') !== part && /Aucun relevé GPS/.test(await zoom.innerText())
+          && /Ta station/.test(await zoom.innerText()) && !/undefined|false|null/.test(await zoom.innerText()));
+        await zoom.getByText('Fermer').click();
         const heure = await carte.locator('.tp-count').textContent();
         await jusqua(q, v => document.querySelector('.tp-count')?.textContent !== v, heure, 3500);
         ok('Trafic : le décompte avance sans refermer les arrêts',
           heure !== await carte.locator('.tp-count').textContent() && await carte.locator('details[open]').count() === 1);
-        const cible = await carte.locator('.tp-next').first().getAttribute('data-heure');
-        await carte.locator('.tp-switch').first().click();
+        const premierDepart = await carte.locator('.tp-hero').getAttribute('data-cle');
+        const cible = await carte.locator('.tp-others .tp-next').first().getAttribute('data-heure');
+        await carte.locator('.tp-others .tp-switch').first().click();
         await tp.locator('#tp-refresh').click();
         ok('Trafic : toucher un départ le met en avant et conserve la sélection après actualisation',
           await carte.locator('.tp-hero').getAttribute('data-heure') === cible && /Départ choisi/.test(await carte.innerText()));
+        await carte.locator('.tp-partis summary').click();
+        await carte.locator('.tp-partis .tp-switch').first().click();
+        await tp.locator('#tp-refresh').click();
+        const bord = carte.locator('.tp-hero[data-parti]');
+        ok('Trafic : le véhicule déjà parti reste sélectionné et les deux compteurs visent son arrivée',
+          await bord.count() === 1 && await bord.getAttribute('data-heure') === await bord.locator('[data-eta]').getAttribute('data-eta')
+          && /En trajet/.test(await bord.innerText()) && /Camp des Loges/.test(await bord.locator('.tp-info').innerText()));
+        const quitter = bord.getByRole('button', {name: 'Quitter le suivi'});
+        await quitter.scrollIntoViewIfNeeded();
+        await quitter.click();
+        await jusqua(q, cle => document.querySelector('.tp-hero')?.dataset.cle === cle, premierDepart, 3500);
+        const retour = carte.locator('.tp-hero');
+        ok('Trafic : quitter le suivi revient au prochain départ',
+          await bord.count() === 0 && await retour.getAttribute('data-cle') === premierDepart
+          && await retour.isVisible() && /Prochain départ/.test(await retour.textContent())
+          && await retour.locator('.tp-pin').getAttribute('aria-pressed') === 'false');
         await tp.locator('.tp-add').click();
         await tp.locator('.tp-edit').getByText('Bus', {exact: true}).click();
         await tp.locator('input').fill('482');
@@ -4122,6 +4148,14 @@ srv.listen(0, async () => {
         ok('Trafic : ajout et filtre du bus, décompte et destination à 390 px',
           await tp.locator('.tp-board').count() === 1 && /Place Beltrame/.test(await tp.innerText())
           && /3 min/.test(await tp.locator('.tp-count').getAttribute('aria-label')) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const cleBus = await carte.locator('.tp-hero').getAttribute('data-cle');
+        await carte.locator('.tp-pin').click();
+        await q.evaluate(fausseDate, 195000);
+        await jusqua(q, () => !!document.querySelector('.tp-hero[data-parti]'), null, 4000);
+        ok('Trafic : à l’heure du départ le suivi passe automatiquement au tronçon suivant',
+          await bord.count() === 1 && await bord.getAttribute('data-cle') === cleBus
+          && /Place Soupault/.test(await bord.locator('.tp-ends span').last().innerText())
+          && /Estimation sur horaires|Position estimée/.test(await bord.innerText()));
         await q.reload();
         await tp.locator('.tp-board').nth(2).waitFor();
         await tp.locator('.tp-board').last().getByText('Modifier').click();
@@ -4131,11 +4165,29 @@ srv.listen(0, async () => {
         await tp.locator('.tp-board').last().getByText('Modifier').click();
         await tp.locator('.tp-edit .tp-remove').click();
         ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
+        await tp.locator('.tp-itin-add').click();
+        await tp.getByText('Maison → Travail', {exact: true}).click();
+        await tp.getByLabel('Ajouter une étape').selectOption({index: 1});
+        await tp.getByLabel('Ajouter une étape').selectOption({index: 1});
+        await tp.getByLabel('Descente étape 1').fill('Camp des Loges');
+        await tp.getByLabel('Monter l’étape 2').click();
+        await tp.locator('.tp-primary').click();
+        await q.reload();
+        await tp.locator('.tp-leg').nth(1).waitFor();
+        ok('Trafic : itinéraire nommé, ordre des étapes et descente conservés après rechargement',
+          await tp.getByLabel('Itinéraire', {exact: true}).inputValue() === 'Maison → Travail'
+          && /RER A/.test(await carte.locator('.tp-station').innerText())
+          && /Camp des Loges/.test(await tp.locator('.tp-leg').last().innerText()));
+        await tp.getByLabel('Modifier cet itinéraire').click();
+        await tp.getByText('Supprimer cet itinéraire').click();
+        await tp.getByText('Confirmer la suppression').click();
         for (const direction of ['Boissy-Saint-Léger', 'Marne-la-Vallée – Chessy']) {
           await tp.locator('.tp-add').click();
           await tp.locator('.tp-choice').getByText('RER A', {exact: true}).click();
           await tp.getByLabel('Arrêt de départ').selectOption('0');
-          await tp.getByLabel('Direction', {exact: true}).selectOption(direction);
+          await tp.locator('.tp-sens').getByText('→ ' + direction, {exact: true}).click();
+          ok('Trafic : direction visible et sélectionnée dès l’ajout vers ' + direction,
+            await tp.getByLabel('Direction', {exact: true}).inputValue() === direction);
           await tp.locator('.tp-primary').click();
         }
         await q.reload();
