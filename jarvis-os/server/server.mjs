@@ -2379,6 +2379,7 @@ const RADAR = createRadar({file: path.join(DATA, 'radar.json'), now, log: (t) =>
 /* 0.120.0 : ses commandes, lues dans ses mails (commandes.mjs). `prix` : les produits encore suivis de l'onglet Prix, et « Acheté » (statut,
    prix payé, date) écrit après son oui dans « Pour moi » ; la ligne est revérifiée par son nom avant d'écrire. Aucun outil MCP. */
 const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now, log: (t) => console.log(t),
+  sujets: () => SUJETS_ACTIF() ? SUJETS.sujetsCommandes() : [],
   gmail: {session: () => GG.status('').linkedAt, lie: () => GG.status('').linked, chercher: (q, n) => GG.tool('Gmail', 'search_threads', {query: q, pageSize: n, idsOnly: true}), fil: (id) => GG.tool('Gmail', 'get_thread', {threadId: id, images: true}),
     pj: (messageId, attachmentId) => GG.tool('Gmail', 'get_attachment', {messageId, attachmentId})},
   imageColis: createTelechargeur({autorise: hoteCodeOk, min: 24, max: 1e6, delai: 5000}),

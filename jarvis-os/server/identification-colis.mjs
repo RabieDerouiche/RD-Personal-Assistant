@@ -76,6 +76,27 @@ export function enseigneAffichee(nom, transporteur) {
   return x && !/colis|livraison|notification|tracking|delivery|service|https?:|@|\d{5}/i.test(x) ? x : '';
 }
 
+// « Commande <enseigne> <référence> », y compris dans un tableau HTML.
+// Ne jamais retenir un montant, une date ou deux références dans un même titre.
+export function referenceAchat(texte) {
+  const refs = new Map();
+  for (const ligne of String(texte || '').split('\n')) {
+    const debut = ligne.match(/\b(?:commande|order)\b\s*[:|#-]?\s*(.{1,95})/i);
+    if (!debut) continue;
+    const suite = debut[1].replace(/[|\u00a0\u202f]/g, ' ');
+    const ids = [...suite.matchAll(/\b[A-Z0-9][A-Z0-9-]{6,28}[A-Z0-9]\b/gi)].filter(m =>
+      /\d/.test(m[0]) && !/^(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4})$/.test(m[0]));
+    if (ids.length > 1) return null;
+    if (!ids.length) continue;
+    const prefixe = suite.slice(0, ids[0].index).replace(/(?:n[°º]|no\.?|num[ée]ro|number|#|:|\s)+$/i, '').trim();
+    if (prefixe && (!/^[\p{L}][\p{L}.'’&-]*(?:\s+[\p{L}][\p{L}.'’&-]*){0,2}$/u.test(prefixe) ||
+        /\b(?:suivi|tracking|colis|exp[ée]di[ée]e?|livraison|livr[ée]e?|est|du|code|client|article|facture)\b/i.test(prefixe))) continue;
+    const numero = ids[0][0].toUpperCase();
+    refs.set(numero, {numero, vendeur: prefixe.replace(/^chez\s+/i, '')});
+  }
+  return refs.size === 1 ? [...refs.values()][0] : null;
+}
+
 export function referenceEnvoi(texte) {
   const match = texte.match(/\b(?:r[ée]f[ée]rence (?:de l['’]|de votre |de la |du )?(?:exp[ée]diteur|client|envoi|commande)|(?:customer|shipper['’]?s?|sender['’]?s?) ref(?:erence)?|purchase order(?: number)?)\s*[:|#-]+\s*#?([a-z0-9][a-z0-9-]{4,29})\b/i);
   return match && /\d/.test(match[1]) ? match[1].toUpperCase() : '';

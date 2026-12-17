@@ -553,6 +553,9 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
       s.revue.prochaine = now(); s.revue.raison = LIGNE('il a noté sa commande ' + dit + ' dans Commandes : vérifie si le sujet est réglé et passe à la suite', 160); }
     if (n) sauver(); return n;
   }
+  // Données minimales en amont du regroupement. Ne pas appeler cmdListe ici.
+  const sujetsCommandes = () => D.sujets.filter(s => s.genre === 'unique' && s.etat !== 'ecarte' && s.liens?.fils?.length)
+    .map(s => ({id: s.id, titre: s.titre, fils: [...s.liens.fils]}));
   const parCommande = () => { const l = cmdListe(), out = {}; if (!l.length) return out;
     for (const s of D.sujets) { if (s.etat === 'ecarte') continue; for (const c of cmdDe(s, l)) if (!out[c.id] || ouvert(s)) out[c.id] = {id: s.id, titre: s.titre}; }
     return out; };
@@ -635,5 +638,5 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     if (p === '/api/sujets/inventaire') { const r = amorcer({jours: Math.max(7, Math.min(180, +x.jours || AMORCE_JOURS)), apres: Math.max(0, Math.min(173, +x.apres || 0))}); if (r.ok) tic(); return rep(r); }
     return null;
   }
-  return {tic, rattacher, entendre, carte, cartes, reprendreCartes, sansReponse, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, reponse, signalCommande, parCommande, completerReponses, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
+  return {tic, rattacher, entendre, carte, cartes, reprendreCartes, sansReponse, pourFiche, mailTraite, filTraite, revoir, amorcer, statuer, repondre, reponse, signalCommande, parCommande, sujetsCommandes, completerReponses, ajouter, dire, fusionner, noterAssistant, pourAssistant, etat, un, aPayer, traiter, attendre: () => occupe || Promise.resolve(), brut: () => D};
 }

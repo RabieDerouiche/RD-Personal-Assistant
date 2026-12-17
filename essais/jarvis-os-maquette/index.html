@@ -14326,7 +14326,7 @@ void main(){
       const fait = (ic, k, v) => h('li', {}, h('span', {class: 'ic', html: icon(ic, 13)}), h('span', {}, h('b', {text: k + ' : '}), v));
       const lien = (u, t, cl) => (/^https:\/\//.test(String(u || '')) ? h('a', {class: cl || '', href: u, target: '_blank', rel: 'noopener noreferrer', text: t}) : null);
       const aPrix = [px.sousTotal, px.livraison, px.taxes, px.remise].some(nbr) || (nbr(px.total) && as.length > 1), retourDit = c.statut === 'livree' && c.retour && c.retour.jusqua;
-      const aColis = !!(col.transporteur || col.numero || /^https:\/\//.test(String(col.url || '')) || c.retraitJusqua || retourDit);
+      const aColis = !!(c.rapprochement || col.transporteur || col.numero || /^https:\/\//.test(String(col.url || '')) || c.retraitJusqua || retourDit);
       openSheet({kicker: 'Commande' + (c.marchand ? ' · ' + c.marchand : '') + (c.numero ? ' · n° ' + c.numero : ''), title: titre(c), actions: [],
         say: ST[c.statut] + (c.statut === 'livree' && c.retour && c.retour.jusqua ? ' : retour possible jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours, estimé)' : '') + '.' : prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? ' : livraison prévue ' + prevueDite(c) + '.' : '.'),
         extra: () => h('div', {class: 'stack cmd-fiche'}, boutonCode(c),
