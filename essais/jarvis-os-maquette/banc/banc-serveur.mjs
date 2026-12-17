@@ -25,6 +25,10 @@ const env = {...process.env, JARVIS_MEMOIRE_URL: FHS.url, JARVIS_MEMOIRE_CLE: ME
   JARVIS_AUDIO_PY: process.execPath, JARVIS_AUDIO_HELPER: SRV + '/tests/fake-audio.mjs', JARVIS_FFMPEG: '', JARVIS_OPENBOT_USAGE: path.join(DATA, 'openbot-usage.json')};   /* 0.64.0 : le faux convertisseur à la place de PyAV ; pas de ffmpeg */   /* 0.27.0 : pas de question de mise à jour pendant le banc (elle a son essai à part, sur un dépôt de test) */
 fs.mkdirSync(path.join(DATA, 'cerveau', 'Toi'), {recursive: true}); fs.writeFileSync(path.join(DATA, 'cerveau', 'Toi', 'Piège.md'), '# Une note restée sur le disque\n\nElle ne doit plus être lue.\n'); fs.writeFileSync(path.join(DATA, 'memoire.json'), JSON.stringify({items: [{id: 'vieux', texte: 'Une ancienne ligne restée sur le disque.', at: 1795000000000, source: 'reglages'}]}));   /* 0.129.0 : d'anciens fichiers restés sur un disque ne sont plus lus ni versés */
 fs.mkdirSync(DATA, {recursive: true}); fs.writeFileSync(path.join(DATA, 'fausse-voix.onnx'), 'faux');   /* 0.25.0 : la voix Pierre « installée » (fausse), pour la lecture des réponses */
+// Cas de deux cartes déjà liées au même sujet, sans référence dans les mails.
+const filsAchat = ['aaaa000000000001', 'aaaa000000000002'];
+fs.writeFileSync(path.join(DATA, 'sujets.json'), JSON.stringify({sujets: [{id: 's-achat', titre: 'Commande Fnac TEST4XY93PLM (expédition retardée)',
+  genre: 'unique', etat: 'traite', liens: {fils: filsAchat, adresses: []}, journal: [], props: [], echeances: [], prochaine: {}, revue: {}, cree: Date.now(), maj: Date.now()}]}));
 const code = execFileSync(process.execPath, [SRV + '/server.mjs', 'pair'], {env}).toString().match(/: ([A-Z0-9]{4}-[A-Z0-9]{4})/)[1];
 const srv = spawn(process.execPath, [SRV + '/server.mjs'], {env, stdio: ['ignore', 'pipe', 'pipe']}); await new Promise((r) => srv.stdout.once('data', r));
 const out = [], errs = []; const ok = (n, c, i) => out.push((c ? 'OK    ' : 'ÉCHEC ') + n + (i ? ' :: ' + i : ''));
@@ -49,7 +53,13 @@ try {
   ok('Réglages : compte Google affiché', await p.evaluate(() => /proprietaire@example\.org/.test(document.querySelector('.set-wrap').textContent)));
   /* Commandes : téléphone relié, vrai pont, mail HTML dans Gmail, puis fil indisponible au clic. */
   {
-    FG.recherche = q => q.includes('subject:commande') ? [{id: 'avis201', historyId: '4'}] : null;
+    FG.recherche = q => q.includes('subject:commande') ? ['avis201', ...filsAchat].map(id => ({id, historyId: '4'})) : null;
+    for (const [i, fil] of filsAchat.entries()) {
+      FG.fils[fil] = [{id: 'achat' + i, threadId: fil, internalDate: String(Date.now() - (i ? 1 : 29) * 864e5), labelIds: ['INBOX'],
+        payload: {mimeType: 'text/plain', headers: [{name: 'From', value: i ? '"Camille Exemple" <avis@commerce-exemple.fr>' : '"L’équipe Fnac" <commandes@fnac.com>'},
+          {name: 'Subject', value: i ? 'Votre commande est expédiée' : 'Confirmation de votre commande'}],
+          body: {data: Buffer.from(i ? 'Article : Radio de voyage' : 'Total : 42,50 €').toString('base64url')}}}];
+    }
     const html = '<p>Votre colis Atelier Exemple est disponible en point de retrait.</p><p>N° du colis 6A00000000789</p>' +
       '<p>Votre code de retrait :</p><table><tr><td>00</td><td>13</td><td>09</td></tr></table><p>Ne perdez pas votre colis de vue !</p>';
     FG.fils.avis201 = [{id: 'msg201', threadId: 'avis201', internalDate: String(Date.now()), labelIds: ['INBOX'],
@@ -58,7 +68,9 @@ try {
     const app = await ctx.newPage();
     await p.evaluate(() => window.JarvisServeur.commandes.relire());
     await p.waitForFunction(async () => (await window.JarvisServeur.commandes.lire())?.commandes.some(c => c.colis.numero === '6A00000000789'));
+    await p.waitForFunction(async () => !(await window.JarvisServeur.commandes.lire())?.lecture.enCours);
     FG.fils.avis201 = [];
+    for (const fil of filsAchat) delete FG.fils[fil];
     FG.recherche = null;
     await app.goto(BASE + '/?serveur#achats');
     await app.locator('#view .dm-seg button').filter({hasText: /^Commandes/}).click();
@@ -70,6 +82,12 @@ try {
       texte.includes('Atelier Exemple') && !texte.includes('001309') && texte.includes('Afficher le code') &&
       await app.locator('.cmd-pass strong').first().textContent({timeout: 1500}).catch(() => '') === '001309',
       JSON.stringify([texte.slice(0, 100), await app.locator('.cmd-codes').innerText()]));
+    await app.locator('#sheet .sheet-close').click();
+    const achat = app.locator('#view .cmd-card').filter({hasText: 'TEST4XY93PLM'});
+    const liste = await achat.allInnerTexts();
+    ok('Commandes en direct : une seule carte par sujet numéroté avec le marchand, le produit, le prix et le statut',
+      liste.length === 1 && /Radio de voyage/.test(liste[0]) && /42,50/.test(liste[0]) && /Expédiée/.test(liste[0]) &&
+      /Fnac/.test(liste[0]) && !/Camille Exemple/.test(liste[0]) && await app.locator('#view .cmd-card').count() === 2, JSON.stringify(liste));
     await app.close();
     delete FG.fils.avis201;
   }

@@ -450,6 +450,11 @@ if (M) try {
     const expediteur = msg('dest', 'ft', 'Votre colis est en cours de livraison', 'Expéditeur : JOUET EXEMPLE\nNuméro de suivi : 123456789012', '2026-11-28T08:00:00Z', FEDEX);
     const direct = banc([achat, expediteur]); await direct.C.lire();
     ok('FedEx : même expéditeur, une seule commande compatible', direct.C.etat().commandes.length === 1 && direct.C.etat().commandes[0].titre === 'Casque audio');
+    const avantValidation = direct.C.etat().commandes[0];
+    direct.C.marquer(avantValidation.id, 'livree');
+    const validees = banc([], {fichier: direct.fichier}).C.etat().commandes;
+    ok('valider la livraison ne sépare pas à nouveau le colis rapproché par son expéditeur',
+      validees.length === 1 && validees[0].finie && validees[0].colis.numero === '123456789012');
     const autre = {...achat, id: 'autre', threadId: 'tf', subject: 'Confirmation de commande #CAS200', plaintextBody: 'Article : Sac photo\nTransporteur : FedEx'};
     const ambigu = banc([achat, autre, expediteur]); await ambigu.C.lire();
     ok('deux achats distincts possibles : ne pas inventer le contenu', ambigu.C.etat().commandes.length === 3 && !ambigu.C.etat().doublons.length, JSON.stringify(ambigu.C.etat()));
@@ -587,6 +592,76 @@ if (M) try {
       /limite/.test(rate.body.error) && rate.body.mail.endsWith('/tcol'));
     accessible = true;
     ok('Colissimo : réessayer recharge le code', (await ouvrir(froid)).body.groupes[0]?.codes.join() === '008453');
+  }
+
+  /* Même achat, deux fils Gmail espacés de quatre semaines. Le sujet a déjà
+     identifié l'achat alors que l'avis signé par le client n'en dit pas le numéro. */
+  {
+    const {createSujets} = await import('../sujets.mjs');
+    const f1 = 'aaaa000000000001', f2 = 'aaaa000000000002', f3 = 'aaaa000000000003';
+    const sujet = {id: 's-achat', genre: 'unique', etat: 'en_cours', titre: 'Commande Fnac TEST4XY93PLM (expédition retardée)', liens: {fils: [f1, f2]}};
+    const m1 = msg('confirmation', f1, 'Confirmation de votre commande', 'Total : 42,50 €', '2026-11-01T10:00:00Z', {nom: 'L’équipe Fnac', sender: 'commandes@fnac.com'});
+    const m2 = msg('expedition', f2, 'Votre commande est expédiée', 'Article : Radio de voyage\nLivraison. Code de livraison : 007235', '2026-11-29T10:00:00Z', {nom: 'Camille Exemple', sender: 'contact@commerce-exemple.fr'});
+    const b = banc([m2, m1]); await b.C.lire();
+    const anciens = b.C.etat().commandes;
+    let C;
+    const S = createSujets({file: path.join(DIR, 'sujets-commandes.json'), now, commandes: {liste: () => C.fils()}});
+    S.brut().sujets.push(sujet);
+    const relire = () => createCommandes({file: b.fichier, now, sujets: () => S.sujetsCommandes(),
+      gmail: {lie: () => true, fil: async fil => ({messages: [m1, m2].filter(m => m.threadId === fil)})}});
+    C = relire();
+    const e = C.etat(), c = e.commandes[0];
+    ok('sujet unique : la référence commune répare les anciennes fiches sans relire Gmail et conserve le produit, le prix et la date d’achat',
+      anciens.length === 2 && e.commandes.length === 1 && !e.doublons.length && c.numero === 'TEST4XY93PLM' && c.marchand === 'Fnac' &&
+      c.titre === 'Radio de voyage' && c.total === 42.5 && c.commandeLe === '2026-11-01' && c.statut === 'expediee' &&
+      c.etapes.length === 2 && c.rapprochement && !JSON.stringify(e).includes('007235'), JSON.stringify(e));
+    const passe = await C.traiter('POST', '/api/commandes/codes', {id: c.id});
+    ok('la fiche et le sujet ont la même commande, les deux fils, le code et un identifiant stable',
+      C.fils().length === 1 && C.fils()[0].fils.length === 2 && Object.keys(S.parCommande()).join() === c.id &&
+      passe.body.groupes[0]?.codes[0] === '007235' && relire().etat().commandes[0].id === c.id);
+    sujet.genre = 'recurrent';
+    ok('un sujet récurrent ne suffit pas pour fusionner deux commandes', C.etat().commandes.length === 2);
+    sujet.genre = 'unique'; sujet.titre = 'Achats Fnac';
+    ok('un sujet général ne suffit pas pour fusionner deux commandes', C.etat().commandes.length === 2);
+    sujet.titre = 'Commande Fnac TEST4XY93PLM';
+    const autre = anciens.find(x => x.titre);
+    b.C.marquer(autre.id, 'livree');
+    C = relire();
+    const historique = C.etat().commandes;
+    ok('historique : garder le statut manuel de la seconde fiche, un seul achat livré, aucun code', historique.length === 1 && historique[0].main &&
+      historique[0].statut === 'livree' && (await C.traiter('POST', '/api/commandes/codes', {id: historique[0].id})).status === 404);
+    await C.traiter('POST', '/api/commandes/statut', {id: historique[0].id, statut: 'auto'});
+    ok('rendre la main aux mails après regroupement retire aussi le statut manuel du doublon', !relire().etat().commandes[0].finie);
+
+    const retire = await C.traiter('POST', '/api/commandes/retirer', {id: historique[0].id});
+    ok('retirer la fiche regroupée ne fait pas réapparaître son doublon au redémarrage', !retire.body.commandes.length && !relire().etat().commandes.length);
+    ok('une expédition retardée ne signifie pas que le colis est parti', lu('Votre commande : expédition retardée', '').genre === 'preparation');
+
+    const memeNumero = [ {...m1, subject: 'Confirmation de votre commande Fnac ABC57RT8V01X'},
+      {...m2, subject: 'Commande n° ABC57RT8V01X expédiée'},
+      msg('livraison', f3, 'Votre commande a été livrée', 'Merci', '2026-11-30T06:00:00Z',
+        {nom: 'Service clients Fnac', sender: 'service@fnac.com'}) ];
+    memeNumero[2].texteHtml = 'Commande Fnac | ABC57RT8V01X |';
+    const viaMail = banc(memeNumero); await viaMail.C.lire();
+    const fin = viaMail.C.etat().commandes;
+    ok('sans sujet : référence dans les objets et le HTML, changement d’expéditeur et livraison tardive donnent un seul achat passé',
+      fin.length === 1 && fin[0].finie && fin[0].statut === 'livree' && fin[0].titre === 'Radio de voyage' && fin[0].total === 42.5 && fin[0].etapes.length === 3);
+    const conflit = banc([{...m1, subject: 'Confirmation de commande TEST4XY93PLM'}, {...m2, subject: 'Commande AUTR4XY93PLM expédiée'}]);
+    await conflit.C.lire();
+    const non = createCommandes({file: conflit.fichier, now, gmail: {lie: () => true}, sujets: () => S.sujetsCommandes()});
+    ok('deux références explicites différentes restent séparées même dans le même sujet', non.etat().commandes.length === 2);
+    const recu = {...m1, subject: 'Confirmation de commande #FR8214', plaintextBody: 'Article : Radio de voyage\nLivraison prévue le 29 novembre 2026'};
+    const remise = {...m2, sender: 'noreply@colissimo.fr', addressDisplayNames: [{displayName: 'Colissimo'}],
+      subject: 'Votre colis a été livré', plaintextBody: 'Expéditeur : Fnac\nColis 6A00000000457'};
+    const passeFnac = await jouer([recu, remise], [[0]]);
+    passeFnac.C.marquer(passeFnac.C.etat().commandes[0].id, 'livree');
+    remise._cache = false;
+    await passeFnac.C.lire();
+    ok('une commande déjà validée absorbe aussi l’avis de livraison au jour prévu du même expéditeur',
+      passeFnac.C.etat().commandes.length === 1 && passeFnac.C.etat().commandes[0].statut === 'livree' && passeFnac.C.etat().commandes[0].colis.numero === '6A00000000457', JSON.stringify(passeFnac.C.etat()));
+    const court = banc([{...m1, subject: 'Confirmation de commande 12345'}, {...m2, subject: 'Commande 12345 expédiée'}]);
+    await court.C.lire();
+    ok('deux vendeurs peuvent réutiliser un numéro court', court.C.etat().commandes.length === 2);
   }
 
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');

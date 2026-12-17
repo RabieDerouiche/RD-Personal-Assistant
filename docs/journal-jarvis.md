@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.203.0 — Un seul achat pour la confirmation et l’expédition tardive
+
+Les sujets étaient ajoutés après le calcul de la liste des commandes. Le serveur compare désormais aussi leur référence lors du regroupement. La fiche indique la raison du rapprochement. Valider une livraison s’applique aussi aux colis rattachés, pour éviter de les retrouver séparément dans l’historique.
+
+Le banc mobile passe par le vrai serveur et deux mails fictifs espacés de quatre semaines. Il vérifie une seule carte avec le marchand, l’article, le prix et l’état de l’expédition. Le banc Commandes vérifie également la reprise des fiches enregistrées, la conservation du code et les cas où deux achats doivent rester distincts.
+
 ### 0.202.1 — Corriger les avis Colissimo et afficher le code déjà lu
 
 La formule « ne perdez pas votre colis de vue » pouvait remplacer le vrai expéditeur. La lecture privilégie maintenant le nom indiqué dans l’avis et la comparaison du contenu avec les articles de l’achat fonctionne aussi quand plusieurs commandes sont possibles.
