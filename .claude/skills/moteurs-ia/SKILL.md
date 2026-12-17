@@ -19,6 +19,7 @@ d'API facturée** (les variables `OPENAI_*`, `CODEX_API_KEY`, `GEMINI_API_KEY`, 
 | Le branchement (runClaude, discussion, page, routes `/api/moteurs`) | `jarvis-os/server/server.mjs` |
 | L'écran Réglages › IA | `essais/jarvis-os-maquette/index.html` (`iaCard`), banc `node essais/bancs.mjs ia` (iPhone simulé) |
 | La commande root (mémoire, Hermes du portail) et son installeur | `jarvis-os/agents/ia-basculer`, `jarvis-os/agents/ia-installer.sh`, banc `node essais/bancs.mjs ia-basculer` |
+| Le partage de la connexion de JARVIS (0.201.1) | `jarvis-os/agents/ia-partager`, même banc |
 | Faux programmes des bancs | `jarvis-os/server/tests/fake-moteur.mjs` |
 
 ## Comment ça marche
@@ -27,9 +28,11 @@ d'API facturée** (les variables `OPENAI_*`, `CODEX_API_KEY`, `GEMINI_API_KEY`, 
   rien de secret). Une unité `path` de root le voit changer et lance `ia-basculer`, qui ne sait faire que : la mémoire
   (fournisseur et modèle de son LLM), Hermes du portail (bloc `model:` et domaines OpenAI permis). OpenBot et Nod : état seulement.
   Panier relit le fichier avant chaque demande. Le compte rendu de root : `/var/lib/jarvis-ia/etat.json`, montré dans Réglages › IA.
-- Connexion : bouton « Connecter » de Réglages › IA (lien et code ; pour ChatGPT, il faut d'abord autoriser la connexion par code
-  d'appareil dans les réglages de sécurité de ChatGPT). Chaque compte du serveur (jarvis, memoire, hermes-portail, panier) se
-  connecte sous son nom : la connexion de JARVIS ne sert pas aux autres.
+- Connexion : **une seule fois par abonnement**, bouton « Connecter » de Réglages › IA (lien et code ; pour ChatGPT, autoriser
+  d'abord la connexion par code d'appareil dans les réglages de sécurité de ChatGPT). `ia-partager` (root) la donne aux comptes des
+  outils : Claude par un jeton d'un an (`claude setup-token`, vérifié par JARVIS, systemd le passe à memoire et panier, le lanceur du
+  portail à Hermes) ; ChatGPT par une copie SANS jeton de renouvellement (seul JARVIS renouvelle : entretien horaire) ; Gemini par
+  une copie. Un seul sens, toujours : rien n'est repris d'un autre compte. Lectures et écritures en tant que le compte (`runuser`).
 - Codex : `codex exec --json`, messages entiers (pas mot à mot : la voix démarre plus tard qu'avec Claude). agy : `agy -p
   --output-format stream-json`, réglages d'espace dans `.agents/`.
 
@@ -39,6 +42,9 @@ d'API facturée** (les variables `OPENAI_*`, `CODEX_API_KEY`, `GEMINI_API_KEY`, 
   format des fichiers `.agents/` et des permissions d'agy ; le trousseau d'agy sans session graphique.
 - Nod et l'abonnement ChatGPT : seul un article tiers le dit. OpenBot et Codex : son README le dit (« local Codex App Server »).
 - Aucun plafond de dépense par appel chez Codex et agy (le garde-fou « budget » de Claude n'a pas d'équivalent).
+- Partage : que Codex accepte une copie au jeton de renouvellement vide et à `last_refresh` dans le futur ; la durée du jeton d'accès
+  de ChatGPT (`partage.json`, `expire`) ; où agy garde sa connexion (`~/.gemini/oauth_creds.json` supposé) ; que le jeton de
+  `claude setup-token` marche avec Hermes (des erreurs 401 ont été signalées par d'autres en 2026) ; où Hermes lit la connexion Codex.
 
 ## Garde-fous
 

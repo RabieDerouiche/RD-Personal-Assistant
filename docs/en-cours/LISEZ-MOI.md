@@ -14,9 +14,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.0 ; Panier 1.28.0).**
-- *Fusionné dans main* (PR #528, `489c7e0` ; Panier : PR 38 de son dépôt) : `jarvis-os/server/moteurs.mjs`, aiguillage dans `server.mjs`, onglet Réglages › IA (v17.16), commande root `ia-basculer` et son installeur, skill `moteurs-ia`. Détail : `docs/jarvis-os.md`, 0.201.0. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
-- *Reste* : le compte rendu de la demande au serveur, envoyée le 17/12 à 14 h 50 (`docs/demandes-serveur-en-attente.md`, nᵒ 26) : installer Codex et agy, poser `ia-basculer`, vérifier les options des deux programmes et ce que Nod et OpenBot savent faire ; puis ses connexions (Réglages › IA › Connecter ; les comptes de la mémoire, du portail et de Panier à part).
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.1 ; Panier 1.28.1).**
+- *Sur le serveur* : 0.201.0 (demande nᵒ 26 faite le 17/12 : Codex et agy installés pour tous les comptes, `ia-basculer` posé ; deux écarts du kit corrigés en 0.201.1).
+- *0.201.1* : une connexion par abonnement, faite une fois dans Réglages › IA, que root (`ia-partager`) donne aux autres comptes ; `ia-basculer` ne réécrit plus un fichier déjà bon ; le kit donne à JARVIS le droit d'écrire dans `/var/lib/jarvis-ia`. Détail : `docs/jarvis-os.md`, 0.201.1. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
+- *Reste* : fusion de la 0.201.1 et de Panier 1.28.1, puis la demande nᵒ 27 (`docs/demandes-serveur-en-attente.md`), puis ses trois connexions (Réglages › IA › Connecter, une par abonnement).
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 

@@ -6124,7 +6124,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.16'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.17'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -10305,7 +10305,7 @@ void main(){
       d.append(boutons, msg);
       if (k && (k.enCours || k.message)) {
         const zone = h('div', {class: 'ia-connexion', style: 'display:grid;gap:6px;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line-2, rgba(255,255,255,.12))'});
-        if (k.url && k.enCours) zone.append(h('p', {style: 'margin:0', text: '1. Ouvre ce lien et connecte-toi avec le compte de ton abonnement :'}), h('a', {href: k.url, target: '_blank', rel: 'noopener noreferrer', style: 'word-break:break-all', text: k.url}));
+        if (k.url && k.enCours) zone.append(h('p', {style: 'margin:0;color:var(--muted,#9aa)', text: 'Une seule fois : cette connexion sert ensuite à tout le serveur (mémoire, Hermes, Panier).'}), h('p', {style: 'margin:0', text: '1. Ouvre ce lien et connecte-toi avec le compte de ton abonnement :'}), h('a', {href: k.url, target: '_blank', rel: 'noopener noreferrer', style: 'word-break:break-all', text: k.url}));
         if (k.code && k.enCours) zone.append(h('p', {style: 'margin:0', text: '2. Saisis ce code sur la page :'}), h('b', {class: 'ia-code', style: 'font:700 22px var(--mono, monospace);letter-spacing:2px;user-select:all', text: k.code}));
         if (k.collerCode && k.enCours && k.url) {
           const inp = h('input', {class: 'inp', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Code donné par la page', 'aria-label': 'Code d’autorisation', style: 'min-width:0'});
@@ -10371,10 +10371,12 @@ void main(){
       const d = h('details', {class: 'ia-eco', style: 'min-width:0', ...(ouvert.eco ? {open: true} : {})}, h('summary', {class: 'pick-label', style: 'padding:11px 0;cursor:pointer', text: 'Le reste de ton écosystème'}));
       d.ontoggle = () => { ouvert.eco = d.open; };
       for (const [k, X] of Object.entries(E.ecosysteme)) {
+        /* 0.201.1 : la connexion faite ici est partagée par root (ia-partager) : ce qui l'a reçue, ou pourquoi pas */
+        const partageDe = (f, compte) => { const P = E.ecoPartage && E.ecoPartage[f]; if (!f || !compte || !P) return ''; return P.ok && (P.comptes || []).includes(compte) ? ' Connexion partagée par ton assistant.' : P.ok ? '' : ' ' + String(P.message || ''); };
         const v = E.choix.ecosysteme[k], en = E.ecoFichier.outils[k] || {}, ne = X.peut.length === 1, fait = E.ecoEtat && E.ecoEtat.outils ? E.ecoEtat.outils[k] : null;
         d.append(h('div', {class: 'ia-eco-l', 'data-outil': k, style: 'display:grid;gap:4px;min-width:0;padding:8px 0;border-top:1px solid var(--line-2, rgba(255,255,255,.08))'}, h('b', {text: X.nom, style: 'font-size:14px'}),
           h('small', {class: 'muted', text: en.garde ? 'Ne bouge pas.' : 'Suit : ' + nom(en.fournisseur) + (v === 'suit' && en.fournisseur !== E.choix.actif ? ' (' + nom(E.choix.actif) + ' n’est pas possible pour lui)' : '') + (ne ? ' — son pont ne parle qu’à Claude.' : '')}),
-          fait ? h('small', {class: 'ia-eco-fait', style: fait.ok ? '' : 'color:#fbbf24', text: 'Sur ton serveur : ' + String(fait.message || '') + (fait.connecte === '0' ? ' Pas encore connecté sous son compte (' + String(fait.compte || '') + ').' : '')}) : null,
+          fait ? h('small', {class: 'ia-eco-fait', style: fait.ok ? '' : 'color:#fbbf24', text: 'Sur ton serveur : ' + String(fait.message || '') + partageDe(en.fournisseur, fait.compte)}) : null,
           select(X.nom, [['suit', 'Suit le moteur principal'], ...IDS.map((x) => [x, nom(x) + (X.peut.includes(x) ? (X.verifier && X.verifier.includes(x) ? ' (à vérifier)' : '') : ' (impossible)'), !X.peut.includes(x)]), ['garde', 'Ne bouge pas']], v, (val) => changer({ecosysteme: {...E.choix.ecosysteme, [k]: val}}, X.nom))));
       }
       d.append(h('small', {class: 'muted', text: 'Ces outils basculent par une commande de ton serveur, quelques secondes après ton choix.'}));

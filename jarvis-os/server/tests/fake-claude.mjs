@@ -6,8 +6,17 @@ import path from 'node:path';
 import os from 'node:os';
 const args = process.argv.slice(2);
 if (args[0] === 'mcp') { console.log('Checking MCP server health…\n\nclaude.ai Claude Docs: https://api.example/v1/pages/mcp - ✓ Connected\nclaude.ai Google Calendar: https://calendarmcp.example/mcp/v1 - ✓ Connected\nclaude.ai Google Sheets: https://sheetsmcp.example/mcp/v1 - ✓ Connected\nclaude.ai Gmail: https://gmailmcp.example/mcp/v1 - ✓ Connected'); process.exit(0); }
+/* `claude setup-token` (0.201.1) : un lien, le code collé, puis le jeton d'un an affiché ; « BON-CODE » seulement */
+if (args[0] === 'setup-token') {
+  console.log('Browser didn\'t open? Use the url below to sign in:\n\nhttps://claude.example/oauth/authorize?code=true&client_id=faux\n\nPaste code here if prompted >');
+  let t = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => { t += d; if (t.includes('\n')) fini(); }); process.stdin.on('end', fini);
+  function fini() { if (fini.f) return; fini.f = 1; if (t.trim() !== 'BON-CODE') { console.log('OAuth error: invalid code'); process.exit(1); }
+    console.log('✓ Long-lived authentication token created successfully!\n\nYour OAuth token (valid for 1 year):\n\n' + (process.env.FAKE_JETON || 'sk-ant-oat01-' + 'Faux_Jeton-0123456789'.repeat(3)) + '\n\nStore this token securely. You won\'t be able to see it again.'); process.exit(0); }
+  await new Promise(() => {});   /* le reste du faux ne tourne pas : la sortie se fait dans fini() */
+}
 if (args[0] === 'auth') { console.log(JSON.stringify({loggedIn: true, authMethod: 'claude.ai'})); process.exit(0); }
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+if (args[0] === '-p' && /REFUSE/.test(process.env.CLAUDE_CODE_OAUTH_TOKEN || '')) { out({type: 'result', subtype: 'success', is_error: true, result: 'API Error: 401 Invalid bearer token'}); process.exit(1); }
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const resume = opt('--resume'), sid = resume || 'sess-' + Math.random().toString(36).slice(2, 8), model = opt('--model');
 const allow = args.includes('--allowedTools') ? args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools')).join(',') : '';

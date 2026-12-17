@@ -767,3 +767,8 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - Nouvel onglet « IA » dans Réglages (carte `iaCard`) : moteur principal (Claude, ChatGPT, Gemini) avec son état ; par moteur, « Connecter » (lien, code, champ pour recoller un code), « Tester », modèles par palier (« Autre modèle… »), clé d'API pour ChatGPT et Gemini seulement ; par usage, moteur, palier, modèle et effort ; garde-fous de ChatGPT et Gemini ; l'écosystème (mémoire, Hermes, OpenBot, Panier, Nod) avec ce que root a fait. Commande « IA : moteur et modèles ».
 - `VERSION` passe à `'17.16'`. Testé : `node essais/bancs.mjs ia` (23 contrôles, iPhone 15 Pro simulé, faux programmes), captures relues.
 
+### 17/12/2026 — v17.17 (0.201.1), une connexion pour tout le serveur
+
+- Réglages › IA : à la connexion, « Une seule fois : cette connexion sert ensuite à tout le serveur » ; en face de chaque outil, « Connexion partagée par ton assistant » (ou pourquoi pas), lu dans `partage.json`.
+- `VERSION` passe à `'17.17'`. Testé : `node essais/bancs.mjs ia`.
+

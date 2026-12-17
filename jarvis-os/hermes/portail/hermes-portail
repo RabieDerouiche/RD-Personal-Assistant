@@ -73,6 +73,13 @@ chemin_hermes() {   # le PATH du Hermes portail : son Node et son npm à lui, pu
 ENVIRONNEMENT=(HOME="$H" USER="$U" LOGNAME="$U" LANG=C.UTF-8 HERMES_HOME="$HH" HERMES_MANAGED_DIR="$ETC"
   HTTPS_PROXY="http://127.0.0.1:$RELAIS" https_proxy="http://127.0.0.1:$RELAIS" NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1
   CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND="$H/.local/lib/claude-code/node_modules/.bin/claude" DISABLE_AUTOUPDATER=1)
+# 0.201.1 — le jeton d'un an de Claude, connecté une fois dans JARVIS (Réglages › IA) et posé par ia-partager dans /etc/jarvis-ia/claude.env
+# (root, 0600) : donné à l'agent seulement quand Hermes est sur Claude, vérifié par sa forme ; sans lui, sa propre connexion, comme avant.
+J_IA=/etc/jarvis-ia/claude.env
+if [ -f "$J_IA" ] && [ ! -L "$J_IA" ] && [ "$(stat -c %u "$J_IA")" = 0 ] && grep -q '^  provider: "claude-' "$ETC/config.yaml" 2>/dev/null; then
+  J_V="$(sed -n 's/^CLAUDE_CODE_OAUTH_TOKEN=\(sk-ant-oat[0-9][0-9]-[A-Za-z0-9_-]\{20,300\}\)$/\1/p' "$J_IA" | head -1)"
+  [ -z "$J_V" ] || ENVIRONNEMENT+=(CLAUDE_CODE_OAUTH_TOKEN="$J_V"); unset J_V
+fi
 comme_portail() { (cd "$H" && runuser -u "$U" -- env -i "${ENVIRONNEMENT[@]}" PATH="$(chemin_hermes)" TERM="${TERM:-xterm}" "$@") 7>&-; }   # 7 : le verrou des passages, jamais donné à l'agent
 
 # 0.102.0 (relecture de sécurité) — un seul passage à la fois. Toutes les tâches partagent la consigne ($H/.consigne), l'unité d'un passage

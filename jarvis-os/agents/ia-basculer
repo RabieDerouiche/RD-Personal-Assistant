@@ -7,8 +7,9 @@
 #     trois hôtes d'OpenAI ajoutés à sa liste de sortie (domaines), retirés au retour sur Claude ; jamais Gemini (AI Ultra seulement) ;
 #   - OpenBot et Nod : rien d'automatique (le fournisseur se choisit dans leur app) : leur état le dit ;
 #   - Panier : rien ici, il lit lui-même le fichier.
-# Toute autre valeur est refusée. Chaque outil se connecte à l'abonnement sous SON compte (une connexion par compte : Codex déconseille de
-# partager un auth.json) ; l'état de connexion est relu ici et rendu dans /var/lib/jarvis-ia/etat.json (lu par JARVIS, rien de secret).
+# Toute autre valeur est refusée. 0.201.1 : la connexion faite une fois dans JARVIS sert à tous ; ia-partager (lancé à la fin) la donne
+# aux comptes des outils, sans jamais rien reprendre d'eux (voir son en-tête). L'état est rendu dans /var/lib/jarvis-ia/etat.json et
+# partage.json (lus par JARVIS, rien de secret).
 # R : racine de simulation (banc) ; IA_SIMULER=1 : les commandes système sont écrites au lieu d'être lancées.
 set -euo pipefail
 R="${IA_RACINE:-}"; SIMU="${IA_SIMULER:-}"
@@ -18,6 +19,8 @@ HOTES_OPENAI="chatgpt.com auth.openai.com api.openai.com"
 faire() { if [ -n "$SIMU" ]; then printf 'SIMULÉ : %s\n' "$*" >> "$DIR/simule.log"; else "$@"; fi; }
 journal() { printf '[ia-basculer] %s\n' "$*"; }
 [ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { journal "à lancer par root."; exit 1; }
+# un passage à la fois (la surveillance peut le relancer pendant qu'il tourne)
+if [ -z "$SIMU" ]; then exec 9>/run/ia-basculer.lock; flock -w 120 9 || { journal "un autre passage tourne."; exit 1; }; fi
 [ -f "$CHOIX" ] && [ ! -L "$CHOIX" ] || { journal "pas de choix à appliquer."; exit 0; }
 
 # le choix, lu et VÉRIFIÉ par python (isolé) : une ligne « outil fournisseur modèle » par outil, ou « outil garde »
@@ -40,6 +43,8 @@ note() { ETATS[$1]="$2|$3|$4"; }   # outil fournisseur ok message
 
 # la copie d'origine d'un fichier, gardée une fois (le retour arrière à la main : la recopier)
 garde_copie() { [ -e "$1.avant-ia" ] || cp -p "$1" "$1.avant-ia"; }
+# 0.201.1 : un nom court de Claude (sonnet, opus, haiku) vaut le nom complet déjà posé (claude-sonnet-5-5) : rien à réécrire
+meme_modele() { [ "$1" = "$2" ] || { [ "$3" = claude ] && case "$1" in "claude-$2-"*) true ;; *) false ;; esac; }; }
 
 # ---------- mémoire ----------
 memoire() {
@@ -49,6 +54,8 @@ memoire() {
   [ "$m" != "-" ] || m="$( [ "$f" = claude ] && echo claude-sonnet-5-5 || echo '' )"
   local avant; avant="$(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$MEM_ENV" | head -1)"
   if [ "$avant" = none ]; then note memoire "$f" 0 "L'IA de la mémoire est coupée (install.sh ia d'abord)."; return; fi
+  local avant_m; avant_m="$(sed -n 's/^HINDSIGHT_API_LLM_MODEL=//p' "$MEM_ENV" | head -1)"
+  if [ "$avant" = "$prov" ] && { [ -z "$m" ] || meme_modele "$avant_m" "$m" "$f"; }; then note memoire "$f" 1 "Déjà sur $prov${avant_m:+ ($avant_m)}."; return; fi
   local tmp; tmp="$(mktemp "$(dirname "$MEM_ENV")/.env.XXXXXX")"
   grep -vE '^HINDSIGHT_API_LLM_(PROVIDER|MODEL)=' "$MEM_ENV" > "$tmp" || true
   { echo "HINDSIGHT_API_LLM_PROVIDER=$prov"; [ -z "$m" ] || echo "HINDSIGHT_API_LLM_MODEL=$m"; } >> "$tmp"
@@ -64,15 +71,17 @@ hermes() {
   case "$f" in claude) prov=claude-subscription-directsdk-experimental; def=sonnet ;; codex) prov=openai-codex; def="$m"; [ "$def" != "-" ] || def=gpt-6.2-sol ;; *) return ;; esac
   [ -f "$HP_CONF" ] || { note hermes "$f" 0 "Hermes du portail pas installé."; return; }
   local tmp; tmp="$(mktemp "$(dirname "$HP_CONF")/.config.XXXXXX")"
-  # seulement les deux lignes du bloc « model: » (le fichier est le modèle du dépôt, posé par install.sh)
-  awk -v p="$prov" -v d="$def" '
+  # seulement les deux lignes du bloc « model: », et seulement si leur valeur change (une ligne déjà bonne garde son commentaire)
+  awk -v p="$prov" -v d="$def" -v cl="$( [ "$f" = claude ] && echo 1 )" '
+    function val(l) { sub(/^  [a-z]+:[ \t]*/, "", l); sub(/[ \t]*#.*$/, "", l); gsub(/"/, "", l); return l }
     /^model:/ {b=1; print; next}
     b && /^[^ ]/ {b=0}
-    b && /^  provider:/ {print "  provider: \"" p "\""; next}
-    b && /^  default:/ {print "  default: \"" d "\""; next}
+    b && /^  provider:/ {if (val($0) == p) print; else print "  provider: \"" p "\""; next}
+    b && /^  default:/ {v = val($0); if (v == d || (cl && index(v, "claude-" d "-") == 1)) print; else print "  default: \"" d "\""; next}
     {print}' "$HP_CONF" > "$tmp"
   chmod 0644 "$tmp"; chown --reference="$HP_CONF" "$tmp" 2>/dev/null || true
-  if cmp -s "$tmp" "$HP_CONF"; then rm -f "$tmp"; else garde_copie "$HP_CONF"; mv "$tmp" "$HP_CONF"; fi
+  local dit="Passé sur"
+  if cmp -s "$tmp" "$HP_CONF"; then rm -f "$tmp"; dit="Déjà sur"; else garde_copie "$HP_CONF"; mv "$tmp" "$HP_CONF"; fi
   # sa liste de sortie : les hôtes d'OpenAI seulement quand il est sur ChatGPT
   if [ -f "$HP_DOM" ]; then
     local d2; d2="$(mktemp "$(dirname "$HP_DOM")/.domaines.XXXXXX")"
@@ -82,7 +91,7 @@ hermes() {
     chmod 0644 "$d2"; chown --reference="$HP_DOM" "$d2" 2>/dev/null || true
     if cmp -s "$d2" "$HP_DOM"; then rm -f "$d2"; else garde_copie "$HP_DOM"; mv "$d2" "$HP_DOM"; fi
   fi
-  note hermes "$f" 1 "Passé sur $prov ($def)."
+  note hermes "$f" 1 "$dit $prov ($def)."
 }
 
 while read -r outil f m; do
@@ -118,3 +127,6 @@ connecte() { # $1 compte, $2 fournisseur → 1/0/« ? »
   printf '}}\n'
 } > "$ETAT.tmp" && chmod 0644 "$ETAT.tmp" && mv "$ETAT.tmp" "$ETAT"
 journal "appliqué : $(echo "$lignes" | tr '\n' ';')"
+# 0.201.1 : la connexion de JARVIS, partagée (copie root du script ; dans le banc, celle du dépôt)
+P="${IA_PARTAGER:-/usr/local/sbin/ia-partager}"
+if [ -x "$P" ] || [ -n "$SIMU" ]; then python3 -I "$P" || journal "partage : échec (voir ci-dessus)."; else journal "partage : ia-partager absent."; fi
