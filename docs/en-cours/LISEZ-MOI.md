@@ -20,5 +20,6 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - *Fusionné* : 0.201.1 (PR #530, `75d85e6`) et Panier 1.28.1 (PR 39 de son dépôt).
 - *Reste* : le compte rendu de la demande nᵒ 27, envoyée le 17/12 (`docs/demandes-serveur-en-attente.md`), puis ses trois connexions (Réglages › IA › Connecter, une par abonnement).
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
+- *Aussi (17/12, autre session)* : Codex second administrateur du serveur (root, piloté par l'espace Codex de ChatGPT via un ordinateur hôte en SSH). Fait : rien sur le serveur ; demande nᵒ 28 (dossier de transmission) prête dans `docs/demandes-serveur-en-attente.md`. Reste : l'envoyer, puis l'accès SSH de Codex, `AGENTS.md` posé, verrou et journal, skill `codex-serveur`.
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
