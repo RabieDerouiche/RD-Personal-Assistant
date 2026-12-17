@@ -132,7 +132,7 @@ srv.listen(0, async () => {
       const bar = await p.evaluate(() => [...document.querySelectorAll('.fav-row .tab')].map((t) => t.dataset.tab));
       ok('barre : Aujourd’hui, Pour moi, l’orbe, Agenda, Espaces ; plus de poignée « Tout » ni de favoris', bar.join(',') === 'accueil,demandes,agenda,espaces' && await p.evaluate(() => !!document.querySelector('.fav-row > .talk-slot .jv-btn') && document.querySelector('.fav-row').children[3].classList.contains('talk-slot') && !document.querySelector('.fav-handle, .all-sheet') && /Aujourd’hui/.test(document.querySelector('.tab[data-tab="accueil"]').textContent)), bar.join(','));
       await p.tap('.tab[data-tab="espaces"]'); await p.waitForTimeout(600);
-      ok('Espaces : une tuile vivante par domaine (Argent, Achats, Voyages, Sorties, Papiers, Équipe) et Réglages', await p.evaluate(() => location.hash === '#espaces' && ['argent', 'achats', 'voyages', 'sorties', 'papiers', 'equipe'].every((k) => document.querySelector('.esp-tile[data-go="' + k + '"] .esp-v')) && !!document.querySelector('.esp-row[data-go="reglages"]') && /\d/.test(document.querySelector('.esp-tile[data-go="argent"] .esp-v').textContent)));
+      ok('Espaces : une tuile vivante par domaine (Argent, Achats, Voyages, Sorties, Papiers, Équipe) et Réglages', await p.evaluate(() => location.hash === '#espaces' && ['argent', 'achats', 'voyages', 'sorties', 'papiers', 'equipe'].every((k) => document.querySelector('.esp-tile[data-go="' + k + '"] .esp-v')) && !!document.querySelector('.esp-row[data-go="reglages"]') && !!document.querySelector('.esp-tile[data-go="argent"] .esp-v .rad-flou')));
       await p.screenshot({path: path.join(SH, 'espaces.png')});
       await p.tap('.esp-tile[data-go="papiers"]'); await p.waitForTimeout(600);
       ok('domaine ouvert depuis Espaces : Espaces reste allumé, « ‹ Espaces » dans l’en-tête', await p.evaluate(() => /papiers/i.test(document.getElementById('view-title').textContent) && document.querySelector('.tab[data-tab="espaces"]').getAttribute('aria-current') === 'page' && !document.getElementById('nav-back').hidden && /Espaces/.test(document.getElementById('nav-back').textContent)));
@@ -1098,14 +1098,16 @@ srv.listen(0, async () => {
     await seg(196, async () => {
       const q = await pageWith({}, '#espaces');
       const tuile = '#view .esp-tile[data-go="argent"]', montant = tuile + ' .esp-v', oeil = '#view .rad-prive';
-      const total = await q.textContent(montant);
-      await q.tap(oeil);
-      ok('Argent : toucher l’œil masque le total sans quitter Espaces', q.url().endsWith('#espaces') && /\d/.test(total) && !/\d/.test(await q.textContent(montant)));
       const flou = (sel) => q.evaluate((s) => {
         const e = document.querySelector(s + ' .rad-flou');
         return !!e && getComputedStyle(e, '::before').filter.startsWith('blur(') && e.offsetWidth > 0;
       }, sel);
-      ok('Argent : le montant de la tuile est flouté', await flou(montant));
+      ok('Argent : la tuile est floutée dès la première ouverture', await flou(montant) && !/\d/.test(await q.textContent(montant)));
+      await q.tap(oeil); await calme(q);
+      const total = await q.textContent(montant);
+      ok('Argent : toucher l’œil révèle le total sans quitter Espaces', q.url().endsWith('#espaces') && /\d/.test(total));
+      await q.tap(oeil); await calme(q);
+      ok('Argent : un deuxième appui remasque la tuile', await flou(montant));
       await q.screenshot({path: path.join(SH, 'argent-prive-espaces.png')});
       await q.tap(tuile);
       await calme(q);
@@ -1116,8 +1118,14 @@ srv.listen(0, async () => {
       };
       ok('Argent : reste, prélèvements et dépenses masqués en entrant', await masque());
       await q.screenshot({path: path.join(SH, 'argent-prive.png')});
+      await q.tap(oeil); await calme(q);
+      await q.evaluate(() => localStorage.setItem('jarvis.radar.reste', JSON.stringify({masquer: false})));
       await q.reload(); await prete(q);
-      ok('Argent : la confidentialité est gardée au rechargement', await masque());
+      ok('Argent : recharger remasque même avec un ancien choix visible', await masque());
+      await q.tap(oeil); await calme(q);
+      ok('Argent : le total est visible avant de quitter l’application', await q.textContent(resume + ' .rad-big') === total);
+      await q.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await calme(q);
+      ok('Argent : quitter l’application remasque le résumé', await masque());
       await q.tap(resume + ' .rad-deja-mois');
       await calme(q);
       ok('Argent : les totaux du mois restent masqués', await q.evaluate(() => {
@@ -1138,7 +1146,7 @@ srv.listen(0, async () => {
     });
     await seg(39, async () => {
       /* Radar (maquette du 21/11/2026, rubrique Argent) : prélèvements à venir, alertes, abonnements, total du mois, conseil Navigo ; données d'exemple */
-      { p = await page('#argent');
+      { p = await page('#argent'); await p.click('#view .rad-prive');
         const r0 = await p.evaluate(() => ({t: document.getElementById('view-title').textContent, k: (document.querySelector('.rad-hero .rad-k') || {}).textContent || '', big: (document.querySelector('.rad-hero .rad-big') || {}).textContent || '',
           chips: (document.querySelector('.rad-hero .mchips') || {}).textContent || '', segs: [...document.querySelectorAll('.rad-seg button')].map((x) => x.textContent), fixes: document.querySelectorAll('.rad-fixes').length,
           nav: (document.querySelector('.rad-nav b') || {}).textContent || '', large: document.documentElement.scrollWidth <= innerWidth + 1}));
@@ -1153,7 +1161,7 @@ srv.listen(0, async () => {
           return /Paiement en 4 fois · PayPal/i.test(c.querySelector('.nature').textContent) && /Boutique/.test(c.textContent) && /reste 59,10 € sur 118,20 €/.test(c.textContent) && /Échéance 4 sur 4/.test(c.textContent) && b.join() === 'Voir le paiement' && !/Je garde|Résilier|Comparer/.test(c.textContent); }));
         await p.evaluate(() => [...document.querySelectorAll('.rad-due')][0].querySelector('.row-actions button').click()); await p.waitForTimeout(500);
         const r1 = await p.evaluate(() => ({kept: document.querySelector('.rad-due').classList.contains('is-kept') && /gardé/.test(document.querySelector('.rad-due .nature').textContent), toast: [...document.querySelectorAll('.toast')].some((x) => /Gardé/.test(x.textContent))}));
-        await p.reload(); await p.waitForTimeout(1800); await avenir();
+        await p.reload(); await p.waitForTimeout(1800); await p.click('#view .rad-prive'); await avenir();
         const r2 = await p.evaluate(() => ({kept: document.querySelector('.rad-due').classList.contains('is-kept'), p: document.querySelector('.rad-hero .mchips').textContent}));
         ok('Radar : « Je garde » marque le prélèvement, prévient, et tient après un rechargement (plus qu\'une échéance à surveiller dans les 7 jours)', r1.kept && r1.toast && r2.kept && /1 échéance sous 7 jours/.test(r2.p), JSON.stringify([r1, r2]));
         await p.evaluate(() => [...document.querySelectorAll('.rad-seg button')].find((x) => /^Alertes/.test(x.textContent)).click()); await p.waitForTimeout(400);
@@ -1188,6 +1196,7 @@ srv.listen(0, async () => {
          23/11/2026 : paie le 28 (un samedi : avancée au vendredi 27) ; prélèvements du week-end et des jours fériés décalés au jour ouvré suivant. */
       { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT); const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push('reste à payer : ' + e.message));
         await q.clock.setFixedTime(new Date('2026-11-23T10:00:00')); await q.goto(base + '#argent'); await q.waitForTimeout(3000);
+        await q.click('#view .rad-prive');
         const rs = () => q.evaluate(() => ({k: document.querySelector('.rad-k').textContent, big: document.querySelector('.rad-big').textContent, p: document.querySelector('.rad-hero p').textContent,
           prog: document.querySelector('.rad-prog-l').textContent, w: document.querySelector('.rad-prog i').style.width, rows: [...document.querySelectorAll('.rad-fixes > .panel:first-child .rad-fx')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
           deja: (document.querySelector('.rad-deja summary') || {}).textContent || '', rules: document.querySelectorAll('.rad-rule').length, seg: (document.querySelector('.rad-seg button') || {}).textContent, large: document.documentElement.scrollWidth <= innerWidth + 1}));
@@ -1220,7 +1229,7 @@ srv.listen(0, async () => {
           await q.fill('.rad-form input[type="text"]', nom); await q.fill('.rad-form input[inputmode="decimal"]', mt); await q.fill('.rad-form input[type="number"]', j);
           await q.evaluate(() => document.querySelector('.rad-form button[type="submit"]').click()); await q.waitForTimeout(700); };
         await ajoute('Salle de sport', '29,90', '26');
-        const rc = await rs(); await q.reload(); await q.waitForTimeout(2500); const rd = await rs();
+        const rc = await rs(); await q.reload(); await q.waitForTimeout(2500); await q.click('#view .rad-prive'); const rd = await rs();
         ok('Reste à payer : une dépense fixe ajoutée (29,90 € le 26) compte tout de suite (191,53 €) ; l\'ajout et « fin du mois » tiennent après un rechargement', rc.big === '191,53 €' && rc.rules === 17 && rd.big === '191,53 €' && /fin du mois/.test(rd.k) && rd.seg === 'Fixes (17)', JSON.stringify([rc, rd]));
         await q.evaluate(() => [...document.querySelectorAll('.rad-to button')][0].click()); await q.waitForTimeout(300);
         await q.evaluate(() => [...document.querySelectorAll('.rad-act button')][1].click()); await q.waitForTimeout(700);
@@ -1342,6 +1351,7 @@ srv.listen(0, async () => {
           {id: 'tp', service: 'Téléphone (exemple)', cat: 'Télécoms', montant: 16, jour: 25, rythme: 'mensuel', source: 'mail', estime: true, variable: true, prochain: {date: '2026-11-26', montant: 87.5}}]})); } catch (e) { /* rien */ } });
         const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push('radar 0.51 : ' + e.message));
         await q.clock.setFixedTime(new Date('2026-11-23T10:00:00')); await q.goto(base + '#argent'); await q.waitForTimeout(3000);
+        await q.click('#view .rad-prive');
         const r = await q.evaluate(() => ({big: document.querySelector('.rad-big').textContent, rows: [...document.querySelectorAll('.rad-fixes > .panel:first-child .rad-fx')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
           rules: [...document.querySelectorAll('.rad-rule')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), large: document.documentElement.scrollWidth <= innerWidth + 1}));
         ok('Radar 0.51 : la facture du mois annoncée (87,50 € le 26/11) remplace l\'habituel (16 €, estimé) ; une dépense qui commence en janvier ne compte pas en novembre et le dit (« à partir du 15/01/2027 »)',
@@ -1370,6 +1380,7 @@ srv.listen(0, async () => {
         const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push('radar 0.56 : ' + e.message));
         await q.clock.setFixedTime(new Date('2026-11-23T10:00:00')); await q.goto(base + '#argent'); await q.waitForTimeout(3000);
         await q.evaluate(() => { window.__RADAR.alertes.push({id: 'zfs', date: '2026-11-23', type: 'silence', titre: 'Plus de facture', service: 'Salle (exemple)', montant: 29.9, fixe: 'fs', dernier: '2026-08-05', texte: 'Dernière facture le 05/08. Toujours d’actualité ?'}); });
+        await q.click('#view .rad-prive');
         const av = await q.evaluate(() => ({big: document.querySelector('.rad-big').textContent, rows: [...document.querySelectorAll('.rad-fixes > .panel:first-child .rad-fx')].map((x) => x.innerText.replace(/\s+/g, ' ').trim())}));
         await q.evaluate(() => [...document.querySelectorAll('.rad-seg button')].find((x) => /^Alertes/.test(x.textContent)).click()); await q.waitForTimeout(600);
         const al = await q.evaluate(() => { const a = document.querySelector('.rad-alert.is-silence'); return a ? {t: a.innerText.replace(/\s+/g, ' '), b: [...a.querySelectorAll('.row-actions button')].map((x) => x.textContent.trim())} : null; });
@@ -2088,14 +2099,14 @@ srv.listen(0, async () => {
          jour, comme le serveur : le 1er du mois il n'y a encore rien (0,00 €, pas de détail) et ils tombaient (exception comprise). La page
          s'ouvre donc le 15 du mois en cours à midi ; le 1er du mois a son contrôle à lui, juste après. */
       { const le = (j, hh) => { const d = new Date(); return +new Date(d.getFullYear(), d.getMonth(), j, hh, 0); };
-        { const q = await page('#argent', {horloge: le(1, 1)}); await q.waitForTimeout(800);
+        { const q = await page('#argent', {horloge: le(1, 1)}); await q.waitForTimeout(800); await q.click('#view .rad-prive');
           const un = await q.evaluate(() => { const b = document.querySelector('.rad-hero .rad-deja-mois'), D = window.__RADAR.mois.depense; if (b) b.click(); return {jour: new Date().getDate(), hero: b ? b.textContent : '', total: D.total, n: D.lignes.length, jusqua: D.jusqua}; });
           await jusqua(q, () => !!document.querySelector('#view .rad-mois .rad-depense')); await calme(q);
           const c1 = await q.evaluate(() => { const c = document.querySelector('#view .rad-mois .rad-depense'); return c ? {t: c.innerText, big: c.querySelector('.rad-big').textContent, det: !!c.querySelector('details'), lignes: c.querySelectorAll('.rad-dep-r').length} : null; });
           ok('0.93 : Argent, le 1er du mois à 1 h : « Déjà dépensé en <mois> : 0,00 € », « Rien de passé ni de noté pour l’instant », aucune dépense fixe encore passée, pas de détail vide, rien d’absent affiché',
             un.jour === 1 && un.total === 0 && un.n === 0 && un.jusqua === '' && /^Déjà dépensé en \S+ : 0,00\s€/.test(un.hero) && !!c1 && /^0,00\s€$/.test(c1.big) && /Rien de passé ni de noté pour l’instant\./.test(c1.t) && /Aucune dépense fixe n’est encore passée ce mois-ci\./.test(c1.t) && !c1.det && c1.lignes === 0 && !/null|undefined|NaN/.test(c1.t), JSON.stringify([un, c1 && {...c1, t: c1.t.slice(0, 200)}]));
           await q.context().close(); }
-        const q = await page('#argent', {horloge: le(15, 12)}); await q.waitForTimeout(800);
+        const q = await page('#argent', {horloge: le(15, 12)}); await q.waitForTimeout(800); await q.click('#view .rad-prive');
         const hero = await q.evaluate(() => { const b = document.querySelector('.rad-hero .rad-deja-mois'), D = window.__RADAR.mois.depense; return {t: b ? b.textContent : '', sous: !!(b && b.previousElementSibling && b.previousElementSibling.classList.contains('rad-prog-l')), nw: b ? b.querySelectorAll('.nw').length : 0, total: D.total, somme: Math.round((D.fixes + D.plans + D.courantes) * 100) / 100}; });
         const eurM = (n) => Number(n).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/[   ]/g, ' ') + ' €', plat = (t) => String(t).replace(/[  ]/g, ' ');
         ok('0.93 : Argent : la grande carte dit « Déjà dépensé en <mois> : <total> » sous « Déjà prélevé », montant insécable, égal aux dépenses fixes passées + dépenses courantes notées',

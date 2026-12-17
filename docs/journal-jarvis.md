@@ -743,3 +743,8 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - Sur la tuile Argent d’Espaces et dans la carte en haut d’Argent, l’œil active ou retire un flou doux. L’app garde le choix dans ce navigateur. Au premier usage, les montants restent visibles.
 - Le flou reprend la couleur du texte et laisse le symbole € net. Il remplace les chiffres dans le résumé, sur l’accueil et dans les totaux en haut de « Le mois ». Le lecteur d’écran annonce « Montant masqué ». Le détail des opérations reste accessible.
 - Vérification sur données fictives avec le segment 196 du banc mobile. Reste à vérifier sur iPhone réel après mise en ligne.
+
+### 0.198.1 — Confidentialité par défaut
+
+- La tuile Argent, le rappel de l’accueil et les résumés d’Argent démarrent floutés, y compris si la version précédente avait mémorisé les montants visibles. L’œil les révèle jusqu’au prochain appui, rechargement ou passage en arrière-plan.
+- Le segment 196 vérifie le premier affichage, le retour au flou avec un ancien réglage et la sortie de l’application. Les tests de calcul ouvrent explicitement l’affichage des montants.
