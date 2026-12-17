@@ -15,7 +15,7 @@ import {fileURLToPath} from 'node:url';
 const RACINE = process.env.SKILLS_RACINE || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILLS = path.join(RACINE, '.claude', 'skills');
 /* les skills d'agent ou d'outil IA ; une de plus = une ligne ici, sa skill, et sa ligne dans CLAUDE.md */
-const AGENTS = ['hermes', 'openbot', 'mausbot', 'orca', 'nod', 't3code', 'antigravity', 'serveur-jarvis', 'moteurs-ia'];
+const AGENTS = ['hermes', 'openbot', 'mausbot', 'orca', 'nod', 't3code', 'antigravity', 'serveur-jarvis', 'moteurs-ia', 'codex-serveur'];
 /* les dossiers de jarvis-os/ qui ne sont pas un agent (l'app, son serveur, ses services sans IA) */
 const NON_AGENTS = ['app', 'server', 'web', 'coffre', 'memoire', 'searxng', 'changedetection', 'laposte', 'trafic', 'ggdeals'];
 
