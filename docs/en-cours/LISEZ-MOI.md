@@ -23,6 +23,6 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
 - *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
-- *Aussi (17/12, autre session)* : Codex second administrateur du serveur (root, piloté par l'espace Codex de ChatGPT via un ordinateur hôte en SSH). Fait : rien sur le serveur ; demande nᵒ 30 (dossier de transmission) prête dans `docs/demandes-serveur-en-attente.md`. Reste : l'envoyer, puis l'accès SSH de Codex, `AGENTS.md` posé, verrou et journal, skill `codex-serveur`.
+- *Aussi (17/12, autre session)* : « Serveur Codex », Codex second administrateur du serveur (root, `codex remote-control` sur le serveur, service `codex-rc`, piloté depuis l'app ChatGPT). Fait : kit `jarvis-os/codex-serveur/` (banc 16 vert), skill `codex-serveur` ; demande nᵒ 30 prête (dossier de transmission, connexion de root, installation). Reste : l'envoyer, puis l'essai depuis l'iPhone (points « pas vérifié » de la skill).
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
