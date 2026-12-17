@@ -31,6 +31,9 @@ export function suiviDe(source, fedex) {
     const v = suite.match(/^(?:\d{4}[ -]\d{4}[ -]\d{4}|\d{3}[ -]\d{3}[ -]\d{3}[ -]\d{3}|[a-z0-9]{8,30})\b/i)?.[0]?.replace(/[ -]/g, '');
     if (v && numeroValide(v)) return v.toUpperCase();
   }
+  // Un reçu peut simplement répéter le numéro Colissimo sans libellé.
+  const colissimo = new Set((texte.match(/\b(?:6[AC]|8[A-Z])\d{11}\b/gi) || []).map(x => x.toUpperCase()));
+  if (colissimo.size === 1) return [...colissimo][0];
   if (fedex) {
     const n = texte.match(/\bfedex\b[^\n]{0,40}?(?:#|:|–|-)\s*(\d{12}|\d{15})\b/i);
     if (n) return n[1];
@@ -39,11 +42,23 @@ export function suiviDe(source, fedex) {
   return ids.size === 1 ? [...ids][0] : '';
 }
 
-const exp = /(?:^|[\n|])\s*(?:exp[ée]diteur|envoy[ée] par|exp[ée]di[ée] par|shipper|shipped by|sender|ship from|from)\s*[:|\n]+\s*([^\n|<>]{2,65})/i;
-const provenance = /\b(?:colis|envoi|exp[ée]dition|shipment|package|parcel)\s+(?:en provenance de|de la part de|de chez|exp[ée]di[ée] par|from|de)\s+([^\n|<>]{2,55}?)(?=\s+(?:est|sera|a [ée]t[ée]|arrive|is|has|was|will)\b|[.!]?\s*(?:[\n|]|$))/i;
+const exp = /(?:^|[\n|])\s*(?:exp[ée]diteur(?: du colis)?|envoy[ée] par|exp[ée]di[ée] par|shipper|shipped by|sender|ship from|from)\s*[:|\n]+\s*([^\n|<>]{2,65})/gi;
+const avis = /\b[Vv]otre colis\s+(?:n[°º]\s*[A-Z0-9]{8,30}\s+)?([A-ZÀ-Ý0-9][^.|\n!]{1,50}?)(?=\s+(?:est|sera|a été|arrive|vous attend|va (?:vous )?être)(?![\wÀ-ÿ])|\s*[.!|])/g;
+const provenance = /\b(?:colis|envoi|exp[ée]dition|shipment|package|parcel)\s+(?:en provenance de|de la part de|de chez|exp[ée]di[ée] par|from|de)\s+([^\n|<>]{2,55}?)(?=\s+(?:est|sera|a [ée]t[ée]|arrive|is|has|was|will)\b|[.!]?\s*(?:[\n|]|$))/gi;
+export function expediteurValide(nom) {
+  return /[a-zà-ÿ]/i.test(nom) && !/@|https?:|\d{5}|\b(?:fedex|colissimo|chronopost|la poste|votre|your|suivi|tracking|livraison|delivery|colis|retrait)\b/i.test(nom) &&
+    !/^(?:(?:de )?vue|est|sera|arrive|disponible|en transit|vous attend|n[°º]|exp[ée]diteur|inconnu|non renseign[ée])(?:\b|$)/i.test(nom);
+}
 export function expediteurDe(source) {
-  const nom = (source.match(exp) || source.match(provenance))?.[1]?.trim();
-  return nom && !/@|https?:|\d{5}|\bfedex\b|\b(?:votre|your|suivi|tracking|livraison|delivery)\b/i.test(nom) ? nom : '';
+  // « Ne perdez pas votre colis de vue » est un pied de page, même placé avant l'avis.
+  const texte = source.replace(/[\u00a0\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '');
+  for (const re of [exp, avis, provenance]) {
+    for (const m of texte.matchAll(re)) {
+      const nom = m[1].trim().replace(/[.!]+$/, '').trim();
+      if (expediteurValide(nom)) return nom;
+    }
+  }
+  return '';
 }
 export function contenuDe(source) {
   const nom = source.match(/(?:^|[\n|])\s*(?:contenu(?: du colis| de l['’]envoi)?|description (?:du contenu|des marchandises|du colis)|marchandises?|package contents|contents|goods description|commodity description|item description|article|produit)\s*[:|\n]+\s*([^|\n<>]{3,110})/i)?.[1]?.trim();

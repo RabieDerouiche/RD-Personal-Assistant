@@ -49,6 +49,10 @@ try {
   ok('garde-fou sans équivalent : « Traduit » grisé', await p.evaluate(() => document.querySelector('.ia-garde[data-garde="codex-budget"] option[value="traduit"]').disabled));
   await p.selectOption('.ia-garde[data-garde="codex-outils"] select', 'consigne'); await p.waitForTimeout(900);
   ok('garde-fou réglé : enregistré', (await api('/api/moteurs?statuts=0')).j.choix.gardes.codex.outils === 'consigne');
+  /* 0.202.0 : le relais, choisi sous le moteur principal (le principal lui-même grisé) */
+  ok('relais : proposé, le moteur principal grisé', await p.evaluate(() => { const s = document.getElementById('ia-relais'); return !!s && s.querySelector('option[value="codex"]').disabled && !s.querySelector('option[value="claude"]').disabled; }));
+  await p.selectOption('#ia-relais', 'claude'); await p.waitForTimeout(900);
+  ok('relais : enregistré', (await api('/api/moteurs?statuts=0')).j.choix.relais === 'claude');
   /* connexion de ChatGPT : le lien et le code */
   await p.evaluate(() => { const d = document.querySelector('.ia-moteur[data-moteur="codex"]'); d.open = true; d.dispatchEvent(new Event('toggle')); });
   await p.tap('.ia-moteur[data-moteur="codex"] [data-geste="connecter"]'); await p.waitForTimeout(2500);

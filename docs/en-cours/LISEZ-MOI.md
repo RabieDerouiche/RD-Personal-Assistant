@@ -12,14 +12,15 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
+**Commandes, 0.202.1 (17/12/2026)**. Les bancs vérifient la lecture des avis Colissimo et des codes en mode serveur avec Gmail fictif. L’installation sur le serveur privé et la lecture des vrais avis restent à vérifier. Voir `docs/jarvis-os.md`.
+
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.1 ; Panier 1.28.1).**
-- *Sur le serveur* : 0.201.0 (demande nᵒ 26 faite le 17/12 : Codex et agy installés pour tous les comptes, `ia-basculer` posé ; deux écarts du kit corrigés en 0.201.1).
-- *0.201.1* : une connexion par abonnement, faite une fois dans Réglages › IA, que root (`ia-partager`) donne aux autres comptes ; `ia-basculer` ne réécrit plus un fichier déjà bon ; le kit donne à JARVIS le droit d'écrire dans `/var/lib/jarvis-ia`. Détail : `docs/jarvis-os.md`, 0.201.1. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
-- *Fusionné* : 0.201.1 (PR #530, `75d85e6`) et Panier 1.28.1 (PR 39 de son dépôt).
-- *Reste* : le compte rendu de la demande nᵒ 27, envoyée le 17/12 (`docs/demandes-serveur-en-attente.md`), puis ses trois connexions (Réglages › IA › Connecter, une par abonnement).
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
+- *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
+- *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
+- *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
-- *Aussi (17/12, autre session)* : Codex second administrateur du serveur (root, piloté par l'espace Codex de ChatGPT via un ordinateur hôte en SSH). Fait : rien sur le serveur ; demande nᵒ 28 (dossier de transmission) prête dans `docs/demandes-serveur-en-attente.md`. Reste : l'envoyer, puis l'accès SSH de Codex, `AGENTS.md` posé, verrou et journal, skill `codex-serveur`.
+- *Aussi (17/12, autre session)* : Codex second administrateur du serveur (root, piloté par l'espace Codex de ChatGPT via un ordinateur hôte en SSH). Fait : rien sur le serveur ; demande nᵒ 30 (dossier de transmission) prête dans `docs/demandes-serveur-en-attente.md`. Reste : l'envoyer, puis l'accès SSH de Codex, `AGENTS.md` posé, verrou et journal, skill `codex-serveur`.
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 

@@ -6124,7 +6124,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.17'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.18'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -10293,6 +10293,16 @@ void main(){
       return h('button', {type: 'button', role: 'radio', 'aria-checked': String(oui), 'data-moteur': f, class: 'btn sm' + (oui ? '' : ' ghost'), style: 'min-height:56px;display:grid;gap:2px;min-width:0',
         onclick: () => { if (!oui) changer({actif: f}, 'Moteur principal : ' + nom(f)); }}, h('span', {text: nom(f), style: 'font-weight:700'}), h('small', {text: !statuts[f] ? '…' : statuts[f].connecte ? 'Connecté' : 'Pas connecté', style: 'font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
     }));
+    /* 0.202.0 — le relais : si le moteur principal refuse pour de bon (abonnement fini, connexion expirée), tout passe seul sur celui-ci ;
+       jamais pour une panne passagère ni une limite d'usage ; jamais de retour tout seul. La dernière bascule faite seule est annoncée ici. */
+    const blocRelais = () => {
+      const b = E.choix.bascule, act = E.choix.actif;
+      const d = h('div', {class: 'ia-relais', style: 'display:grid;gap:6px;min-width:0'},
+        select('Relais si le moteur principal refuse', [['', 'Pas de relais'], ...IDS.map((f) => [f, 'Relais : ' + nom(f), f === act])], E.choix.relais || '', (v) => changer({relais: v}, v ? 'Relais : ' + nom(v) : 'Relais coupé'), 'ia-relais'),
+        h('p', {class: 'muted', style: 'margin:0', text: 'Si ' + nom(act) + ' refuse pour de bon (abonnement fini, connexion expirée), ton assistant et tout l’écosystème passent seuls sur le relais, et tu es prévenu. Jamais pour une panne passagère ni une limite d’usage. Le relais doit être connecté.'}));
+      if (b) d.prepend(h('p', {class: 'ia-bascule', role: 'status', style: 'margin:0;padding:8px 10px;border-radius:10px;background:rgba(255,170,0,.14)', text: 'Passé seul sur ' + nom(b.vers) + ' le ' + new Date(b.at).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) + ' : ' + nom(b.de) + ' refusait. Pour revenir, choisis ' + nom(b.de) + ' ci-dessus.'}));
+      return d;
+    };
     /* un moteur : connexion, essai, modèles par palier, clé d'API */
     const blocMoteur = (f) => {
       const F = E.fournisseurs[f], k = F.connexion, msg = h('p', {class: 'muted ia-note', style: 'margin:0', text: notes[f] || ''}), dire = (t) => { notes[f] = t; msg.textContent = t; };
@@ -10385,7 +10395,7 @@ void main(){
     let suivi = 0;
     function suivre(f) { clearTimeout(suivi); suivi = setTimeout(async () => { const r = await JS.moteurs.etat(false); if (!r) return; E = r; const k = r.fournisseurs[f].connexion; if (k && !k.enCours) { await relire(); return; } paint(); suivre(f); }, 3000); }
     function paint() {
-      corps.replaceChildren(h('small', {class: 'pick-label', text: 'Moteur principal'}), ligneRadio(), ...IDS.map(blocMoteur), blocUsages(), blocGardes(), blocEco());
+      corps.replaceChildren(h('small', {class: 'pick-label', text: 'Moteur principal'}), ligneRadio(), blocRelais(), ...IDS.map(blocMoteur), blocUsages(), blocGardes(), blocEco());
     }
     card.append(h('p', {class: 'muted', style: 'margin:0', text: 'Toujours par tes abonnements, chacun par son programme officiel sur ton serveur. Un changement vaut dès la demande suivante, partout dans JARVIS.'}), corps, out);
     paint(); relire();
@@ -14203,7 +14213,7 @@ void main(){
        détail du prix, le colis (transporteur, numéro de suivi), la chronologie mail par mail (heure, qui l'a écrit, le mail), la facture jointe */
     function boutonCode(c) {
       if (c.finie || !RANG[c.statut] || c.statut === 'livree') return null;
-      const b = btn(c.codeDisponible ? 'Afficher le code' : enRelais(c) ? 'Code de retrait' : 'Code de livraison',
+      const b = btn(c.codeDisponible ? 'Afficher le code' : 'Chercher un code',
         () => codesColis(c), 'sm cmd-code' + (c.codeDisponible ? ' main' : ''), 'tag');
       b.setAttribute('aria-haspopup', 'dialog');
       return b;
@@ -14215,18 +14225,15 @@ void main(){
         say: titre(c) + (c.retraitJusqua ? ' · À retirer avant le ' + jj(c.retraitJusqua) + ' inclus' : ''), actions: [], extraTop: () => box});
       $('sheet').scrollTop = 0;
       let r;
-      try { r = SRV_OS ? await cmdAPI().codes(c.id) : {groupes: window.__CODES_COLIS?.[c.id] || []}; } catch { /* erreur réseau */ }
+      try {
+        if (!SRV_OS) r = {groupes: window.__CODES_COLIS?.[c.id] || []};
+        else if (!cmdAPI()?.codes) r = {error: 'Recharge l’application pour accéder aux codes.'};
+        else r = await cmdAPI().codes(c.id);
+      } catch { r = {error: 'Serveur JARVIS injoignable. Vérifie ta connexion.'}; }
       if (!box.isConnected) return;
       box.replaceChildren();
-      if (!r?.groupes || r.incomplet) {
-        box.append(h('small', {text: r?.error || 'Certains mails sont inaccessibles pour le moment.'}), btn('Réessayer', () => codesColis(c), 'sm'));
-      }
-      if (!r?.groupes?.length) {
-        if (r?.groupes && !r.incomplet) box.append(h('small', {text: 'Aucun code trouvé pour le moment. Je vérifierai les prochains mails de cette commande.'}));
-        const mail = lien(recent(c).find(e => e.mail)?.mail || c.mail?.url);
-        if (mail) box.append(mail);
-      }
-      for (const g of r?.groupes || []) {
+      const groupes = Array.isArray(r?.groupes) ? r.groupes : [];
+      for (const g of groupes) {
         const pass = h('section', {class: 'cmd-pass'},
           h('small', {text: [g.suivi && 'Colis ' + g.suivi, g.le && 'Mail du ' + jj(g.le)].filter(Boolean).join(' · ')}),
           g.codes.map(code => h('strong', {text: code})));
@@ -14242,6 +14249,15 @@ void main(){
         const mail = lien(g.mail);
         if (mail) pass.append(mail);
         box.append(pass);
+      }
+      if (!Array.isArray(r?.groupes) || r.incomplet) {
+        box.append(h('small', {text: r?.error || 'Réponse incomplète du serveur JARVIS.'}), btn('Réessayer', () => codesColis(c), 'sm'));
+      } else if (!groupes.length) {
+        box.append(h('small', {text: 'Aucun code trouvé pour le moment. Je vérifierai les prochains mails de cette commande.'}));
+      }
+      if (!groupes.length || r?.incomplet) {
+        const mail = lien(r?.mail || c.mailCode || recent(c).find(e => e.mail)?.mail || c.mail?.url);
+        if (mail) box.append(mail);
       }
     }
     const inconnu = c => c.transportSeul && !c.titre && !princ(c);

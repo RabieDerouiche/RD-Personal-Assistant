@@ -486,6 +486,8 @@ if (M) try {
     const sac = achat('AA100', 'Sac à dos', 'Livraison prévue le 1 décembre 2026');
     const livre = achat('AA200', 'Livre sonore', 'Livraison prévue le 30 novembre 2026');
     const seul = (etat, titre) => etat.commandes.filter(c => c.colis.numero === '123456789012').length === 1 && etat.commandes.find(c => c.colis.numero === '123456789012')?.titre === titre;
+    const parContenu = await jouerAuto([sac, livre, avis('Expéditeur : JOUET EXEMPLE SAS\nContenu : Sac à dos')]);
+    ok('automatique : le contenu départage les commandes sans interrompre la lecture', parContenu.commandes.length === 2 && seul(parContenu, 'Sac à dos'));
     const parDate = await jouerAuto([sac, livre, avis('Expéditeur : JOUET EXEMPLE SAS')]);
     ok('automatique : deux commandes chez le même expéditeur, la date annoncée départage', parDate.commandes.length === 2 && seul(parDate, 'Livre sonore') && !parDate.doublons.length, JSON.stringify(parDate));
     const parRef = await jouerAuto([sac, livre, avis('Shipper: Entrepôt Nord\nShipper reference: AA100')]);
@@ -525,6 +527,66 @@ if (M) try {
       prompts.length === 1 && prompts[0].includes('puzzle') && !JSON.stringify([recherches, prompts, e]).includes('120034'), JSON.stringify([recherches,e]));
     const codes = await b.traiter('POST', '/api/commandes/codes', {id: e.commandes[0].id});
     ok('automatique : le code de l’avis reste accessible dans la fiche de l’achat retrouvé', codes.body.groupes[0]?.codes[0] === '120034');
+  }
+
+  /* 0.202 — avis Colissimo, lettres déjà indexées et indisponibilité de Gmail. */
+  {
+    const {indicesColis} = await import('../codes-colis.mjs');
+    const {expediteurDe} = await import('../identification-colis.mjs');
+    const pied = 'Ne perdez plus votre colis de vue !';
+    const pub = 'Scannez ce QR code pour télécharger notre application.';
+    ok('Colissimo : ignorer le pied de page et continuer la recherche du nom', !expediteurDe(pied) &&
+      expediteurDe(pied + '\nVotre colis Maison Exemple est en transit.') === 'Maison Exemple' &&
+      expediteurDe(pied + '\nVotre colis de chez Atelier Indigo est en route.') === 'Atelier Indigo' &&
+      expediteurDe('Expéditeur : Colissimo\nExpéditeur : Maison Exemple') === 'Maison Exemple');
+    const extraire = texteHtml => indicesColis({subject: 'Votre colis est en cours de livraison', texteHtml});
+    ok('Colissimo : chiffres par paires ou par cellules et remise au facteur', extraire('Code de retrait de votre colis : | 01 | 23 | 45 |').codes.join() === '012345' &&
+      extraire('Votre code à 6 chiffres : 0 | 1 | 2 | 3 | 4 | 5 |').codes.join() === '012345' &&
+      extraire('Code à communiquer au facteur : 0099').codes.join() === '0099');
+    ok('Colissimo : le QR de l’application, une mention ou un suivi ne valent pas un code', !indicesColis({subject: 'Colis en livraison', plaintextBody: pub,
+      images: [{src: 'cid:qr', alt: 'QR code'}], attachments: [{cid: 'qr', filename: 'qrcode.png', mimeType: 'image/png'}]}).present &&
+      !extraire('Présentez votre QR code.').present && !extraire('Code : 6A00000000789').present);
+    const avis = msg('mcol', 'tcol', 'Votre colis vous attend !', 'N° du colis 6A00000000789\n' + pied + '\n' + pub, '2026-11-28T07:00:00Z', POSTE);
+    const premier = banc([avis]);
+    await premier.C.lire();
+    const c = premier.C.etat().commandes[0];
+    ok('Colissimo : aucun nom inventé et aucun bouton actif pour un QR publicitaire', !c.expediteur && !c.codeDisponible && c.marchand === 'Colis Colissimo');
+    const nouveau = msg('new', 'independant', 'Votre passage', '6A00000000789. Code de remise : 001723', '2026-11-29T08:00:00Z', POSTE);
+    const autre = {...nouveau, id: 'autre', plaintextBody: 'Colis 6A00000000854. Code de remise : 981234'};
+    const secours = createCommandes({file: premier.fichier, now, gmail: {lie: () => true,
+      chercher: async q => ({threads: q.includes('"6A00000000789"') ? [{id: 'independant'}] : []}),
+      fil: async () => ({messages: [autre, nouveau]})}});
+    const trouve = await secours.traiter('POST', '/api/commandes/codes', {id: c.id});
+    ok('Colissimo : au clic, trouver un code dans un autre fil par le suivi exact et écarter un autre colis du même fil',
+      trouve.body.groupes.length === 1 && trouve.body.groupes[0].codes.join() === '001723' && trouve.body.groupes[0].mail.endsWith('/independant'));
+    const fichier = premier.fichier, avant = JSON.parse(fs.readFileSync(fichier));
+    Object.assign(avant.recs[0], {expediteur: 'vue', aCode: true});
+    delete avant.recs[0].avisLu;
+    fs.writeFileSync(fichier, JSON.stringify(avant));
+    avis.texteHtml = 'Votre colis Maison Exemple est disponible en point de retrait.\nCode de retrait : | 00 | 84 | 53 |';
+    let actif = true, accessible = true, appels = 0;
+    const gmail = {lie: () => actif, chercher: async () => ({threads: []}), fil: async () => {
+      appels++;
+      if (!accessible) throw new Error('Quota exceeded');
+      return {messages: [avis]};
+    }};
+    const reprise = () => createCommandes({file: fichier, gmail, now});
+    const module = reprise(), ouvrir = x => x.traiter('POST', '/api/commandes/codes', {id: c.id});
+    ok('Colissimo : dès le démarrage retirer le faux nom et la promesse de code', !module.etat().commandes[0].expediteur && !module.etat().commandes[0].codeDisponible);
+    await module.lire();
+    accessible = false;
+    const fiche = module.etat().commandes[0], lu = await ouvrir(module);
+    ok('Colissimo : relire un ancien fil actif hors des résultats Gmail, garder le code disponible sans relecture au clic', appels === 1 &&
+      fiche.marchand === 'Maison Exemple' && fiche.codeDisponible && lu.body.groupes[0]?.codes.join() === '008453' && !lu.body.incomplet &&
+      !/008453|00 \| 84/.test(JSON.stringify(fiche) + fs.readFileSync(fichier, 'utf8')));
+    actif = false;
+    ok('Colissimo : aucun code après déconnexion', (await ouvrir(module)).status === 409 && !module.etat().commandes[0].codeDisponible);
+    actif = true;
+    const froid = reprise(), rate = await ouvrir(froid);
+    ok('Colissimo : cause et lien vers le bon avis quand Gmail est limité après redémarrage', rate.body.incomplet && !rate.body.groupes.length &&
+      /limite/.test(rate.body.error) && rate.body.mail.endsWith('/tcol'));
+    accessible = true;
+    ok('Colissimo : réessayer recharge le code', (await ouvrir(froid)).body.groupes[0]?.codes.join() === '008453');
   }
 
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
