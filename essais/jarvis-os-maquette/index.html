@@ -13970,7 +13970,8 @@ void main(){
     function cmdLoad(force) {
       const api = cmdAPI();
       if (!cmdOn() || CMD.loading || (!force && CMD.data && Date.now() - CMD.at < 30000)) return CMD.loading;
-      CMD.loading = (api ? api.lire() : Promise.resolve(JSON.parse(JSON.stringify(window.__COMMANDES)))).then(cmdPrend).catch(() => {})
+      const avant = CMD.data;
+      CMD.loading = (api ? api.lire() : Promise.resolve(JSON.parse(JSON.stringify(window.__COMMANDES)))).then(d => { if (CMD.data === avant) cmdPrend(d); }).catch(() => {})
         .finally(() => { CMD.at = Date.now(); CMD.loading = null; if (TAB === 'achats' || TAB === 'demandes') renderView(true); try { header(); } catch (e) { /* rien */ } });
       return CMD.loading;
     }
@@ -13986,7 +13987,7 @@ void main(){
        produit principal ») : le titre est le produit principal (le serveur le choisit : le plus cher) ; les autres articles sont comptés à part */
     const arts = (c) => (c.articles || []).filter((x) => x && x.nom), princ = (c) => arts(c).find((x) => x.principal) || arts(c)[0] || null;
     /* 0.135.0 (« dans le nom il rajoute commande… commande chez, ça ne sert à rien ») : sans article ni nom, le titre est le vendeur, jamais « Commande chez … » */
-    const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
+    const titre = (c) => c.titre || (princ(c) ? princ(c).nom : c.transportSeul ? 'Contenu à identifier' : c.marchand || (c.transporteur ? 'Colis ' + c.transporteur : 'Colis'));
     const autres = (c) => Math.max(0, typeof c.autres === 'number' ? c.autres : arts(c).length - 1);
     const quand = (e) => jj(e.le) + (e.heure ? ' à ' + e.heure : ''), recent = (c) => (c.etapes || []).slice().sort((a, b) => (a.le + (a.heure || '') < b.le + (b.heure || '') ? 1 : -1));
     /* 0.151.0 : la photo de l'article, prise dans le mail de commande et gardée par le serveur (un nom de fichier, lu avec la clé de l'appareil) ;
@@ -14005,6 +14006,7 @@ void main(){
       + '.cmd-id{display:grid;gap:4px;min-width:0;justify-items:start}.cmd-id small{font-size:12.5px;color:var(--muted)}.cmd-id b{font:600 16px/1.25 var(--display);overflow-wrap:anywhere}'
       + '.cmd-st{font:600 11.5px var(--sans);letter-spacing:.03em;padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--c2),.5);color:rgb(var(--c2));background:rgba(var(--c1),.1);white-space:nowrap}.cmd-st.lui{border-color:rgba(var(--warn),.55);color:#fde68a;background:rgba(var(--warn),.1)}.cmd-st.fin{border-color:var(--line-2);color:var(--muted);background:none}'
       + '.cmd-faits{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cmd-faits li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:start;font-size:13.5px;line-height:1.35;color:var(--muted)}.cmd-faits .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:rgb(var(--c2));background:rgba(var(--c1),.12)}.cmd-faits .ic svg{width:13px;height:13px}.cmd-faits b{color:var(--fg);font-weight:600}'
+      + '.cmd-identifier{min-width:0;gap:14px}.cmd-identifier input,.cmd-choix{display:grid;gap:4px;width:100%;min-height:48px;box-sizing:border-box;padding:12px;border-radius:12px;text-align:left;background:rgba(var(--c1),.08);border:1px solid var(--line-2);color:var(--fg);font:500 16px/1.35 var(--sans);overflow-wrap:anywhere}.cmd-choix small{color:var(--muted);font-size:13px}.cmd-identifier button{cursor:pointer;min-height:44px}.cmd-faits li span{overflow-wrap:anywhere}.cmd-id small{overflow-wrap:anywhere}'
       + '.cmd-codes,.cmd-pass{display:grid;gap:12px;min-width:0;text-align:center;overflow-wrap:anywhere}.cmd-pass{border:1px solid var(--line-2);border-radius:18px;padding:14px}.cmd-codes small{color:var(--muted);font-size:13px}'
       + '.cmd-pass strong{font:700 clamp(26px,9vw,42px)/1.2 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.08em;user-select:text;-webkit-user-select:text}.cmd-pass img{box-sizing:border-box;width:100%;max-width:330px;max-height:42vh;object-fit:contain;justify-self:center;padding:16px;background:white;border-radius:12px}'
       + '.cmd-acts{display:flex;flex-wrap:wrap;gap:8px}.cmd-acts .btn{min-height:42px}.cmd-fin summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}.cmd-fin .cmd-card{opacity:.82}'
@@ -14084,6 +14086,63 @@ void main(){
         box.append(pass);
       }
     }
+    const inconnu = c => c.transportSeul && !c.titre && !princ(c);
+    const suiviDit = c => [c.transporteur, c.colis?.numero && 'n° ' + c.colis.numero].filter(Boolean).join(' · ');
+    const choixDit = c => [titre(c), c.marchand !== titre(c) && c.marchand, jj(c.commandeLe), c.numero && 'n° ' + c.numero, suiviDit(c)].filter(Boolean).join(' · ');
+    async function identifier(c, autre, nom) {
+      if (CMD.busy) return;
+      CMD.busy = c.id;
+      const api = cmdAPI();
+      try {
+        let r;
+        if (SRV_OS) r = await (autre ? api.fusionner(autre.id, c.id) : api.nommer(c.id, nom));
+        else {
+          const d = window.__COMMANDES, cible = d.commandes.find(x => x.id === (autre || c).id);
+          if (autre) {
+            cible.etapes = (cible.etapes || []).concat(c.etapes || []);
+            if (c.colis?.numero) cible.colis = c.colis;
+            cible.codeDisponible ||= c.codeDisponible;
+            d.commandes = d.commandes.filter(x => x.id !== c.id);
+            d.doublons = (d.doublons || []).filter(x => x.a !== c.id && x.b !== c.id);
+          } else {
+            cible.titreInitial ??= cible.titre;
+            cible.titrePerso = nom;
+            cible.titre = nom || cible.titreInitial;
+          }
+          r = {ok: true, ...JSON.parse(JSON.stringify(d))};
+        }
+        if (!r?.ok || !cmdPrend(r)) { toast('Pas enregistré', r?.error || 'Actualise les commandes.'); return; }
+        closeSheet();
+        renderView(true);
+        header();
+        toast(autre ? 'Commandes fusionnées' : 'Nom enregistré', autre ? titre(autre) : nom || 'Nom du mail rétabli');
+      } catch { toast('Pas enregistré', 'Serveur injoignable. Réessaie.'); }
+      finally { CMD.busy = ''; }
+    }
+    function identifierSheet(c) {
+      const autres = liste().filter(x => x.id !== c.id && !estFinie(x)).sort((a, b) =>
+        Number(b.transporteur === c.transporteur) - Number(a.transporteur === c.transporteur) || b.commandeLe.localeCompare(a.commandeLe));
+      const nom = h('input', {type: 'text', maxlength: 80, placeholder: 'Ex. Casque audio', value: c.titrePerso || '', 'aria-label': 'Nom du colis'});
+      const enregistrer = btn('Enregistrer', () => { if (nom.value.trim()) identifier(c, null, nom.value.trim()); else nom.focus(); }, 'sm main cmd-nommer');
+      nom.addEventListener('keydown', e => { if (e.key === 'Enter') enregistrer.click(); });
+      const choisir = x => {
+        openSheet({kicker: 'Commandes', title: 'Fusionner ces commandes ?', say: 'Les mails, le suivi et les codes seront regroupés dans une seule fiche.', actions: [],
+          extraTop: () => h('div', {class: 'stack cmd-identifier'},
+            h('div', {class: 'cmd-choix', text: choixDit(c)}), h('div', {class: 'cmd-choix', text: choixDit(x)}),
+            btn('Oui, fusionner', () => identifier(c, x), 'main cmd-confirmer'), btn('Retour', () => identifierSheet(c), 'sm'))});
+        $('sheet').scrollTop = 0;
+      };
+      openSheet({kicker: suiviDit(c) || 'Commande', title: inconnu(c) ? 'Identifier ce colis' : titre(c),
+        say: inconnu(c) ? 'Le mail ne précise pas le contenu. Donne un nom au colis ou rattache-le à ton achat.' : 'Tu peux changer le nom affiché ou regrouper deux fiches du même achat.', actions: [],
+        extraTop: () => h('div', {class: 'stack cmd-identifier'},
+          c.mail?.url?.startsWith('https://mail.google.com/') ? h('a', {class: 'btn sm', href: c.mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir le mail'}) : null,
+          h('label', {class: 'cmd-sec'}, 'Nom du colis', nom),
+          h('div', {class: 'row-actions'}, enregistrer, c.titrePerso ? btn('Reprendre le nom du mail', () => identifier(c, null, ''), 'sm') : null),
+          autres.length ? h('section', {class: 'cmd-sec'}, h('h4', {text: 'Fusionner avec une commande en cours'}),
+            autres.map(x => h('button', {class: 'cmd-choix', type: 'button', 'data-rattacher': x.id, onclick: () => choisir(x)},
+              h('b', {text: titre(x)}), h('small', {text: choixDit(x).slice(titre(x).length).replace(/^ · /, '')})))) : null)});
+      $('sheet').scrollTop = 0;
+    }
     function cmdSheet(c) {
       const et = recent(c), fini = ['annulee', 'retournee', 'remboursee'].includes(c.statut), px = c.prix || {}, col = c.colis || {}, as = arts(c).slice().sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0)), nbr = (v) => typeof v === 'number';
       const sec = (k, t, ...x) => h('section', {class: 'cmd-sec', 'data-sec': k}, h('h4', {text: t}), ...x), ligne = (k, v, cl) => h('div', cl ? {class: cl} : {}, h('span', {text: k}), h('b', {text: v}));
@@ -14098,11 +14157,13 @@ void main(){
             h('span', {class: 'n'}, h('b', {text: a.nom}), a.variante ? h('small', {text: a.variante}) : null), h('span', {class: 'p' + (a.prix === 0 ? ' off' : ''), text: nbr(a.prix) ? (a.prix === 0 ? 'Offert' : eur2(a.prix)) : ''}))))) : null,
           aPrix ? sec('prix', 'Prix', h('div', {class: 'cmd-prix'}, nbr(px.sousTotal) ? ligne('Sous-total', eur2(px.sousTotal)) : null, nbr(px.livraison) ? ligne('Livraison', px.livraison === 0 ? 'Offerte' : eur2(px.livraison)) : null, nbr(px.remise) && px.remise > 0 ? ligne('Remise', '− ' + eur2(px.remise)) : null,
             nbr(px.taxes) ? ligne('dont taxes', eur2(px.taxes)) : null, nbr(px.total) ? ligne('Total', eur2(px.total), 'tot') : null)) : null,
-          aColis ? sec('colis', 'Colis', h('ul', {class: 'cmd-faits'}, col.transporteur ? fait('send', 'Transporteur', col.transporteur) : null, col.numero ? fait('tag', 'N° de suivi', col.numero) : null,
+          aColis ? sec('colis', 'Colis', h('ul', {class: 'cmd-faits'}, col.transporteur ? fait('send', 'Transporteur', col.transporteur) : null, col.numero ? fait('tag', c.suivis?.length > 1 ? 'N° de suivi des colis' : 'N° de suivi', c.suivis?.length ? c.suivis.join(' · ') : col.numero) : null,
+            c.expediteur ? fait('send', 'Expéditeur', c.expediteur) : null,
             prevueDite(c) && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', prevueDite(c)) : null, c.statut === 'a_retirer' && c.retraitJusqua ? fait('map', 'À retirer', 'avant le ' + jj(c.retraitJusqua) + ' inclus') : null,
             retourDit ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null), RANG[c.statut] && c.statut !== 'livree' ? lien(col.url, 'Suivre le colis', 'btn sm main') : null) : null,
           et.length ? sec('chrono', 'Chronologie', h('ol', {class: 'cmd-chrono'}, et.map((e) => { const l = lien(e.mail, 'Ouvrir ce mail'); return h('li', {}, h('time', {text: quand(e)}), h('span', {text: e.texte || ST[e.statut] || ''}), e.de || l ? h('small', {}, e.de || '', e.de && l ? ' · ' : '', l) : null); }))) : null,
           c.facture && c.facture.nom ? sec('facture', 'Facture', h('p', {class: 'muted', style: 'margin:0;overflow-wrap:anywhere', text: c.facture.nom + ' : jointe au mail de la commande.'}), lien(c.facture.mail, 'Ouvrir le mail de la facture', 'btn sm')) : null,
+          !estFinie(c) ? btn(inconnu(c) ? 'Identifier ce colis' : 'Renommer ou fusionner', () => identifierSheet(c), 'sm cmd-modifier') : null,
           c.main ? h('p', {class: 'muted', text: 'Statut dit par toi : tes mails plus anciens ne le changent pas.'}) : null,
           h('div', {class: 'row-actions'},
             c.statut !== 'livree' && !fini ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm main', 'check') : null,
@@ -14122,17 +14183,20 @@ void main(){
       /* 0.135.0 : la marque de l'article à part, sous son nom ; le vendeur n'est pas répété quand il sert de titre */
       const tt = titre(c), cleN = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''), mq = c.marque && cleN(c.marque) !== cleN(c.marchand) && cleN(c.marque) !== cleN(tt) ? c.marque : '';
       const carte = h('article', {class: 'card cmd-card', 'data-cmd': c.id, 'data-statut': c.statut, tabindex: '0', 'aria-label': 'Ouvrir la fiche : ' + tt},
-        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [tt === c.marchand ? '' : c.marchand, c.commandeLe ? 'commandé ' + jj(c.commandeLe) : '', typeof c.total === 'number' ? eur2(c.total) : ''].filter(Boolean).join(' · ')}), h('b', {text: tt}),
+        h('div', {class: 'cmd-tete'}, h('div', {class: 'cmd-pic'}, photo(c)), h('div', {class: 'cmd-id'}, h('small', {text: [tt === c.marchand ? '' : c.marchand, c.commandeLe ? (c.transportSeul ? 'avis du ' : 'commandé ') + jj(c.commandeLe) : '', typeof c.total === 'number' ? eur2(c.total) : ''].filter(Boolean).join(' · ')}), h('b', {text: tt}),
           mq ? h('span', {class: 'cmd-marque', text: mq}) : null, nb ? h('span', {class: 'cmd-plus', text: '+ ' + nb + (nb > 1 ? ' autres articles' : ' autre article')}) : null, h('span', {class: 'cmd-st' + (aLui(c) ? ' lui' : fini ? ' fin' : ''), text: ST[c.statut] || c.statut}))),
         cmdFrise(c),
         h('ul', {class: 'cmd-faits'},
+          c.transportSeul && suiviDit(c) ? fait('tag', 'Suivi', suiviDit(c)) : null,
+          c.suivis?.length > 1 ? fait('send', 'Colis', c.suivis.length + ' envois pour cet achat') : null,
           pv && RANG[c.statut] && c.statut !== 'livree' ? fait('cal', 'Livraison prévue', pv + (c.transporteur ? ', par ' + c.transporteur : '')) : null,
           al ? alerte(al) : c.statut === 'a_retirer' ? fait('map', 'À toi', 'ton colis t’attend en point de retrait' + avant) : c.statut === 'non_remise' ? fait('map', 'À toi', 'le colis n’a pas pu t’être remis : regarde l’avis du transporteur') : null,
           c.statut === 'livree' && c.retour && c.retour.jusqua && !(al && al.genre === 'retour') ? fait('clock', 'Retour possible', 'jusqu’au ' + jj(c.retour.jusqua) + (c.retour.estime ? ' (14 jours après la livraison, estimé)' : '')) : null,
           der ? fait('pulse', 'Dernière nouvelle', quand(der) + ' · ' + (der.texte || ST[der.statut] || '') + (der.de && der.de !== c.marchand && der.de !== 'Toi' ? ' (' + der.de + ')' : ''), 'cmd-ou') : null),
         /* 0.191.0 : la commande nomme le sujet qui la suit, et y mène */
         c.sujet && c.sujet.id ? h('button', {type: 'button', class: 'cmd-sujet', 'data-sujet': c.sujet.id, onclick: () => voirUrl('#voir-sujet-' + c.sujet.id)}, h('span', {class: 'ic', html: icon(ICONS.sujets ? 'sujets' : 'bolt', 15)}), h('span', {class: 't'}, 'Suivi dans tes sujets : ', h('b', {text: c.sujet.titre || ''})), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})) : null,
-        h('div', {class: 'cmd-acts'}, boutonCode(c),
+        h('div', {class: 'cmd-acts'},
+          inconnu(c) && !estFinie(c) ? btn('Identifier', () => identifierSheet(c), 'sm main cmd-modifier') : null, boutonCode(c),
           /^https:\/\//.test(String(c.suiviUrl || '')) && RANG[c.statut] && c.statut !== 'livree' ? h('a', {class: c.codeDisponible ? 'btn sm' : 'btn sm main', href: c.suiviUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Suivre le colis'}) : null,
           RANG[c.statut] && c.statut !== 'livree' ? btn(motLivre(c), () => cmdGeste(c, 'statut', 'livree'), 'sm' + (!c.codeDisponible && RANG[c.statut] >= 3 && !/^https:\/\//.test(String(c.suiviUrl || '')) ? ' main' : ''), 'check') : null));   /* bouton principal seulement quand le colis est en route ou à retirer */
       /* 0.135.0 (« quand tu cliques sur la commande ça fait rien ; le bouton Détail sert à rien ») : toucher la carte ouvre la fiche ; un bouton ou un lien de la carte garde son geste */
@@ -14498,7 +14562,11 @@ void main(){
         else { for (const D of [etat135(), window.__COMMANDES]) { if (!D) continue; D.doublons = (D.doublons || []).filter((x) => x.id !== d.id); if (oui) D.commandes = (D.commandes || []).filter((x) => x.id !== d.b); } r = {ok: true}; }
       } catch (e) { r = {ok: false, error: String((e && e.message) || e)}; }
       occupe135 = '';
-      if (r && r.ok === false) { toast('Pas enregistré', r.error || 'Réessaie.'); return; }
+      if (!r?.ok || (a && !Array.isArray(r.commandes))) {
+        toast('Pas enregistré', r?.error || 'Réessaie.');
+        await window.__CMD120?.load(true);
+        return;
+      }
       const x = window.__CMD120; if (a && x && !(x.prend && x.prend(r)) && x.load) await x.load(true);
       toast(oui ? 'Fusionnée' : 'Gardées à part', oui ? 'Une seule commande, avec tous ses mails.' : 'Deux commandes : je ne te le redemande pas.');
       renderView(true); try { header(); } catch (e) { /* rien */ }
@@ -14507,7 +14575,7 @@ void main(){
       h('div', {class: 'item-head'}, h('span', {class: 'item-bot', text: 'Achats · lu dans tes mails'}), h('span', {class: 'ndf-etat', text: 'Attend ton oui'})),
       h('p', {text: 'Est-ce la même commande ?'}),
       h('ul', {}, (d.commandes || []).map((c) => h('li', {'data-cmd': c.id}, h('b', {text: c.titre || c.marchand || 'Un achat'}),
-        h('small', {text: [c.titre ? c.marchand : '', c.commandeLe ? 'commandé ' + jour135(c.commandeLe) : '', c.numero ? 'n° ' + c.numero : '', typeof c.total === 'number' ? eur2(c.total) : ''].filter(Boolean).join(' · ')})))),
+        h('small', {text: [c.titre ? c.marchand : '', c.commandeLe ? jour135(c.commandeLe) : '', c.transporteur, c.suivi, c.numero ? 'n° ' + c.numero : '', typeof c.total === 'number' ? eur2(c.total) : ''].filter(Boolean).join(' · ')})))),
       h('small', {text: 'Oui : une seule commande, avec tous ses mails. Non : je ne te le redemande pas.'}),
       h('div', {class: 'row-actions'}, btn('Oui, fusionner', () => repondre135(d, true), 'main'), btn('Non, deux commandes', () => repondre135(d, false), '')));
     /* « Pour moi » : la question en tête, comptée */
