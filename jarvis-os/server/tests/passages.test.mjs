@@ -61,7 +61,7 @@ function banc(prim) {
       return prim(u);
     }
   });
-  const lire = (id = 'C12345', direction = '') => traiter('/api/trafic/passages', new URLSearchParams({ligne: id, quai: 'SP:42', direction}));
+  const lire = (id = 'C12345', direction = '', options = {}) => traiter('/api/trafic/passages', new URLSearchParams({ligne: id, quai: 'SP:42', direction, ...options}));
   return {lire, appels, avancer: ms => { maintenant += ms; }};
 }
 
@@ -148,4 +148,81 @@ test('repli SNCF par zone de gare et position à quai', async () => {
   assert.equal(b.appels.at(-1).u.searchParams.get('MonitoringRef'), 'STIF:StopArea:SP:42:');
   assert.equal(reponse.body.ligneRefusee, true);
   assert.equal(reponse.body.passages[0].position.texte, 'À quai · Centre');
+});
+
+const suivant = (id, nom, minutes) => ({...appel(id, minutes), StopPointName: [{value: nom}]});
+const enRoute = {...course, DatedVehicleJourneyRef: 'roule', EstimatedCalls: {EstimatedCall: [
+  appel(123, -2), {...suivant(124, 'Parc', 2), ExpectedArrivalTime: iso(1)}, suivant(125, 'Terminus', 6)
+]}};
+
+test('courses déjà parties et suivantes distinctes, correspondance des heures à quai', async () => {
+  const b = banc(() => Response.json(ligne(course, enRoute, {...enRoute, DatedVehicleJourneyRef: 'fini', Cancellation: true})));
+  const {passages, enCours} = (await b.lire()).body;
+  assert.deepEqual(passages.map(p => p.id), ['train']);
+  assert.deepEqual(enCours.map(p => p.id), ['roule']);
+  const [p] = enCours;
+  assert.deepEqual(p.trajet.map(a => a.nom), ['Parc', 'Terminus']);
+  assert.equal(p.trajet[0].arrivee, t + 60000);
+  assert.equal(p.trajet[0].heure, t + 120000);
+  assert.deepEqual(p.troncons.map(s => [s.de, s.vers]), [['Centre', 'Parc'], ['Parc', 'Terminus']]);
+  assert.equal(p.troncons[0].sortie, p.troncons[1].depart);
+  assert.equal(p.position.vers, 'Parc');
+  assert.equal(extraire(ligne(enRoute), t + 70000)[0].position.arret, 'Parc');
+  assert.deepEqual((await b.lire('C12345', 'Autre')).body.enCours, []);
+});
+
+test('après la disparition de la gare de départ, seule la course sélectionnée continue', async () => {
+  const reste = {...enRoute, EstimatedCalls: {EstimatedCall: enRoute.EstimatedCalls.EstimatedCall.slice(1)}};
+  const b = banc(() => Response.json(ligne(course, reste, {...reste, DatedVehicleJourneyRef: 'autre'})));
+  assert.equal((await b.lire()).body.enCours.length, 0);
+  const retrouver = depart => b.lire('C12345', 'Terminus', {course: 'roule', depart});
+  const suivi = (await retrouver(t - 120000)).body.enCours;
+  assert.deepEqual(suivi.map(p => p.id), ['roule']);
+  assert.equal(suivi[0].debutParcours, 'Parc');
+  assert.equal((await retrouver(t + 120000)).body.enCours.length, 0);
+  assert.equal((await retrouver(t - 5 * 3600000)).body.enCours.length, 0);
+});
+
+test('les relevés de départ priment sur la prévision et les horaires théoriques restent identifiables', () => {
+  const v = {...enRoute, RecordedCalls: {RecordedCall: [{...appel(123, -2), ActualDepartureTime: iso(-1)}]}};
+  const [p] = extraire(ligne(v));
+  assert.equal(p.heure, t - 60000);
+  assert.equal(p.troncons[0].depart, p.heure);
+  const horaires = [appel(111, 1), appel(123, 6)].map(({ExpectedDepartureTime, ...reste}) => reste);
+  const [theorique] = extraire(ligne({...course, EstimatedCalls: {EstimatedCall: horaires}}));
+  assert.equal(theorique.direct, false);
+  assert.equal(theorique.position, null);
+  assert.equal(theorique.troncons[0].estime, false);
+});
+
+test('aucune interpolation sur des heures ambiguës ou à travers une station inconnue', () => {
+  for (const appels of [[appel(111, -2), appel(123, 35)], [appel(111, -2), appel(222, -1), appel(123, 3)],
+    [appel(111, -1), appel(123, 2), suivant(125, 'Parc', 2)]]) {
+    const [p] = extraire(ligne({...course, EstimatedCalls: {EstimatedCall: appels}}));
+    assert.deepEqual(p.troncons, []);
+    assert.equal(p.position, null);
+  }
+});
+
+test('les départs du quai complètent les véhicules déjà en route de la requête par ligne', async () => {
+  const b = banc(u => u.pathname.endsWith('requete-ligne') ? Response.json(ligne(enRoute)) :
+    Response.json(siri({StopMonitoringDelivery: [{MonitoredStopVisit: [{
+      MonitoredVehicleJourney: {...course, MonitoredCall: appel(123, 6)}
+    }]}]})));
+  const {body} = await b.lire();
+  assert.equal(body.enCours[0].id, 'roule');
+  assert.equal(body.passages[0].id, 'train');
+});
+
+test('le RER A est distinct des deux bus de remplacement du même réseau', async () => {
+  const traiter = createPassages({
+    now: () => t, timeoutMs: 2000, fetchFn: async () => Response.json(['C01742', 'C01849', 'C02442'].map((id_line, i) => ({
+      id_line, shortname_line: 'A', transportmode: i ? 'bus' : 'rail', networkname: 'RER', operatorname: 'SNCF',
+      type: i ? 'REPLACEMENT_LINE_TYPE' : null, name_line: i ? 'Remplacement RER A' : 'A'
+    })))
+  });
+  const {body} = await traiter('/api/trafic/lignes', new URLSearchParams());
+  assert.deepEqual(body.lignes.map(s => s.mode), ['RER', 'Bus', 'Bus']);
+  assert.match(body.lignes[1].detail, /Remplacement RER A/);
+  assert.notEqual(body.lignes[1].detail, body.lignes[2].detail);
 });

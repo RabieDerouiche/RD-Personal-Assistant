@@ -667,7 +667,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
-### 0.203.0 — Un seul achat pour la confirmation et l’expédition tardive
+### 0.203.1 — Un seul achat pour la confirmation et l’expédition tardive
 
 Les sujets étaient ajoutés après le calcul de la liste des commandes. Le serveur compare désormais aussi leur référence lors du regroupement. La fiche indique la raison du rapprochement. Valider une livraison s’applique aussi aux colis rattachés, pour éviter de les retrouver séparément dans l’historique.
 
@@ -789,3 +789,10 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 
 - Réglages › IA, sous le moteur principal : « Relais si le moteur principal refuse » (le principal grisé) et son explication ; après une bascule faite seule, l'annonce « Passé seul sur … le … : … refusait. Pour revenir, choisis … ci-dessus. ». L'écosystème montre une ligne de plus : Hermes des routines.
 - `VERSION` passe à `'17.18'`. Testé : `node essais/bancs.mjs ia` (25 contrôles).
+
+### 17/12/2026 — v17.19 (0.203.0), Trafic en station et à bord
+
+- Le sélecteur distinguait mal les trois entrées A du catalogue IDFM. Les bus de remplacement restent dans Bus. Les branches principales des RER et du T13 donnent un repère avant le choix de la gare. Une fois la gare choisie, les directions proposées viennent des courses annoncées.
+- Chaque véhicule a son propre repère. Un appui ouvre le détail des arrêts et de la progression. Le suivi peut continuer après le départ. La fiche distingue les estimations entre arrêts, les informations à quai et les coordonnées GPS reçues. En l’absence de données suffisantes, elle le dit.
+- Les itinéraires enregistrés sur l’appareil regroupent des suivis dans l’ordre choisi. Les descentes sont des repères personnels. Aucun calcul de correspondance. La fiche réutilise la réponse en mémoire et l’horloge de la page, avec pause des animations en arrière-plan.
+- Vérification sur données simulées avec les tests serveur `passages`, `trafic` et le segment mobile 150. Les relevés réels dépendent des droits et des données disponibles sur le serveur.
