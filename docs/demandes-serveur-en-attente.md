@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 17/12/2026, après la fusion de la 0.201.0) : demande groupée nᵒ 26, JARVIS 0.201.0 (moteurs d'IA) et Panier 1.28.0**
+- Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only` ; `git -C /root/rd pull --ff-only` ; ne pas redémarrer encore.
+- Lecture d'abord : `codex --version`, `agy --version` s'ils existent ; `codex exec --help` et `agy --help` (rendre le texte des options `-c`, `--effort`, `--conversation`, `--output-format`) ; la version de Nod installée et si son code connaît une connexion ChatGPT (`grep -ril "chatgpt\|codex" ` dans ses sources) ; la page de réglages des fournisseurs d'OpenBot (Codex présent ou non). Rien d'autre n'est modifié si l'aide des deux programmes contredit `docs/jarvis-os.md` 0.201.0 : retour du texte, on corrige le code d'abord.
+- Installation : Codex (`npm install -g @openai/codex`, même méthode que Claude Code) ; agy : déjà figé par empreinte pour le compte `agents` (`jarvis-os/agents/install.sh`), le rendre exécutable par `jarvis`, `memoire`, `hermes-portail` et `panier` sans le dupliquer. Puis `sudo bash /root/rd/jarvis-os/agents/ia-installer.sh` (depuis `/root/rd`) et `ia-installer.sh etat`.
+- Redémarrage : `systemctl restart jarvis` ; version servie 0.201.0 ; `GET /api/moteurs` répond ; `/var/lib/jarvis-ia/ecosysteme.json` existe (644) et dit Claude partout. Panier : son propre redémarrage par l'app (nouvelle version proposée).
+- Contrôles : `systemctl status ia-basculer.path` actif ; `cat /var/lib/jarvis-ia/etat.json` ; aucune erreur `[moteurs]` au journal de JARVIS.
+- Retour arrière : `ia-installer.sh retirer` ; `reset --hard` des deux copies au commit d'avant ; redémarrage de JARVIS. Les fichiers de la mémoire et du portail retouchés par `ia-basculer` gardent une copie `.avant-ia` à côté.
+- Ensuite lui : Réglages › IA › ChatGPT › Connecter (après avoir autorisé la connexion par code d'appareil dans ChatGPT), Tester ; les comptes `memoire`, `hermes-portail` et `panier` se connectent à part, en Termius, avec la commande que l'app affiche.
+
 **À ENVOYER (Claude, 16/12/2026, après la fusion de la 0.194.0) : demande groupée nᵒ 25, JARVIS 0.194.0 et le kit du portail (relancer une note de frais pas créée)**
 - Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis` ; `git -C /root/rd pull --ff-only` ; version servie 0.194.0.
 - Kit du portail : `bash /root/rd/jarvis-os/hermes/portail/install.sh` (depuis `/root/rd`) ; contrôle : `grep -c ndf_oui_heure /usr/local/sbin/hermes-portail` = 2 ou plus ; `sudo hermes-portail ndf etat`.

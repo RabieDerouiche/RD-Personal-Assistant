@@ -18,8 +18,11 @@ t "Hermes : openai-codex et son modèle, seulement dans le bloc model" 'grep -q 
 t "Hermes : les hôtes d'OpenAI ajoutés à sa sortie, une fois" '[ "$(grep -cx chatgpt.com "$R/etc/hermes-portail/domaines")" = 1 ] && grep -qx portail.example "$R/etc/hermes-portail/domaines"'
 t "OpenBot et Nod : rien d'automatique, dit dans l'état" '[ "$(etat "j[\"outils\"][\"openbot\"][\"ok\"]")" = False ] && etat "j[\"outils\"][\"openbot\"][\"message\"]" | grep -q "app OpenBot"'
 t "Panier : lit lui-même" 'etat "j[\"outils\"][\"panier\"][\"message\"]" | grep -q "lit le choix lui-même"'
+cp "$ICI/../../jarvis-os/hermes/portail/politique.yaml" "$R/origine.yaml"
+t "copies d'origine gardées à côté (.avant-ia), pour le retour arrière" 'grep -qx HINDSIGHT_API_LLM_PROVIDER=claude-code "$R/etc/memoire/env.avant-ia" && cmp -s "$R/origine.yaml" "$R/etc/hermes-portail/config.yaml.avant-ia" && ! grep -q chatgpt.com "$R/etc/hermes-portail/domaines.avant-ia"'
 lance '{"v":1,"outils":{"hermes":{"fournisseur":"codex","modele":"gpt-6.2-sol"}}}'
 t "relancé deux fois : pas de doublon d'hôte" '[ "$(grep -cx chatgpt.com "$R/etc/hermes-portail/domaines")" = 1 ] && [ "$(grep -c "ajoutés par ia-basculer" "$R/etc/hermes-portail/domaines")" = 1 ]'
+t "une deuxième bascule ne remplace pas la copie d'origine" 'grep -qx HINDSIGHT_API_LLM_PROVIDER=claude-code "$R/etc/memoire/env.avant-ia" && cmp -s "$R/origine.yaml" "$R/etc/hermes-portail/config.yaml.avant-ia"'
 : > "$R/var/lib/jarvis-ia/simule.log"
 lance '{"v":1,"outils":{"memoire":{"fournisseur":"claude","modele":"claude-sonnet-5-5"},"hermes":{"fournisseur":"claude","modele":"sonnet"}}}'
 t "retour sur Claude : mémoire claude-code, Hermes sur son plugin, hôtes d'OpenAI retirés" 'grep -qx HINDSIGHT_API_LLM_PROVIDER=claude-code "$R/etc/memoire/env" && grep -q "claude-subscription-directsdk-experimental" "$R/etc/hermes-portail/config.yaml" && grep -q "^  default: \"sonnet\"" "$R/etc/hermes-portail/config.yaml" && ! grep -q "chatgpt.com\|ajoutés par ia-basculer" "$R/etc/hermes-portail/domaines" && grep -qx portail.example "$R/etc/hermes-portail/domaines"'

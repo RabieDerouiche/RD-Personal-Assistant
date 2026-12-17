@@ -11,6 +11,8 @@ compte `agents`, lancé par T3 Code (skill `t3code`) ou par `gemini-seance` en s
 il confie des choses à chacun et choisit plus tard. Un seul agent Gemini (la variante à deux comptes est écartée : ne pas la
 reproposer).
 
+**Moteur de JARVIS (17/12/2026)** : agy peut aussi servir de moteur à JARVIS et à Panier (Réglages › IA, sous les comptes `jarvis` et `panier`, chacun connecté à part) ; jamais comme modèle brut d'une autre boucle d'agent. Détail : skill `moteurs-ia`.
+
 ## Avant d'agir
 
 - `docs/antigravity.md` : « Remise en place », « Organisation », « Le risque dit une fois, et tranché par lui », « Retour arrière ».

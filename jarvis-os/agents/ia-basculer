@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# JARVIS OS 0.201.0 — la bascule d'IA du reste de l'écosystème (sa demande du 17/12/2026 ; son choix au QCM : « commande à liste fermée »).
+# JARVIS OS 0.201.0 (17/12/2026) — la bascule d'IA du reste de l'écosystème, par une commande root à liste fermée.
 # JARVIS (utilisateur jarvis) écrit son choix, sans aucun secret, dans /var/lib/jarvis-ia/ecosysteme.json ; ia-basculer.path voit le
 # fichier changer et lance ce script (copie root : /usr/local/sbin/ia-basculer, jamais un fichier du dépôt). Il ne sait faire que ceci :
 #   - mémoire (Hindsight) : HINDSIGHT_API_LLM_PROVIDER = claude-code | openai-codex | antigravity, et le modèle, puis redémarrer memoire ;
@@ -38,6 +38,9 @@ PY
 declare -A ETATS
 note() { ETATS[$1]="$2|$3|$4"; }   # outil fournisseur ok message
 
+# la copie d'origine d'un fichier, gardée une fois (le retour arrière à la main : la recopier)
+garde_copie() { [ -e "$1.avant-ia" ] || cp -p "$1" "$1.avant-ia"; }
+
 # ---------- mémoire ----------
 memoire() {
   local f="$1" m="$2" prov
@@ -51,7 +54,7 @@ memoire() {
   { echo "HINDSIGHT_API_LLM_PROVIDER=$prov"; [ -z "$m" ] || echo "HINDSIGHT_API_LLM_MODEL=$m"; } >> "$tmp"
   chmod --reference="$MEM_ENV" "$tmp" 2>/dev/null || chmod 0640 "$tmp"; chown --reference="$MEM_ENV" "$tmp" 2>/dev/null || true
   if cmp -s "$tmp" "$MEM_ENV"; then rm -f "$tmp"; note memoire "$f" 1 "Déjà sur $prov."; return; fi
-  mv "$tmp" "$MEM_ENV"; faire systemctl restart memoire.service
+  garde_copie "$MEM_ENV"; mv "$tmp" "$MEM_ENV"; faire systemctl restart memoire.service
   note memoire "$f" 1 "Passée sur $prov${m:+ ($m)}."
 }
 
@@ -68,14 +71,16 @@ hermes() {
     b && /^  provider:/ {print "  provider: \"" p "\""; next}
     b && /^  default:/ {print "  default: \"" d "\""; next}
     {print}' "$HP_CONF" > "$tmp"
-  chmod 0644 "$tmp"; chown --reference="$HP_CONF" "$tmp" 2>/dev/null || true; mv "$tmp" "$HP_CONF"
+  chmod 0644 "$tmp"; chown --reference="$HP_CONF" "$tmp" 2>/dev/null || true
+  if cmp -s "$tmp" "$HP_CONF"; then rm -f "$tmp"; else garde_copie "$HP_CONF"; mv "$tmp" "$HP_CONF"; fi
   # sa liste de sortie : les hôtes d'OpenAI seulement quand il est sur ChatGPT
   if [ -f "$HP_DOM" ]; then
     local d2; d2="$(mktemp "$(dirname "$HP_DOM")/.domaines.XXXXXX")"
     local marque="# ajoutés par ia-basculer (Hermes sur ChatGPT) :"
     grep -vxF -f <(printf '%s\n' "$marque" $HOTES_OPENAI) "$HP_DOM" > "$d2" || true
     if [ "$f" = codex ]; then printf '%s\n' "$marque" $HOTES_OPENAI >> "$d2"; fi
-    chmod 0644 "$d2"; chown --reference="$HP_DOM" "$d2" 2>/dev/null || true; mv "$d2" "$HP_DOM"
+    chmod 0644 "$d2"; chown --reference="$HP_DOM" "$d2" 2>/dev/null || true
+    if cmp -s "$d2" "$HP_DOM"; then rm -f "$d2"; else garde_copie "$HP_DOM"; mv "$d2" "$HP_DOM"; fi
   fi
   note hermes "$f" 1 "Passé sur $prov ($def)."
 }

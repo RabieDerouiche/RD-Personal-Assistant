@@ -141,6 +141,7 @@ Si un ID ne répond plus, retrouve le fichier avec `search_files` par titre.
 | Nod : les routines du web | `nod` |
 | T3 Code : Claude et Gemini sur le serveur, pilotés depuis l'iPhone | `t3code` |
 | Antigravity et Gemini (tests jusqu'au 1er janvier) | `antigravity` |
+| Choisir l'IA de l'écosystème (Claude, ChatGPT par Codex, Gemini par agy), modèles, efforts, connexions | `moteurs-ia` |
 | Toute tâche à faire sur le serveur (demande à la session « Serveur JARVIS ») | `serveur-jarvis` |
 
 Si le Profil contient encore des `[à compléter]` utiles à la tâche, pose au maximum 3 questions, puis propose de les enregistrer (skill `profil`).

@@ -1,5 +1,5 @@
-/* JARVIS OS 0.201.0 — les moteurs d'IA (sa demande du 17/12/2026 : passer de l'abonnement Claude à l'abonnement ChatGPT ou à Gemini
-   « de façon transparente », depuis JARVIS, pour tout l'écosystème, avec la main complète sur les modèles et les efforts de raisonnement).
+/* JARVIS OS 0.201.0 (17/12/2026) — les moteurs d'IA : passer de l'abonnement Claude à l'abonnement ChatGPT ou à Gemini depuis JARVIS,
+   pour tout l'écosystème, avec la main sur les modèles et les efforts de raisonnement.
    Trois moteurs, tous par l'ABONNEMENT, chacun par son programme officiel, non modifié, lancé sur son serveur (le seul usage que les
    conditions des trois admettent ; lues le 17/12/2026) :
    - claude : Claude Code (`claude -p`), comme avant ;
@@ -8,8 +8,8 @@
               `agy login --no-browser`). Son AI Pro finit le 1er janvier 2027 : après, « non connecté » tant qu'il ne renouvelle pas.
    Ce module ne décide rien de ce qui est permis : il TRADUIT. Chaque appel de JARVIS dit son usage (discussion, mission, tour…), son palier
    (rapide, équilibré, profond : Haiku, Sonnet, Opus chez Claude) et ses outils (les noms de Claude Code) ; le choix du propriétaire (moteurs.json)
-   dit quel moteur, quel modèle et quel effort pour cet usage ; les garde-fous se règlent par moteur (sa décision du 17/12 : « il bascule et
-   j'ai la main pour le paramétrer depuis mon interface ») : « traduit » (l'équivalent du moteur), « consigne » (la règle écrite seulement)
+   dit quel moteur, quel modèle et quel effort pour cet usage ; les garde-fous se règlent par moteur, depuis l'écran :
+   « traduit » (l'équivalent du moteur), « consigne » (la règle écrite seulement)
    ou « aucun ». L'écran dit en face de chacun ce qui protège vraiment.
    Ce qui part chez OpenAI ou Google : exactement ce qui part chez Anthropic aujourd'hui pour le même usage (consigne, demande, ce que les
    outils lisent). Aucun jeton dans le dépôt : les connexions vivent dans le compte du service (~/.codex, trousseau d'agy) ; le jeton MCP

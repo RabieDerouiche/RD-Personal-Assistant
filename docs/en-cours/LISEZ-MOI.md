@@ -12,11 +12,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 16/12/2026 (Claude ; branche `claude/quirky-archimedes-y1kxxn`)
+## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Chantier : la note de frais de la box de décembre, pas créée (0.194.0).**
-- *Constat (lecture du serveur, 16/12)* : préparée le 15/12 (facture de l'espace client, à blanc), validée par lui le 16/12 ; `ndf-auto` a lancé la création à 15 h 29 UTC ; Hermes du portail coupé à 15 h 36 (« Gateway disconnected; turn outcome is unknown », 21 actions de lecture, rien rempli ni cliqué ; passerelle au-dessus de son budget de mémoire, charge à 11). Le compte rendu « echec » a effacé son oui et rien ne permettait de relancer.
-- *Fait sur le serveur (son oui, session « Serveur JARVIS 5 »)* : la ligne `box 2026-12` retirée de `/var/lib/hermes-portail/ndf/tentees.txt` (copie `/root/tentees.txt.avant-box-20261216`). Sans effet seule : JARVIS n'avait plus son oui.
-- *Fait dans le dépôt (0.194.0)* : « Réessayer la création » dans JARVIS pour une note en échec ; une tentative par oui côté portail. Détail : `docs/jarvis-os.md`, 0.194.0.
-- *Reste* : fusion dans `main` (CI verte), puis la demande au serveur (`docs/demandes-serveur-en-attente.md`, nᵒ 25), puis son appui sur « Réessayer la création » et la lecture du résultat (`creee` ou `deja`).
-- *Vu en passant (non traité)* : la session du serveur était déconnectée depuis le 15/12 (connexion Claude de root expirée ; refaite par lui le 16/12) ; connexion Claude de `jarvis` jusqu'au 21/12, de `memoire` jusqu'au 30/12 ; copie chiffrée du coffre du second cerveau arrêtée au 1/12 ; 28 paquets à mettre à jour (8 de sécurité) et un redémarrage en attente ; `hermes-portail-essai` resté « failed » dans systemd.
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.0 ; Panier 1.28.0).**
+- *Fait dans le dépôt* : `jarvis-os/server/moteurs.mjs`, aiguillage dans `server.mjs`, onglet Réglages › IA (v17.16), commande root `ia-basculer` et son installeur, skill `moteurs-ia`. Détail : `docs/jarvis-os.md`, 0.201.0. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
+- *Reste* : la demande au serveur (`docs/demandes-serveur-en-attente.md`, nᵒ 26) : installer Codex et agy, poser `ia-basculer`, vérifier les options des deux programmes et ce que Nod et OpenBot savent faire ; puis ses connexions (Réglages › IA › Connecter ; les comptes de la mémoire, du portail et de Panier à part).
+- *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
+- La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
+
