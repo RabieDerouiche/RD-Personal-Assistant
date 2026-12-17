@@ -4165,11 +4165,25 @@ srv.listen(0, async () => {
         await tp.locator('.tp-board').last().getByText('Modifier').click();
         await tp.locator('.tp-edit .tp-remove').click();
         ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
+        await tp.locator('.tp-add').click();
+        await tp.locator('.tp-edit').getByText('Tram', {exact: true}).click();
+        await tp.locator('.tp-choice').click();
+        await tp.getByLabel('Arrêt de départ').selectOption({label: 'Mareil-Marly'});
+        await tp.getByLabel('Arrêt de descente').selectOption({label: 'L’Étang – Les Sablons'});
+        await tp.locator('.tp-primary').click();
+        ok('Trafic : la ligne seule permet aussi de définir les deux arrêts',
+          /Mareil-Marly.*L’Étang/.test(await tp.locator('.tp-board').last().locator('.tp-reperes').textContent()));
+        await tp.locator('.tp-board').last().getByText('Modifier').click();
+        await tp.locator('.tp-edit .tp-remove').click();
         await tp.locator('.tp-itin-add').click();
         await tp.getByText('Maison → Travail', {exact: true}).click();
-        await tp.getByLabel('Ajouter une étape').selectOption({index: 1});
-        await tp.getByLabel('Ajouter une étape').selectOption({index: 1});
-        await tp.getByLabel('Descente étape 1').fill('Camp des Loges');
+        await tp.locator('.tp-new-leg').click();
+        await tp.locator('.tp-edit').getByText('Tram', {exact: true}).click();
+        await tp.locator('.tp-choice').click();
+        await tp.getByLabel('Arrêt de départ').selectOption({label: 'Mareil-Marly'});
+        await tp.getByLabel('Arrêt de descente').selectOption({label: 'Camp des Loges'});
+        await tp.locator('.tp-primary').click();
+        await tp.getByLabel('Réutiliser une ligne suivie').selectOption({index: 2});
         await tp.getByLabel('Monter l’étape 2').click();
         await tp.locator('.tp-primary').click();
         await q.reload();
@@ -4178,9 +4192,20 @@ srv.listen(0, async () => {
           await tp.getByLabel('Itinéraire', {exact: true}).inputValue() === 'Maison → Travail'
           && /RER A/.test(await carte.locator('.tp-station').innerText())
           && /Camp des Loges/.test(await tp.locator('.tp-leg').last().innerText()));
+        const tram = tp.locator('.tp-board').nth(1);
+        ok('Trafic : étape hors favoris, tram déjà en route vers Mareil et terminus au-delà de la descente',
+          /Mareil-Marly/.test(await tram.locator('.tp-station').textContent())
+          && /Noisy-le-Roi/.test(await tram.locator('.tp-hero .tp-ends').textContent())
+          && /Saint-Germain-en-Laye/.test(await tram.locator('.tp-purpose').textContent())
+          && /Dans 2 arrêts/.test(await tram.locator('.tp-reperes').textContent())
+          && /Camp des Loges/.test(await tram.locator('.tp-reperes').textContent()));
+        await tram.locator('.tp-hero .tp-detail').click();
+        ok('Trafic : le détail s’arrête à la descente choisie', /Camp des Loges.*Ta descente/.test(await zoom.locator('li').last().textContent()));
+        await zoom.getByText('Fermer').click();
         await tp.getByLabel('Modifier cet itinéraire').click();
         await tp.getByText('Supprimer cet itinéraire').click();
         await tp.getByText('Confirmer la suppression').click();
+        ok('Trafic : une étape créée hors favoris ne modifie pas les lignes suivies', await tp.locator('.tp-board').count() === 2);
         for (const direction of ['Boissy-Saint-Léger', 'Marne-la-Vallée – Chessy']) {
           await tp.locator('.tp-add').click();
           await tp.locator('.tp-choice').getByText('RER A', {exact: true}).click();

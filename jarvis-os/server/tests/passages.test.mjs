@@ -47,7 +47,7 @@ test('StopMonitoring : coordonnées fraîches seulement, aucune position invent�
   assert.equal(extraire(donnees({...gps, Monitored: false}))[0].position, null);
 });
 
-function banc(prim) {
+function banc(prim, autres = []) {
   const appels = [];
   let maintenant = t;
   const traiter = createPassages({
@@ -56,7 +56,7 @@ function banc(prim) {
     fetchFn: async (url, opts) => {
       const u = new URL(url);
       appels.push({u, opts});
-      if (u.pathname.includes('arrets-lignes')) return Response.json([{stop_name: 'Centre', stop_id: 'IDFM:monomodalStopPlace:42'}]);
+      if (u.pathname.includes('arrets-lignes')) return Response.json([{stop_name: 'Centre', stop_id: 'IDFM:monomodalStopPlace:42'}, ...autres]);
       if (u.pathname.includes('relations')) return Response.json([{zdaid: '42', arrid: '123'}]);
       return prim(u);
     }
@@ -225,4 +225,70 @@ test('le RER A est distinct des deux bus de remplacement du même réseau', asyn
   assert.deepEqual(body.lignes.map(s => s.mode), ['RER', 'Bus', 'Bus']);
   assert.match(body.lignes[1].detail, /Remplacement RER A/);
   assert.notEqual(body.lignes[1].detail, body.lignes[2].detail);
+});
+
+const reseau = ['Saint-Cyr', 'Noisy-le-Roi', 'Saint-Nom-la-Bretèche', 'Camp des Loges', 'Saint-Germain-en-Laye']
+  .map((stop_name, i) => ({stop_name, stop_id: 'IDFM:' + (201+i)}));
+const tram = (id, ecart, modif = {}) => ({...course, DatedVehicleJourneyRef: id, DestinationName: 'Saint-Germain-en-Laye',
+  EstimatedCalls: {EstimatedCall: [
+    {...appel(201, -15), DepartureStatus: 'departed'}, {...appel(202, -1), DepartureStatus: 'departed'},
+    appel(203, ecart-2), {...appel(123, ecart), ExpectedArrivalTime: iso(ecart-0.5)},
+    {...appel(204, ecart+8), ExpectedArrivalTime: iso(ecart+7.5), ...modif}, appel(205, ecart+11)
+  ]}});
+const desserte = {descente: 'Q:204'};
+
+test('le tram parti de Saint-Cyr reste le prochain à la montée et la fiche s’arrête à la descente', async () => {
+  const b = banc(() => Response.json(ligne(tram('prochain',4), tram('suivant',9))), reseau);
+  const lecture = await b.lire(undefined, '', {dessertes: '1'});
+  assert.deepEqual(lecture.body.dessertes['Q:204'], ['Saint-Germain-en-Laye']);
+  assert.equal(lecture.body.dessertes['Q:203'], undefined);
+  const {body} = await b.lire(undefined, '', desserte);
+  const p = body.passages[0];
+  assert.equal(p.id, 'prochain');
+  assert.equal(p.parti, false);
+  assert.equal(p.montee, t + 210000);
+  assert.equal(p.position.de, 'Noisy-le-Roi');
+  assert.equal(p.position.vers, 'Saint-Nom-la-Bretèche');
+  assert.equal(p.destination, 'Saint-Germain-en-Laye');
+  assert.equal(p.trajet.at(-1).nom, 'Camp des Loges');
+  assert.equal(p.descente.heure, t + 690000);
+  assert.equal(p.troncons.at(-1).vers, 'Camp des Loges');
+  assert.equal(b.appels.length, 3);
+  b.avancer(250000);
+  const suite = (await b.lire(undefined, '', desserte)).body;
+  assert.equal(suite.passages[0].id, 'suivant');
+  assert.equal(suite.enCours[0].id, 'prochain');
+});
+
+test('descente supprimée, sens inverse et desserte incomplète ne remplacent jamais le prochain direct', async () => {
+  const inverse = tram('inverse', 5);
+  inverse.EstimatedCalls.EstimatedCall = [appel(204,-2), appel(123,5), appel(203,9), appel(201,16)];
+  inverse.DestinationName = 'Saint-Cyr';
+  const manque = {...course, EstimatedCalls: {EstimatedCall: [appel(123,2)]}};
+  const b = banc(() => Response.json(ligne(inverse, manque, tram('saute', 3, {ArrivalStatus:'cancelled'}),
+    tram('direct',9))), reseau);
+  const {body} = await b.lire(undefined, '', desserte);
+  assert.deepEqual(body.passages.map(p => p.id), ['direct']);
+  assert.equal(body.interrompus, 1);
+  assert.equal(body.incomplets, 1);
+  assert.ok((await b.lire(undefined, '', {descente: 'Q:123'})).body.erreur);
+  assert.ok((await b.lire(undefined, '', {descente: 'Q:999'})).body.erreur);
+});
+
+test('la descente est filtrée avant la limite des douze, même pour plusieurs terminus', async () => {
+  const express = Array.from({length: 13}, (_,i) => {
+    const p = tram('express'+i,3+i);
+    p.EstimatedCalls.EstimatedCall.splice(4,1);
+    return p;
+  });
+  const b = banc(() => Response.json(ligne(...express,tram('omnibus',19))), reseau);
+  assert.deepEqual((await b.lire(undefined,'',desserte)).body.passages.map(p=>p.id), ['omnibus']);
+});
+
+test('une série de suppressions ne masque pas le premier tram encore annoncé', async () => {
+  const supprimes = Array.from({length: 13}, (_, i) => ({...tram('supprime' + i, 3+i), Cancellation: true}));
+  const b = banc(() => Response.json(ligne(...supprimes, tram('annonce', 18))), reseau);
+  const {body} = await b.lire(undefined, '', desserte);
+  assert.equal(body.passages.length, 12);
+  assert.equal(body.passages.find(p => !p.annule).id, 'annonce');
 });

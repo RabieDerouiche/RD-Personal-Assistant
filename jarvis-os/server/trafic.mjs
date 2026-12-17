@@ -459,7 +459,7 @@ export function createTrafic(opts = {}) {
     return {ok: true, disruptions: Array.isArray(body.disruptions) ? body.disruptions : []};
   }
 
-  function normaliserDisruptions(ligne, disruptions, nowMs) {
+  function normaliserDisruptions(ligne, disruptions, nowMs, duJour = true) {
     const out = [];
     for (const d of disruptions) {
       if (!estActive(d, nowMs)) continue;
@@ -470,7 +470,7 @@ export function createTrafic(opts = {}) {
           return (isNaN(b) || nowMs >= b) && (isNaN(e) || nowMs <= e);
         }) || d.application_periods[0])
         : null;
-      if (!estDuJour({debut: per && per.begin ? String(per.begin) : null, fin: per && per.end ? String(per.end) : null, updated_at: d.updated_at}, nowMs)) continue;
+      if (duJour && !estDuJour({debut: per && per.begin ? String(per.begin) : null, fin: per && per.end ? String(per.end) : null, updated_at: d.updated_at}, nowMs)) continue;
       const {titre, message} = extraireTextes(d);
       const majeure = estMajeure(d, nowMs);
       const cle = cleIncident(ligne.code, d, titre);
@@ -613,8 +613,35 @@ export function createTrafic(opts = {}) {
     return {nom: 'Trafic Île-de-France', ok: true, detail: D.dernierControle ? 'T13 et RER A vérifiés' : 'T13 et RER A prêts (jours sur site)', pousser: false};
   }
 
+  // Lecture à la demande, indépendante des notifications et de leurs créneaux.
+  // Une seule requête mutualisée par ligne, même pour plusieurs arrêts et itinéraires.
+  const rapports = new Map();
+  let repriseRapports = 0;
+  async function incidentsStation(id) {
+    if (!/^C\d{5,7}$/.test(id)) return {status: 400, body: {erreur: 'Ligne invalide.'}};
+    const info = lireCle(), t = now();
+    const indisponible = {status: 503, body: {erreur: 'Incidents indisponibles.'}};
+    if (!info.ok) return indisponible;
+    const precedent = rapports.get(id);
+    if (precedent?.fin > t && precedent.mtimeMs === info.mtimeMs) return precedent.reponse;
+    if (t < repriseRapports) return indisponible;
+    const ligne = lignes.find(l => l.id === 'line:IDFM:' + id) || {id: 'line:IDFM:' + id, code: id};
+    const reponse = appelLigne(ligne, info.cle).then(r => {
+      if (r.retryMs) repriseRapports = now() + r.retryMs;
+      if (!r.ok) return indisponible;
+      const incidents = normaliserDisruptions(ligne, r.disruptions, now(), false)
+        .map(({titre, message, majeure, fin}) => ({titre, message, majeure, fin}));
+      return {status: 200, body: {incidents, at: now()}};
+    }).catch(() => indisponible);
+    for (const [k, item] of rapports) if (item.fin <= t) rapports.delete(k);
+    if (rapports.size >= 100) rapports.delete(rapports.keys().next().value);
+    rapports.set(id, {fin: t + 120000, mtimeMs: info.mtimeMs, reponse});
+    return reponse;
+  }
+
   const passages = createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, parseRetryAfterMs});
   async function traiter(method, p, params = new URLSearchParams()) {
+    if (method === 'GET' && p === '/api/trafic/incidents') return incidentsStation(params.get('ligne'));
     if (method === 'GET' && ['/api/trafic/lignes', '/api/trafic/arrets', '/api/trafic/passages'].includes(p)) return passages(p, params);
     if (p === '/api/trafic' && method === 'GET') return {status: 200, body: await etat()};
     if (p === '/api/trafic/verifier' && method === 'POST') return {status: 200, body: await verifier({manuel: true})};

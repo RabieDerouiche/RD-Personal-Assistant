@@ -790,3 +790,10 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - Chaque véhicule a son propre repère. Un appui ouvre le détail des arrêts et de la progression. Le suivi peut continuer après le départ. La fiche distingue les estimations entre arrêts, les informations à quai et les coordonnées GPS reçues. En l’absence de données suffisantes, elle le dit.
 - Les itinéraires enregistrés sur l’appareil regroupent des suivis dans l’ordre choisi. Les descentes sont des repères personnels. Aucun calcul de correspondance. La fiche réutilise la réponse en mémoire et l’horloge de la page, avec pause des animations en arrière-plan.
 - Vérification sur données simulées avec les tests serveur `passages`, `trafic` et le segment mobile 150. Les relevés réels dépendent des droits et des données disponibles sur le serveur.
+
+### 17/12/2026 — v17.20 (0.204.0), le prochain passage à ma station
+
+- Une étape se crée dans tout le catalogue et reste dans l’itinéraire. Le raccourci vers les lignes suivies est facultatif. Les anciens favoris et leurs repères restent lisibles.
+- La carte distingue la montée, la descente et le terminus affiché sur le véhicule. Le décompte vise l’arrivée à la station de montée, puis le départ du quai. Le détail s’arrête à la descente. Le serveur filtre les courses avant de limiter les résultats.
+- Les cartes et le détail reprennent les incidents de la ligne. Le rapport est partagé deux minutes entre les arrêts. Ouvrir le détail ne déclenche aucun appel supplémentaire. Les notifications automatiques restent inchangées.
+- Tests avec des données fictives dans les bancs passages et trafic et le segment mobile 150. Déploiement sur le serveur privé à confirmer.

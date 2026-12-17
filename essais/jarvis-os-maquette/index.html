@@ -6124,7 +6124,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.19'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.20'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -16510,8 +16510,9 @@ void main(){
     let suivis = trDefauts, filtre = '', edition = null, catalogue = null, stockageErreur = false;
     const tableaux = new Map(), ouverts = new Set();
     const trDirection = (nom = '') => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const cleSuivi = s => s.id + '/' + s.quai + '/' + trDirection(s.direction);
-    const libelleSuivi = s => s.nom + ' → ' + (s.direction || 'Toutes directions');
+    const cleSuivi = s => s.id + '/' + s.quai + '/' + trDirection(s.direction) + (s.arrivee ? '/' + s.arrivee : '');
+    const libelleSuivi = s => s.nom + ' → ' + (s.descente || s.direction || 'Toutes directions') +
+      (s.descente && s.direction && s.descente !== s.direction ? ' · vers ' + s.direction : '');
     try {
       const sauvegarde = JSON.parse(localStorage.getItem(trStock));
       if (Array.isArray(sauvegarde) && sauvegarde.every(s => s && s.id && s.quai && s.nom && s.mode && s.code)) suivis = sauvegarde;
@@ -16522,20 +16523,20 @@ void main(){
       h('button', {class: classe, type: 'button', onclick, ...attrs}, texte);
     const trNom = s => s.mode + ' ' + s.code;
     const trBadge = s => h('span', {class: 'tp-badge', style: '--ligne:#' + (/^[a-f\d]{6}$/i.test(s.couleur) ? s.couleur : '16689a'), text: trNom(s)});
-    // Les itinéraires ordonnent des suivis existants. Un seul tableau par suivi,
-    // même si la ligne figure dans plusieurs trajets sur cet appareil.
+    // Une étape peut être autonome. Les anciennes références aux favoris restent lisibles.
+    const suiviEtape = a => a?.suivi || suivis.find(s => cleSuivi(s) === a?.cle);
     const trItineraires = trStock + '.itineraires';
     let itineraires = [], actif = '', brouillon = null;
     try {
       const sauvegarde = JSON.parse(localStorage.getItem(trItineraires));
       if (Array.isArray(sauvegarde?.liste)) {
         itineraires = sauvegarde.liste.filter(i => typeof i?.nom === 'string' && Array.isArray(i.etapes)
-          && i.etapes.length && i.etapes.every(a => suivis.some(s => cleSuivi(s) === a?.cle)));
+          && i.etapes.length && i.etapes.every(a => suiviEtape(a)?.quai && cleSuivi(suiviEtape(a)) === a.cle));
         actif = itineraires.find(i => i.nom === sauvegarde.actif)?.nom || '';
       }
     } catch { /* trajet local illisible */ }
     const itineraire = () => itineraires.find(i => i.nom === actif);
-    const etapesActives = () => itineraire()?.etapes.map(a => suivis.find(s => cleSuivi(s) === a.cle)).filter(Boolean) || suivis;
+    const etapesActives = () => itineraire()?.etapes.map(suiviEtape).filter(Boolean) || suivis;
     const trAffiches = () => etapesActives().filter(s => !filtre || cleSuivi(s) === filtre);
     function memoriserItineraires() {
       try { localStorage.setItem(trItineraires, JSON.stringify({liste: itineraires, actif})); }
@@ -16543,7 +16544,7 @@ void main(){
     }
     function ouvrirItineraire(nom) {
       actif = nom; filtre = ''; edition = null; brouillon = null;
-      memoriserItineraires(); afficherSuivi();
+      memoriserItineraires(); nettoyerTableaux(); afficherSuivi();
     }
     function menuItineraires() {
       const modifier = original => {
@@ -16576,19 +16577,21 @@ void main(){
       function dessiner() {
         const disponibles = suivis.filter(s => !b.etapes.some(a => a.cle === cleSuivi(s)));
         etapes.replaceChildren(...b.etapes.map((a, i) => {
-          const s = suivis.find(l => cleSuivi(l) === a.cle);
+          const s = suiviEtape(a);
           return h('div', {class: 'tp-etape'},
             h('div', {class: 'tp-bar'}, trBadge(s), h('span', {text: (i+1) + '. ' + libelleSuivi(s)}),
               i > 0 && trAction('↑', () => {
                 [b.etapes[i-1], b.etapes[i]] = [a, b.etapes[i-1]]; dessiner();
               }, '', {'aria-label': 'Monter l’étape ' + (i+1)}),
               trAction('×', () => { b.etapes.splice(i, 1); dessiner(); }, 'tp-remove', {'aria-label': 'Retirer l’étape ' + (i+1)})),
-            h('input', {value: a.descente || '', maxlength: 90, placeholder: 'Arrêt de descente (facultatif)',
-              'aria-label': 'Descente étape ' + (i+1), oninput: ev => { a.descente = ev.target.value; }}));
+            a.descente && !s.descente && h('small', {text: 'Ancien repère · ' + a.descente}),
+            trAction(s.descente ? 'Modifier le trajet' : 'Choisir la descente', () => choisirSuivi(s, i), 'tp-edit-leg'));
         }));
-        if (disponibles.length) etapes.append(h('select', {'aria-label': 'Ajouter une étape', onchange: ev => {
-          if (ev.target.value) { b.etapes.push({cle: ev.target.value}); dessiner(); }
-        }}, h('option', {value: '', text: '+ Ajouter une étape'}),
+        etapes.append(trAction('+ Ajouter une étape', () => choisirSuivi(null), 'tp-new-leg'));
+        if (disponibles.length) etapes.append(h('select', {'aria-label': 'Réutiliser une ligne suivie', onchange: ev => {
+          const s = disponibles.find(l => cleSuivi(l) === ev.target.value);
+          if (s) { b.etapes.push({cle: cleSuivi(s), suivi: s}); dessiner(); }
+        }}, h('option', {value: '', text: 'Ou reprendre une ligne suivie'}),
         disponibles.map(s => h('option', {value: cleSuivi(s), text: trNom(s) + ' · ' + libelleSuivi(s)}))));
         verifier();
       }
@@ -16597,8 +16600,8 @@ void main(){
         h('div', {class: 'tp-tabs'}, ['Maison → Travail', 'Travail → Maison'].map(n => trAction(n, () => {
           titre.value = b.nom = n; verifier();
         }))),
-        h('small', {text: 'Choisis tes lignes dans l’ordre du trajet. « + Ligne » ajoute un sens manquant à ton trajet. Les descentes sont tes repères personnels.'}),
-        etapes, trAction('+ Ligne pour cette étape', () => choisirSuivi(null)), valider);
+        h('small', {text: 'Choisis une ligne du réseau, ta station de montée et ta descente pour chaque étape.'}),
+        etapes, valider);
       if (b.original) zone.append(trAction('Supprimer cet itinéraire', ev => {
         if (!ev.currentTarget.dataset.confirmer) {
           ev.currentTarget.dataset.confirmer = '1'; ev.currentTarget.textContent = 'Confirmer la suppression'; return;
@@ -16608,30 +16611,38 @@ void main(){
       dessiner(); return zone;
     }
 
+    function nettoyerTableaux() {
+      const cles = new Set([...suivis.map(cleSuivi), ...itineraires.flatMap(i => i.etapes.map(a => a.cle))]);
+      for (const k of tableaux.keys()) if (!cles.has(k)) {
+        tableaux.delete(k); ouverts.delete(k); coursesChoisies.delete(k);
+      }
+    }
+
     function enregistrerSuivis(liste, original, remplacement) {
       if (original) {
         const cle = cleSuivi(original);
         for (const i of itineraires) {
-          if (remplacement) for (const a of i.etapes) { if (a.cle === cle) a.cle = cleSuivi(remplacement); }
-          else i.etapes = i.etapes.filter(a => a.cle !== cle);
+          if (remplacement) for (const a of i.etapes) { if (!a.suivi && a.cle === cle) a.cle = cleSuivi(remplacement); }
+          else i.etapes = i.etapes.filter(a => a.suivi || a.cle !== cle);
         }
         itineraires = itineraires.filter(i => i.etapes.length);
       }
-      if (brouillon && !original && remplacement) brouillon.etapes.push({cle: cleSuivi(remplacement)});
       if (!brouillon && (!original || !itineraire())) actif = '';
       suivis = liste;
       try { localStorage.setItem(trStock, JSON.stringify(liste)); stockageErreur = false; }
       catch { stockageErreur = true; }
       memoriserItineraires();
-      for (const k of tableaux.keys()) if (!suivis.some(s => cleSuivi(s) === k)) {
-        tableaux.delete(k); ouverts.delete(k); coursesChoisies.delete(k);
-      }
+      nettoyerTableaux();
       edition = null; filtre = ''; afficherSuivi();
     }
 
-    function choisirSuivi(original) {
-      if (original) brouillon = null;
-      edition = {original, ligne: original, mode: original?.mode || 'RER', recherche: ''};
+    function choisirSuivi(original, indice) {
+      if (original && indice === undefined && itineraire()) {
+        const i = itineraire();
+        indice = i.etapes.findIndex(a => a.cle === cleSuivi(original));
+        brouillon = {original: i, nom: i.nom, etapes: i.etapes.map(a => ({...a}))};
+      }
+      edition = {original, indice, ligne: original, mode: original?.mode || 'RER', recherche: ''};
       afficherSuivi();
       document.querySelector('#tp .tp-edit')?.scrollIntoView({block: 'nearest'});
     }
@@ -16651,7 +16662,7 @@ void main(){
       const zone = h('div', {class: 'card tp-edit'});
       function dessiner() {
         if (edition !== e) return;
-        const titre = actuel ? 'Modifier le suivi' : 'Ajouter une ligne';
+        const titre = brouillon ? 'Étape ' + ((e.indice ?? brouillon.etapes.length) + 1) + ' · ' + (brouillon.nom || 'Itinéraire') : actuel ? 'Modifier le suivi' : 'Ajouter une ligne';
         zone.replaceChildren(h('div', {class: 'tp-bar'}, h('b', {text: titre}),
           trAction('Fermer', () => { edition = null; afficherSuivi(); })));
         const erreur = () => zone.append(h('p', {role: 'alert', text: 'Référentiel indisponible.'}), trAction('Réessayer', dessiner));
@@ -16668,53 +16679,82 @@ void main(){
               h('option', {value: '', text: 'Choisis un arrêt'}),
               r.arrets.map((a, i) => h('option', {value: i, selected: actuel?.id === ligne.id && a.quais.includes(actuel.quai),
                 text: a.nom + (a.ville && a.ville !== a.nom ? ' · ' + a.ville : '')})));
+            const descente = h('select', {'aria-label': 'Arrêt de descente', disabled: true});
             const direction = h('select', {'aria-label': 'Direction', disabled: true});
             const manuel = h('input', {type: 'text', 'aria-label': 'Autre terminus', placeholder: 'Nom du terminus', maxlength: 150, hidden: true});
             const info = h('small', {role: 'status'});
             const sens = h('div', {class: 'tp-sens'});
-            const destination = () => direction.value === '*' ? manuel.value.trim() : direction.value;
-            const ajouter = trAction(actuel ? 'Enregistrer' : 'Suivre cette ligne', () => {
-              const {nom, quais} = r.arrets[select.value];
-              const choix = {...ligne, nom, quai: quais[0], direction: destination()};
-              enregistrerSuivis(actuel ? suivis.map(s => s === actuel ? choix : s) : [...suivis, choix], actuel, choix);
+            const destination = () => direction.value === '*' ? manuel.value.trim() : direction.value === '+' ? '' : direction.value;
+            const choixCourant = () => {
+              const origine = r.arrets[select.value], fin = r.arrets[descente.value];
+              if (!origine || origine === fin) return null;
+              return {...ligne, nom: origine.nom, quai: origine.quais[0], direction: destination(),
+                descente: fin?.nom || '', arrivee: fin?.quais[0] || ''};
+            };
+            const ajouter = trAction('', () => {
+              const choix = choixCourant();
+              if (!choix || ajouter.disabled) return;
+              if (brouillon) {
+                const etape = {cle: cleSuivi(choix), suivi: choix};
+                brouillon.etapes[e.indice ?? brouillon.etapes.length] = etape;
+                edition = null; afficherSuivi();
+              } else enregistrerSuivis(actuel ? suivis.map(s => s === actuel ? choix : s) : [...suivis, choix], actuel, choix);
             }, 'tp-primary');
             const verifier = () => {
-              const arret = r.arrets[select.value];
               manuel.hidden = direction.value !== '*';
               for (const bouton of sens.children) bouton.setAttribute('aria-pressed', String(bouton.value === direction.value));
-              const cible = trDirection(destination());
-              const doublon = arret && cible && suivis.some(s => s !== actuel && s.id === ligne.id &&
-                arret.quais.includes(s.quai) && trDirection(s.direction) === cible);
-              ajouter.disabled = !arret || !cible || !!doublon;
-              ajouter.textContent = doublon ? 'Trajet déjà suivi' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
+              const choix = choixCourant();
+              const doublon = choix && (brouillon
+                ? brouillon.etapes.some((a, i) => i !== e.indice && a.cle === cleSuivi(choix))
+                : suivis.some(s => s !== actuel && cleSuivi(s) === cleSuivi(choix)));
+              ajouter.disabled = !choix || direction.disabled || (!trDirection(destination()) && direction.value !== '+') ||
+                (brouillon && !choix.arrivee) || !!doublon;
+              ajouter.textContent = doublon ? 'Trajet déjà suivi' : brouillon ? 'Valider cette étape' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
             };
             let demande = 0;
             const chargerDirections = async () => {
               const numero = ++demande, arret = r.arrets[select.value];
+              const memeDepart = arret && actuel?.id === ligne.id && arret.quais.includes(actuel.quai);
+              descente.disabled = !arret;
+              descente.replaceChildren(h('option', {value: '', text: brouillon ? 'Choisis ta descente' : 'Tous les passages'}),
+                ...r.arrets.map((a, i) => a !== arret && h('option', {value: i,
+                  selected: memeDepart && a.quais.includes(actuel.arrivee),
+                  text: a.nom + (a.ville && a.ville !== a.nom ? ' · ' + a.ville : '')})).filter(Boolean));
               direction.replaceChildren(h('option', {value: '', text: arret ? 'Recherche des directions…' : 'Choisis d’abord un arrêt'}));
               sens.replaceChildren(); direction.disabled = true; manuel.value = ''; info.textContent = ''; verifier();
               if (!arret) return;
-              const precedente = actuel?.id === ligne.id && arret.quais.includes(actuel.quai) && actuel.direction;
-              const reponse = TR.data?.configure ? await trApi().suivi('passages', {ligne: ligne.id, quai: arret.quais[0]})
+              const precedente = memeDepart && actuel.direction;
+              const reponse = TR.data?.configure ? await trApi().suivi('passages', {ligne: ligne.id, quai: arret.quais[0], dessertes: '1'})
                 .catch(() => ({erreur: 'Connexion interrompue.'})) : {};
               if (numero !== demande || edition !== e || !zone.contains(direction)) return;
-              const noms = reponse.directions || (reponse.passages || []).map(p => p.destination);
-              const choix = new Map(noms.filter(n => n && n !== 'Destination inconnue').map(n => [trDirection(n), n]));
-              if (precedente) choix.set(trDirection(precedente), precedente);
-              direction.replaceChildren(h('option', {value: '', text: 'Choisis une direction'}),
-                ...Array.from(choix.values(), n => h('option', {value: n, text: n})),
-                h('option', {value: '*', text: 'Saisir un autre terminus'}));
-              if (choix.size <= 8) for (const n of choix.values()) {
-                sens.append(trAction('→ ' + n, () => { direction.value = n; verifier(); }, '', {value: n}));
-              }
-              direction.disabled = false;
-              direction.value = precedente || (choix.size === 1 ? [...choix.values()][0] : choix.size ? '' : '*');
-              info.textContent = reponse.erreur || (choix.size ? '' : 'Aucune direction annoncée. Indique le terminus tel qu’il apparaît sur la ligne.');
-              verifier();
+              const proposer = (initial) => {
+                const fin = r.arrets[descente.value];
+                const directs = fin && reponse.dessertes?.[fin.quais[0]];
+                const noms = directs || reponse.directions || (reponse.passages || []).map(p => p.destination);
+                const choix = new Map(noms.filter(n => n && n !== 'Destination inconnue').map(n => [trDirection(n), n]));
+                if (initial && precedente) choix.set(trDirection(precedente), precedente);
+                const options = Array.from(choix.values(), n => h('option', {value: n, text: n}));
+                if (fin) options.unshift(h('option', {value: '+', text: 'Tous les terminus desservant ma descente'}));
+                else options.unshift(h('option', {value: '', text: 'Choisis une direction'}));
+                direction.replaceChildren(...options, h('option', {value: '*', text: 'Saisir un autre terminus'}));
+                sens.replaceChildren();
+                if (choix.size <= 8 && (!fin || choix.size > 1)) for (const n of choix.values()) {
+                  sens.append(trAction('→ ' + n, () => { direction.value = n; verifier(); }, '', {value: n}));
+                }
+                direction.disabled = false;
+                direction.value = (initial && precedente) || (fin ? (directs && choix.size === 1 ? [...choix.values()][0] : '+') :
+                  choix.size === 1 ? [...choix.values()][0] : choix.size ? '' : '*');
+                info.textContent = reponse.erreur || (fin && !directs ? 'Aucune desserte confirmée pour le moment. Seules les courses qui rejoignent ta descente seront retenues.' :
+                  !fin && !choix.size ? 'Aucune direction annoncée. Choisis une descente ou indique le terminus.' : '');
+                verifier();
+              };
+              descente.onchange = () => proposer(false);
+              proposer(true);
             };
             direction.onchange = verifier; manuel.oninput = verifier;
-            select.onchange = chargerDirections;
-            attente.replaceWith(h('label', {}, 'Départ', select), h('label', {}, 'Direction', direction), sens, manuel, info, ajouter);
+            select.onchange = () => { descente.onchange = null; chargerDirections(); };
+            attente.replaceWith(h('label', {}, 'Je monte à', select), h('label', {}, 'Je descends à', descente),
+              h('label', {}, 'Direction', direction), sens, manuel, info, ajouter);
             chargerDirections();
           }).catch(() => { if (attente.parentNode) { attente.remove(); erreur(); } });
         } else {
@@ -16743,7 +16783,7 @@ void main(){
             catalogue = r.lignes; remplir();
           }).catch(() => { if (resultats.parentNode) { resultats.remove(); erreur(); } });
         }
-        if (actuel) zone.append(trAction('Retirer de mes lignes', () => enregistrerSuivis(suivis.filter(s => s !== actuel), actuel), 'tp-remove'));
+        if (actuel && !brouillon) zone.append(trAction('Retirer de mes lignes', () => enregistrerSuivis(suivis.filter(s => s !== actuel), actuel), 'tp-remove'));
       }
       dessiner();
       return zone;
@@ -16785,8 +16825,6 @@ void main(){
           text: pos.gps ? 'Voir le GPS du véhicule' : 'Voir l’arrêt sur la carte'});
       if (pos.de && pos.vers && pos.depart < pos.arrivee && t >= pos.depart && t < pos.arrivee) {
         const part = (t - pos.depart) / (pos.arrivee - pos.depart);
-        const cible = (p.trajet || []).findIndex(a => a.heure === p.heure);
-        const restant = cible < 0 ? 0 : p.trajet.slice(0, cible + 1).filter(a => a.heure > t).length;
         return h('div', {class: 'tp-location tp-tracking' + (compact ? ' compact' : '')},
           h('div', {class: 'tp-bar'},
             h('small', {text: pos.horaire ? 'Estimation sur horaires' : 'Position estimée'}),
@@ -16797,7 +16835,6 @@ void main(){
           h('div', {class: 'tp-ends'},
             h('span', {}, pos.de, !compact && h('small', {text: trSeconde.format(pos.depart)})),
             h('span', {}, pos.vers, !compact && h('small', {text: trSeconde.format(pos.arrivee)}))),
-          !compact && restant > 0 && h('small', {class: 'tp-restant', text: restant === 1 ? 'Prochain arrêt · ta station' : 'Ta station dans ' + restant + ' arrêts'}),
           carte);
       }
       return h('div', {class: 'tp-location'},
@@ -16828,7 +16865,7 @@ void main(){
       if (!d?.panneau.isConnected) { detailOuvert = null; return; }
       const r = tableaux.get(cleSuivi(d.s));
       const p = [...(r?.passages || []), ...(r?.enCours || [])].find(c => c.id === d.id);
-      if (!p || p.annule || Math.max(p.heure, p.trajet?.at(-1)?.heure || 0) < t) {
+      if (!p || p.annule || p.descente?.heure < t || Math.max(p.heure, p.trajet?.at(-1)?.heure || 0) < t) {
         d.contenu.textContent = p?.annule ? 'Passage supprimé.' : 'Trajet terminé ou indisponible.';
         d.cours = null; return;
       }
@@ -16836,7 +16873,7 @@ void main(){
       const pos = positionPassage(p, perime, t);
       const mobile = pos?.de && pos.depart <= t && t < pos.arrivee;
       const prochain = p.trajet?.find(a => a.heure > t);
-      const etat = [pos?.depart, pos?.horaire, pos?.texte, prochain?.heure, perime].join('/');
+      const etat = [pos?.depart, pos?.horaire, pos?.texte, prochain?.heure, p.montee <= t, perime, infosLignes.get(d.s.id)?.at].join('/');
       if (p !== d.cours || d.etat !== etat) {
         const transition = d.cours && d.etat !== etat;
         d.cours = p; d.etat = etat;
@@ -16845,17 +16882,20 @@ void main(){
         const titre = mobile ? 'Vers ' + pos.vers : pos?.texte || 'Position non transmise';
         const source = mobile ? pos.horaire ? 'Estimation sur horaires' : 'Position estimée' :
           pos?.confirme ? 'Arrêt confirmé' : 'Suivi du trajet';
-        const descente = itineraire()?.etapes.find(a => a.cle === cleSuivi(d.s))?.descente;
+        const descente = d.s.descente || itineraire()?.etapes.find(a => a.cle === cleSuivi(d.s))?.descente;
         const point = (nom, heure, classe = '') => h('li', {class: classe}, h('span', {}, nom,
           nom === d.s.nom && h('small', {text: 'Ta station'}),
           descente && trDirection(nom) === trDirection(descente) && h('small', {text: 'Ta descente'})), h('time', {text: trSeconde.format(heure)}));
         d.compteur = h('strong');
         d.marque = h('div', {class: 'tp-navette'}, h('i', {html: icon('trafic', 18)}), h('span', {text: 'En route'}));
+        const alerteOuverte = d.contenu.querySelector('.tp-incident')?.open;
         d.contenu.replaceChildren(h('div', {},
           h('div', {class: 'tp-zoom-title'}, h('small', {text: (!SRV_OS ? 'Démo · ' : '') + source}),
             h('div', {class: 'tp-bar'}, h('b', {text: titre}), mobile && d.compteur),
             h('small', {text: [p.mission, p.quai && 'Quai ' + p.quai + ' à ' + d.s.nom,
               r.at && 'Actualisé à ' + trSeconde.format(r.at)].filter(Boolean).join(' · ')})),
+          repereVoyage(d.s, p, t),
+          alertePassage(d.s, p, r),
           lieu && h('a', {target: '_blank', rel: 'noopener noreferrer',
             href: 'https://www.openstreetmap.org/?mlat=' + pos.lat + '&mlon=' + pos.lon + '#map=17/' + pos.lat + '/' + pos.lon,
             text: 'GPS à ' + trSeconde.format(pos.date) + ' · ' + pos.lat.toFixed(5) + ', ' + pos.lon.toFixed(5) + ' ↗'}),
@@ -16867,6 +16907,8 @@ void main(){
           h('small', {text: mobile ? 'Le repère avance selon le temps entre deux arrêts. ' +
             (lieu ? 'La carte indique le dernier relevé GPS.' : 'Aucun relevé GPS reçu.') :
             !pos ? 'Les horaires disponibles ne suffisent pas à localiser ce véhicule.' : ''})));
+        const alerte = d.contenu.querySelector('.tp-incident');
+        if (alerte && alerteOuverte) alerte.open = true;
         if (transition && !reduced) d.contenu.animate([{opacity: .45, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 380});
       }
       if (mobile) {
@@ -16945,32 +16987,83 @@ void main(){
       return pad2(Math.floor(secondes / 60)) + ':' + pad2(secondes % 60);
     }
 
+    // Le même rapport sert à tous les quais et sens visibles de la ligne.
+    const infosLignes = new Map();
+    function actualiserIncidents(id) {
+      const t = Date.now(), ancien = infosLignes.get(id);
+      if (ancien && t - ancien.demande < 120000) return;
+      const entree = {...ancien, demande: t};
+      infosLignes.set(id, entree);
+      trApi().suivi('incidents', {ligne: id}).catch(() => ({erreur: true})).then(r => {
+        if (infosLignes.get(id) !== entree) return;
+        infosLignes.set(id, {...r, demande: t});
+        for (const s of trAffiches()) if (s.id === id && !tableaux.get(cleSuivi(s))?.busy) rendreTableaux(cleSuivi(s));
+      });
+    }
+    function alertePassage(s, p, r) {
+      const rapport = infosLignes.get(s.id), t = Date.now();
+      const dernier = TR.data?.lignes?.find(l => l.id === 'line:IDFM:' + s.id);
+      const incidents = (rapport?.incidents || trIncsJour(dernier)).filter(i =>
+        (!i.debut || +trParseDate(i.debut) <= t) && (!i.fin || +trParseDate(i.fin) >= t));
+      const supprime = r?.passages?.find(c => c.annule && c.heure >= t && (!p || c.heure < p.heure));
+      const messages = [];
+      if (supprime) messages.push('Passage de ' + trHeure(supprime.heure) + ' supprimé à ' + s.nom);
+      if (r?.interrompus) messages.push('Certains passages ne desservent plus ' + s.descente);
+      if (incidents.length) messages.push(...incidents.map(i => i.titre || 'Perturbation sur la ligne'));
+      if (!messages.length) return rapport?.erreur ? h('small', {class: 'tp-delay', text: 'Info incidents indisponible'}) : null;
+      return h('details', {class: 'tp-incident', 'data-course': 'alerte/' + cleSuivi(s)},
+        h('summary', {}, '⚠  ' + messages[0] + (messages.length > 1 ? '  ·  +' + (messages.length - 1) : '')),
+        messages.slice(1).map(m => h('small', {text: m})),
+        incidents.map(i => i.message && h('p', {text: i.message})),
+        incidents.length > 0 && h('small', {text: 'Information de ligne · vérifie les passages annoncés à ' + s.nom +
+          (rapport?.at ? ' · ' + trHeure(rapport.at) : '')}));
+    }
+
+    function repereVoyage(s, p, t) {
+      const parti = p.parti || p.heure < t;
+      const cible = parti ? p.descente?.heure : p.montee || p.heure;
+      const nombre = (p.trajet || []).filter(a => a.arrivee > t && a.arrivee <= cible).length;
+      const aQuai = !parti && (cible <= t || (p.position?.confirme && p.position.arret === s.nom && t - p.position.date < 120000));
+      const texte = aQuai ? (p.position?.confirme && p.position.arret === s.nom ? 'À ta station' : 'Arrivée prévue') : !parti && !p.troncons?.length && !p.position?.arret ? 'Montée' :
+        nombre === 1 ? 'Prochain arrêt' : nombre > 1 ? 'Dans ' + nombre + ' arrêts' : parti ? 'Déjà parti' : 'Montée';
+      return h('div', {class: 'tp-reperes'},
+        h('div', {}, h('small', {text: parti ? 'Montée passée' : texte}), h('strong', {text: s.nom}),
+          h('time', {text: trHeure(p.montee || p.heure)})),
+        s.descente && h('span', {'aria-hidden': 'true', text: '→'}),
+        s.descente && h('div', {}, h('small', {text: parti ? texte : 'Descente'}), h('strong', {text: s.descente}),
+          h('time', {text: p.descente?.heure ? trHeure(p.descente.heure) : 'Heure à confirmer'})));
+    }
+
     function passage(p, perime, suivi, selection) {
       const t = Date.now(), k = cleSuivi(suivi), parti = p.parti || p.heure < t;
       const arret = parti && p.trajet?.find(a => a.heure > t);
-      const aQuai = arret && arret.arrivee <= t;
-      const cible = arret ? (arret.arrivee > t ? arret.arrivee : arret.heure) : p.heure;
+      const aQuai = parti ? arret && arret.arrivee <= t : p.montee <= t;
+      const cible = arret ? (arret.arrivee > t ? arret.arrivee : arret.heure) : p.montee > t ? p.montee : p.heure;
       const min = Math.ceil((cible - t) / 60000);
       const etat = p.annule ? 'Supprimé' : min <= 1 ? 'Imminent' : min + ' min';
       const direct = p.direct && !perime && (!p.date || t - p.date < 120000);
       const retard = !p.annule && !perime && p.retard > 0 && '+' + p.retard + ' min';
       const detail = [p.mission, p.quai && 'Quai ' + p.quai, retard].filter(Boolean).join(' · ');
-      const changements = (p.troncons || []).flatMap(a => [a.depart, a.arrivee, a.sortie]);
+      const changements = [p.montee, p.descente?.heure, ...(p.troncons || []).flatMap(a => [a.depart, a.arrivee, a.sortie])];
       const reception = tableaux.get(k)?.at;
       if (reception && !perime) changements.push(reception + 90000);
       const fin = Math.min(...[...changements, p.position?.fin, (p.date || p.position?.date) + 120000].filter(x => x > t));
       const attrs = {'data-cle': JSON.stringify([k, p.id]), 'data-heure': cible, 'data-quai': aQuai, 'data-fin-position': Number.isFinite(fin) ? fin : null, 'data-parti': parti};
       if (selection) {
         const epingle = coursesChoisies.get(k)?.id === p.id;
+        const libelle = aQuai ? 'Départ du quai' : parti ? 'En trajet' : selection !== 1 ? 'Départ choisi'
+          : p.montee < p.heure ? 'Arrivée à ta station' : 'Prochain départ';
+        const annonce = aQuai ? 'Départ dans ' : parti ? 'Prochain arrêt dans ' : p.montee < p.heure ? 'Arrivée dans ' : 'Départ dans ';
         return h('div', {class: 'tp-row tp-hero', ...attrs},
           h('div', {class: 'tp-purpose'}, h('b', {text: p.destination}),
             h('span', {class: 'tp-feed' + (direct ? ' active' : ''), text: !SRV_OS ? 'Démo' : direct ? 'Temps réel' : 'Prévu'})),
           h('div', {class: 'tp-visual'}, paysage(suivi.mode),
             trAction('', () => voirCourse(suivi, p), 'tp-illustration', {'aria-label': 'Voir le détail de ce véhicule', 'aria-haspopup': 'dialog'}),
             h('div', {class: 'tp-timer'},
-              h('small', {text: (parti ? (aQuai ? 'Départ du quai' : 'En trajet') : selection === 1 ? 'Prochain départ' : 'Départ choisi') + ' · ' + trHeure(cible)}),
-              h('strong', {class: 'tp-count', 'data-long': min >= 100, 'aria-label': (parti && !aQuai ? 'Prochain arrêt dans ' : 'Départ dans ') + etat, text: decompte(cible, t)}),
+              h('small', {text: libelle + ' · ' + trHeure(cible)}),
+              h('strong', {class: 'tp-count', 'data-long': min >= 100, 'data-annonce': annonce, 'aria-label': annonce + etat, text: decompte(cible, t)}),
               h('small', {class: 'tp-info', text: arret ? arret.nom : detail || 'Départ à ' + trHeure(p.heure)}))),
+          repereVoyage(suivi, p, t),
           positionInteractive(p, perime, suivi),
           (epingle || p.trajet?.at(-1)?.heure > p.heure) && trAction(epingle ? 'Quitter le suivi' : 'Suivre après le départ', () => {
             if (epingle) coursesChoisies.delete(k); else coursesChoisies.set(k, {id: p.id, heure: p.heure});
@@ -16979,7 +17072,7 @@ void main(){
           trajetPassage(p, suivi));
       }
       return h('div', {class: 'tp-row tp-next', ...attrs},
-        trAction([h('time', {text: trHeure(p.heure)}),
+        trAction([h('time', {text: trHeure(parti ? p.heure : cible)}),
           h('span', {class: 'tp-next-name'}, h('b', {text: p.destination}),
             !p.annule && h('small', {text: parti ? 'En trajet' : detail || (direct ? 'Temps réel' : 'Horaire prévu')})),
           h('strong', {class: p.annule ? 'tp-remove' : '', text: etat}),
@@ -17000,7 +17093,7 @@ void main(){
       const k = cleSuivi(s), r = tableaux.get(k), tout = ouverts.has(k), t = Date.now();
       const courses = [...(r?.passages || []), ...(r?.enCours || [])];
       const liste = courses.filter(p => !p.parti && p.heure >= t);
-      const partis = courses.filter(p => !p.annule && (p.parti || p.heure < t) && p.trajet?.at(-1)?.heure > t);
+      const partis = courses.filter(p => !p.annule && !(p.descente?.heure < t) && (p.parti || p.heure < t) && p.trajet?.at(-1)?.heure > t);
       const premier = liste.find(p => !p.annule);
       const selection = coursesChoisies.get(k);
       const choisi = selection && [...liste, ...partis].find(p => !p.annule && p.id === selection.id);
@@ -17013,7 +17106,7 @@ void main(){
       const etape = itineraire()?.etapes[index];
       return h('article', {class: 'card tp-board'},
         etape && h('small', {class: 'tp-leg', text: 'Étape ' + (index + 1) + ' / ' + itineraire().etapes.length +
-          (etape.descente ? '  ·  Descendre à ' + etape.descente : '')}),
+          (s.descente || etape.descente ? '  ·  Descendre à ' + (s.descente || etape.descente) : '')}),
         h('div', {class: 'tp-bar tp-station'}, trBadge(s),
           h('span', {class: 'tp-origin'}, s.nom, !choix && s.direction && ' → ' + s.direction),
           trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' · ' + libelleSuivi(s)})),
@@ -17022,8 +17115,9 @@ void main(){
         selection && !choisi && r?.at && !r.busy && h('div', {class: 'tp-bar'},
           h('small', {text: 'Trajet de ' + trHeure(selection.heure) + ' terminé ou indisponible.'}),
           trAction('Fermer', () => { coursesChoisies.delete(k); rendreTableaux(k); })),
+        alertePassage(s, premier, r),
         choix && passage(choix, perime, s, choix === premier ? 1 : 2),
-        !liste.length && !choix && !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
+        !liste.length && !choix && !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.descente ? (r.incomplets ? 'Desserte de ' + s.descente + ' non confirmée. PRIM ne détaille pas tous les arrêts.' : 'Aucun passage annoncé de ' + s.nom + ' à ' + s.descente + '.') : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
         enCours.length > 0 && h('details', {class: 'tp-partis', 'data-course': 'partis/' + k},
           h('summary', {text: 'Déjà partis · ' + enCours.length + ' en circulation'}),
           enCours.map(p => passage(p, perime, s))),
@@ -17051,7 +17145,7 @@ void main(){
         const compteur = ligne.querySelector('.tp-count');
         if (compteur) {
           compteur.textContent = decompte(heure, t);
-          compteur.setAttribute('aria-label', (ligne.hasAttribute('data-parti') && !ligne.hasAttribute('data-quai') ? 'Prochain arrêt dans ' : 'Départ dans ') + Math.ceil((heure - t) / 60000) + ' min');
+          compteur.setAttribute('aria-label', compteur.dataset.annonce + Math.ceil((heure - t) / 60000) + ' min');
         }
         else {
           const attente = ligne.querySelector('strong:not(.tp-remove)'), min = Math.ceil((heure - t) / 60000);
@@ -17101,7 +17195,7 @@ void main(){
       }
       if (cleFocus) Array.from(zone.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === cleFocus)?.focus({preventScroll: true});
       const bouton = document.querySelector('#view #tp-refresh');
-      if (bouton) bouton.disabled = !suivis.length || !TR.data?.configure || trAffiches().some(s => tableaux.get(cleSuivi(s))?.busy);
+      if (bouton) bouton.disabled = !trAffiches().length || !TR.data?.configure || trAffiches().some(s => tableaux.get(cleSuivi(s))?.busy);
     }
 
     // Certains flux ne répètent plus l’arrêt amont dès qu’il a été franchi.
@@ -17124,12 +17218,14 @@ void main(){
       if (!TR.data?.configure) { tableaux.clear(); rendreTableaux(); return; }
       let demarre = false;
       for (const s of trAffiches()) {
+        actualiserIncidents(s.id);
         const k = cleSuivi(s), ancien = tableaux.get(k);
         if (ancien?.busy || (!force && ancien && Date.now() - ancien.demande < 30000)) continue;
         const entree = {...ancien, busy: true, demande: Date.now()};
         tableaux.set(k, entree); demarre = true;
         const choix = coursesChoisies.get(k);
         const params = {ligne: s.id, quai: s.quai, direction: s.direction || ''};
+        if (s.arrivee) params.descente = s.arrivee;
         if (choix) { params.course = choix.id; params.depart = choix.heure; }
         trApi().suivi('passages', params).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
           if (tableaux.get(k) !== entree) return;
@@ -17160,18 +17256,18 @@ void main(){
       };
       racine.replaceChildren(...[h('div', {class: 'tp-bar tp-head'},
         h('div', {}, h('h2', {text: 'Prochains passages'}), h('small', {text: SRV_OS ? 'Île-de-France Mobilités · toutes les 30 s' : 'Données de démonstration'})),
-        trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'}),
-        trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !suivis.length})),
+        !edition && !brouillon && trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'}),
+        !edition && !brouillon && trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !lignes.length})),
         !edition && !brouillon && menuItineraires(),
         brouillon && !edition && editeurItineraire(),
-        lignes.length > 1 && h('div', {class: 'tp-tabs tp-strip'},
+        !edition && !brouillon && lignes.length > 1 && h('div', {class: 'tp-tabs tp-strip'},
           trAction('Toutes', () => filtrer(''), '', {'aria-pressed': String(!filtre)}),
           lignes.map(l => trAction([trBadge(l), h('span', {text: libelleSuivi(l)})],
             () => filtrer(cleSuivi(l)), 'tp-filter', {'aria-pressed': String(cleSuivi(l) === filtre)}))),
         stockageErreur && h('p', {role: 'alert', text: 'Choix conservé uniquement pour cette session.'}),
         edition && editeur(),
-        !suivis.length && !edition && h('p', {text: 'Ajoute une ligne et choisis ton arrêt pour voir les prochains passages.'}),
-        h('div', {id: 'tp-list'})].filter(Boolean));
+        !lignes.length && !edition && !brouillon && h('p', {text: 'Ajoute une ligne et choisis ton arrêt pour voir les prochains passages.'}),
+        !edition && !brouillon && h('div', {id: 'tp-list'})].filter(Boolean));
       queueMicrotask(() => {
         const bandeau = racine.querySelector('.tp-strip');
         if (bandeau) {
@@ -17226,6 +17322,8 @@ void main(){
       #tp .tp-itins select{flex:1;font-size:14px;color:#c6f5ff}
       #tp .tp-etape{margin-bottom:10px;padding:8px 10px 12px;border:1px solid #214864;background:#091728;border-radius:15px;font-size:13px}
       #tp .tp-etape .tp-bar>span:nth-child(2){flex:1}
+      #tp .tp-new-leg{width:100%;margin:4px 0 10px;background:#103448;border:1px dashed #57b2cd;border-radius:14px;color:#99f5ff}
+      #tp .tp-etape .tp-edit-leg{font-size:13px;width:100%;text-align:left}
       #tp .tp-etape button{font-size:20px;min-width:32px}
       #tp .tp-leg{padding:9px 0;color:#a6f1ff;border-bottom:1px solid #759ab42e}
       #tp .tp-sens{display:flex;flex-wrap:wrap;gap:6px}
@@ -17312,7 +17410,16 @@ void main(){
       #tp .tp-detail{display:block;margin:-6px 0 -7px auto;min-height:44px;padding:3px 0;font-size:12px}
       #tp .tp-detail:after{content:'';position:absolute;inset:0;border-radius:16px;z-index:3}
       #tp .tp-detail:focus-visible:after{outline:2px solid #9aebff}
-      #tp .tp-restant{float:left;max-width:70%;border:none;padding-top:4px}
+      #tp .tp-reperes{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:6px 0 10px;background:#082238;border-radius:15px;border:1px solid #335677}
+      #tp .tp-reperes div{flex:1}
+      #tp .tp-reperes div:nth-child(3){text-align:right}
+      #tp .tp-reperes span{color:#61eaff;font-size:21px}
+      #tp .tp-reperes strong{font-size:13px;line-height:1.28;display:block;color:#e8f7ff;margin:3px 0}
+      #tp .tp-reperes small{margin:0;color:#a6c4df;font-size:11px}
+      #tp .tp-reperes time{color:#8bf4ff;font-weight:650;font-size:14px;margin:0}
+      #tp .tp-incident{border:1px solid #e8ad5544;background:#35251c;border-radius:12px;padding:0 12px;font-size:13px;margin:6px 0}
+      #tp .tp-incident summary{color:#ffd69e;line-height:1.45;min-height:44px;padding:12px 0}
+      #tp .tp-incident small{color:#ffdcbb;padding-bottom:8px}
       #tp .tp-explorer:after{content:'';display:block;clear:both}
       #tp .tp-zoom{color:#eafaff;background:radial-gradient(ellipse at 30% 0,#13405a,transparent 58%),#081524;border:1px solid #366481;border-radius:28px 28px 0 0;padding:0;width:min(100%,520px);max-width:100%;margin:auto auto 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 90px #0008}
       #tp .tp-zoom[open]{animation:tp-arrive .36s cubic-bezier(.15,.82,.22,1)}

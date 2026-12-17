@@ -1157,15 +1157,45 @@
       suivi: async (service, params) => {
         if (service === 'lignes') return {lignes: exemples.map(([id, mode, code, couleur, a, b]) => ({id, mode, code, couleur, detail: a + ' – ' + b}))};
         const [, , code, , a, b, c, quai] = exemples.find(l => l[0] === params.ligne);
-        if (service === 'arrets') return {arrets: [{nom: a, quais: [quai]}, {nom: b, quais: ['Q:999']}]};
+        if (service === 'incidents') {
+          const rapport = lignes.find(l => l.id === 'line:IDFM:' + params.ligne);
+          return {at: Date.now(), incidents: (rapport?.incidents || []).filter(i => i.majeure)};
+        }
+        const stations = [{nom: a, quais: [quai]}, {nom: b, quais: ['Q:999']}, {nom: c, quais: ['Q:998']}];
+        if (code === 'T13') stations.push({nom: 'Mareil-Marly', quais: ['Q:997']},
+          {nom: 'L’Étang – Les Sablons', quais: ['Q:996']}, {nom: 'Saint-Germain Grande Ceinture', quais: ['Q:995']},
+          {nom: 'Saint-Nom-la-Bretèche', quais: ['Q:994']}, {nom: 'Noisy-le-Roi', quais: ['Q:993']});
+        if (service === 'arrets') return {arrets: stations};
         if (mode === 'erreur') return {erreur: 'Passages indisponibles.'};
         const at = Date.now(), cycle = debut + Math.floor((at - debut) / 360000) * 360000;
-        const origine = params.quai === quai ? a : b;
+        if (code === 'T13' && params.quai === 'Q:997') {
+          const trajet = [1, 7, 6, 3, 4, 5, 2, 0];
+          const desservies = {};
+          for (const [i, idx] of trajet.entries()) if (idx !== 3) desservies[stations[idx].quais[0]] = [i > 3 ? a : b];
+          const courses = [a, b].flatMap(destination => [-4, 4, 8, 14].map(min => {
+            const heure = cycle + min * 60000;
+            const chemin = destination === a ? trajet : [...trajet].reverse();
+            const etapes = chemin.map((idx, j) => {
+              const h = heure + (j - chemin.indexOf(3)) * 180000;
+              return {nom: stations[idx].nom, quai: stations[idx].quais[0], heure: h, arrivee: h - 20000};
+            });
+            const fin = etapes.find(x => x.quai === params.descente && x.heure > heure);
+            if ((params.descente && !fin) || (params.direction && params.direction !== destination)) return null;
+            const arr = etapes.filter(x => !fin || x.heure <= fin.heure);
+            const troncons = arr.slice(1).map((x,j) => ({de: arr[j].nom, vers: x.nom, depart: arr[j].heure,
+              arrivee: x.arrivee, sortie: x.heure, estime: true}));
+            return {id: code + destination + heure, heure, montee: heure - 20000, date: at, destination,
+              quai: destination === a ? '1' : '2', parti: heure < at, direct: true, retard: min === 4 ? 2 : 0,
+              trajet: arr.filter(x => x.heure > at), troncons, descente: fin && {nom: fin.nom, heure: fin.arrivee}};
+          })).filter(Boolean).sort((x,y) => x.heure - y.heure);
+          return {at, directions: [a,b], dessertes: desservies, passages: courses.filter(p => !p.parti), enCours: courses.filter(p => p.parti)};
+        }
+        const origine = stations.find(s => s.quais.includes(params.quai))?.nom || a;
         const directions = [params.quai === quai ? b : a];
         if (code === 'A' && params.quai === quai) directions.push('Marne-la-Vallée – Chessy');
         const tous = [-4, 3, 9, 15, 21, 27].map((minutes, n) => {
           const i = n - 1, destination = directions[Math.max(0, i) % directions.length], heure = cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000;
-          const trajet = [origine, c, destination].map((nom, j) => ({nom, heure: heure + j * 300000, arrivee: heure + j * 300000 - (j === 1 ? 30000 : 0)}));
+          const trajet = [origine, c, destination].filter((nom,j) => !j || nom !== origine).map((nom, j) => ({nom, heure: heure + j * 300000, arrivee: heure + j * 300000 - (j === 1 ? 30000 : 0)}));
           const troncons = [
             {de: c, vers: origine, depart: heure - 360000, arrivee: heure, sortie: heure},
             {de: origine, vers: c, depart: heure, arrivee: heure + 270000, sortie: heure + 300000},
@@ -1173,12 +1203,23 @@
           ];
           if (i === 1) troncons.unshift({de: destination, vers: c, depart: heure - 780000, arrivee: heure - 360000, sortie: heure - 360000});
           return {
-            id: code + '-' + heure, trajet: i === 3 ? [] : trajet, heure, destination, quai: Math.abs(i) % 2 + 1,
+            id: code + '-' + heure, trajet: i === 3 ? [] : trajet, montee: heure, heure, destination, quai: Math.abs(i) % 2 + 1,
             date: at, retard: i === 1 ? 2 : 0, direct: i < 3, annule: i === 3, parti: heure < at,
             troncons: troncons.map(a => ({...a, estime: i < 3}))
           };
         }).filter(p => !params.direction || p.destination === params.direction);
-        return {at, directions, passages: tous.filter(p => !p.parti), enCours: tous.filter(p => p.parti)};
+        const arret = stations.find(x => x.quais.includes(params.descente));
+        const directs = tous.filter(p => {
+          if (!arret || p.annule) return true;
+          const i = p.trajet.findIndex(x => x.nom === arret.nom && x.heure > p.heure);
+          if (i < 0) return false;
+          p.descente = {nom: arret.nom, heure: p.trajet[i].arrivee};
+          p.trajet = p.trajet.slice(0, i+1);
+          p.troncons = p.troncons.filter(x => x.arrivee <= p.descente.heure);
+          return true;
+        });
+        return {at, directions, dessertes: Object.fromEntries(stations.map(x => [x.quais[0], directions.filter(d => d === x.nom || x.nom === c)])),
+          passages: directs.filter(p => !p.parti), enCours: directs.filter(p => p.parti)};
       },
       lire: () => Promise.resolve(cloneTrafic()),
       verifier: () => {
