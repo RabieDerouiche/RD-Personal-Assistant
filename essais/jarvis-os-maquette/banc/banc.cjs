@@ -2983,6 +2983,27 @@ srv.listen(0, async () => {
       await q.waitForFunction(() => (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut === 'livree', null, {timeout: 6000}).catch(() => {}); await q.waitForTimeout(400);
       const l = await q.evaluate(() => ({statut: (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut, feuille: !document.getElementById('sheet').hidden}));
       ok('0.135 Commandes : « C’est livré » sur la carte enregistre le geste sans ouvrir la fiche', l.statut === 'livree' && !l.feuille, JSON.stringify(l));
+      await q.evaluate(async () => {
+        window.__COMMANDES.commandes.unshift({id: 'fed', marchand: 'Colis FedEx', transportSeul: true, transporteur: 'FedEx',
+          commandeLe: '2026-12-01', statut: 'expediee', colis: {numero: '123456789012'}, etapes: [], articles: []});
+        await window.__CMD120.load(true);
+      });
+      const orphelin = q.locator('.cmd-card[data-cmd="fed"]');
+      const info = await orphelin.innerText();
+      ok('0.196 Colis sans article : suivi, date de l’avis et identification accessible', /Contenu à identifier/.test(info) && /avis du/.test(info) && /123456789012/.test(info));
+      await orphelin.locator('.cmd-modifier').click();
+      await q.locator('#sheet .cmd-identifier input').fill('Casque de voyage');
+      await q.locator('#sheet .cmd-nommer').click();
+      await q.waitForTimeout(380);
+      ok('0.196 Nom choisi visible après enregistrement', (await orphelin.innerText()).includes('Casque de voyage'));
+      await orphelin.locator('.cmd-id b').click();
+      await q.locator('#sheet .cmd-modifier').click();
+      const largeur = await q.evaluate(() => [...document.querySelectorAll('#sheet .cmd-choix')].every(e => e.scrollWidth <= e.clientWidth + 1));
+      await q.locator('#sheet [data-rattacher="c6"]').click();
+      ok('0.196 Choisir un achat attend confirmation, liste sans débordement', largeur && (await orphelin.count()) === 1 && (await q.locator('#sheet .cmd-confirmer').count()) === 1);
+      await q.locator('#sheet .cmd-confirmer').click();
+      await q.waitForTimeout(380);
+      ok('0.196 Fusion manuelle sans suggestion, une seule carte', !(await orphelin.count()) && (await q.locator('.cmd-card[data-cmd="c6"]').count()) === 1);
       await q.context().close();
       /* « Pour moi » : la question, ses deux réponses */
       const p = await pageWith({grokOff: true, commandes: 'doublon'}, '#demandes'); await calme(p);

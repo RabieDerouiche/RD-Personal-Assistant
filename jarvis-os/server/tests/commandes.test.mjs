@@ -425,6 +425,58 @@ if (M) try {
     ok('codes : deux colis de la même commande gardent leurs propres codes', g.map(x => x.suivi + '/' + x.codes.join()).join() === '12345679/040506,12345678/010203');
   }
 
+  /* 0.196 — Reconstituer l'achat à partir d'avis séparés. */
+  {
+    const {suiviHtml} = await import('../identification-colis.mjs');
+    const FEDEX = {sender: 'tracking@fedex.com', nom: 'FedEx'};
+    const achat = msg('boutique', 'tb', 'Confirmation de commande #CAS100', 'Article : Casque audio\nTransporteur : FedEx', '2026-11-25T10:00:00Z');
+    const expedition = msg('expedition', 'te', 'Commande CAS100 expédiée', 'Suivre : https://www.fedex.com/fedextrack/?trknbr=123456789012', '2026-11-27T09:00:00Z');
+    const avis = msg('avis', 'ta', 'FedEx shipment notification', 'Tracking ID: 1234 5678 9012\nShipper: ATELIER EXEMPLE\nPackage contents: Écouteurs de voyage', '2026-11-27T08:00:00Z', FEDEX);
+    const livraison = msg('livraison', 'tl', 'Votre colis est en cours de livraison', 'N° de suivi FedEx : 123456789012\nCode de livraison : 120034', '2026-11-28T08:00:00Z', FEDEX);
+    const suivi = lu('FedEx delivery update', 'Tracking #123456789012\nShipment from ATELIER EXEMPLE is on its way', FEDEX);
+    ok('FedEx : le # du suivi n’est pas un numéro de commande, expéditeur en anglais', suivi.suivi === '123456789012' && !suivi.numero && suivi.expediteur === 'ATELIER EXEMPLE', JSON.stringify(suivi));
+    ok('suivi HTML : lien de transport uniquement, pas de numéro choisi entre deux colis', suiviHtml('<a href="https://www.fedex.com/fedextrack/?x=fr&amp;trknbr=123456789012">Suivi</a>') === '123456789012' &&
+      !suiviHtml('<a href="https://exemple.fr/?orderId=1234567890">achat</a>') &&
+      !suiviHtml('<a href="https://exemple.fr/?trknbr=123456789012"></a><a href="https://exemple.fr/?trknbr=123456789013"></a>'));
+    const seul = banc([avis, livraison]); await seul.C.lire();
+    const [seulC] = seul.C.etat().commandes;
+    ok('FedEx : deux avis du même colis, contenu et expéditeur malgré le suivi avec espaces', seul.C.etat().commandes.length === 1 && seulC.transportSeul && seulC.titre === 'Écouteurs de voyage' && seulC.marchand === 'Atelier Exemple' && seulC.codeDisponible, JSON.stringify(seul.C.etat()));
+    const b = banc([livraison, expedition, achat, avis]); await b.C.lire();
+    const [c] = b.C.etat().commandes;
+    ok('FedEx : le lien du vendeur rassemble les avis même antérieurs, priorité à l’article du vendeur', b.C.etat().commandes.length === 1 && c.titre === 'Casque audio' && c.marchand === 'Jouet Exemple' && c.statut === 'en_livraison' && c.codeDisponible && c.colis.numero === '123456789012', JSON.stringify(b.C.etat()));
+    const sansNum = banc([achat, avis, {...expedition, subject: 'Votre commande est expédiée'}]);
+    await sansNum.C.lire();
+    ok('avis reçu avant l’expédition sans n° de commande : une seule fiche', sansNum.C.etat().commandes.length === 1 && sansNum.C.etat().commandes[0].titre === 'Casque audio');
+    const expediteur = msg('dest', 'ft', 'Votre colis est en cours de livraison', 'Expéditeur : JOUET EXEMPLE\nNuméro de suivi : 123456789012', '2026-11-28T08:00:00Z', FEDEX);
+    const direct = banc([achat, expediteur]); await direct.C.lire();
+    ok('FedEx : même expéditeur, une seule commande compatible', direct.C.etat().commandes.length === 1 && direct.C.etat().commandes[0].titre === 'Casque audio');
+    const autre = {...achat, id: 'autre', threadId: 'tf', subject: 'Confirmation de commande #CAS200', plaintextBody: 'Article : Sac photo\nTransporteur : FedEx'};
+    const ambigu = banc([achat, autre, expediteur]); await ambigu.C.lire();
+    ok('deux achats distincts possibles : ne pas inventer le contenu', ambigu.C.etat().commandes.length === 3 && !ambigu.C.etat().doublons.length, JSON.stringify(ambigu.C.etat()));
+    const doute = banc([achat, livraison]); await doute.C.lire();
+    const d = doute.C.etat().doublons[0];
+    ok('même transporteur et date proche seuls : suggérer sans fusion automatique', doute.C.etat().commandes.length === 2 && d?.commandes.some(c => c.suivi === '123456789012'));
+    const non = await doute.C.traiter('POST', '/api/commandes/meme', {id: d?.id, oui: false});
+    ok('le refus est conservé', non.status === 200 && banc([], {fichier: doute.fichier}).C.etat().doublons.length === 0);
+    const commandes = ambigu.C.etat().commandes;
+    const garder = commandes.find(x => x.numero === 'CAS200').id, rattacher = commandes.find(x => x.transportSeul).id;
+    const post = (p, obj) => ambigu.C.traiter('POST', '/api/commandes/' + p, obj);
+    const nom = await post('nom', {id: rattacher, nom: 'Sac de voyage'});
+    ok('colis sans contenu : nom enregistré sans exposer les identifiants de messages', nom.body.commandes.find(x => x.id === rattacher).titre === 'Sac de voyage' && !JSON.stringify(nom.body).includes('_ancre'));
+    const r = await post('fusionner', {garder, rattacher});
+    const relu = banc([], {fichier: ambigu.fichier}).C.etat();
+    ok('fusion manuelle sans suggestion, persistante, suivi et titre conservés', r.status === 200 && relu.commandes.length === 2 && relu.commandes.find(x => x.id === garder)?.colis.numero === '123456789012' && relu.commandes.find(x => x.id === garder)?.titre === 'Sac de voyage', JSON.stringify(relu));
+    const renom = await post('nom', {id: garder, nom: 'Sac photo noir'});
+    ok('renommer après une fusion remplace le nom du colis', renom.body.commandes.find(x => x.id === garder)?.titre === 'Sac photo noir');
+    ok('fusion périmée ou avec soi-même refusée', (await post('fusionner', {garder, rattacher})).status === 409 && (await post('fusionner', {garder, rattacher: garder})).status === 409);
+    const fichier = JSON.parse(fs.readFileSync(b.fichier));
+    delete fichier.identificationLue;
+    for (const x of fichier.recs) { x.suivi = ''; x.expediteur = ''; }
+    fs.writeFileSync(b.fichier, JSON.stringify(fichier));
+    const reprend = banc([achat, expedition, livraison, avis], {fichier: b.fichier}); await reprend.C.lire();
+    ok('mise à jour : corrige les anciens avis déjà lus sans doublon ni notification', reprend.C.etat().commandes.length === 1 && !reprend.pushs.length && JSON.parse(fs.readFileSync(b.fichier)).recs.length === 4);
+  }
+
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
   ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }

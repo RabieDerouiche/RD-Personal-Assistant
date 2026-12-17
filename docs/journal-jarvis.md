@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.196.0 — Identifier un colis et fusionner deux fiches
+
+Achats › Commandes montre l’article du vendeur en priorité, puis le contenu indiqué par le transporteur. En l’absence de description, la carte affiche « Contenu à identifier », la date de l’avis et le suivi disponible. « Identifier » ouvre le mail, permet de donner un nom au colis ou de le rattacher à un achat en cours. Depuis chaque fiche active, « Renommer ou fusionner » donne le même choix. Il faut confirmer avant de regrouper les deux fiches.
+
+Le segment 135 couvre la carte sans contenu, le nom, le choix de la seconde commande, la confirmation et la fusion proposée dans Pour moi. Ces contrôles utilisent des données fictives.
+
 ### 0.195.0 — Présenter le code d’un colis
 
 Dans Achats › Commandes, chaque carte en cours et sa fiche proposent un bouton. « Afficher le code » ressort dès que Jarvis repère un code ou un visuel. La feuille affiche les chiffres en grand et les images d’origine sur fond blanc. Elle donne aussi accès au mail, y compris si le visuel manque. Fermer la feuille efface le code. Les commandes passées perdent le bouton.
