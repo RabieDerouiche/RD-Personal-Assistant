@@ -35,6 +35,8 @@ Depuis la 0.173.0, il est de lui-même : JARVIS lui passe chaque mail de la boî
 Depuis la 0.172.0 de JARVIS, ses Papiers : `papiers_lire`, `papiers_trier`, `papiers_deposer` (lien de dépôt à usage unique pour un
 fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs/openbot.md`, « 7/12/2026 : ses Papiers ».
 
+**Moteur (17/12/2026)** : OpenBot sait utiliser ChatGPT par Codex et Gemini par agy (son README : la connexion du programme officiel), mais le choix se fait dans son app : JARVIS ne fait que le signaler (Réglages › IA, ligne OpenBot). Détail : skill `moteurs-ia`.
+
 ## Avant d'agir
 
 - `docs/openbot.md` : ses choix, ce que dit la doc d'OpenBot, « Le point qui décide » (où est le bouton Envoyer), le kit,

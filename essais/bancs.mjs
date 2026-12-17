@@ -81,6 +81,8 @@ for (const f of fs.readdirSync(path.join(RACINE, SERVEUR, 'tests')).filter((x) =
 }
 /* l'écran de connexion (0.102.0) : un faux serveur, une fausse passkey, quatre tailles d'écran */
 bancs.push({nom: 'ecran', sorte: 'serveur', poids: POIDS.navigateur, cmd: ['node', APP + '/banc/ecran-verrou.cjs'], entrees: [APP + '/jarvis-serveur.js', APP + '/index.html', APP + '/banc/ecran-verrou.cjs']});
+/* 0.201.0 : Réglages › IA (vrai serveur, faux Claude, faux Codex, faux Antigravity, l'app dans Chromium) */
+bancs.push({nom: 'ia', sorte: 'serveur', poids: POIDS.navigateur, cmd: ['node', APP + '/banc/banc-ia.mjs'], entrees: [APP + '/jarvis-serveur.js', APP + '/index.html', APP + '/banc/banc-ia.mjs', 'jarvis-os/server/server.mjs', 'jarvis-os/server/moteurs.mjs', 'jarvis-os/server/tests/fake-moteur.mjs']});
 /* le banc de bout en bout (1/12/2026 : entré dans le lanceur ; avant, à la main) : le vrai serveur (faux Claude, faux Google) et l'app dans un
    navigateur, un seul scénario d'une dizaine de minutes dont 500 secondes d'attentes : il tourne à côté du reste, dès le début */
 { const f = APP + '/banc/banc-serveur.mjs'; let src = ''; try { src = fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch { /* absent : pas de banc */ }
@@ -90,6 +92,7 @@ bancs.push({nom: 'portail', sorte: 'hermes', poids: POIDS.attente, defaut: 90000
 /* les petits bancs d'Hermes et celui de la mémoire partagent des dossiers du système : un seul à la fois (verrou « hermes ») */
 for (const n of ['ordres', 'relance', 'garde', 'routines-conf', 'note', 'lancer']) bancs.push({nom: n, sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/hermes/' + n + '.test.sh'], entrees: [HERMES, 'essais/hermes'].concat(n === 'ordres' ? [SERVEUR + '/hermes-admin.mjs', SERVEUR + '/hermes-routines.mjs'] : [])});
 bancs.push({nom: 'memoire', sorte: 'hermes', poids: POIDS.node, groupe: 'hermes', defaut: 20000, cmd: ['bash', 'essais/memoire/install.test.sh'], entrees: ['jarvis-os/memoire', 'essais/memoire']});   /* 30/11/2026 : le kit de la mémoire (Hindsight), simulé */
+bancs.push({nom: 'ia-basculer', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/agents/ia-basculer.test.sh'], entrees: ['jarvis-os/agents/ia-basculer', 'essais/agents/ia-basculer.test.sh', 'jarvis-os/hermes/portail/politique.yaml']});   /* 0.201.0 : la bascule d'IA de l'écosystème */
 bancs.push({nom: 'agents', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/agents/kit.test.sh'], entrees: ['jarvis-os/agents', 'essais/agents']});   /* 1/12/2026 : le kit du compte agents (Claude et Gemini sous T3 Code ; ancien kit d'Antigravity), simulé */
 bancs.push({nom: 't3code', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/t3code/kit.test.sh'], entrees: ['jarvis-os/t3code', 'essais/t3code']});   /* 1/12/2026 : le kit de T3 Code (politique imposée, adresse Meshnet seulement), simulé */
 bancs.push({nom: 'orca', sorte: 'hermes', poids: POIDS.node, defaut: 20000, cmd: ['bash', 'essais/orca/kit.test.sh'], entrees: ['jarvis-os/orca', 'essais/orca']});   /* 3/12/2026 : le kit de l'essai d'Orca (Tailscale seulement, utilisateur sans sudo), simulé */

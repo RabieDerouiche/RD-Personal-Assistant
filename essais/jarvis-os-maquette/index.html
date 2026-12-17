@@ -6124,7 +6124,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.15'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.16'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -10244,8 +10244,8 @@ void main(){
     return card;
   }
   const SETV = {box: null, at: 0, html: '', force: false};   /* dernier rendu de Réglages (voir VIEWS.reglages) */
-  const REG_ONGLETS = [['general', 'Général'], ['securite', 'Sécurité'], ['liens', 'Connexions'], ['voix', 'Voix'], ['alertes', 'Alertes'], ['memoire', 'Mémoire']];
-  const REG_RANGE = [[/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Mémoire$|Skills)/, 'memoire']];
+  const REG_ONGLETS = [['general', 'Général'], ['ia', 'IA'], ['securite', 'Sécurité'], ['liens', 'Connexions'], ['voix', 'Voix'], ['alertes', 'Alertes'], ['memoire', 'Mémoire']];   /* 0.201.0 : « IA » */
+  const REG_RANGE = [[/^IA : /, 'ia'], [/^(Verrou de l’app|Coffre)/, 'securite'], [/^(Accès Google|Assistants reliés|Tâches envoyées par un proche|Siri et bouton)/, 'liens'], [/^(Voix|Tour de Claude)/, 'voix'], [/^Notifications/, 'alertes'], [/^(Mémoire$|Skills)/, 'memoire']];
   /* 0.79.0 (son choix du 24/11/2026) : plus d'onglet « Tout ». Le banc de bout en bout lit encore la page entière : « jarvis.banc.reglages » */
   const REG_ENTIER = (() => { try { return localStorage.getItem('jarvis.banc.reglages') === 'entier'; } catch (e) { return false; } })();
   const regVoit = (o) => REG_ENTIER || !o || o === regOnglet();
@@ -10271,6 +10271,124 @@ void main(){
      anciennes notes, repliées, chacune avec son ancien nom. « Effacer » sur chaque ligne. La carte « Ce que JARVIS retient » (0.37.0), les
      propositions du dimanche (0.42.0) et « Reverser mes notes » (0.127.0) sont retirés. Le texte d'un souvenir est une donnée : jamais du HTML.
      Un serveur d'avant la 0.125.0 : pas de carte ; d'avant la 0.128.0 : la carte sans la ligne du Profil (il ne la donne pas). */
+  /* 0.201.0 (17/12/2026) : passer de Claude à ChatGPT ou à Gemini, avec la main sur les modèles
+     et les efforts : la carte « IA », dans son onglet. Le moteur principal (Claude, ChatGPT, Gemini), chacun avec son état, « Connecter »
+     (le lien et le code du programme officiel ; Claude et Gemini demandent ensuite de coller un code), « Tester », ses modèles par palier et,
+     pour ChatGPT et Gemini, une clé d'API facultative (facturée à l'usage). Puis chaque usage de JARVIS (moteur, palier, modèle, effort),
+     les garde-fous de ChatGPT et de Gemini (traduit, consigne seule, aucun ; ce qui protège vraiment est écrit en face), et le reste de son
+     écosystème (mémoire, Hermes, OpenBot, Panier, Nod). Chaque choix vaut dès l'appel suivant. Rien de ce que le serveur rend n'est du HTML. */
+  async function iaCard(JS) {
+    let E = await JS.moteurs.etat(false); if (!E) return null;
+    const card = h('section', {class: 'card set-card ia-card', id: 'ia-card'}, h('b', {text: 'IA : Claude, ChatGPT, Gemini'}));
+    const out = h('p', {class: 'set-msg', 'aria-live': 'polite'}), corps = h('div', {style: 'display:grid;gap:12px;min-width:0'});
+    const IDS = ['claude', 'codex', 'agy'], nom = (f) => (E.fournisseurs[f] || {}).nom || f;
+    const statuts = {}, notes = {}; let ouvert = {};   /* notes : le dernier message de chaque moteur, gardé quand la carte se redessine */
+    const opt = (v, t, sel) => h('option', {value: v, text: t, ...(sel ? {selected: true} : {})});
+    const select = (lbl, opts, val, onchange, id) => { const s = h('select', {class: 'inp', 'aria-label': lbl, ...(id ? {id} : {}), style: 'min-width:0;width:100%'}, opts.map(([v, t, dis]) => { const o = opt(v, t, v === val); if (dis) o.disabled = true; return o; })); s.value = val; s.onchange = () => onchange(s.value, s); return s; };
+    const changer = async (x, quoi) => { const r = await JS.moteurs.changer({...E.choix, ...x}); if (!r) { out.textContent = 'Pas enregistré : le serveur de JARVIS ne répond pas.'; paint(); return; } E = r; out.textContent = quoi ? quoi + ' : enregistré, valable dès la prochaine demande.' : 'Enregistré.'; paint(); };
+    const relire = async () => { const r = await JS.moteurs.etat(true); if (r) { E = r; IDS.forEach((f) => { statuts[f] = r.fournisseurs[f].statut; }); paint(); } };
+    const libelleStatut = (f) => { const s = statuts[f]; return !s ? 'État pas encore lu' : s.connecte ? 'Connecté' + (s.detail ? ' (' + s.detail + ')' : '') : 'Pas connecté'; };
+    const ligneRadio = () => h('div', {role: 'radiogroup', 'aria-label': 'Moteur principal', style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'}, IDS.map((f) => {
+      const oui = E.choix.actif === f;
+      return h('button', {type: 'button', role: 'radio', 'aria-checked': String(oui), 'data-moteur': f, class: 'btn sm' + (oui ? '' : ' ghost'), style: 'min-height:56px;display:grid;gap:2px;min-width:0',
+        onclick: () => { if (!oui) changer({actif: f}, 'Moteur principal : ' + nom(f)); }}, h('span', {text: nom(f), style: 'font-weight:700'}), h('small', {text: !statuts[f] ? '…' : statuts[f].connecte ? 'Connecté' : 'Pas connecté', style: 'font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+    }));
+    /* un moteur : connexion, essai, modèles par palier, clé d'API */
+    const blocMoteur = (f) => {
+      const F = E.fournisseurs[f], k = F.connexion, msg = h('p', {class: 'muted ia-note', style: 'margin:0', text: notes[f] || ''}), dire = (t) => { notes[f] = t; msg.textContent = t; };
+      const d = h('details', {class: 'ia-moteur', 'data-moteur': f, style: 'min-width:0', ...(ouvert[f] || (k && k.enCours) ? {open: true} : {})}, h('summary', {class: 'pick-label', style: 'padding:11px 0;cursor:pointer', text: nom(f) + ' · ' + F.abonnement + ' · ' + libelleStatut(f)}));
+      d.ontoggle = () => { ouvert[f] = d.open; };
+      if (f === 'agy') d.append(h('p', {class: 'muted', style: 'margin:0', text: 'Ton Google AI Pro finit le 1er janvier 2027 : Gemini s’arrêtera alors, sauf si tu renouvelles.'}));
+      const boutons = h('div', {style: 'display:flex;flex-wrap:wrap;gap:6px'},
+        h('button', {type: 'button', class: 'btn sm', 'data-geste': 'connecter', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; dire('Lancement de ' + F.programme + '…'); const r = await JS.moteurs.connecter(f); b.disabled = false; if (r && r.error) { dire(r.error); return; } dire(''); E.fournisseurs[f].connexion = r; ouvert[f] = true; paint(); suivre(f); }}, statuts[f] && statuts[f].connecte ? 'Reconnecter' : 'Connecter'),
+        h('button', {type: 'button', class: 'btn ghost sm', 'data-geste': 'tester', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; dire('Petite question d’essai à ' + nom(f) + '…'); const r = await JS.moteurs.essai(f, E.choix.paliers[f].rapide); b.disabled = false; dire(r.ok ? 'Répond (« ' + r.texte + ' », ' + (r.ms / 1000).toFixed(1).replace('.', ',') + ' s).' : r.error || 'Pas de réponse.'); relire(); }}, 'Tester'));
+      d.append(boutons, msg);
+      if (k && (k.enCours || k.message)) {
+        const zone = h('div', {class: 'ia-connexion', style: 'display:grid;gap:6px;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line-2, rgba(255,255,255,.12))'});
+        if (k.url && k.enCours) zone.append(h('p', {style: 'margin:0', text: '1. Ouvre ce lien et connecte-toi avec le compte de ton abonnement :'}), h('a', {href: k.url, target: '_blank', rel: 'noopener noreferrer', style: 'word-break:break-all', text: k.url}));
+        if (k.code && k.enCours) zone.append(h('p', {style: 'margin:0', text: '2. Saisis ce code sur la page :'}), h('b', {class: 'ia-code', style: 'font:700 22px var(--mono, monospace);letter-spacing:2px;user-select:all', text: k.code}));
+        if (k.collerCode && k.enCours && k.url) {
+          const inp = h('input', {class: 'inp', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Code donné par la page', 'aria-label': 'Code d’autorisation', style: 'min-width:0'});
+          zone.append(h('p', {style: 'margin:0', text: '2. La page te donne un code : colle-le ici.'}), inp, h('button', {type: 'button', class: 'btn sm', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; const r = await JS.moteurs.code(f, inp.value); b.disabled = false; inp.value = ''; dire(r.ok ? 'Code transmis, vérification…' : r.error || 'Pas transmis.'); suivre(f); }}, 'Valider le code'));
+        }
+        if (k.enCours && !k.url) zone.append(h('p', {class: 'muted', style: 'margin:0', text: 'En attente du programme… ' + (k.message || '')}));
+        if (!k.enCours) zone.append(h('p', {style: 'margin:0', text: k.message}));
+        d.append(zone);
+      }
+      /* les modèles par palier : la liste du moteur (ceux vus sur ton serveur d'abord), ou un nom libre */
+      const pal = h('div', {style: 'display:grid;gap:6px;min-width:0'}, h('small', {class: 'pick-label', text: 'Modèle par palier'}));
+      for (const [p, lp] of Object.entries(E.paliers)) {
+        const v = E.choix.paliers[f][p], liste = F.modeles.includes(v) ? F.modeles : [v, ...F.modeles];
+        pal.append(h('label', {style: 'display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px;align-items:center;min-width:0'}, h('span', {text: lp}),
+          select(lp + ' chez ' + nom(f), [...liste.map((m) => [m, m]), ['__autre', 'Autre modèle…']], v, (val, s) => {
+            if (val === '__autre') { const n = (prompt('Nom exact du modèle chez ' + nom(f) + ' :', '') || '').trim(); if (!n) { s.value = v; return; } val = n; }
+            changer({paliers: {...E.choix.paliers, [f]: {...E.choix.paliers[f], [p]: val}}}, nom(f) + ', ' + lp);
+          })));
+      }
+      d.append(pal, h('small', {class: 'muted', text: 'Efforts de raisonnement de ' + nom(f) + ' : ' + F.efforts.join(', ') + '.'}));
+      if (f !== 'claude') {
+        const cle = h('input', {class: 'inp', type: 'password', autocomplete: 'off', placeholder: f === 'codex' ? 'Clé d’API OpenAI (facultatif)' : 'Clé d’API Gemini (facultatif)', 'aria-label': 'Clé d’API de ' + nom(f), style: 'min-width:0'});
+        d.append(h('details', {style: 'min-width:0'}, h('summary', {class: 'muted', style: 'padding:8px 0;cursor:pointer', text: 'Clé d’API (facultatif, facturée à l’usage, hors abonnement)' + (F.cleApi ? ' : posée' : '')}),
+          h('div', {style: 'display:grid;gap:6px;min-width:0'}, h('p', {class: 'muted', style: 'margin:0', text: 'Seulement si tu veux passer par l’API au lieu de ton abonnement. ' + (f === 'codex' ? 'Codex la garde lui-même ; JARVIS ne la garde pas.' : 'JARVIS la garde sur ton serveur, illisible par les agents.')}), cle,
+            h('div', {style: 'display:flex;gap:6px'}, h('button', {type: 'button', class: 'btn sm', onclick: async () => { const r = await JS.moteurs.cle(f, cle.value); cle.value = ''; out.textContent = r.ok ? 'Clé enregistrée.' : r.error || 'Pas enregistrée.'; relire(); }}, 'Enregistrer'),
+              h('button', {type: 'button', class: 'btn ghost sm', onclick: async () => { const r = await JS.moteurs.cle(f, ''); out.textContent = r.ok ? 'Clé retirée : retour à l’abonnement.' : r.error || 'Pas retirée.'; relire(); }}, 'Retirer')))));
+      }
+      return d;
+    };
+    /* chaque usage : moteur, palier, modèle, effort (vide = « selon l'appel ») */
+    const blocUsages = () => {
+      const n = Object.keys(E.choix.usages).length, d = h('details', {class: 'ia-usages', style: 'min-width:0', ...(ouvert.usages ? {open: true} : {})}, h('summary', {class: 'pick-label', style: 'padding:11px 0;cursor:pointer', text: 'Par usage' + (n ? ' (' + n + ' réglé' + (n > 1 ? 's' : '') + ')' : ' : tout suit le moteur principal')}));
+      d.ontoggle = () => { ouvert.usages = d.open; };
+      d.append(h('p', {class: 'muted', style: 'margin:0', text: 'Pour chaque usage : moteur, palier, modèle, effort. « Principal » : le moteur choisi en haut (' + nom(E.choix.actif) + ') ; « auto » : ce que JARVIS demande d’habitude pour cet usage.'}));
+      for (const [u, lu] of Object.entries(E.usages)) {
+        const c = E.choix.usages[u] || {}, f = c.fournisseur || E.choix.actif, F = E.fournisseurs[f];
+        const maj = (x) => { const nv = {...c, ...x}; Object.keys(nv).forEach((kk) => { if (!nv[kk]) delete nv[kk]; }); if (x.fournisseur !== undefined) { delete nv.modele; delete nv.effort; } const us = {...E.choix.usages}; if (Object.keys(nv).length) us[u] = nv; else delete us[u]; changer({usages: us}, lu); };
+        d.append(h('div', {class: 'ia-usage', 'data-usage': u, style: 'display:grid;gap:6px;min-width:0;padding:8px 0;border-top:1px solid var(--line-2, rgba(255,255,255,.08))'}, h('b', {text: lu, style: 'font-size:14px'}),
+          h('div', {style: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0'},
+            select('Moteur : ' + lu, [['', 'Principal'], ...IDS.map((x) => [x, nom(x)])], c.fournisseur || '', (v) => maj({fournisseur: v})),
+            select('Palier : ' + lu, [['', 'Palier auto'], ...Object.entries(E.paliers)], c.palier || '', (v) => maj({palier: v})),
+            select('Modèle : ' + lu, [['', 'Modèle auto'], ...F.modeles.map((m) => [m, m])], c.modele || '', (v) => maj({modele: v})),
+            select('Effort : ' + lu, [['', 'Effort auto'], ...F.efforts.map((e) => [e, e])], c.effort || '', (v) => maj({effort: v})))));
+      }
+      if (n) d.append(h('button', {type: 'button', class: 'btn ghost sm', onclick: () => changer({usages: {}}, 'Tous les usages')}, 'Tout remettre sur le moteur principal'));
+      return d;
+    };
+    /* les garde-fous de ChatGPT et de Gemini (Claude : les siens, toujours) */
+    const blocGardes = () => {
+      const d = h('details', {class: 'ia-gardes', style: 'min-width:0', ...(ouvert.gardes ? {open: true} : {})}, h('summary', {class: 'pick-label', style: 'padding:11px 0;cursor:pointer', text: 'Garde-fous de ChatGPT et de Gemini'}));
+      d.ontoggle = () => { ouvert.gardes = d.open; };
+      d.append(h('p', {class: 'muted', style: 'margin:0', text: 'Chez Claude, les garde-fous de JARVIS s’appliquent toujours. Ailleurs, tu choisis : « traduit » (l’équivalent du moteur), « consigne seule » (la règle écrite, rien ne l’empêche techniquement) ou « aucun ».'}));
+      for (const f of ['codex', 'agy']) for (const [g, G] of Object.entries(E.gardes)) {
+        const eq = G[f] || {}, v = E.choix.gardes[f][g];
+        d.append(h('div', {class: 'ia-garde', 'data-garde': f + '-' + g, style: 'display:grid;gap:4px;min-width:0;padding:8px 0;border-top:1px solid var(--line-2, rgba(255,255,255,.08))'}, h('b', {text: nom(f) + ' · ' + G.nom, style: 'font-size:14px'}), h('small', {class: 'muted', text: G.quoi}),
+          h('small', {text: eq.traduit ? 'Équivalent : ' + eq.traduit : eq.aucunEquivalent || ''}),
+          select(G.nom + ' chez ' + nom(f), [['traduit', 'Traduit' + (eq.verifier ? ' (à vérifier sur ton serveur)' : ''), !eq.traduit], ['consigne', 'Consigne seule'], ['aucun', 'Aucun']], v, (val) => changer({gardes: {...E.choix.gardes, [f]: {...E.choix.gardes[f], [g]: val}}}, nom(f) + ', ' + G.nom))));
+      }
+      return d;
+    };
+    /* le reste de son écosystème : suit le moteur principal, un moteur précis, ou ne bouge pas */
+    const blocEco = () => {
+      const d = h('details', {class: 'ia-eco', style: 'min-width:0', ...(ouvert.eco ? {open: true} : {})}, h('summary', {class: 'pick-label', style: 'padding:11px 0;cursor:pointer', text: 'Le reste de ton écosystème'}));
+      d.ontoggle = () => { ouvert.eco = d.open; };
+      for (const [k, X] of Object.entries(E.ecosysteme)) {
+        const v = E.choix.ecosysteme[k], en = E.ecoFichier.outils[k] || {}, ne = X.peut.length === 1, fait = E.ecoEtat && E.ecoEtat.outils ? E.ecoEtat.outils[k] : null;
+        d.append(h('div', {class: 'ia-eco-l', 'data-outil': k, style: 'display:grid;gap:4px;min-width:0;padding:8px 0;border-top:1px solid var(--line-2, rgba(255,255,255,.08))'}, h('b', {text: X.nom, style: 'font-size:14px'}),
+          h('small', {class: 'muted', text: en.garde ? 'Ne bouge pas.' : 'Suit : ' + nom(en.fournisseur) + (v === 'suit' && en.fournisseur !== E.choix.actif ? ' (' + nom(E.choix.actif) + ' n’est pas possible pour lui)' : '') + (ne ? ' — son pont ne parle qu’à Claude.' : '')}),
+          fait ? h('small', {class: 'ia-eco-fait', style: fait.ok ? '' : 'color:#fbbf24', text: 'Sur ton serveur : ' + String(fait.message || '') + (fait.connecte === '0' ? ' Pas encore connecté sous son compte (' + String(fait.compte || '') + ').' : '')}) : null,
+          select(X.nom, [['suit', 'Suit le moteur principal'], ...IDS.map((x) => [x, nom(x) + (X.peut.includes(x) ? (X.verifier && X.verifier.includes(x) ? ' (à vérifier)' : '') : ' (impossible)'), !X.peut.includes(x)]), ['garde', 'Ne bouge pas']], v, (val) => changer({ecosysteme: {...E.choix.ecosysteme, [k]: val}}, X.nom))));
+      }
+      d.append(h('small', {class: 'muted', text: 'Ces outils basculent par une commande de ton serveur, quelques secondes après ton choix.'}));
+      return d;
+    };
+    let suivi = 0;
+    function suivre(f) { clearTimeout(suivi); suivi = setTimeout(async () => { const r = await JS.moteurs.etat(false); if (!r) return; E = r; const k = r.fournisseurs[f].connexion; if (k && !k.enCours) { await relire(); return; } paint(); suivre(f); }, 3000); }
+    function paint() {
+      corps.replaceChildren(h('small', {class: 'pick-label', text: 'Moteur principal'}), ligneRadio(), ...IDS.map(blocMoteur), blocUsages(), blocGardes(), blocEco());
+    }
+    card.append(h('p', {class: 'muted', style: 'margin:0', text: 'Toujours par tes abonnements, chacun par son programme officiel sur ton serveur. Un changement vaut dès la demande suivante, partout dans JARVIS.'}), corps, out);
+    paint(); relire();
+    return card;
+  }
   async function souvenirsCard(JS) {
     let st = await JS.souvenirs.liste(); if (!st) return null;
     const card = h('section', {class: 'card set-card souv-card', id: 'souv-card'}, h('b', {text: 'Mémoire'}));
@@ -10464,7 +10582,7 @@ void main(){
     if (s === '#voir-taches') { vers('#demandes'); go('demandes'); cibler(() => panneauNomme(/^Mes tâches/)); return true; }   /* 0.79.0 : le rappel d'une tâche (du jour ou en retard) ouvre « Mes tâches », dans Pour moi */
     if (s === '#voir-echeances') { vers('#agenda'); go('agenda'); cibler(() => panneauNomme(/^Dates clés/)); return true; }   /* les rappels du jour : échéances et papiers, dans « Dates clés » */
     if ((m = s.match(/^#voir-reglages-(\w+)$/))) {   /* Réglages : la carte concernée (mémoire, voix, assistants reliés, notifications) */
-      const id = {memoire: 'souv-card' /* 0.128.0 : la carte « Mémoire » */, voix: 'voixg-card', mcp: 'mcp-card', notifs: 'notif-card'}[m[1]]; vers('#reglages'); go('reglages');
+      const id = {memoire: 'souv-card' /* 0.128.0 : la carte « Mémoire » */, ia: 'ia-card' /* 0.201.0 */, voix: 'voixg-card', mcp: 'mcp-card', notifs: 'notif-card'}[m[1]]; vers('#reglages'); go('reglages');
       if (id) cibler(() => document.getElementById(id), (e) => { if (e.dataset.onglet && !regVoit(e.dataset.onglet)) regOnglet(e.dataset.onglet); });   /* 0.78.0 : son onglet d'abord, sauf si elle se voit déjà */
       return true;
     }
@@ -10965,6 +11083,7 @@ void main(){
       if (JS.verrou) { const vc = await verrouCard(JS); if (vc) parts.push(vc); } /* JARVIS OS 0.75.0 : le verrou de l'app par passkey */
       if (JS.coffre) { const cc = await coffreCard(JS); if (cc) { if (cc.dataset.etat === 'verrouille' || cc.dataset.etat === 'bloque') parts.unshift(cc); else parts.push(cc); } } /* JARVIS OS 0.74.0 : le coffre (en tête s'il attend son ouverture) */
       if (JS.voixGoogle) parts.push(await voixCard(JS)); /* JARVIS OS 0.40.0 : la voix Google, plafonnée */
+      if (JS.moteurs) { const ic = await iaCard(JS); if (ic) parts.push(ic); }   /* 0.201.0 : la carte « IA » (moteurs, modèles, efforts, garde-fous, écosystème) */
       if (JS.souvenirs) { const sc = await souvenirsCard(JS); if (sc) parts.push(sc); } /* JARVIS OS 0.125.0, refaite en 0.128.0 : la carte « Mémoire » (tout ce que la mémoire de son serveur contient) ; la carte « Ce que JARVIS retient » (0.37.0) est retirée */
       if (JS.skills) parts.push(await skillsCard(JS)); /* JARVIS OS 0.38.0 : les skills des missions */
       /* 3. JARVIS : version, mise à jour du serveur, voix et modèle (repris de l'ancienne app) */
@@ -13770,6 +13889,7 @@ void main(){
       if (JS && JS.verrou && JS.verrou.verrouiller) add('verrou', 'Verrouiller maintenant', 'Face ID à la prochaine ouverture', 'lock', () => { JS.verrou.verrouiller(); }, 'verrou face id passkey fermer securite');
       add('notifs', 'Notifications', 'Ce qui te prévient, et quand', 'sound', () => voirUrl('#voir-reglages-notifs'), 'reglages prevenir alerte');
       add('memoire', 'Mémoire de JARVIS', 'Ce qu’il retient de toi', 'brief', () => voirUrl('#voir-reglages-memoire'), 'reglages retenir oublier');
+      add('ia', 'IA : moteur et modèles', 'Claude, ChatGPT ou Gemini, efforts', 'gear', () => voirUrl('#voir-reglages-ia'), 'reglages ia moteur modele effort claude chatgpt gemini codex antigravity abonnement');
       add('mcp', 'Assistants reliés', 'Claude, OpenBot : leurs accès', 'users', () => voirUrl('#voir-reglages-mcp'), 'reglages mcp jeton acces autoriser retirer');
       add('reglages', 'Réglages', 'Tout le reste', 'gear', () => go('reglages'), 'parametres options');
       return out; };

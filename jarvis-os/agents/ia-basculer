@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# JARVIS OS 0.201.0 (17/12/2026) — la bascule d'IA du reste de l'écosystème, par une commande root à liste fermée.
+# JARVIS (utilisateur jarvis) écrit son choix, sans aucun secret, dans /var/lib/jarvis-ia/ecosysteme.json ; ia-basculer.path voit le
+# fichier changer et lance ce script (copie root : /usr/local/sbin/ia-basculer, jamais un fichier du dépôt). Il ne sait faire que ceci :
+#   - mémoire (Hindsight) : HINDSIGHT_API_LLM_PROVIDER = claude-code | openai-codex | antigravity, et le modèle, puis redémarrer memoire ;
+#   - Hermes du portail : model.provider = claude-subscription-directsdk-experimental | openai-codex, model.default ; pour ChatGPT, les
+#     trois hôtes d'OpenAI ajoutés à sa liste de sortie (domaines), retirés au retour sur Claude ; jamais Gemini (AI Ultra seulement) ;
+#   - OpenBot et Nod : rien d'automatique (le fournisseur se choisit dans leur app) : leur état le dit ;
+#   - Panier : rien ici, il lit lui-même le fichier.
+# Toute autre valeur est refusée. Chaque outil se connecte à l'abonnement sous SON compte (une connexion par compte : Codex déconseille de
+# partager un auth.json) ; l'état de connexion est relu ici et rendu dans /var/lib/jarvis-ia/etat.json (lu par JARVIS, rien de secret).
+# R : racine de simulation (banc) ; IA_SIMULER=1 : les commandes système sont écrites au lieu d'être lancées.
+set -euo pipefail
+R="${IA_RACINE:-}"; SIMU="${IA_SIMULER:-}"
+DIR="$R/var/lib/jarvis-ia"; CHOIX="$DIR/ecosysteme.json"; ETAT="$DIR/etat.json"
+MEM_ENV="$R/etc/memoire/env"; HP_CONF="$R/etc/hermes-portail/config.yaml"; HP_DOM="$R/etc/hermes-portail/domaines"
+HOTES_OPENAI="chatgpt.com auth.openai.com api.openai.com"
+faire() { if [ -n "$SIMU" ]; then printf 'SIMULÉ : %s\n' "$*" >> "$DIR/simule.log"; else "$@"; fi; }
+journal() { printf '[ia-basculer] %s\n' "$*"; }
+[ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { journal "à lancer par root."; exit 1; }
+[ -f "$CHOIX" ] && [ ! -L "$CHOIX" ] || { journal "pas de choix à appliquer."; exit 0; }
+
+# le choix, lu et VÉRIFIÉ par python (isolé) : une ligne « outil fournisseur modèle » par outil, ou « outil garde »
+lignes="$(python3 -I - "$CHOIX" <<'PY'
+import json, re, sys
+j = json.load(open(sys.argv[1], encoding='utf-8'))
+ok = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'openbot': {'claude', 'codex', 'agy'}, 'panier': {'claude', 'codex', 'agy'}, 'nod': {'claude', 'codex'}}
+for k, v in (j.get('outils') or {}).items():
+    if k not in ok or not isinstance(v, dict): continue
+    if v.get('garde') is True: print(k, 'garde', '-'); continue
+    f, m = v.get('fournisseur'), str(v.get('modele') or '')
+    if f not in ok[k]: continue
+    if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{1,60}', m): m = '-'
+    print(k, f, m)
+PY
+)" || { journal "choix illisible : rien n'est changé."; exit 1; }
+
+declare -A ETATS
+note() { ETATS[$1]="$2|$3|$4"; }   # outil fournisseur ok message
+
+# la copie d'origine d'un fichier, gardée une fois (le retour arrière à la main : la recopier)
+garde_copie() { [ -e "$1.avant-ia" ] || cp -p "$1" "$1.avant-ia"; }
+
+# ---------- mémoire ----------
+memoire() {
+  local f="$1" m="$2" prov
+  case "$f" in claude) prov=claude-code ;; codex) prov=openai-codex ;; agy) prov=antigravity ;; *) return ;; esac
+  [ -f "$MEM_ENV" ] || { note memoire "$f" 0 "Mémoire pas installée."; return; }
+  [ "$m" != "-" ] || m="$( [ "$f" = claude ] && echo claude-sonnet-5-5 || echo '' )"
+  local avant; avant="$(sed -n 's/^HINDSIGHT_API_LLM_PROVIDER=//p' "$MEM_ENV" | head -1)"
+  if [ "$avant" = none ]; then note memoire "$f" 0 "L'IA de la mémoire est coupée (install.sh ia d'abord)."; return; fi
+  local tmp; tmp="$(mktemp "$(dirname "$MEM_ENV")/.env.XXXXXX")"
+  grep -vE '^HINDSIGHT_API_LLM_(PROVIDER|MODEL)=' "$MEM_ENV" > "$tmp" || true
+  { echo "HINDSIGHT_API_LLM_PROVIDER=$prov"; [ -z "$m" ] || echo "HINDSIGHT_API_LLM_MODEL=$m"; } >> "$tmp"
+  chmod --reference="$MEM_ENV" "$tmp" 2>/dev/null || chmod 0640 "$tmp"; chown --reference="$MEM_ENV" "$tmp" 2>/dev/null || true
+  if cmp -s "$tmp" "$MEM_ENV"; then rm -f "$tmp"; note memoire "$f" 1 "Déjà sur $prov."; return; fi
+  garde_copie "$MEM_ENV"; mv "$tmp" "$MEM_ENV"; faire systemctl restart memoire.service
+  note memoire "$f" 1 "Passée sur $prov${m:+ ($m)}."
+}
+
+# ---------- Hermes du portail ----------
+hermes() {
+  local f="$1" m="$2" prov def
+  case "$f" in claude) prov=claude-subscription-directsdk-experimental; def=sonnet ;; codex) prov=openai-codex; def="$m"; [ "$def" != "-" ] || def=gpt-6.2-sol ;; *) return ;; esac
+  [ -f "$HP_CONF" ] || { note hermes "$f" 0 "Hermes du portail pas installé."; return; }
+  local tmp; tmp="$(mktemp "$(dirname "$HP_CONF")/.config.XXXXXX")"
+  # seulement les deux lignes du bloc « model: » (le fichier est le modèle du dépôt, posé par install.sh)
+  awk -v p="$prov" -v d="$def" '
+    /^model:/ {b=1; print; next}
+    b && /^[^ ]/ {b=0}
+    b && /^  provider:/ {print "  provider: \"" p "\""; next}
+    b && /^  default:/ {print "  default: \"" d "\""; next}
+    {print}' "$HP_CONF" > "$tmp"
+  chmod 0644 "$tmp"; chown --reference="$HP_CONF" "$tmp" 2>/dev/null || true
+  if cmp -s "$tmp" "$HP_CONF"; then rm -f "$tmp"; else garde_copie "$HP_CONF"; mv "$tmp" "$HP_CONF"; fi
+  # sa liste de sortie : les hôtes d'OpenAI seulement quand il est sur ChatGPT
+  if [ -f "$HP_DOM" ]; then
+    local d2; d2="$(mktemp "$(dirname "$HP_DOM")/.domaines.XXXXXX")"
+    local marque="# ajoutés par ia-basculer (Hermes sur ChatGPT) :"
+    grep -vxF -f <(printf '%s\n' "$marque" $HOTES_OPENAI) "$HP_DOM" > "$d2" || true
+    if [ "$f" = codex ]; then printf '%s\n' "$marque" $HOTES_OPENAI >> "$d2"; fi
+    chmod 0644 "$d2"; chown --reference="$HP_DOM" "$d2" 2>/dev/null || true
+    if cmp -s "$d2" "$HP_DOM"; then rm -f "$d2"; else garde_copie "$HP_DOM"; mv "$d2" "$HP_DOM"; fi
+  fi
+  note hermes "$f" 1 "Passé sur $prov ($def)."
+}
+
+while read -r outil f m; do
+  [ -n "${outil:-}" ] || continue
+  if [ "$f" = garde ]; then note "$outil" garde 1 "Ne bouge pas."; continue; fi
+  case "$outil" in
+    memoire) memoire "$f" "$m" ;;
+    hermes) hermes "$f" "$m" ;;
+    panier) note panier "$f" 1 "Panier lit le choix lui-même, à sa prochaine demande." ;;
+    openbot) if [ "$f" = claude ]; then note openbot claude 1 "Sur Claude."; else note openbot "$f" 0 "À choisir dans l'app OpenBot : chaque agent, fournisseur $( [ "$f" = codex ] && echo Codex || echo Gemini ), puis « Connect »."; fi ;;
+    nod) if [ "$f" = claude ]; then note nod claude 1 "Sur Claude (son pont)."; else note nod "$f" 0 "Pas automatique : la connexion ChatGPT de Nod reste à vérifier sur ton serveur."; fi ;;
+  esac
+done <<< "$lignes"
+
+# ---------- l'état, pour JARVIS : ce qui a été fait, et qui est connecté sous son propre compte ----------
+connecte() { # $1 compte, $2 fournisseur → 1/0/« ? »
+  local u="$1" f="$2"; id "$u" >/dev/null 2>&1 || { echo '?'; return; }
+  [ -z "$SIMU" ] || { echo '?'; return; }
+  case "$f" in
+    codex) command -v codex >/dev/null && runuser -u "$u" -- codex login status 2>/dev/null | grep -qi 'logged in' && echo 1 || echo 0 ;;
+    agy) command -v agy >/dev/null && runuser -u "$u" -- timeout 30 agy models >/dev/null 2>&1 && echo 1 || echo 0 ;;
+    *) echo '?' ;;
+  esac
+}
+{
+  printf '{"at": %s, "outils": {' "$(date +%s)"; sep=''
+  for k in "${!ETATS[@]}"; do
+    IFS='|' read -r f ok msg <<< "${ETATS[$k]}"
+    compte=''; case "$k" in memoire) compte=memoire ;; hermes) compte=hermes-portail ;; esac
+    c='?'; [ -z "$compte" ] || [ "$f" = claude ] || [ "$f" = garde ] || c="$(connecte "$compte" "$f")"
+    printf '%s"%s": {"fournisseur": "%s", "ok": %s, "connecte": "%s", "compte": "%s", "message": %s}' "$sep" "$k" "$f" "$( [ "$ok" = 1 ] && echo true || echo false )" "$c" "$compte" "$(python3 -I -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$msg")"; sep=', '
+  done
+  printf '}}\n'
+} > "$ETAT.tmp" && chmod 0644 "$ETAT.tmp" && mv "$ETAT.tmp" "$ETAT"
+journal "appliqué : $(echo "$lignes" | tr '\n' ';')"

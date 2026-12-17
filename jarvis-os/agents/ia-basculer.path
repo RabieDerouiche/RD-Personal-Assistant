@@ -1,0 +1,11 @@
+# JARVIS OS 0.201.0 — la bascule d'IA de l'écosystème (posé par ia-installer.sh).
+# JARVIS (utilisateur jarvis) réécrit ce fichier à chaque choix dans Réglages › IA ; root lance ia-basculer.service.
+[Unit]
+Description=Bascule d'IA de l'écosystème choisie dans JARVIS
+
+[Path]
+PathModified=/var/lib/jarvis-ia/ecosysteme.json
+Unit=ia-basculer.service
+
+[Install]
+WantedBy=multi-user.target

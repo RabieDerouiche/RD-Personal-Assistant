@@ -14,6 +14,8 @@ le courrier est à OpenBot, les portails à hermes-portail. **Depuis la 0.165.0 
 ailleurs » relève aussi, chaque jour, les cartes PSN France de 50 à 150 € (élément `cartes-psn`) : elle n'est donc plus jamais à vide ;
 ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de sa routine : `routines.sh` sur le serveur.
 
+**Moteur (17/12/2026)** : l'abonnement ChatGPT dans Nod n'est confirmé que par un article tiers : à vérifier sur la version installée avant de le proposer ; JARVIS le montre « à vérifier » (Réglages › IA). Détail : skill `moteurs-ia`.
+
 ## Avant d'agir
 
 - `docs/nod.md` : décisions, ce qui est installé et où, **garde-fous**, mise en service, état, verdict, Veille IA.

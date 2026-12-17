@@ -14,6 +14,8 @@ description: Tenir Hermes Agent sur le serveur de JARVIS — surtout hermes-port
 
 Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail, son adresse et ses hôtes ne vont jamais dans le dépôt.
 
+**Moteur (17/12/2026)** : Hermes du portail suit le choix de Réglages › IA de JARVIS (Claude ou ChatGPT par Codex ; Gemini demanderait AI Ultra) : `ia-basculer` réécrit son bloc `model:` et ses domaines permis. Détail : skill `moteurs-ia`.
+
 ## Avant d'agir
 
 - hermes-portail : `docs/hermes-portail.md` (« Ce que c'est », « Son dossier n'est pas `~/.hermes` », « La clé en mémoire »,

@@ -761,3 +761,9 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 
 - La tuile Argent, le rappel de l’accueil et les résumés d’Argent démarrent floutés, y compris si la version précédente avait mémorisé les montants visibles. L’œil les révèle jusqu’au prochain appui, rechargement ou passage en arrière-plan.
 - Le segment 196 vérifie le premier affichage, le retour au flou avec un ancien réglage et la sortie de l’application. Les tests de calcul ouvrent explicitement l’affichage des montants.
+
+### 17/12/2026 — v17.16 (0.201.0), Réglages › IA
+
+- Nouvel onglet « IA » dans Réglages (carte `iaCard`) : moteur principal (Claude, ChatGPT, Gemini) avec son état ; par moteur, « Connecter » (lien, code, champ pour recoller un code), « Tester », modèles par palier (« Autre modèle… »), clé d'API pour ChatGPT et Gemini seulement ; par usage, moteur, palier, modèle et effort ; garde-fous de ChatGPT et Gemini ; l'écosystème (mémoire, Hermes, OpenBot, Panier, Nod) avec ce que root a fait. Commande « IA : moteur et modèles ».
+- `VERSION` passe à `'17.16'`. Testé : `node essais/bancs.mjs ia` (23 contrôles, iPhone 15 Pro simulé, faux programmes), captures relues.
+
