@@ -1163,16 +1163,22 @@
         const origine = params.quai === quai ? a : b;
         const directions = [params.quai === quai ? b : a];
         if (code === 'A' && params.quai === quai) directions.push('Marne-la-Vallée – Chessy');
-        const passages = [3, 9, 15, 21, 27].map((minutes, i) => {
-          const destination = directions[i % directions.length], heure = cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000;
+        const tous = [-4, 3, 9, 15, 21, 27].map((minutes, n) => {
+          const i = n - 1, destination = directions[Math.max(0, i) % directions.length], heure = cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000;
+          const trajet = [origine, c, destination].map((nom, j) => ({nom, heure: heure + j * 300000, arrivee: heure + j * 300000 - (j === 1 ? 30000 : 0)}));
+          const troncons = [
+            {de: c, vers: origine, depart: heure - 360000, arrivee: heure, sortie: heure},
+            {de: origine, vers: c, depart: heure, arrivee: heure + 270000, sortie: heure + 300000},
+            {de: c, vers: destination, depart: heure + 300000, arrivee: heure + 600000, sortie: heure + 600000}
+          ];
+          if (i === 1) troncons.unshift({de: destination, vers: c, depart: heure - 780000, arrivee: heure - 360000, sortie: heure - 360000});
           return {
-            id: code + '-' + i, trajet: i === 3 ? [] : [origine, c, destination].map((nom, j) => ({nom, heure: heure + j * 300000})),
-            heure, destination, quai: i % 2 + 1, retard: i === 1 ? 2 : 0,
-            direct: i < 3, annule: i === 3, position: i === 1 ? {texte: 'À quai · ' + c, date: at}
-              : i === 0 ? {de: c, vers: origine, depart: cycle - 120000, arrivee: heure, date: at} : null
+            id: code + '-' + heure, trajet: i === 3 ? [] : trajet, heure, destination, quai: Math.abs(i) % 2 + 1,
+            date: at, retard: i === 1 ? 2 : 0, direct: i < 3, annule: i === 3, parti: heure < at,
+            troncons: troncons.map(a => ({...a, estime: i < 3}))
           };
-        }).filter(p => p.heure > at && (!params.direction || p.destination === params.direction));
-        return {at, directions, passages};
+        }).filter(p => !params.direction || p.destination === params.direction);
+        return {at, directions, passages: tous.filter(p => !p.parti), enCours: tous.filter(p => p.parti)};
       },
       lire: () => Promise.resolve(cloneTrafic()),
       verifier: () => {

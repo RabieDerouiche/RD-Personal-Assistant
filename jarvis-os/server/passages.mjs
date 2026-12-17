@@ -14,10 +14,13 @@ const tri = new Intl.Collator('fr', {numeric: true});
 
 function catalogue(rows) {
   return rows.filter(r => Object.hasOwn(modes, r.transportmode) && /^C\d+$/.test(r.id_line) && r.shortname_line)
-    .map(r => ({
-      id: r.id_line, code: r.shortname_line, mode: r.networkname === 'RER' ? 'RER' : modes[r.transportmode],
-      detail: r.shortname_groupoflines || r.networkname || '', couleur: r.colourweb_hexa
-    })).sort((a, b) => tri.compare(a.code, b.code));
+    .map(r => {
+      const secours = r.type === 'REPLACEMENT_LINE_TYPE';
+      const mode = r.networkname === 'RER' && r.transportmode === 'rail' ? 'RER' : modes[r.transportmode];
+      const detail = secours ? [r.name_line, r.operatorname, r.id_line].filter(Boolean).join(' · ')
+        : r.name_line && r.name_line !== r.shortname_line ? r.name_line : r.operatorname || r.networkname || '';
+      return {id: r.id_line, code: r.shortname_line, mode, detail, couleur: r.colourweb_hexa};
+    }).sort((a, b) => tri.compare(a.code, b.code));
 }
 
 function arrets(rows) {
@@ -37,58 +40,88 @@ function arrets(rows) {
   return [...groupes.values()].sort((a, b) => tri.compare(a.nom, b.nom));
 }
 
-function position(v, appels, nom, now, date, direct, coord) {
+// Ne relier que deux arrêts consécutifs de la même course. Les heures de passage
+// servent à estimer une progression temporelle, jamais à inventer des coordonnées.
+function etapesCourse(v, parcours, nom, coord, now) {
+  const etapes = [];
+  const enregistres = liste(v.RecordedCalls?.RecordedCall);
+  for (const c of [...enregistres, ...parcours]) {
+    if (c.Cancellation || [c.DepartureStatus, c.ArrivalStatus].some(s => ['missed', 'cancelled'].includes(s))) continue;
+    const entree = heure(c.ActualArrivalTime || c.ExpectedArrivalTime);
+    const sortie = heure(c.ActualDepartureTime || c.ExpectedDepartureTime);
+    const a = {
+      nom: nom(c), arrivee: entree || sortie || heure(c.AimedArrivalTime || c.AimedDepartureTime),
+      depart: sortie || entree || heure(c.AimedDepartureTime || c.AimedArrivalTime),
+      prevision: !!(entree || sortie), departConfirme: !!c.ActualDepartureTime, mesure: heure(c.ActualDepartureTime || c.ActualArrivalTime),
+      ...coord(c)
+    };
+    if (a.mesure > now) a.mesure = null;
+    const ancien = etapes.at(-1);
+    if (ancien && ancien.nom && ancien.nom === a.nom && Math.abs(ancien.depart - a.arrivee) < 120000) {
+      // Un arrêt peut se trouver à la fois dans les relevés et dans les prévisions.
+      if (!ancien.departConfirme && a.depart) ancien.depart = a.depart;
+      ancien.mesure ||= a.mesure;
+    } else etapes.push(a);
+  }
+  return etapes;
+}
+
+function segments(etapes) {
+  const resultat = [];
+  for (let i = 1; i < etapes.length; ++i) {
+    const a = etapes[i - 1], b = etapes[i];
+    if (!a.nom || !b.nom || a.nom === b.nom || !a.depart || !b.arrivee ||
+        b.arrivee <= a.depart || b.arrivee - a.depart > 30 * 60000 ||
+        a.arrivee > a.depart || b.arrivee > b.depart) continue;
+    // Des compteurs RATP peuvent regrouper plusieurs arrêts à la même heure.
+    if (etapes[i - 2]?.depart >= a.arrivee || (etapes[i + 1]?.arrivee && etapes[i + 1].arrivee <= b.depart)) continue;
+    resultat.push({de: a.nom, vers: b.nom, depart: a.depart, arrivee: b.arrivee,
+      estime: a.prevision && b.prevision, sortie: b.depart});
+  }
+  return resultat;
+}
+
+function position(v, appels, nom, now, date, direct, coord, etapes, troncons) {
   if (!direct) return null;
-  const surPlace = appels.find(c => c.VehicleAtStop === true ||
-    (c.ArrivalStatus === 'arrived' && c.DepartureStatus !== 'departed' && dateAppel(c) >= now));
-  if (surPlace && nom(surPlace)) return {texte: 'À quai · ' + nom(surPlace), date, arret: nom(surPlace), ...coord(surPlace)};
+  const surPlace = appels.find(c => c.DepartureStatus !== 'departed' && (c.VehicleAtStop === true ||
+    (c.ArrivalStatus === 'arrived' && dateAppel(c) >= now)));
+  if (surPlace && nom(surPlace)) return {texte: 'À quai · ' + nom(surPlace), date, arret: nom(surPlace), confirme: true, fin: dateAppel(surPlace), ...coord(surPlace)};
+  const segment = troncons.find(s => s.depart <= now && now < s.arrivee && s.estime);
   const gps = v.VehicleLocation;
   if (gps && +gps.Latitude > 47 && +gps.Latitude < 51 && +gps.Longitude > 0 && +gps.Longitude < 5) {
     return {texte: 'Position GPS', lat: +gps.Latitude, lon: +gps.Longitude, date, gps: true};
   }
-
-  const dernier = liste(v.RecordedCalls?.RecordedCall).at(-1);
-  const passage = dernier && heure(dernier.ActualDepartureTime || dernier.ActualArrivalTime);
-  const historique = passage && passage <= now && nom(dernier);
-  // Des compteurs techniques peuvent regrouper des arrêts simultanés (RATP).
-  // Ne pas placer le véhicule sur un tronçon sans une suite d'horaires cohérente.
-  const etapes = appels.filter(c => !['missed', 'cancelled'].includes(c.DepartureStatus) && nom(c))
-    .map(c => ({nom: nom(c), arrivee: heure(c.ExpectedArrivalTime || c.ExpectedDepartureTime),
-      depart: heure(c.ExpectedDepartureTime || c.ExpectedArrivalTime)}))
-    .filter(a => a.arrivee && a.depart);
-  const coherent = etapes.every((a, i) => a.depart >= a.arrivee && (!i || a.arrivee > etapes[i - 1].depart));
-  if (coherent) {
-    const i = etapes.findIndex(a => a.depart >= now);
-    const prochain = etapes[i];
-    if (prochain && prochain.arrivee <= now) return {texte: 'Arrêt estimé · ' + prochain.nom, arret: prochain.nom, date};
-    const precedent = etapes[i - 1] || (historique && dernier.ActualDepartureTime && {nom: nom(dernier), depart: passage});
-    if (precedent && prochain && precedent.nom !== prochain.nom && prochain.arrivee - precedent.depart <= 30 * 60000) {
-      return {texte: 'Trajet estimé · ' + precedent.nom + ' → ' + prochain.nom, date,
-        de: precedent.nom, vers: prochain.nom, depart: precedent.depart, arrivee: prochain.arrivee};
-    }
-    if (prochain && !historique && etapes.length > 1) {
-      return {texte: 'Prochain arrêt estimé · ' + prochain.nom, date, prochain: prochain.nom};
-    }
-  }
-  if (historique) return {texte: 'Dernier passage · ' + nom(dernier), date: passage, historique: true, arret: nom(dernier), ...coord(dernier)};
+  if (segment) return {...segment, texte: 'Trajet estimé · ' + segment.de + ' → ' + segment.vers, date};
+  const actuel = etapes.find(a => a.nom && a.prevision && a.arrivee <= now && now < a.depart);
+  if (actuel) return {texte: 'Arrêt estimé · ' + actuel.nom, arret: actuel.nom, date};
+  const dernier = etapes.findLast(a => a.nom && a.mesure);
+  if (dernier) return {texte: 'Dernier passage · ' + dernier.nom, date: dernier.mesure, historique: true,
+    arret: dernier.nom, lat: dernier.lat, lon: dernier.lon};
+  const prochain = etapes.find(a => a.nom && a.prevision && a.arrivee > now);
+  if (prochain && troncons.length) return {texte: 'Prochain arrêt estimé · ' + prochain.nom, date, prochain: prochain.nom};
   return null;
 }
 
+
 const normaliser = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-function parDirection(passages, direction) {
+function parDirection(passages, direction, selection) {
   const destinations = new Map();
   for (const p of passages) {
     if (p.destination !== 'Destination inconnue') destinations.set(normaliser(p.destination), p.destination);
   }
   const cible = normaliser(direction);
+  const compatibles = passages.filter(p => !cible || normaliser(p.destination) === cible);
+  const enCours = compatibles.filter(p => p.parti).reverse();
+  const choix = enCours.find(p => p.id === selection?.id);
   return {
+    enCours: choix ? [choix, ...enCours.filter(p => p !== choix).slice(0, 11)] : enCours.slice(0, 12),
     directions: [...destinations.values()].sort(tri.compare),
-    passages: passages.filter(p => !cible || normaliser(p.destination) === cible).slice(0, 12)
+    passages: compatibles.filter(p => !p.parti).slice(0, 12)
   };
 }
 
 // Une course de ligne contient plusieurs appels. Un StopMonitoring n'en donne parfois qu’un.
-export function passagesSiri(body, ligne, station, stations, now) {
+export function passagesSiri(body, ligne, station, stations, now, selection) {
   const service = body?.Siri?.ServiceDelivery;
   const noms = new Map(stations.flatMap(s => s.quais.map(q => [q, s.nom])));
   const point = x => valeur(x).split(':').filter(Boolean).slice(-2).join(':');
@@ -99,28 +132,36 @@ export function passagesSiri(body, ligne, station, stations, now) {
   const resultats = new Map();
   function ajouter(v, appels, date) {
     if (!v || ref(v.LineRef) !== ligne) return;
-    const direct = recent(date, now) && v.Monitored !== false;
+    const direct = !!recent(date, now) && v.Monitored !== false;
     const parcours = [...liste(v.PreviousCalls?.PreviousCall), ...appels, ...liste(v.OnwardCalls?.OnwardCall)];
-    for (const c of appels) {
-      if (!cibles.has(point(c.StopPointRef)) || c.DepartureBoardingActivity === 'noBoarding' || ['departed', 'missed'].includes(c.DepartureStatus)) continue;
-      const t = dateAppel(c);
-      if (!t || t < now || (!c.ExpectedDepartureTime && !c.AimedDepartureTime && c === appels.at(-1) && appels.length > 1)) continue;
-      const destination = valeur(v.DestinationName) || noms.get(point(v.DestinationRef)) || valeur(c.DestinationDisplay)
-        || (parcours.length > 1 && nom(parcours.at(-1))) || valeur(v.DirectionName) || 'Destination inconnue';
-      const mission = valeur(v.JourneyNote) || valeur(v.VehicleJourneyName);
-      const course = valeur(v.DatedVehicleJourneyRef || v.FramedVehicleJourneyRef?.DatedVehicleJourneyRef);
-      const id = course || [mission, destination, heure(c.AimedDepartureTime) || t].join('/');
-      const annule = !!v.Cancellation || !!c.Cancellation || /cancel/i.test(c.DepartureStatus || c.ArrivalStatus || '');
-      const prevu = heure(c.AimedDepartureTime || c.AimedArrivalTime);
-      const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop));
-      const trajet = annule ? [] : parcours.map(a => ({nom: nom(a), heure: dateAppel(a)}))
-        .filter(a => a.nom && a.heure >= now);
-      resultats.set(id, {
-        id, destination, mission, trajet, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
-        direct: live, annule, retard: live && prevu ? Math.round((t - prevu) / 60000) : 0,
-        position: annule ? null : position(v, parcours, nom, now, date, direct, coord)
-      });
-    }
+    const course = valeur(v.DatedVehicleJourneyRef || v.FramedVehicleJourneyRef?.DatedVehicleJourneyRef);
+    const mission = valeur(v.JourneyNote) || valeur(v.VehicleJourneyName);
+    const pointSuivi = c => cibles.has(point(c.StopPointRef));
+    const arrets = [...liste(v.RecordedCalls?.RecordedCall), ...parcours];
+    // Si la gare de départ a quitté la fenêtre SIRI, seule la référence de
+    // course déjà choisie permet de continuer le suivi après le départ.
+    const suivi = course && course === selection?.id && selection.heure <= now &&
+      selection.heure > now - 4 * 3600000 && !arrets.some(pointSuivi);
+    const c = arrets.find(a => pointSuivi(a) && a.ActualDepartureTime) || parcours.find(pointSuivi) || arrets.find(pointSuivi) || (suivi ? {} : null);
+    if (!c || c.DepartureBoardingActivity === 'noBoarding' || c.DepartureStatus === 'missed') return;
+    const t = suivi ? selection.heure : heure(c.ActualDepartureTime) || dateAppel(c) || heure(c.ActualArrivalTime);
+    if (!t || (!suivi && !c.ExpectedDepartureTime && !c.AimedDepartureTime && !c.ActualDepartureTime && c === parcours.at(-1) && parcours.length > 1)) return;
+    const parti = t < now || c.DepartureStatus === 'departed' || !!c.ActualDepartureTime;
+    const destination = valeur(v.DestinationName) || noms.get(point(v.DestinationRef)) || valeur(c.DestinationDisplay)
+      || (parcours.length > 1 && nom(parcours.at(-1))) || valeur(v.DirectionName) || 'Destination inconnue';
+    const id = course || [mission, destination, heure(c.AimedDepartureTime) || t].join('/');
+    const annule = !!v.Cancellation || !!c.Cancellation || /cancel/i.test(c.DepartureStatus || c.ArrivalStatus || '');
+    const prevu = heure(c.AimedDepartureTime || c.AimedArrivalTime);
+    const etapes = annule ? [] : etapesCourse(v, parcours, nom, coord, now);
+    const trajet = etapes.filter(a => a.nom && a.depart >= now).map(a => ({nom: a.nom, heure: a.depart, arrivee: a.arrivee}));
+    if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
+    const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
+    const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
+    resultats.set(id, {
+      id, destination, mission, trajet, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
+      direct: live, annule, retard: live && prevu ? Math.round((t - prevu) / 60000) : 0,
+      parti, date, troncons, debutParcours: !annule && etapes[0]?.arrivee > now ? etapes[0].nom : null, position: annule ? null : position(v, parcours, nom, now, date, direct, coord, etapes, troncons)
+    });
   }
   for (const d of liste(service?.EstimatedTimetableDelivery)) {
     for (const f of liste(d.EstimatedJourneyVersionFrame)) {
@@ -172,7 +213,7 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
   function referentiel(ligne) {
     return memo(ligne || 'lignes', 86400000, async () => {
       const u = new URL((ligne ? 'arrets-lignes' : 'referentiel-des-lignes') + '/exports/json', ODS);
-      u.searchParams.set('select', ligne ? 'stop_id,stop_name,nom_commune,stop_lat,stop_lon' : 'id_line,shortname_line,transportmode,networkname,colourweb_hexa,shortname_groupoflines');
+      u.searchParams.set('select', ligne ? 'stop_id,stop_name,nom_commune,stop_lat,stop_lon' : 'id_line,shortname_line,transportmode,networkname,colourweb_hexa,name_line,operatorname,type');
       u.searchParams.set('where', ligne ? "id='IDFM:" + ligne + "'" : "status='active'");
       const rows = await lire(u);
       if (!ligne) return catalogue(rows);
@@ -193,7 +234,7 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
       return stations;
     });
   }
-  async function tableau(ligne, quai, info, direction) {
+  async function tableau(ligne, quai, info, direction, selection) {
     const stations = await referentiel(ligne);
     const station = stations.find(s => s.quais.includes(quai));
     if (!station) return {erreur: 'Arrêt introuvable. Choisis un autre arrêt.'};
@@ -208,13 +249,15 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
         return {data, at: now()};
       });
     };
-    const extraire = r => passagesSiri(r.data, ligne, station, stations, now());
+    const extraire = r => passagesSiri(r.data, ligne, station, stations, now(), selection);
     // La requête à l’arrêt peut rester autorisée quand l’accès par ligne est refusé.
     let ligneRefusee = false;
+    let enCours = [];
     try {
       const r = await prim();
       const passages = extraire(r);
-      if (passages.length) return {...parDirection(passages, direction), at: r.at};
+      if (passages.some(p => !p.parti)) return {...parDirection(passages, direction, selection), at: r.at};
+      enCours = passages;
     } catch (e) {
       if (e.status === 429) throw e;
       ligneRefusee = e.status === 401 || e.status === 403;
@@ -223,10 +266,10 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
     const points = zones.length ? zones : station.quais;
     const reponses = await Promise.allSettled(points.slice(0, 8).map(prim));
     const valides = reponses.filter(r => r.status === 'fulfilled').map(r => r.value);
-    if (!valides.length) throw reponses[0].reason;
-    const uniques = new Map(valides.flatMap(extraire).map(p => [p.id, p]));
+    if (!valides.length && !enCours.length) throw reponses[0].reason;
+    const uniques = new Map([...valides.flatMap(extraire), ...enCours].map(p => [p.id, p]));
     const passages = [...uniques.values()].sort((a, b) => a.heure - b.heure);
-    return {...parDirection(passages, direction), ligneRefusee, at: Math.min(...valides.map(r => r.at)), partiel: valides.length !== points.length};
+    return {...parDirection(passages, direction, selection), ligneRefusee, at: Math.min(now(), ...valides.map(r => r.at)), partiel: valides.length !== points.length};
   }
 
   return async function traiter(p, params) {
@@ -239,7 +282,8 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
       if (!/^(Q|SP):\d{1,10}$/.test(quai)) return erreur('Arrêt invalide.', 400);
       const info = lireCle();
       if (!info.ok || !baseCheck.ok) return erreur('Accès PRIM à configurer.');
-      const body = await tableau(ligne, quai, info, params.get('direction') || '');
+      const selection = {id: params.get('course'), heure: Number(params.get('depart'))};
+      const body = await tableau(ligne, quai, info, params.get('direction') || '', selection);
       return {status: 200, body};
     } catch (e) {
       if (e.status === 429) return erreur('Quota atteint. Réessaie plus tard.', 429);

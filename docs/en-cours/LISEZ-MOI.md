@@ -16,6 +16,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Trafic (0.203.0, Codex)** — Choix du sens, détail des véhicules et itinéraires locaux. Voir `docs/journal-jarvis.md`. Déploiement et contrôle sur le flux PRIM du serveur à confirmer.
+
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
 - *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
