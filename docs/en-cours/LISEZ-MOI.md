@@ -17,7 +17,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.201.1 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.0 (demande nᵒ 26 faite le 17/12 : Codex et agy installés pour tous les comptes, `ia-basculer` posé ; deux écarts du kit corrigés en 0.201.1).
 - *0.201.1* : une connexion par abonnement, faite une fois dans Réglages › IA, que root (`ia-partager`) donne aux autres comptes ; `ia-basculer` ne réécrit plus un fichier déjà bon ; le kit donne à JARVIS le droit d'écrire dans `/var/lib/jarvis-ia`. Détail : `docs/jarvis-os.md`, 0.201.1. Bancs verts : `moteurs`, `ia`, `ia-basculer`, `agents`, `server`, `skills`.
-- *Reste* : fusion de la 0.201.1 et de Panier 1.28.1, puis la demande nᵒ 27 (`docs/demandes-serveur-en-attente.md`), puis ses trois connexions (Réglages › IA › Connecter, une par abonnement).
+- *Fusionné* : 0.201.1 (PR #530, `75d85e6`) et Panier 1.28.1 (PR 39 de son dépôt).
+- *Reste* : le compte rendu de la demande nᵒ 27, envoyée le 17/12 (`docs/demandes-serveur-en-attente.md`), puis ses trois connexions (Réglages › IA › Connecter, une par abonnement).
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
