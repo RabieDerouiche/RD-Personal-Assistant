@@ -772,3 +772,8 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - Réglages › IA : à la connexion, « Une seule fois : cette connexion sert ensuite à tout le serveur » ; en face de chaque outil, « Connexion partagée par ton assistant » (ou pourquoi pas), lu dans `partage.json`.
 - `VERSION` passe à `'17.17'`. Testé : `node essais/bancs.mjs ia`.
 
+
+### 17/12/2026 — v17.18 (0.202.0), le relais
+
+- Réglages › IA, sous le moteur principal : « Relais si le moteur principal refuse » (le principal grisé) et son explication ; après une bascule faite seule, l'annonce « Passé seul sur … le … : … refusait. Pour revenir, choisis … ci-dessus. ». L'écosystème montre une ligne de plus : Hermes des routines.
+- `VERSION` passe à `'17.18'`. Testé : `node essais/bancs.mjs ia` (25 contrôles).

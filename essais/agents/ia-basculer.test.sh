@@ -4,7 +4,8 @@ set -uo pipefail
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; S="$ICI/../../jarvis-os/agents/ia-basculer"
 R="$(mktemp -d)"; trap 'rm -rf "$R"' EXIT
 ok=0; ko=0; t() { if eval "$2"; then ok=$((ok+1)); echo "OK    $1"; else ko=$((ko+1)); echo "ÉCHEC $1"; fi; }
-mkdir -p "$R/var/lib/jarvis-ia" "$R/etc/memoire" "$R/etc/hermes-portail"
+mkdir -p "$R/var/lib/jarvis-ia" "$R/etc/memoire" "$R/etc/hermes-portail" "$R/etc/hermes"
+cp "$ICI/../../jarvis-os/hermes/politique.yaml" "$R/etc/hermes/config.yaml"
 printf '%s\n' '# posé par install.sh' 'HINDSIGHT_API_HOST=127.0.0.1' 'HINDSIGHT_API_LLM_PROVIDER=claude-code' 'HINDSIGHT_API_LLM_MODEL=claude-sonnet-5-5' 'HINDSIGHT_API_LLM_REASONING_EFFORT=medium' > "$R/etc/memoire/env"
 cp "$ICI/../../jarvis-os/hermes/portail/politique.yaml" "$R/etc/hermes-portail/config.yaml"
 printf '%s\n' '# hôtes' 'api.anthropic.com' 'portail.example' > "$R/etc/hermes-portail/domaines"
@@ -13,9 +14,15 @@ lance() { rm -f "$R/var/lib/jarvis-ia/ecosysteme.json"; printf '%s' "$1" > "$R/v
 etat() { python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$R/var/lib/jarvis-ia/etat.json" "$1"; }
 
 # le choix par défaut (tout sur Claude, noms courts) sur une installation déjà sur Claude : aucun fichier touché, aucun redémarrage
-cp -p "$R/etc/memoire/env" "$R/env.ref"; cp -p "$R/etc/hermes-portail/config.yaml" "$R/config.ref"; rm -f "$R/var/lib/jarvis-ia/simule.log"
-lance '{"v":1,"outils":{"memoire":{"fournisseur":"claude","modele":"sonnet"},"hermes":{"fournisseur":"claude","modele":"sonnet"},"panier":{"fournisseur":"claude"}}}'
+cp -p "$R/etc/memoire/env" "$R/env.ref"; cp -p "$R/etc/hermes-portail/config.yaml" "$R/config.ref"; cp -p "$R/etc/hermes/config.yaml" "$R/routines.ref"; rm -f "$R/var/lib/jarvis-ia/simule.log"
+lance '{"v":1,"outils":{"memoire":{"fournisseur":"claude","modele":"sonnet"},"hermes":{"fournisseur":"claude","modele":"sonnet"},"routines":{"fournisseur":"claude","modele":"sonnet"},"panier":{"fournisseur":"claude"}}}'
 t "choix par défaut : mémoire et Hermes intacts (commentaire gardé), rien redémarré, pas de copie .avant-ia" 'cmp -s "$R/env.ref" "$R/etc/memoire/env" && cmp -s "$R/config.ref" "$R/etc/hermes-portail/config.yaml" && grep -q "Sonnet suffit" "$R/etc/hermes-portail/config.yaml" && ! grep -q "restart memoire" "$R/var/lib/jarvis-ia/simule.log" 2>/dev/null && [ ! -e "$R/etc/memoire/env.avant-ia" ] && [ ! -e "$R/etc/hermes-portail/config.yaml.avant-ia" ] && [ "$(etat "j[\"outils\"][\"memoire\"][\"message\"]")" = "Déjà sur claude-code (claude-sonnet-5-5)." ] && etat "j[\"outils\"][\"hermes\"][\"message\"]" | grep -q "^Déjà sur"'
+t "choix par défaut : Hermes des routines intact (opus pour lui, sonnet pour les routines, commentaires gardés), pas redémarré" 'cmp -s "$R/routines.ref" "$R/etc/hermes/config.yaml" && ! grep -q hermes-gateway "$R/var/lib/jarvis-ia/simule.log" 2>/dev/null && etat "j[\"outils\"][\"routines\"][\"message\"]" | grep -q "^Déjà sur"'
+HC="$R/etc/hermes/config.yaml"
+lance '{"v":1,"outils":{"routines":{"fournisseur":"codex","modele":"gpt-6.2-sol"}}}'
+t "Hermes des routines sur ChatGPT : lui et ses routines sur openai-codex, le reste du fichier gardé, redémarré" 'grep -q "^  provider: \"openai-codex\"" "$HC" && grep -q "^  default: \"gpt-6.2-sol\"" "$HC" && grep -q "^  model_provider: \"openai-codex\"" "$HC" && grep -q "^  model: \"gpt-6.2-sol\"" "$HC" && grep -q "^  max_turns: 30" "$HC" && grep -q "allow_agent_scheduling: false" "$HC" && grep -q "^timezone:" "$HC" && grep -q "try-restart hermes-gateway.service" "$R/var/lib/jarvis-ia/simule.log" && [ -e "$HC.avant-ia" ]'
+lance '{"v":1,"outils":{"routines":{"fournisseur":"claude","modele":"sonnet"}}}'
+t "Hermes des routines revient sur Claude : opus pour lui, sonnet pour les routines (les valeurs du dépôt)" 'grep -q "^  provider: \"claude-subscription-directsdk-experimental\"" "$HC" && grep -q "^  default: \"opus\"" "$HC" && grep -q "^  model_provider: \"claude-subscription-directsdk-experimental\"" "$HC" && grep -q "^  model: \"sonnet\"" "$HC" && ! grep -q "gpt-6" "$HC"'
 lance '{"v":1,"outils":{"memoire":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"hermes":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"openbot":{"fournisseur":"codex"},"panier":{"fournisseur":"codex"},"nod":{"fournisseur":"codex"}}}'
 t "mémoire : passée sur openai-codex, son modèle, le reste gardé" 'grep -qx HINDSIGHT_API_LLM_PROVIDER=openai-codex "$R/etc/memoire/env" && grep -qx HINDSIGHT_API_LLM_MODEL=gpt-6.2-sol "$R/etc/memoire/env" && grep -qx HINDSIGHT_API_LLM_REASONING_EFFORT=medium "$R/etc/memoire/env" && grep -qx HINDSIGHT_API_HOST=127.0.0.1 "$R/etc/memoire/env"'
 t "mémoire : redémarrée" 'grep -q "systemctl restart memoire.service" "$R/var/lib/jarvis-ia/simule.log"'
@@ -47,7 +54,7 @@ t "un lien à la place du choix : ignoré" 'grep -q "pas de choix" "$R/sortie"'
 
 # ---------- 0.201.1 : une connexion, celle de JARVIS, partagée sans rien reprendre des autres comptes ----------
 rm -f "$R/var/lib/jarvis-ia/ecosysteme.json"
-P="$R/home"; mkdir -p "$P/jarvis/.codex" "$P/memoire" "$P/hermes-portail" "$P/panier" "$R/var/lib/jarvis-ia/secret"
+P="$R/home"; mkdir -p "$P/jarvis/.codex" "$P/memoire" "$P/hermes-portail" "$P/hermes" "$P/panier" "$R/var/lib/jarvis-ia/secret"
 jwt() { python3 -I -c 'import base64,json,sys; e=lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("="); print("eyJhbGciOiJSUzI1NiJ9."+e(json.loads(sys.argv[1]))+".c2ln")' "$1"; }
 pj() { python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$1" "$2"; }
 auth() { printf '{"OPENAI_API_KEY": null, "auth_mode": "chatgpt", "tokens": {"id_token": "%s", "access_token": "%s", "refresh_token": "%s", "account_id": "%s"}, "last_refresh": "%s"}\n' "$(jwt "{\"sub\":\"auth0|$1\",\"https://api.openai.com/auth\":{\"chatgpt_account_id\":\"$1\"}}")" "$2" "$3" "$1" "$4"; }
@@ -74,8 +81,10 @@ t "un lien piégé à la place de la copie : jamais suivi (la cible reste intact
 auth compte-A "$(jwt '{"exp":1950000000,"https://api.openai.com/auth":{"chatgpt_account_id":"compte-A"}}')" RT-SECRET-A2 2026-12-25T10:00:00.000000Z > "$P/jarvis/.codex/auth.json"
 lance "$SUR_CODEX"
 t "JARVIS renouvelle : le jeton neuf repart vers les autres, toujours sans le jeton de renouvellement" '[ "$(pj "$P/hermes-portail/.codex/auth.json" "j[\"tokens\"][\"access_token\"]")" = "$(pj "$P/jarvis/.codex/auth.json" "j[\"tokens\"][\"access_token\"]")" ] && ! grep -q RT-SECRET-A2 "$P/memoire/.codex/auth.json" "$P/hermes-portail/.codex/auth.json"'
+lance '{"v":1,"outils":{"memoire":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"hermes":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"routines":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"panier":{"fournisseur":"claude"}}}'
+t "Hermes des routines sur ChatGPT : la connexion de JARVIS recopiée au compte hermes, sans le jeton de renouvellement" '[ -f "$P/hermes/.codex/auth.json" ] && ! grep -q RT-SECRET "$P/hermes/.codex/auth.json" && [ "$(stat -c %a "$P/hermes/.codex/auth.json")" = 600 ]'
 lance '{"v":1,"outils":{"memoire":{"fournisseur":"claude","modele":"claude-sonnet-5-5"},"hermes":{"fournisseur":"codex","modele":"gpt-6.2-sol"},"panier":{"fournisseur":"claude"}}}'
-t "la mémoire quitte ChatGPT : sa copie est retirée (le moins de droits possible) ; Hermes garde la sienne" '[ ! -e "$P/memoire/.codex/auth.json" ] && [ -f "$P/hermes-portail/.codex/auth.json" ]'
+t "la mémoire quitte ChatGPT : sa copie est retirée (le moins de droits possible), celle des routines aussi ; Hermes du portail garde la sienne" '[ ! -e "$P/memoire/.codex/auth.json" ] && [ ! -e "$P/hermes/.codex/auth.json" ] && [ -f "$P/hermes-portail/.codex/auth.json" ]'
 t "la mémoire revient sur Claude : le jeton dans SA variable (HINDSIGHT_API_LLM_API_KEY), elle est redémarrée" 'grep -qx "HINDSIGHT_API_LLM_API_KEY=sk-ant-oat01-Bon_Jeton-Bon_Jeton-Bon_Jeton-Bon_Jeton-" "$R/etc/jarvis-ia/memoire.env" && grep -q "try-restart memoire.service" "$R/var/lib/jarvis-ia/simule.log"'
 cp "$P/hermes-portail/.codex/auth.json" "$R/copie-h"
 printf '{"OPENAI_API_KEY": "sk-proj-PAYANTE", "auth_mode": "apikey", "tokens": null, "last_refresh": null}\n' > "$P/jarvis/.codex/auth.json"
