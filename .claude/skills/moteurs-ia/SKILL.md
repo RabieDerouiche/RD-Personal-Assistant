@@ -30,8 +30,8 @@ d'API facturée** (les variables `OPENAI_*`, `CODEX_API_KEY`, `GEMINI_API_KEY`, 
   Panier relit le fichier avant chaque demande. Le compte rendu de root : `/var/lib/jarvis-ia/etat.json`, montré dans Réglages › IA.
 - Connexion : **une seule fois par abonnement**, bouton « Connecter » de Réglages › IA (lien et code ; pour ChatGPT, autoriser
   d'abord la connexion par code d'appareil dans les réglages de sécurité de ChatGPT). `ia-partager` (root) la donne aux comptes des
-  outils : Claude par un jeton d'un an (`claude setup-token`, vérifié par JARVIS, systemd le passe à memoire et panier, le lanceur du
-  portail à Hermes) ; ChatGPT par une copie SANS jeton de renouvellement (seul JARVIS renouvelle : entretien horaire) ; Gemini par
+  outils : Claude par un jeton d'un an (`claude setup-token`, vérifié par JARVIS ; systemd le passe à Panier, et à la mémoire dans sa
+  variable `HINDSIGHT_API_LLM_API_KEY` seulement quand elle est sur Claude ; le lanceur du portail à Hermes) ; ChatGPT par une copie SANS jeton de renouvellement (seul JARVIS renouvelle : entretien horaire) ; Gemini par
   une copie. Un seul sens, toujours : rien n'est repris d'un autre compte. Lectures et écritures en tant que le compte (`runuser`).
 - Codex : `codex exec --json`, messages entiers (pas mot à mot : la voix démarre plus tard qu'avec Claude). agy : `agy -p
   --output-format stream-json`, réglages d'espace dans `.agents/`.
@@ -43,7 +43,7 @@ d'API facturée** (les variables `OPENAI_*`, `CODEX_API_KEY`, `GEMINI_API_KEY`, 
 - Nod et l'abonnement ChatGPT : seul un article tiers le dit. OpenBot et Codex : son README le dit (« local Codex App Server »).
 - Aucun plafond de dépense par appel chez Codex et agy (le garde-fou « budget » de Claude n'a pas d'équivalent).
 - Partage : que Codex accepte une copie au jeton de renouvellement vide et à `last_refresh` dans le futur ; la durée du jeton d'accès
-  de ChatGPT (`partage.json`, `expire`) ; où agy garde sa connexion (`~/.gemini/oauth_creds.json` supposé) ; que le jeton de
+  de ChatGPT (`partage.json`, `expire`) ; que les deux fichiers de connexion d'agy (relevés sur le serveur le 17/12/2026) suffisent dans un autre compte ; que Google ne fasse pas tourner le jeton de renouvellement d'agy ; que la mémoire accepte le jeton de Claude par `HINDSIGHT_API_LLM_API_KEY` ; que le jeton de
   `claude setup-token` marche avec Hermes (des erreurs 401 ont été signalées par d'autres en 2026) ; où Hermes lit la connexion Codex.
 
 ## Garde-fous

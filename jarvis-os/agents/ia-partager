@@ -1,12 +1,15 @@
 #!/usr/bin/python3 -I
-# JARVIS OS 0.201.1 (17/12/2026) — une connexion par abonnement, pour tout le serveur. Lancé par root (ia-basculer, à la fin de chaque
+# JARVIS OS 0.201.1 (17/12/2026), revu en 0.201.2 — une connexion par abonnement, pour tout le serveur. Lancé par root (ia-basculer, à la fin de chaque
 # passage ; ia-basculer.path le relance quand une connexion change). Copie root : /usr/local/sbin/ia-partager, jamais un fichier du dépôt.
 #
 # Ce qu'il fait, et seulement ceci :
 #   - Claude : le jeton d'un an que JARVIS a vérifié (secret/claude.jeton, à jarvis) va dans /etc/jarvis-ia/claude.env (root, 0600),
-#     que systemd donne à memoire et à panier (EnvironmentFile, posé par ia-installer.sh) et que le lanceur de Hermes du portail lit.
-#     Ce jeton ne se renouvelle pas : le partager ne gêne personne. Les services sont redémarrés seulement s'il change.
-#   - ChatGPT (Codex, ~/.codex/auth.json) et Gemini (agy, ~/.gemini/oauth_creds.json, emplacement à vérifier) : la connexion faite dans
+#     que systemd donne à panier (EnvironmentFile, posé par ia-installer.sh) et que le lanceur de Hermes du portail lit. La mémoire
+#     (Hindsight) ne lit pas cette variable : elle prend le jeton dans HINDSIGHT_API_LLM_API_KEY (ses sources, lues sur le serveur le
+#     17/12/2026), posé dans /etc/jarvis-ia/memoire.env SEULEMENT quand elle est sur claude-code (sur un autre moteur, cette variable
+#     serait prise pour une clé d'API). Ce jeton ne se renouvelle pas : le partager ne gêne personne. Redémarrages seulement s'il change.
+#   - ChatGPT (Codex, ~/.codex/auth.json) et Gemini (agy : ~/.gemini/antigravity-cli/antigravity-oauth-token et
+#     ~/.config/antigravity/credential-user-scope, relevés sur le serveur le 17/12/2026, format non lu) : la connexion faite dans
 #     JARVIS est recopiée, DANS UN SEUL SENS, aux comptes des outils qui sont sur ce moteur (memoire, hermes-portail, panier), et retirée
 #     de ceux qui le quittent. Codex renouvelle son jeton tous les 8 jours environ et l'ancien ne vaut plus (doc OpenAI, 17/12/2026 : ne
 #     pas partager un même auth.json) : les autres comptes reçoivent donc le jeton d'accès SANS le jeton de renouvellement. Seul JARVIS
@@ -32,9 +35,13 @@ REF = R + '/var/lib/ia-partage/reference.json'
 LIMITE = 65536
 # outil du fichier commun -> compte du serveur ; jarvis est la source
 COMPTES = {'memoire': 'memoire', 'hermes': 'hermes-portail', 'panier': 'panier'}
-FICHIERS = {'codex': '.codex/auth.json', 'agy': '.gemini/oauth_creds.json'}
+# le premier fichier de chaque liste est la connexion elle-même ; les suivants l'accompagnent s'ils existent
+FICHIERS = {'codex': ['.codex/auth.json'], 'agy': ['.gemini/antigravity-cli/antigravity-oauth-token', '.config/antigravity/credential-user-scope']}
 PEUT = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'panier': {'claude', 'codex', 'agy'}}
-SERVICES_CLAUDE = ['memoire.service', 'panier.service']
+SERVICES_CLAUDE = ['panier.service']
+MEM_ENV = R + '/etc/memoire/env'
+# une clé d'API (facturée) dans un fichier de connexion : Google (AIza…), OpenAI ou Anthropic (sk-…), ou un champ « api_key » rempli
+CLE_API = re.compile(rb'(?<![A-Za-z0-9_-])(AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9_-]{20,})|"[a-z_]*api_?key"\s*:\s*"[^"]', re.I)
 JETON_OK = re.compile(r'sk-ant-oat\d\d-[A-Za-z0-9_-]{20,300}')
 
 
@@ -90,6 +97,8 @@ def jwt(t):
 
 def examine(f, brut):
     """(identité, fraîcheur) d'une connexion par abonnement, ou (None, motif)"""
+    if f == 'agy':
+        return examine_agy(brut)
     try:
         j = json.loads(brut)
     except Exception:
@@ -113,11 +122,16 @@ def examine(f, brut):
             except ValueError:
                 fr = 0.0
         return (str(ident), fr) if ident else (None, 'identité absente')
-    if not isinstance(j.get('refresh_token'), str) or not isinstance(j.get('id_token'), str):
-        return None, 'pas une connexion Google'
-    ident = jwt(j['id_token']).get('sub')
-    fr = float(j.get('expiry_date') or 0) / 1000
-    return (str(ident), fr) if ident else (None, 'identité absente')
+    return None, 'illisible'
+
+
+def examine_agy(brut):
+    """agy : format de son fichier non lu (jamais montré à Claude) ; on vérifie seulement qu'il n'est pas vide et n'est pas une clé d'API"""
+    if not brut or not brut.strip():
+        return None, 'vide'
+    if CLE_API.search(brut):
+        return None, 'clé d\'API (facturée) : jamais partagée'
+    return hashlib.sha256(brut).hexdigest()[:16], 0.0
 
 
 def choix():
@@ -159,26 +173,35 @@ def systemctl(*a):
     subprocess.run(['systemctl', *a], capture_output=True, timeout=120)
 
 
+def lire_root(f):
+    try:
+        with open(f, encoding='utf-8') as h:
+            return h.read()
+    except OSError:
+        return ''
+
+
+def memoire_sur_claude():
+    for l in lire_root(MEM_ENV).splitlines():
+        if l.startswith('HINDSIGHT_API_LLM_PROVIDER='):
+            return l.split('=', 1)[1].strip() == 'claude-code'
+    return False
+
+
 def claude(etat):
-    """le jeton d'un an : de JARVIS (lu en tant que jarvis) vers le fichier d'environnement root des services"""
+    """le jeton d'un an : de JARVIS (lu en tant que jarvis) vers les fichiers d'environnement root des services"""
     brut = lire('jarvis', JETON)
     v = brut.decode('utf-8', 'replace').strip() if brut else ''
     if not JETON_OK.fullmatch(v):
         etat['claude'] = {'ok': False, 'message': 'Pas de jeton : Réglages › IA › Claude › Connecter (une fois, pour tout le serveur).'}
         return
-    env = ETC + '/claude.env'
-    avant = ''
-    try:
-        with open(env, encoding='utf-8') as h:
-            avant = h.read()
-    except OSError:
-        pass
-    neuf = 'CLAUDE_CODE_OAUTH_TOKEN=' + v + '\n'
-    if avant != neuf:
-        poser_root(env, neuf, 0o600)
-        for s in SERVICES_CLAUDE:
-            systemctl('try-restart', s)
-        dire('jeton de Claude mis à jour pour', ', '.join(SERVICES_CLAUDE), 'et Hermes du portail')
+    for env, neuf, services in ((ETC + '/claude.env', 'CLAUDE_CODE_OAUTH_TOKEN=' + v + '\n', SERVICES_CLAUDE),
+                                (ETC + '/memoire.env', ('HINDSIGHT_API_LLM_API_KEY=' + v + '\n') if memoire_sur_claude() else '', ['memoire.service'])):
+        if lire_root(env) != neuf or not os.path.exists(env):
+            poser_root(env, neuf, 0o600)
+            for s in services:
+                systemctl('try-restart', s)
+            dire('jeton de Claude mis à jour pour', ', '.join(services))
     etat['claude'] = {'ok': True, 'message': 'Jeton d\'un an partagé : mémoire, Hermes du portail, Panier.', 'comptes': ['jarvis', 'memoire', 'hermes-portail', 'panier']}
 
 
@@ -208,39 +231,45 @@ def expire(f, brut):
 
 def moteur(f, sur, ref, etat):
     """dans un seul sens : de jarvis vers les comptes des outils sur ce moteur ; jamais repris d'un autre compte"""
-    rel = FICHIERS[f]
+    rels = FICHIERS[f]
     hj = maison('jarvis')
     if not hj:
         etat[f] = {'ok': False, 'message': 'Compte jarvis introuvable.'}
         return
-    src = lire('jarvis', hj + '/' + rel)
+    srcs = {rel: lire('jarvis', hj + '/' + rel) for rel in rels}
+    src = srcs[rels[0]]
     ex = examine(f, src) if src else (None, 'pas connecté dans JARVIS')
+    for rel in rels[1:]:
+        if srcs[rel] is not None and CLE_API.search(srcs[rel]):
+            ex = (None, 'clé d\'API (facturée) : jamais partagée')
     r = ref.get(f) if isinstance(ref.get(f), dict) else {}
+    chez = [c for c in (r.get('chez') or []) if c in COMPTES.values()]   # les comptes où une copie a été posée
     if ex[0] is None:
         etat[f] = {'ok': False, 'message': 'Rien à partager (' + ex[1] + ').'}
         return
-    empreinte = hashlib.sha256(src).hexdigest()
+    empreinte = hashlib.sha256(b''.join(rel.encode() + b'\0' + (srcs[rel] or b'') + b'\0' for rel in rels)).hexdigest()
     if r.get('empreinte') != empreinte:   # nouvelle connexion ou jeton renouvelé dans JARVIS : une copie neuve, datée de maintenant
-        if r.get('ident') and r.get('ident') != ex[0]:
+        if r.get('ident') and r.get('ident') != ex[0] and f == 'codex':
             dire(f, ': JARVIS est connecté à un autre compte ; les copies suivent')
         r = {'ident': ex[0], 'empreinte': empreinte, 'le': int(time.time())}
-        ref[f] = r
-    donnees = copie_pour(f, src, r['le'] + 86400)   # daté d'un jour plus tard : JARVIS (8 jours) renouvelle toujours avant les autres
-    faits, comptes = [], ['jarvis']
+    donnees = {rel: (copie_pour(f, srcs[rel], r['le'] + 86400) if rel == rels[0] else srcs[rel]) for rel in rels if srcs[rel] is not None}
+    # (ChatGPT : daté d'un jour plus tard : JARVIS, à 8 jours, renouvelle toujours avant les autres)
+    faits, comptes, garde = [], ['jarvis'], []
     for outil, compte in COMPTES.items():
         h = maison(compte)
         if not h:
             continue
-        chemin = h + '/' + rel
-        b = lire(compte, chemin)
         if sur.get(outil) == f:
             comptes.append(compte)
-            if b != donnees and ecrire(compte, chemin, donnees):
-                faits.append(compte)
-        elif b is not None:
-            e = examine(f, b)
-            if e[0] == r['ident']:
-                retirer(compte, chemin)   # il n'est plus sur ce moteur : il n'en garde pas la connexion
+            garde.append(compte)
+            for rel, d in donnees.items():
+                if lire(compte, h + '/' + rel) != d and ecrire(compte, h + '/' + rel, d) and compte not in faits:
+                    faits.append(compte)
+        elif compte in chez:
+            for rel in rels:   # il n'est plus sur ce moteur : il ne garde pas la connexion qu'on lui a donnée
+                retirer(compte, h + '/' + rel)
+    r['chez'] = garde
+    ref[f] = r
     if faits:
         dire(f, ': copie de JARVIS vers', ', '.join(faits))
     fin = expire(f, src)

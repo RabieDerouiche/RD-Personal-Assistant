@@ -21,19 +21,26 @@ case "${1:-poser}" in
     # /var/lib/jarvis-ia/secret : à jarvis seul (le jeton qu'il a vérifié ; root le lit en tant que jarvis)
     install -d -m 0700 "$R/etc/jarvis-ia" "$R/var/lib/ia-partage"
     install -d -m 0700 "$R/var/lib/jarvis-ia/secret"; [ -n "$R" ] || chown jarvis:jarvis /var/lib/jarvis-ia/secret
-    for s in memoire panier; do   # leur jeton Claude, par systemd (le « - » : sans fichier, rien ne change)
-      [ -n "$R" ] || systemctl cat "$s.service" >/dev/null 2>&1 || continue
-      install -d -m 0755 "$R/etc/systemd/system/$s.service.d"
-      printf '# JARVIS OS 0.201.1 (ia-installer.sh) : le jeton de Claude partagé par JARVIS\n[Service]\nEnvironmentFile=-/etc/jarvis-ia/claude.env\n' > "$R/etc/systemd/system/$s.service.d/ia-partage.conf"
+    # leur jeton Claude, par systemd (le « - » : sans fichier, rien ne change). La mémoire a le sien (memoire.env : sa variable à elle,
+    # posée seulement quand elle est sur Claude)
+    for s in memoire:memoire.env panier:claude.env; do
+      u="${s%%:*}"; [ -n "$R" ] || systemctl cat "$u.service" >/dev/null 2>&1 || continue
+      install -d -m 0755 "$R/etc/systemd/system/$u.service.d"
+      printf '# JARVIS OS 0.201.2 (ia-installer.sh) : le jeton de Claude partagé par JARVIS\n[Service]\nEnvironmentFile=-/etc/jarvis-ia/%s\n' "${s#*:}" > "$R/etc/systemd/system/$u.service.d/ia-partage.conf"
     done
     # le durcissement de jarvis.service (hors dépôt) ne laisse écrire qu'ailleurs : ce dossier s'ajoute (oublié au déploiement du 17/12)
     install -d -m 0755 "$R/etc/systemd/system/jarvis.service.d"
-    printf '# JARVIS OS 0.201.1 (ia-installer.sh) : JARVIS écrit son choix et son jeton vérifié ici\n[Service]\nReadWritePaths=-/var/lib/jarvis-ia\n' > "$R/etc/systemd/system/jarvis.service.d/ia.conf"
+    # 0.201.2 : Codex isole chaque tâche dans un bac à sable (bubblewrap), qui crée ses espaces de noms : le durcissement les interdisait
+    # (« RestrictNamespaces=true », essai du 17/12/2026 : « bwrap: No permissions to create a new namespace »). Ce fichier, lu après
+    # hardening.conf, remet la liste à zéro puis autorise ces espaces de noms à JARVIS ; ses autres protections ne changent pas.
+    printf '# JARVIS OS 0.201.2 (ia-installer.sh) : JARVIS écrit son choix et son jeton vérifié ici ; le bac à sable de Codex\n[Service]\nReadWritePaths=-/var/lib/jarvis-ia\nRestrictNamespaces=\nRestrictNamespaces=user mnt pid net ipc uts cgroup\n' > "$R/etc/systemd/system/jarvis.service.d/ia.conf"
     # la surveillance suit aussi la connexion de JARVIS (un jeton renouvelé repart aussitôt vers les autres)
     HJ="$( [ -n "$R" ] && echo "$R/home/jarvis" || getent passwd jarvis | cut -d: -f6 )"; HJ="${HJ#$R}"
     install -d -m 0755 "$R/etc/systemd/system/ia-basculer.path.d"
-    printf '# JARVIS OS 0.201.1 (ia-installer.sh) : la connexion de JARVIS\n[Path]\nPathChanged=/var/lib/jarvis-ia/secret/claude.jeton\nPathChanged=%s/.codex/auth.json\nPathChanged=%s/.gemini/oauth_creds.json\n' "$HJ" "$HJ" > "$R/etc/systemd/system/ia-basculer.path.d/partage.conf"
+    printf '# JARVIS OS 0.201.1 (ia-installer.sh) : la connexion de JARVIS\n[Path]\nPathChanged=/var/lib/jarvis-ia/secret/claude.jeton\nPathChanged=%s/.codex/auth.json\nPathChanged=%s/.gemini/antigravity-cli/antigravity-oauth-token\nPathChanged=%s/.config/antigravity/credential-user-scope\n' "$HJ" "$HJ" "$HJ" > "$R/etc/systemd/system/ia-basculer.path.d/partage.conf"
     lancer systemctl daemon-reload; lancer systemctl enable --now ia-basculer.path
+    # un passage tout de suite (le choix n'a peut-être pas changé depuis la version d'avant : la surveillance ne se réveillerait pas)
+    [ -f "$R/var/lib/jarvis-ia/ecosysteme.json" ] && lancer systemctl start ia-basculer.service || true
     dire "Posé. JARVIS écrit son choix dans /var/lib/jarvis-ia/ecosysteme.json au prochain redémarrage (systemctl restart jarvis), puis à chaque choix." ;;
   etat)
     dire "commande : $( [ -x "$R/usr/local/sbin/ia-basculer" ] && echo posée || echo absente ) ; surveillance : $(systemctl is-active ia-basculer.path 2>/dev/null || echo inconnue)"
