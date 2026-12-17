@@ -4095,26 +4095,57 @@ srv.listen(0, async () => {
         ok('Trafic : les arrêts du véhicule restent dépliés après actualisation et les données de démonstration sont explicites',
           await tp.locator('details[open] li').count() === 3 && /Données de démonstration/.test(await tp.innerText())
           && !/false|null|undefined/.test(await tp.innerText()));
+        ok('Trafic : position estimée entre deux arrêts sur le passage concerné',
+          await tp.locator('.tp-rail').count() === 2 && /Camp des Loges/.test(await tp.locator('.tp-ends').first().innerText()));
+        const carte = tp.locator('.tp-board').first();
+        const heure = await carte.locator('.tp-count').textContent();
+        await jusqua(q, v => document.querySelector('.tp-count')?.textContent !== v, heure, 3500);
+        ok('Trafic : le décompte avance sans refermer les arrêts',
+          heure !== await carte.locator('.tp-count').textContent() && await carte.locator('details[open]').count() === 1);
+        const cible = await carte.locator('.tp-next').first().getAttribute('data-heure');
+        await carte.locator('.tp-switch').first().click();
+        await tp.locator('#tp-refresh').click();
+        ok('Trafic : toucher un départ le met en avant et conserve la sélection après actualisation',
+          await carte.locator('.tp-hero').getAttribute('data-heure') === cible && /Départ choisi/.test(await carte.innerText()));
         await tp.locator('.tp-add').click();
         await tp.locator('.tp-edit').getByText('Bus', {exact: true}).click();
         await tp.locator('input').fill('482');
         await tp.locator('.tp-choice').click();
-        await tp.locator('select').selectOption('0');
+        await tp.getByLabel('Arrêt de départ').selectOption('0');
         await tp.locator('.tp-primary').click();
         await tp.locator('.tp-tabs').getByText('Bus 482').click();
         await tp.locator('.tp-row').first().waitFor();
         ok('Trafic : ajout et filtre du bus, décompte et destination à 390 px',
           await tp.locator('.tp-board').count() === 1 && /Place Beltrame/.test(await tp.innerText())
-          && /3 min/.test(await tp.innerText()) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          && /3 min/.test(await tp.locator('.tp-count').getAttribute('aria-label')) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await q.reload();
         await tp.locator('.tp-board').nth(2).waitFor();
         await tp.locator('.tp-board').last().getByText('Modifier').click();
-        await tp.locator('select').selectOption('1');
+        await tp.getByLabel('Arrêt de départ').selectOption('1');
         await tp.locator('.tp-primary').click();
         ok('Trafic : arrêt conservé après rechargement puis modifié', /Place Beltrame/.test(await tp.locator('.tp-station').last().innerText()));
         await tp.locator('.tp-board').last().getByText('Modifier').click();
         await tp.locator('.tp-edit .tp-remove').click();
         ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
+        for (const direction of ['Boissy-Saint-Léger', 'Marne-la-Vallée – Chessy']) {
+          await tp.locator('.tp-add').click();
+          await tp.locator('.tp-choice').getByText('RER A', {exact: true}).click();
+          await tp.getByLabel('Arrêt de départ').selectOption('0');
+          await tp.getByLabel('Direction', {exact: true}).selectOption(direction);
+          await tp.locator('.tp-primary').click();
+        }
+        await q.reload();
+        await tp.locator('.tp-filter').filter({hasText: 'Chessy'}).click();
+        await tp.locator('.tp-row').first().waitFor();
+        ok('Trafic : deux directions du RER A au même départ sont distinctes et persistantes',
+          await tp.locator('.tp-filter').count() === 4 && await tp.locator('.tp-board').count() === 1
+          && /Saint-Germain-en-Laye.*Chessy/.test(await tp.locator('.tp-board').textContent())
+          && (await tp.locator('.tp-row b').allTextContents()).every(x => x.includes('Chessy'))
+          && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await tp.locator('.tp-filter').filter({hasText: 'Boissy'}).click();
+        await tp.locator('.tp-board').getByText('Modifier').click();
+        await tp.getByLabel('Direction', {exact: true}).selectOption('Marne-la-Vallée – Chessy');
+        ok('Trafic : un suivi identique est refusé', await tp.locator('.tp-primary').isDisabled());
       } finally { await q.context().close(); }
 
       const m = await pageWith({grokOff: true, trafic: 'majeure'}, '#espaces');
