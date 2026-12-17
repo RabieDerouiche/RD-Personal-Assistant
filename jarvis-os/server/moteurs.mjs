@@ -38,7 +38,7 @@ export const PALIERS = {rapide: 'Rapide', equilibre: 'Équilibré', profond: 'Pr
 
 /* les usages de JARVIS (le « kind » de runClaude) : ce que l'écran liste, dans cet ordre */
 export const USAGES = {
-  chat: 'Discussion (voix et texte)', siri: 'Questions par Siri', mission: 'Missions', tour: 'Tour de JARVIS', verif: 'Revérifications',
+  chat: 'Discussion à la voix', page: 'Discussion dans l’app', siri: 'Questions par Siri', mission: 'Missions', tour: 'Tour de JARVIS', verif: 'Revérifications',
   tache: 'Lignes du Canal pour Claude', bot: 'Ordres aux bots', sujet: 'Sujets : revue', 'sujet-tri': 'Sujets : rangement',
   'sujet-reponses': 'Sujets : réponses', 'sujet-inventaire': 'Sujets : inventaire', comparatif: 'Comparatifs', idees: 'Recherche d’idées',
   radar: 'Radar : factures', commandes: 'Commandes', jours: 'Jours du mois', depot: 'Papiers : rangement', jeux: 'Jeux : prix ailleurs',
@@ -46,13 +46,16 @@ export const USAGES = {
 
 /* les autres outils de son écosystème, basculés par la commande root à liste fermée (agents/ia-basculer) ; ce qu'ils peuvent suivre
    (docs lues le 17/12/2026) : la mémoire (Hindsight : claude-code, openai-codex, antigravity), Hermes du portail (Codex oui ; Google
-   seulement avec AI Ultra), OpenBot (Claude ; Codex à vérifier), Panier (les trois). Nod : son pont ne parle qu'à Claude. */
+   seulement avec AI Ultra), OpenBot (Codex par son « Codex App Server », Gemini par la CLI d'Antigravity : son README ; à vérifier sur
+   la version installée), Panier (les trois). Nod : connexion ChatGPT annoncée par un article tiers seulement (pas la doc officielle) : à
+   vérifier sur le serveur ; sinon, un pont local qui lance le vrai Codex (jamais pour Gemini : les conditions d'Antigravity interdisent de
+   s'en servir comme simple relais de modèle pour une autre boucle d'agent). */
 export const ECOSYSTEME = {
   memoire: {nom: 'Mémoire', peut: ['claude', 'codex', 'agy']},
   hermes: {nom: 'Hermes (portail : CRA, notes de frais)', peut: ['claude', 'codex']},
-  openbot: {nom: 'OpenBot', peut: ['claude', 'codex'], verifier: ['codex']},
+  openbot: {nom: 'OpenBot', peut: ['claude', 'codex', 'agy'], verifier: ['codex', 'agy']},
   panier: {nom: 'Panier', peut: ['claude', 'codex', 'agy']},
-  nod: {nom: 'Nod', peut: ['claude']}};
+  nod: {nom: 'Nod', peut: ['claude', 'codex'], verifier: ['codex']}};
 
 /* les garde-fous de JARVIS et leur équivalent chez chaque moteur. Claude : natifs, toujours appliqués (rien ne change pour lui). */
 export const GARDES = {
@@ -136,8 +139,9 @@ export function effortPour(f, effort) {
 export function resoudre(choix, kind, {model, effort} = {}) {
   const u = choix.usages[kind] || choix.usages[USAGES[kind] ? kind : 'autre'] || {};
   const f = u.fournisseur || choix.actif, palier = u.palier || palierDe(model);
-  /* chez Claude, sans réglage de l'usage, l'appel garde son modèle exact (rien ne change tant qu'il ne touche à rien) */
-  const modele = u.modele || (f === 'claude' && !u.palier && model ? model : choix.paliers[f][palier]);
+  /* chez Claude, sans réglage de l'usage : un alias (haiku, sonnet, opus) suit le palier réglé (par défaut lui-même : rien ne change tant
+     qu'il ne touche à rien) ; un modèle exact demandé par l'appel est gardé */
+  const modele = u.modele || (f === 'claude' && !u.palier && model && !/^(haiku|sonnet|opus)$/.test(model) ? model : choix.paliers[f][palier]);
   return {fournisseur: f, modele, effort: u.effort || effortPour(f, effort), palier};
 }
 
@@ -228,8 +232,8 @@ export function amical(f, s) {
 }
 
 /* ---------- le module ---------- */
-export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}), now = Date.now, log = () => {}, garde = '', mcp = () => null, ecosysteme = null}) {
-  const FICHIER = path.join(dir, 'moteurs.json'), SECRETS = path.join(dir, 'moteurs-secrets.json'), ECO = path.join(dir, 'ia-ecosysteme.json');
+export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}), now = Date.now, log = () => {}, garde = '', mcp = () => null, ecosysteme = null, eco = ''}) {
+  const FICHIER = path.join(dir, 'moteurs.json'), SECRETS = path.join(dir, 'moteurs-secrets.json'), ECO = eco || path.join(dir, 'ia-ecosysteme.json');
   const bin = (f) => bins[f] || (f === 'claude' ? 'claude' : f);
   let choix = DEFAUT();
   try { choix = valider(JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch { /* absent ou abîmé : le choix par défaut (tout chez Claude, comme avant) */ }
@@ -251,7 +255,7 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
   function changer(x) {
     choix = valider({...choix, ...x, maj: now()}, choix);
     ecrire(FICHIER, choix);
-    try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o640); } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
+    try { ecrire(ECO, ecoFichier()); fs.chmodSync(ECO, 0o644); /* lu par Panier et par la commande root : rien de secret */ } catch (e) { log('ia-ecosysteme.json : ' + e.message); }
     if (ecosysteme) try { ecosysteme(ecoFichier()); } catch { /* le signal est un plus */ }
     return choix;
   }
@@ -382,5 +386,8 @@ export function createMoteurs({dir, bins = {}, envDe = () => ({...process.env}),
       fin: {agy: '2027-01-01'}};
   }
 
-  return {choix: () => choix, changer, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
+  /* quelle session vient de quel moteur (une session n'est jamais reprise par un autre) : en mémoire, 500 au plus */
+  const ORIGINES = new Map();
+  const noter = (id, f) => { if (!id) return; ORIGINES.delete(id); ORIGINES.set(id, f); if (ORIGINES.size > 500) ORIGINES.delete(ORIGINES.keys().next().value); };
+  return {choix: () => choix, changer, noter, origine: (id) => ORIGINES.get(id) || '', nom: (f) => FOURNISSEURS[f]?.nom || f, resoudre: (kind, o) => resoudre(choix, kind, o), lancer, etat, statut, capacites, connecter, code, cle, amical, ecoFichier};
 }

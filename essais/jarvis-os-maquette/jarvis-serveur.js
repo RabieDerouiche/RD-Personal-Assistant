@@ -842,6 +842,15 @@
       auto: (oui) => req('/api/config', {memoireAuto: !!oui}).then((r) => (r.status === 200 && r.j && r.j.config ? r.j.config.memoireAuto === true : null)).catch(() => null)},
     /* 0.36.0 : réponse instantanée du serveur, sans IA (heure, date, météo, agenda, ce qui t'attend, un bot), ou null : Claude répond */
     rapide: (text, pos) => req('/api/rapide', Object.assign({text}, pos && isFinite(pos.lat) && isFinite(pos.lon) ? {lat: pos.lat, lon: pos.lon} : {})).then((r) => (r.status === 200 && r.j && r.j.reply ? r.j : null)).catch(() => null),
+    /* 0.201.0 : Réglages › IA (moteurs d'IA : Claude, ChatGPT, Gemini ; modèles, efforts, garde-fous, écosystème, connexion) */
+    moteurs: {
+      etat: (statuts) => req('/api/moteurs' + (statuts === false ? '?statuts=0' : '')).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      changer: (choix) => req('/api/moteurs', {choix}).then((r) => (r.status === 200 ? r.j : null)).catch(() => null),
+      connecter: (fournisseur) => req('/api/moteurs/connecter', {fournisseur}).then((r) => r.j || {}).catch(() => ({error: 'Serveur JARVIS injoignable.'})),
+      code: (fournisseur, code) => req('/api/moteurs/code', {fournisseur, code}).then((r) => r.j || {}).catch(() => ({error: 'Serveur JARVIS injoignable.'})),
+      cle: (fournisseur, cle) => req('/api/moteurs/cle', {fournisseur, cle}).then((r) => r.j || {}).catch(() => ({error: 'Serveur JARVIS injoignable.'})),
+      essai: (fournisseur, modele) => req('/api/moteurs/essai', {fournisseur, modele}).then((r) => r.j || {}).catch(() => ({ok: false, error: 'Serveur JARVIS injoignable.'}))
+    },
     /* tour de Claude (0.15.0) : réglage, dernier tour, tour immédiat */
     tour: {
       etat: () => req('/api/tour').then((r) => (r.status === 200 ? r.j : null)).catch(() => null),

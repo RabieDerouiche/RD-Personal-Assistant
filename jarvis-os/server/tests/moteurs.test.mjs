@@ -28,9 +28,9 @@ ok('effort : traduit pour Antigravity (max → extra), inconnu écarté', effort
 ok('palier d’un modèle de Claude', palierDe('claude-haiku-5-5') === 'rapide' && palierDe('opus') === 'profond' && palierDe('claude-fable-5-2') === 'profond' && palierDe('sonnet') === 'equilibre');
 const c2 = valider({usages: {chat: {fournisseur: 'agy', effort: 'ultra'}}});
 ok('valider : un effort que le moteur de l’usage ne connaît pas est refusé', !c2.usages.chat.effort);
-const c3 = valider({gardes: {codex: {budget: 'traduit', outils: 'aucun'}, agy: {relecture: 'consigne'}}, ecosysteme: {hermes: 'agy', memoire: 'garde', nod: 'codex'}});
+const c3 = valider({gardes: {codex: {budget: 'traduit', outils: 'aucun'}, agy: {relecture: 'consigne'}}, ecosysteme: {hermes: 'agy', memoire: 'garde', nod: 'agy'}});
 ok('garde-fous : « traduit » refusé sans équivalent, les autres modes gardés', c3.gardes.codex.budget === 'consigne' && c3.gardes.codex.outils === 'aucun' && c3.gardes.agy.relecture === 'consigne');
-ok('écosystème : Hermes ne peut pas Gemini, Nod que Claude', c3.ecosysteme.hermes === 'suit' && c3.ecosysteme.nod === 'suit' && c3.ecosysteme.memoire === 'garde');
+ok('écosystème : ni Hermes ni Nod ne peuvent Gemini', c3.ecosysteme.hermes === 'suit' && c3.ecosysteme.nod === 'suit' && c3.ecosysteme.memoire === 'garde');
 ok('valider : un modèle libre est nettoyé', valider({paliers: {codex: {rapide: 'gpt-7"; rm -rf /'}}}).paliers.codex.rapide === 'gpt-7 rm -rf /');
 ok('tous les usages ont un nom', Object.keys(USAGES).length >= 18 && IDS.join() === 'claude,codex,agy');
 
@@ -64,7 +64,7 @@ const M = createMoteurs({dir: D, bins: {codex: path.join(BIN, 'codex'), agy: pat
 ok('premier lancement : Claude partout', M.resoudre('chat', {model: 'sonnet'}).fournisseur === 'claude');
 M.changer({actif: 'codex', ecosysteme: {hermes: 'suit', memoire: 'suit', nod: 'suit', panier: 'garde'}});
 const eco = JSON.parse(fs.readFileSync(path.join(D, 'ia-ecosysteme.json'), 'utf8'));
-ok('le choix est gardé (0600) et le fichier de l’écosystème est écrit, sans secret', (fs.statSync(path.join(D, 'moteurs.json')).mode & 0o777) === 0o600 && eco.outils.hermes.fournisseur === 'codex' && eco.outils.nod.fournisseur === 'claude' && eco.outils.panier.garde === true && !JSON.stringify(eco).includes('jvf_'));
+ok('le choix est gardé (0600) et le fichier de l’écosystème est écrit, sans secret', (fs.statSync(path.join(D, 'moteurs.json')).mode & 0o777) === 0o600 && eco.outils.hermes.fournisseur === 'codex' && eco.outils.nod.fournisseur === 'codex' && eco.outils.panier.garde === true && !JSON.stringify(eco).includes('jvf_'));
 ok('la commande root est prévenue', signal && signal.outils.memoire.fournisseur === 'codex');
 const M2 = createMoteurs({dir: D, bins: {}, envDe});
 ok('relu au redémarrage', M2.choix().actif === 'codex');
@@ -116,7 +116,7 @@ await M.lancer({fournisseur: 'agy', modele: 'gemini-4-neon', prompt: 'x', system
 ok('clé d’API Gemini : dans l’environnement de l’appel seulement', traces().pop().cle.startsWith('AIza'));
 ok('clé d’API : une clé absurde est refusée', !!(await M.cle('agy', 'court')).error);
 const E = await M.etat();
-ok('écran : trois moteurs, leurs modèles (vus d’abord), efforts, garde-fous, écosystème', E.fournisseurs.agy.modeles[0] === 'gemini-4-neon' && E.fournisseurs.codex.efforts.includes('ultra') && E.gardes.budget.codex.aucunEquivalent && E.ecosysteme.nod.peut.length === 1 && E.fournisseurs.codex.caps.json && E.fournisseurs.agy.caps.effort && E.fin.agy === '2027-01-01');
+ok('écran : trois moteurs, leurs modèles (vus d’abord), efforts, garde-fous, écosystème', E.fournisseurs.agy.modeles[0] === 'gemini-4-neon' && E.fournisseurs.codex.efforts.includes('ultra') && E.gardes.budget.codex.aucunEquivalent && E.ecosysteme.nod.peut.length === 2 && !E.ecosysteme.nod.peut.includes('agy') && E.fournisseurs.codex.caps.json && E.fournisseurs.agy.caps.effort && E.fin.agy === '2027-01-01');
 
 fs.rmSync(D, {recursive: true, force: true});
 console.log(results.join('\n'));

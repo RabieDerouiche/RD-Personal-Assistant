@@ -35,7 +35,8 @@ import {createMcp} from './mcp.mjs';
 import {createGardeMemoire} from './garde-memoire.mjs';
 import {createVoixGoogle, VOIX_DEFAUT, nomOk} from './voix-google.mjs';
 import {createRoutines, lirePhrase, quandDit} from './routines.mjs';
-import {createFlux, SECOURS} from './flux.mjs';
+import {createFlux, SECOURS, aplatir, texteDe} from './flux.mjs';
+import {createMoteurs} from './moteurs.mjs';   /* 0.201.0 : Claude, ChatGPT (Codex) ou Gemini (Antigravity), au choix, par usage */
 import {createActivite, outilNom} from './activite.mjs';
 import {createRadar} from './radar.mjs';
 import {createJours} from './jours.mjs';
@@ -72,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.200.0';
+const VERSION = '0.201.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -103,6 +104,10 @@ const GUARD = path.join(HERE, 'hooks', 'guard.mjs');
 const MODELS = {rapide: 'haiku', equilibre: 'sonnet', profond: 'opus'};
 /* ces variables feraient passer Claude Code sur l'API payante ou un autre fournisseur : jamais transmises */
 const PAID_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'];
+/* 0.201.0 : de même pour Codex et Antigravity : une clé d'API dans l'environnement les ferait payer à l'usage (la clé d'API facultative de
+   Réglages › IA passe autrement : Codex la garde, Antigravity la reçoit appel par appel) */
+const PAID_ENV_AUTRES = ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GENAI_USE_VERTEXAI', 'GOOGLE_CLOUD_PROJECT'];
+let MOT = null;   /* 0.201.0 : les moteurs d'IA (moteurs.mjs), créés avec le serveur MCP de JARVIS, plus bas */
 
 fs.mkdirSync(path.join(DATA, 'work'), {recursive: true, mode: 0o700});
 const FILE = path.join(DATA, 'state.json'), PAIR = path.join(DATA, 'pairing.json');
@@ -395,6 +400,7 @@ setInterval(() => { rappelsInvites().catch(() => {}); }, Number(process.env.JARV
 
 /* ---------- Claude Code ---------- */
 const childEnv = () => { const e = {...process.env}; for (const k of PAID_ENV) delete e[k]; return e; };
+const envMoteur = (f) => { const e = childEnv(); if (f !== 'claude') for (const k of PAID_ENV_AUTRES) delete e[k]; return e; };   /* 0.201.0 */
 const SYSTEM = `Tu es JARVIS, l'assistant vocal personnel du propriétaire, dans son app JARVIS OS sur iPhone. Tu parles français et tu le tutoies.
 ${PERSO_ORAL}
 Tes réponses sont lues à voix haute : une à trois phrases courtes, naturelles, sans liste, sans markdown, sans emoji, sans adresse web.
@@ -521,7 +527,26 @@ const SOURCES = (process.env.JARVIS_CLAUDE_SOURCES || '').trim();
 const sourcesArgs = (kind) => (CAPS.sources && /^(user|user,project|project,user)$/.test(SOURCES) && kind !== 'mission' ? ['--setting-sources', SOURCES] : []);
 const MISSION_BUDGET = (() => { const v = process.env.JARVIS_MISSION_BUDGET_USD; const n = v == null || v === '' ? 5 : +v; return isFinite(n) && n > 0 ? Math.min(50, n) : 0; })();
 const budgetArgs = (kind) => (CAPS.budget && MISSION_BUDGET && kind === 'mission' ? ['--max-budget-usd', String(MISSION_BUDGET)] : []);
-function runClaude({prompt, system, model, resume, tools, cwd, timeoutMs, onDelta, settings, effort, kind, onTool, titre}) {
+/* 0.201.0 : chaque appel dit son usage (kind) ; le choix de Réglages › IA dit le moteur, le modèle et l'effort de cet usage. Chez Claude, sans
+   réglage de l'usage, l'appel garde son modèle et son effort exacts (rien ne change tant qu'il ne touche à rien). Une session d'un moteur
+   n'est jamais reprise par un autre. */
+function runClaude(o) {
+  const ch = MOT ? MOT.resoudre(o.kind || 'autre', {model: o.model, effort: o.effort}) : null;
+  if (ch && ch.fournisseur !== 'claude') return runAutre(o, ch);
+  const resume = o.resume && MOT && MOT.origine(o.resume) && MOT.origine(o.resume) !== 'claude' ? undefined : o.resume;
+  return runClaudeCode(ch ? {...o, model: ch.modele, effort: ch.effort || undefined, resume} : o).then((r) => { if (r && r.sessionId && MOT) MOT.noter(r.sessionId, 'claude'); return r; });
+}
+async function runAutre(o, ch) {
+  const nom = MOT.nom(ch.fournisseur), act = ACT.debut({genre: o.kind || 'autre', titre: o.titre || ACT_TITRES[o.kind] || nom, modele: ch.modele});
+  const r = await MOT.lancer({fournisseur: ch.fournisseur, modele: ch.modele, effort: ch.effort, prompt: o.prompt, system: o.system || '', kind: o.kind,
+    resume: o.resume && MOT.origine(o.resume) === ch.fournisseur ? o.resume : undefined, tools: o.tools || {allow: [], deny: []}, cwd: o.cwd || path.join(DATA, 'work'),
+    timeoutMs: o.timeoutMs || 300000, onDelta: o.onDelta, onTool: (n, i) => { act.outil(n, i); if (o.onTool) try { o.onTool(n, i); } catch { /* rien */ } }});
+  act.fin(r.ok); consoAdd(o.kind || 'autre', r.usage);
+  if (r.sessionId) MOT.noter(r.sessionId, ch.fournisseur);
+  if (!r.ok) { const lim = limiteDe(r.brut || '', now()); if (lim) { S.limite = {jusqua: lim.reprise, at: now()}; r.limite = lim; } }
+  return {...r, moteur: ch.fournisseur, modele: ch.modele};
+}
+function runClaudeCode({prompt, system, model, resume, tools, cwd, timeoutMs, onDelta, settings, effort, kind, onTool, titre}) {
   return new Promise((resolve) => {
     const act = ACT.debut({genre: kind || 'autre', titre: titre || ACT_TITRES[kind] || 'Claude', modele: model});
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--append-system-prompt', system];
@@ -679,12 +704,24 @@ async function chat(body, send) {
   if (body.newSession || !S.session || now() - S.session.at > 30 * 60000) S.session = null;
   { const avant = [...S.msgs].reverse().find((m) => m && m.who !== 'me'); sujetEntendre({canal: body.voice || body.voix ? 'voix' : 'jarvis', texte: text, avant: avant && now() - (avant.at || 0) < 30 * 60000 ? avant.text : ''}); }   /* 0.185.0 : ses mots sont rangés en fond (sujet connu, nouveau, ou demande ponctuelle) */
   S.msgs.push({who: 'me', text, at: now()}); save();
-  const {model, sys, allow, deny} = sessionCfg(body.model);
+  let {model, sys, allow, deny} = sessionCfg(body.model);
   const t0 = now(); let warm = true;
+  /* 0.201.0 : la discussion sur un autre moteur : un appel par question, qui reprend la conversation de ce moteur (pas de programme gardé ouvert) */
+  const chM = MOT ? MOT.resoudre('chat', {model, effort: 'low'}) : null;
+  if (chM && chM.fournisseur === 'claude') model = chM.modele;   /* son modèle pour la discussion, s'il en a réglé un */
+  if (chM && chM.fournisseur !== 'claude') {
+    let premier = 0;
+    const ra = await serial(async () => { closeSession();
+      if (body.gone && body.gone()) return {ok: false, error: 'Interrompu.', aborted: true};
+      const sc = snapContext();
+      return runAutre({kind: 'chat', titre: text.slice(0, 120), prompt: dateLigne() + (body.extra ? '[' + body.extra + ']\n' : '') + (sc || '[Question]\n') + text, system: sys, tools: {allow, deny}, cwd: path.join(DATA, 'work'),
+        timeoutMs: 180000, resume: S.session?.id, onDelta: (t) => { if (!premier) premier = now(); send('delta', {text: visible(t)}); }}, chM); });
+    return chatFin({...ra, first: premier, sessionAutre: ra.sessionId}, t0, false, chM.modele, send);
+  }
   const r = await serial(async () => {
     if (!S.session && SESS && SESS.turns > 0) closeSession();   /* nouvelle conversation (une session préchauffée, encore vierge, est gardée) */
     if (SESS && SESS.key !== model + '|' + allow.join(',')) closeSession();   /* autre modèle : on rouvre en gardant la conversation */
-    if (!SESS) { warm = false; SESS = openSession({model, system: sys, allow, deny, resume: S.session?.id}); }
+    if (!SESS) { warm = false; const rs = S.session?.id && MOT && MOT.origine(S.session.id) && MOT.origine(S.session.id) !== 'claude' ? undefined : S.session?.id; SESS = openSession({model, system: sys, allow, deny, resume: rs}); }   /* 0.201.0 : jamais la session d'un autre moteur */
     if (body.gone && body.gone()) return {ok: false, error: 'Interrompu.', aborted: true};   /* 0.22.0 : coupé par lui avant même de commencer */
     const sc = snapContext();
     return askSession(SESS, dateLigne() + (body.extra ? '[' + body.extra + ']\n' : '') + (sc || '[Question]\n') + text, (t) => send('delta', {text: visible(t)}), 180000, body.owner);
@@ -701,6 +738,7 @@ function sessionCfg(key) {
 }
 /* 0.22.1 : à l'ouverture de la page vocale, Claude Code est lancé d'avance (Haiku, connecteurs prêts) : la première question n'attend plus son démarrage */
 function prechauffe() {
+  if (MOT && MOT.resoudre('chat', {model: MODELS.rapide}).fournisseur !== 'claude') return Promise.resolve({ok: true, deja: true});   /* 0.201.0 : rien à préchauffer */
   return serial(async () => {
     const c = sessionCfg('rapide');
     if (SESS && (SESS.pending || (SESS.turns === 0 && SESS.key === c.model + '|' + c.allow.join(',')))) return {ok: true, deja: true};
@@ -711,7 +749,8 @@ function prechauffe() {
 }
 /* 0.30.0 : Claude pour la page, instantané (flux.mjs) : discussion gardée ouverte, réponse mot par mot, file à part, secours */
 const FLUX = createFlux({plus: () => sourcesArgs('chat'), auBord: (genre, seuil) => GARDE_MEM.noter(genre, seuil), bin: CLAUDE, env: childEnv, settings: () => guardSettings('chat'), cwd: path.join(DATA, 'sample'), conso: consoAdd, friendly, dateLigne: () => dateLigne() + etatJarvisLigne(), activite: ACT,
-  models: {quick: MODELS.rapide, default: MODELS.equilibre, deep: MODELS.profond, smart: MODELS.profond}});
+  /* 0.201.0 : les modèles suivent Réglages › IA (palier de Claude, ou modèle réglé pour « Discussion dans l’app »), lus à chaque question */
+  models: new Proxy({quick: MODELS.rapide, default: MODELS.equilibre, deep: MODELS.profond, smart: MODELS.profond}, {get: (o, k) => { const v = o[k]; if (!v || !MOT) return v; const c = MOT.resoudre('page', {model: v}); return c.fournisseur === 'claude' ? c.modele : v; }})});
 const PAGE_SYS = "Tu réponds au propriétaire dans sa page Jarvis (JARVIS OS), en français, en le tutoyant. Réponds exactement au format demandé.";
 function chatFin(r, t0, warm, model, send) {
   S.usage.chats++;
@@ -719,7 +758,7 @@ function chatFin(r, t0, warm, model, send) {
   if (r.aborted) { save(); return; }
   if (!r.ok) { save(); return send('error', {message: r.error}); }
   const {reply, missions} = splitMissions(r.text);
-  S.session = {id: SESS?.sessionId || S.session?.id, at: now()};
+  S.session = {id: r.sessionAutre || SESS?.sessionId || S.session?.id, at: now()};
   S.missions.push(...missions);
   const agent = missions[0]?.agent || 'claude';
   S.msgs.push({who: 'jarvis', text: reply, at: now(), agent}); save();
@@ -2151,6 +2190,47 @@ MCP_OUTILS.push(...COURRIER_AGENT.outils.map((o) => exeOutil({...o, profils: ['c
   run: (a, client) => o.run(a, client, (outil, resume, geste) => exeEcrire(client, outil, resume, geste, outil === 'courrier_brouillon' ? {cle: 'brouillons', max: 30, dit: 'brouillons'} : undefined))})));
 const JMCP = createMcp({S, save, now, version: VERSION, base: mcpBase, outils: MCP_OUTILS, journal: mcpJournal, avant: exeAvant,
   prevenir: ({titre, texte}) => { if (S.push && S.push.subs.length) PUSH.send({title: titre, body: texte, url: '/#voir-reglages-mcp', tag: 'mcp-acces'}, {urgency: 'high'}).catch(() => {}); }});
+/* 0.201.0 : les moteurs d'IA. Codex et Antigravity n'ont pas les connecteurs de claude.ai : ils lisent Gmail, l'agenda et Pilotage par le
+   serveur MCP de JARVIS lui-même (http://127.0.0.1), avec un jeton fixe « Moteurs d’IA » au profil exécutant (visible et suspendable dans
+   Réglages › Assistants reliés), filtré outil par outil selon l'usage. Son jeton : moteurs-secrets.json (0600), jamais dans l'état. Le choix
+   pour le reste de l'écosystème (mémoire, Hermes, OpenBot, Panier) est écrit, sans secret, dans /var/lib/jarvis-ia/ecosysteme.json :
+   root le surveille (ia-basculer.path) et Panier le lit. */
+function mcpInterne() {
+  const f = path.join(DATA, 'moteurs-secrets.json'); let s = {};
+  try { s = JSON.parse(fs.readFileSync(f, 'utf8')) || {}; } catch { s = {}; }
+  const fx = JMCP.etat().fixes, j = s.mcpId && fx.find((x) => x.id === s.mcpId);
+  if (j && j.suspendu) return null;   /* suspendu par lui : aucun outil */
+  if (!s.mcpJeton || !j) {
+    const r = JMCP.jetonFixe('Moteurs d’IA', 'executant');
+    if (r.error) { console.log('[moteurs] jeton MCP : ' + r.error); return null; }
+    s.mcpJeton = r.jeton; s.mcpId = r.id;
+    fs.writeFileSync(f + '.tmp', JSON.stringify(s, null, 2), {mode: 0o600}); fs.renameSync(f + '.tmp', f);
+  }
+  return {url: 'http://127.0.0.1:' + PORT + '/mcp', jeton: s.mcpJeton};
+}
+MOT = createMoteurs({dir: DATA, bins: {claude: CLAUDE, codex: process.env.JARVIS_CODEX_BIN || 'codex', agy: process.env.JARVIS_AGY_BIN || 'agy'}, envDe: envMoteur, now,
+  garde: process.execPath + ' ' + JSON.stringify(GUARD), mcp: mcpInterne, log: (t) => console.log('[moteurs] ' + t),
+  eco: process.env.JARVIS_IA_ECOSYSTEME || (fs.existsSync('/var/lib/jarvis-ia') ? '/var/lib/jarvis-ia/ecosysteme.json' : '')});
+/* une question d'essai, sans outil : « Tester » de Réglages › IA (une toute petite demande sur l'abonnement choisi) */
+async function essaiMoteur(f, modele) {
+  const o = {kind: 'essai', titre: 'Essai du moteur', prompt: 'Réponds seulement : « Prêt. »', system: 'Essai de connexion.', tools: {allow: [], deny: ['Bash', 'Read', 'Write', 'Edit', 'WebFetch', 'WebSearch']}, cwd: path.join(DATA, 'work'), timeoutMs: 120000, settings: guardSettings('chat')};
+  const t0 = now(), r = f === 'claude' ? await runClaudeCode({...o, model: modele || MODELS.rapide, effort: 'low'}) : await runAutre(o, {fournisseur: f, modele: modele || MOT.choix().paliers[f].rapide, effort: ''});
+  return r.ok ? {ok: true, texte: String(r.text || '').slice(0, 200), ms: now() - t0} : {ok: false, error: r.error};
+}
+/* la discussion de l'app (/api/sample) sur un autre moteur : sans outil, comme chez Claude ; la conversation entière à chaque question
+   (pas de programme gardé ouvert) ; le texte part par morceaux, comme le flux de Claude */
+async function pageAutre(o, ch, onDelta) {
+  const msgs = (Array.isArray(o.input) ? o.input : []).map((m) => ({role: m && m.role === 'assistant' ? 'assistant' : 'user', text: texteDe(m && m.content).trim()})).filter((m) => m.text);
+  if (!msgs.length) return {ok: false, error: 'Demande vide.'};
+  const prompt = o.conv && msgs.length >= 2 ? '[Données de la page]\n' + msgs[0].text + '\n\n' + dateLigne() + '[Question]\n' + aplatir(msgs.slice(1)) : dateLigne() + '[Question]\n' + aplatir(msgs);
+  let dit = ''; const t0 = now(); let premier = 0;
+  const r = await runAutre({kind: 'page', titre: msgs[msgs.length - 1].text.slice(0, 120), prompt, system: o.system, tools: {allow: [], deny: []}, cwd: path.join(DATA, 'sample'), timeoutMs: 120000,
+    onDelta: (t) => { if (!premier) premier = now(); if (onDelta) onDelta(t.startsWith(dit) ? t.slice(dit.length) : '\n' + t); dit = t; }}, ch);
+  return {...r, premier: premier ? premier - t0 : null, total: now() - t0, modele: ch.modele, profondeur: ch.palier};
+}
+const fermerSiAutre = () => { if (SESS && !SESS.pending && MOT.resoudre('chat', {model: MODELS.equilibre}).fournisseur !== 'claude') closeSession(); };   /* la bascule vaut dès la question suivante */
+const pageMoteur = (tier) => (MOT ? MOT.resoudre('page', {model: tier === 'juste' || tier === 'deep' || tier === 'smart' ? MODELS.profond : tier === 'quick' ? MODELS.rapide : MODELS.equilibre, effort: tier === 'juste' ? 'high' : 'low'}) : null);
+
 /* routines de Grok Bot reprises (26/11/2026) : le réveil d'Hermes (un fichier que root surveille, hermes-reveil.path) et le courrier
    des expéditeurs « Immédiat » relevé toutes les 5 minutes, sans IA, tant que Google est relié et qu'un exécutant non suspendu existe */
 const reveilHermesSeul = createReveil({fichier: process.env.JARVIS_REVEIL || '/var/lib/jarvis-reveil/sonnette', fs, now, log: (t) => console.log(t)});
@@ -3238,16 +3318,17 @@ const server = http.createServer(async (req, res) => {
         const o = {tier: b.tier, system: String(b.system || PAGE_SYS).slice(0, 16000) + memoireBloc() + GUIDE_JARVIS, input: Array.isArray(b.input) ? b.input : [{role: 'user', content: String(b.input || '')}], conv: !!b.conv};
         const q0 = questionDe(o.input); o.input = await avecMemoire(o.input);   /* 0.125.0 : les souvenirs qui recoupent la question ; 0.128.0 : plus de repli sur le coffre, plus de journal des discussions */
         S.usage.samples = (S.usage.samples || 0) + 1; save();
-        if (!b.stream) { const r = await FLUX.demander(o); if (r.ok) { if (o.conv) memoireDit(q0); } return json(res, r.ok ? 200 : 502, r.ok ? {text: r.text} : {error: r.error}); }
+        const chP = pageMoteur(o.tier), autre = chP && chP.fournisseur !== 'claude';   /* 0.201.0 */
+        if (!b.stream) { const r = autre ? await pageAutre(o, chP) : await FLUX.demander(o); if (r.ok) { if (o.conv) memoireDit(q0); } return json(res, r.ok ? 200 : 502, r.ok ? {text: r.text} : {error: r.error}); }
         res.writeHead(200, {'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no'});
         let arret = null, fini = false;
         res.on('close', () => { if (!fini && arret) arret(); });   /* la page a coupé (« Arrêter », discussion fermée) : Claude s'arrête aussi */
         const send = (ev, d) => { if (!res.writableEnded) res.write('event: ' + ev + '\ndata: ' + JSON.stringify(d) + '\n\n'); };
         send('ouvert', {version: VERSION});
-        const r = await FLUX.demander({...o, onDelta: (d) => send('delta', {d}), coupe: (fn) => { arret = fn; }});
+        const r = autre ? await pageAutre(o, chP, (d) => send('delta', {d})) : await FLUX.demander({...o, onDelta: (d) => send('delta', {d}), coupe: (fn) => { arret = fn; }});
         fini = true;
         if (r.ok) { send('done', {text: r.text, premier: r.premier, total: r.total, secours: r.secours, modele: r.modele, profondeur: r.profondeur}); if (o.conv) memoireDit(q0); } else send('error', {message: r.error});
-        S.lastPageTiming = FLUX.etat().dernier; if (!res.writableEnded) res.end(); return;
+        if (!autre) S.lastPageTiming = FLUX.etat().dernier; if (!res.writableEnded) res.end(); return;
       }
       /* 0.36.0 (choix du 21/11/2026, « Voix plus vive ») : les réponses instantanées en mains libres — heure, date, météo, agenda, ce qui
          t'attend, où en est un bot — sans IA, en moins d'une seconde ; sinon {kind: null} et la page pose la question à Claude */
@@ -3401,6 +3482,13 @@ const server = http.createServer(async (req, res) => {
         ...(status === 'attente_limite' ? {reprise: reprise || 0} : {}), relanceLimite: relanceLimite || 0}))});   /* 0.89.0 : en attente de la limite du forfait, heure de reprise */   /* 0.39.0 : avec les propositions venues par MCP (ordres aux bots compris) */
       /* 0.33.0 : l'activité de Claude en direct (accueil, orbe, missions) */
       if (p === '/api/activite') return json(res, 200, {...ACT.etat(), missions: {actives: missionsActives, file: missionsFile.length, max: MISSIONS_MAX}});
+      /* 0.201.0 : Réglages › IA (moteurs.mjs) */
+      if (p === '/api/moteurs' && req.method === 'POST') { const b = await readBody(req); MOT.changer(b.choix || {}); fermerSiAutre(); return json(res, 200, await MOT.etat({statuts: false})); }
+      if (p === '/api/moteurs') return json(res, 200, await MOT.etat({statuts: url.searchParams.get('statuts') !== '0'}));
+      if (p === '/api/moteurs/connecter' && req.method === 'POST') { const b = await readBody(req); const r = await MOT.connecter(String(b.fournisseur || '')); return json(res, r && r.error ? 400 : 200, r || {}); }
+      if (p === '/api/moteurs/code' && req.method === 'POST') { const b = await readBody(req); const r = MOT.code(String(b.fournisseur || ''), b.code); return json(res, r.error ? 400 : 200, r); }
+      if (p === '/api/moteurs/cle' && req.method === 'POST') { const b = await readBody(req); const r = await MOT.cle(String(b.fournisseur || ''), b.cle); return json(res, r.error ? 400 : 200, r); }
+      if (p === '/api/moteurs/essai' && req.method === 'POST') { const b = await readBody(req); const f = String(b.fournisseur || ''); if (!['claude', 'codex', 'agy'].includes(f)) return json(res, 400, {error: 'Moteur inconnu.'}); return json(res, 200, await essaiMoteur(f, String(b.modele || '').replace(/[^\w.:-]/g, '').slice(0, 60))); }
       if (p === '/api/tour' && req.method === 'POST') { const b = await readBody(req); S.tour = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide', last: 0, recent: []}, S.tour || {}); if ([0, 3, 4, 6].includes(+b.every)) S.tour.every = +b.every; if (['rapide', 'equilibre'].includes(b.modele)) S.tour.modele = b.modele; save(); return json(res, 200, {tour: S.tour}); }
       if (p === '/api/tour') { const tr = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide'}, S.tour || {}); return json(res, 200, {every: tr.every, debut: tr.debut, fin: tr.fin, modele: tr.modele, last: tr.last || 0, dernier: tr.dernier || null}); }
       if (p === '/api/tour/maintenant' && req.method === 'POST') { S.tour = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide', last: 0, recent: []}, S.tour || {}); if (!GG.status('').linked) return json(res, 409, {error: 'Google n’est pas relié.'}); return json(res, 200, await runTour()); }

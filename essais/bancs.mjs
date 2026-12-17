@@ -81,6 +81,8 @@ for (const f of fs.readdirSync(path.join(RACINE, SERVEUR, 'tests')).filter((x) =
 }
 /* l'écran de connexion (0.102.0) : un faux serveur, une fausse passkey, quatre tailles d'écran */
 bancs.push({nom: 'ecran', sorte: 'serveur', poids: POIDS.navigateur, cmd: ['node', APP + '/banc/ecran-verrou.cjs'], entrees: [APP + '/jarvis-serveur.js', APP + '/index.html', APP + '/banc/ecran-verrou.cjs']});
+/* 0.201.0 : Réglages › IA (vrai serveur, faux Claude, faux Codex, faux Antigravity, l'app dans Chromium) */
+bancs.push({nom: 'ia', sorte: 'serveur', poids: POIDS.navigateur, cmd: ['node', APP + '/banc/banc-ia.mjs'], entrees: [APP + '/jarvis-serveur.js', APP + '/index.html', APP + '/banc/banc-ia.mjs', 'jarvis-os/server/server.mjs', 'jarvis-os/server/moteurs.mjs', 'jarvis-os/server/tests/fake-moteur.mjs']});
 /* le banc de bout en bout (1/12/2026 : entré dans le lanceur ; avant, à la main) : le vrai serveur (faux Claude, faux Google) et l'app dans un
    navigateur, un seul scénario d'une dizaine de minutes dont 500 secondes d'attentes : il tourne à côté du reste, dès le début */
 { const f = APP + '/banc/banc-serveur.mjs'; let src = ''; try { src = fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch { /* absent : pas de banc */ }
