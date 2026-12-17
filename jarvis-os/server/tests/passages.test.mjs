@@ -61,7 +61,7 @@ function banc(prim) {
       return prim(u);
     }
   });
-  const lire = (id = 'C12345') => traiter('/api/trafic/passages', new URLSearchParams({ligne: id, quai: 'SP:42'}));
+  const lire = (id = 'C12345', direction = '') => traiter('/api/trafic/passages', new URLSearchParams({ligne: id, quai: 'SP:42', direction}));
   return {lire, appels, avancer: ms => { maintenant += ms; }};
 }
 
@@ -82,9 +82,9 @@ test('quais associés, clé réservée à PRIM, cache et validation des paramèt
 });
 
 test('repli par quai et pause sur quota PRIM', async () => {
-  const b = banc(u => u.pathname.endsWith('estimated-timetable') ? Response.json(ligne()) : new Response('', {status: 429}));
+  const b = banc(u => u.pathname.endsWith('requete-ligne') ? Response.json(ligne()) : new Response('', {status: 429}));
   assert.equal((await b.lire()).status, 429);
-  assert.equal(b.appels.at(-1).u.searchParams.get('MonitoringRef'), 'STIF:StopPoint:Q:123:');
+  assert.equal(b.appels.at(-1).u.searchParams.get('MonitoringRef'), 'STIF:StopArea:SP:42:');
   await b.lire();
   assert.equal(b.appels.length, 4);
 });
@@ -94,7 +94,8 @@ test('position estimée entre arrêts et dernier passage confirmé sans GPS', ()
   assert.equal(extraire(ligne(estimation))[0].position.texte, 'Trajet estimé · Mairie → Centre');
   const confirme = {...course, EstimatedCalls: {EstimatedCall: [appel(123, 6)]},
     RecordedCalls: {RecordedCall: [{...appel(111, -2), ActualDepartureTime: iso(-1)}]}};
-  assert.equal(extraire(ligne(confirme))[0].position.date, t - 60000);
+  assert.equal(extraire(ligne(confirme))[0].position.depart, t - 60000);
+  assert.equal(extraire(ligne(confirme))[0].position.vers, 'Centre');
 });
 
 test('référentiel de lignes filtré par mode et sans clé', async () => {
@@ -109,4 +110,42 @@ test('référentiel de lignes filtré par mode et sans clé', async () => {
   });
   const {body} = await traiter('/api/trafic/lignes', new URLSearchParams());
   assert.deepEqual(body.lignes.map(s => s.mode), ['RER', 'Bus', 'Tram', 'Train', 'Métro']);
+});
+
+test('requête par ligne, terminus filtré avant les douze passages et cache partagé', async () => {
+  const courses = Array.from({length: 14}, (_, i) => ({
+    ...course, DatedVehicleJourneyRef: 'train' + i,
+    DestinationName: [{value: i === 13 ? 'Marne-la-Vallée – Chessy' : 'Boissy'}],
+    EstimatedCalls: [{EstimatedCall: [{...appel(111, -1), StopPointName: [{value: 'Mairie'}]}, appel(123, i + 2)]}]
+  }));
+  const b = banc(() => Response.json(ligne(...courses)));
+  const normal = (await b.lire()).body;
+  assert.equal(normal.passages.length, 12);
+  assert.deepEqual(normal.directions, ['Boissy', 'Marne-la-Vallée – Chessy']);
+  const cible = (await b.lire('C12345', 'Marne la Vallée - Chessy')).body;
+  assert.equal(cible.passages.length, 1);
+  assert.equal(cible.passages[0].id, 'train13');
+  assert.equal(cible.passages[0].position.vers, 'Centre');
+  assert.equal(b.appels.length, 3);
+  assert.equal(b.appels.at(-1).u.pathname, '/marketplace/requete-ligne');
+  assert.equal(b.appels.at(-1).u.searchParams.get('LineRef'), 'STIF:Line::C12345:');
+});
+
+test('pas de position fictive en cas d’horaires simultanés ou de données périmées', () => {
+  const v = {...course, EstimatedCalls: {EstimatedCall: [appel(111, 4), appel(123, 4)]}};
+  assert.equal(extraire(ligne(v))[0].position, null);
+  const occupe = {...course, EstimatedCalls: {EstimatedCall: [{...appel(111, 1), ExpectedArrivalTime: iso(-1)}, appel(123, 4)]}};
+  assert.equal(extraire(ligne(occupe))[0].position.texte, 'Arrêt estimé · Mairie');
+  assert.equal(extraire(ligne(occupe), t + 125000)[0].position, null);
+});
+
+test('repli SNCF par zone de gare et position à quai', async () => {
+  const b = banc(u => u.pathname.endsWith('requete-ligne') ? new Response('', {status: 403}) :
+    Response.json(siri({StopMonitoringDelivery: [{MonitoredStopVisit: [{
+      MonitoredVehicleJourney: {...course, MonitoredCall: {...appel(123, 2), VehicleAtStop: true, StopPointRef: {value: 'STIF:StopArea:SP:42:'}}}
+    }]}]})));
+  const reponse = await b.lire();
+  assert.equal(b.appels.at(-1).u.searchParams.get('MonitoringRef'), 'STIF:StopArea:SP:42:');
+  assert.equal(reponse.body.ligneRefusee, true);
+  assert.equal(reponse.body.passages[0].position.texte, 'À quai · Centre');
 });

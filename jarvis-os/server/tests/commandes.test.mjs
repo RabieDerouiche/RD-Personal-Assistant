@@ -477,7 +477,7 @@ if (M) try {
     ok('mise à jour : corrige les anciens avis déjà lus sans doublon ni notification', reprend.C.etat().commandes.length === 1 && !reprend.pushs.length && JSON.parse(fs.readFileSync(b.fichier)).recs.length === 4);
   }
 
-  /* 0.199 — Identification automatique, y compris les reçus hors de la recherche habituelle. */
+  /* 0.200 — Identification automatique, y compris les reçus hors de la recherche habituelle. */
   {
     const transport = {sender: 'tracking@fedex.com', nom: 'FedEx'};
     const avis = (texte, de = transport) => msg('av', 'colis-seul', 'Votre colis est en cours de livraison', 'Tracking ID: 123456789012\n' + texte, '2026-11-30T09:00:00Z', de);

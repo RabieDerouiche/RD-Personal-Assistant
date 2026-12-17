@@ -667,7 +667,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
-### 0.199.0 — Retrouver automatiquement l’achat derrière le colis
+### 0.200.0 — Retrouver automatiquement l’achat derrière le colis
 
 Jarvis cherche le reçu dans Gmail à partir de l’expéditeur et du suivi. La fiche de la commande indique ce qui a permis le rapprochement. Si aucun article n’est confirmé, la carte montre l’expéditeur connu. Les commandes manuelles de correction restent dans la fiche.
 
@@ -678,6 +678,13 @@ Le segment 135 vérifie le titre et le motif affiché. Les tests Commandes utili
 Achats › Commandes montre l’article du vendeur en priorité, puis le contenu indiqué par le transporteur. En l’absence de description, la carte affiche « Contenu à identifier », la date de l’avis et le suivi disponible. « Identifier » ouvre le mail, permet de donner un nom au colis ou de le rattacher à un achat en cours. Depuis chaque fiche active, « Renommer ou fusionner » donne le même choix. Il faut confirmer avant de regrouper les deux fiches.
 
 Le segment 135 couvre la carte sans contenu, le nom, le choix de la seconde commande, la confirmation et la fusion proposée dans Pour moi. Ces contrôles utilisent des données fictives.
+### 0.199.0 — Direction et localisation des départs dans Trafic
+
+- Les cartes et filtres affichent la ligne, le départ et le terminus choisi. On peut enregistrer plusieurs directions depuis la même gare. Le serveur filtre les courses avant de limiter les résultats. Les anciens suivis se précisent avec « Modifier ».
+- La [requête par ligne de PRIM](https://prim.iledefrance-mobilites.fr/fr/apis/idfm-ivtr-requete_ligne) fournit les passages de chaque course. La [requête à l’arrêt](https://prim.iledefrance-mobilites.fr/fr/aide-et-contact/documentation/prise-en-main-des-api/prise-en-main-des-api-prochains-passages/identification-des-objets) utilise la zone de gare pour la SNCF. Un repère situe le véhicule entre deux arrêts quand des horaires cohérents le permettent. L’écran distingue les estimations, le GPS et les arrêts signalés.
+- Le départ sélectionné présente un décompte en minutes et secondes, une illustration SVG animée et, si disponible, la position du véhicule. Toucher un autre horaire le met en avant. Le repère estimé et le décompte évoluent chaque seconde sans requête supplémentaire. Les animations respectent la réduction des mouvements.
+- Tests avec des réponses SIRI simulées et le segment mobile 150. La disponibilité des données par transporteur et les droits de la clé de production restent à confirmer.
+
 ### 0.196.0 — Trafic, prochains passages en Île-de-France
 
 - La page `#trafic` affiche les départs par ligne et arrêt, les temps d’attente, les destinations, les quais, les retards et les suppressions disponibles. La liste est enregistrée sur l’appareil, séparément pour la maquette et le serveur. Elle démarre avec le T13 et le RER A à leur terminus commun. Les alertes automatiques existantes restent indépendantes.
