@@ -4123,6 +4123,9 @@ void main(){
   }
   function renderView(keep) {
     const v = $('view'), sc = $('scroller'), y = sc ? sc.scrollTop : window.scrollY;
+    // Un rafraîchissement global ne doit pas détruire la fiche native ni l’éditeur en cours.
+    // Les passages et incidents ont leur propre actualisation locale.
+    if (keep && TAB === 'trafic' && v.querySelector('#tp .tp-zoom[open], #tp .tp-edit')) return;
     if (!keep) navTrack(y);
     Object.keys(UNITS).forEach((k) => delete UNITS[k]);
     LIVE.clear();
@@ -16659,7 +16662,8 @@ void main(){
     };
     function editeur() {
       const e = edition, actuel = e.original;
-      const zone = h('div', {class: 'card tp-edit'});
+      if (e.zone) return e.zone;
+      const zone = e.zone = h('div', {class: 'card tp-edit'});
       function dessiner() {
         if (edition !== e) return;
         const titre = brouillon ? 'Étape ' + ((e.indice ?? brouillon.etapes.length) + 1) + ' · ' + (brouillon.nom || 'Itinéraire') : actuel ? 'Modifier le suivi' : 'Ajouter une ligne';
@@ -17245,7 +17249,7 @@ void main(){
 
     function afficherSuivi(racine = document.querySelector('#view #tp')) {
       if (!racine) return;
-      if (detailOuvert?.panneau.open) return;
+      if (detailOuvert?.panneau.open && detailOuvert.panneau.isConnected && racine.contains(detailOuvert.panneau)) return;
       const lignes = etapesActives();
       const x = racine.querySelector('.tp-strip')?.scrollLeft || 0;
       const filtrer = k => {
