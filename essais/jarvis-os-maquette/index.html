@@ -16325,11 +16325,255 @@ void main(){
           : null);
     }
 
+    // Le choix des passages est propre à l'appareil, indépendant des alertes automatiques.
+    const trStock = 'jarvis.trafic.arrets.' + (SRV_OS ? 'serveur' : 'demo');
+    const trDefauts = [
+      {id: 'C02344', mode: 'Tram', code: 'T13', couleur: '6e491e', nom: 'Saint-Germain-en-Laye', quai: 'Q:480904'},
+      {id: 'C01742', mode: 'RER', code: 'A', couleur: 'ff1400', nom: 'Saint-Germain-en-Laye', quai: 'SP:43198'}
+    ];
+    let suivis = trDefauts, filtre = '', edition = null, catalogue = null, stockageErreur = false;
+    const tableaux = new Map(), ouverts = new Set();
+    const cleSuivi = s => s.id + '/' + s.quai;
+    try {
+      const sauvegarde = JSON.parse(localStorage.getItem(trStock));
+      if (Array.isArray(sauvegarde) && sauvegarde.every(s => s && s.id && s.quai && s.nom && s.mode && s.code)) suivis = sauvegarde;
+    } catch { /* préférences illisibles */ }
+    const trHorloge = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'});
+    const trHeure = t => trHorloge.format(t);
+    const trAction = (texte, onclick, classe = '', attrs = {}) =>
+      h('button', {class: classe, type: 'button', onclick, ...attrs}, texte);
+    const trNom = s => s.mode + ' ' + s.code;
+    const trBadge = s => h('span', {class: 'tp-badge', style: '--ligne:#' + (/^[a-f\d]{6}$/i.test(s.couleur) ? s.couleur : '16689a'), text: trNom(s)});
+    const trAffiches = () => suivis.filter(s => !filtre || s.id === filtre);
+
+    function enregistrerSuivis(liste) {
+      suivis = liste;
+      try { localStorage.setItem(trStock, JSON.stringify(liste)); stockageErreur = false; }
+      catch { stockageErreur = true; }
+      for (const k of tableaux.keys()) if (!suivis.some(s => cleSuivi(s) === k)) {
+        tableaux.delete(k); ouverts.delete(k);
+      }
+      edition = null; filtre = ''; afficherSuivi();
+    }
+
+    function choisirSuivi(original) {
+      edition = {original, ligne: original, mode: original?.mode || 'RER', recherche: ''};
+      afficherSuivi();
+      document.querySelector('#tp .tp-edit')?.scrollIntoView({block: 'nearest'});
+    }
+
+    function editeur() {
+      const e = edition, actuel = e.original;
+      const zone = h('div', {class: 'card tp-edit'});
+      function dessiner() {
+        if (edition !== e) return;
+        const titre = actuel ? 'Modifier le suivi' : 'Ajouter une ligne';
+        zone.replaceChildren(h('div', {class: 'tp-bar'}, h('b', {text: titre}),
+          trAction('Fermer', () => { edition = null; afficherSuivi(); })));
+        const erreur = () => zone.append(h('p', {role: 'alert', text: 'Référentiel indisponible.'}), trAction('Réessayer', dessiner));
+        if (e.ligne) {
+          const ligne = e.ligne;
+          zone.append(h('div', {class: 'tp-bar'}, trBadge(ligne),
+            trAction('Autre ligne', () => { e.ligne = null; dessiner(); })));
+          const attente = h('small', {text: 'Recherche des arrêts…'});
+          zone.append(attente);
+          trApi().suivi('arrets', {ligne: ligne.id}).then(r => {
+            if (!attente.parentNode || e !== edition) return;
+            if (!r.arrets?.length) { attente.textContent = r.erreur || 'Aucun arrêt pour cette ligne.'; return; }
+            const select = h('select', {'aria-label': 'Arrêt de départ'},
+              h('option', {value: '', text: 'Choisis un arrêt'}),
+              r.arrets.map((a, i) => h('option', {value: i, selected: actuel?.id === ligne.id && a.quais.includes(actuel.quai),
+                text: a.nom + (a.ville && a.ville !== a.nom ? ' · ' + a.ville : '')})));
+            const ajouter = trAction(actuel ? 'Enregistrer' : 'Suivre cette ligne', () => {
+              const {nom, quais} = r.arrets[select.value];
+              const choix = {...ligne, nom, quai: quais[0]};
+              enregistrerSuivis(actuel ? suivis.map(s => s === actuel ? choix : s) : [...suivis, choix]);
+            }, 'tp-primary');
+            const verifier = () => {
+              const arret = r.arrets[select.value];
+              const doublon = arret && suivis.some(s => s !== actuel && s.id === ligne.id && arret.quais.includes(s.quai));
+              ajouter.disabled = !arret || !!doublon;
+              ajouter.textContent = doublon ? 'Arrêt déjà suivi' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
+            };
+            select.onchange = verifier; verifier();
+            attente.replaceWith(select, ajouter);
+          }).catch(() => { if (attente.parentNode) { attente.remove(); erreur(); } });
+        } else {
+          const modes = ['RER', 'Bus', 'Train', 'Tram', 'Métro'];
+          zone.append(h('div', {class: 'tp-tabs'}, modes.map(m => trAction(m, () => {
+            e.mode = m; e.recherche = ''; dessiner();
+          }, '', {'aria-pressed': String(m === e.mode)}))));
+          const resultats = h('div', {class: 'tp-results'});
+          const recherche = h('input', {type: 'search', placeholder: 'Numéro ou nom de ligne', 'aria-label': 'Rechercher une ligne', value: e.recherche});
+          const remplir = () => {
+            if (!catalogue) { resultats.textContent = 'Chargement des lignes…'; return; }
+            const q = e.recherche.toLowerCase().trim();
+            const lignes = catalogue.filter(l => l.mode === e.mode && (trNom(l) + ' ' + l.detail).toLowerCase().includes(q))
+              .sort((a, b) => Number(b.code.toLowerCase() === q) - Number(a.code.toLowerCase() === q));
+            resultats.replaceChildren(...lignes.map(l => trAction([trBadge(l), h('span', {text: l.detail || l.code})],
+              () => { e.ligne = l; dessiner(); }, 'tp-choice')));
+            if (!lignes.length) resultats.textContent = 'Aucune ligne trouvée.';
+          };
+          recherche.oninput = () => { e.recherche = recherche.value; remplir(); };
+          zone.append(recherche, resultats); remplir();
+          if (!catalogue) trApi().suivi('lignes').then(r => {
+            if (!r.lignes) throw new Error();
+            catalogue = r.lignes; remplir();
+          }).catch(() => { if (resultats.parentNode) { resultats.remove(); erreur(); } });
+        }
+        if (actuel) zone.append(trAction('Retirer de mes lignes', () => enregistrerSuivis(suivis.filter(s => s !== actuel)), 'tp-remove'));
+      }
+      dessiner();
+      return zone;
+    }
+
+    function trajetPassage(p, suivi) {
+      if (!(p.trajet?.length > 1)) return null;
+      const cle = cleSuivi(suivi) + '/' + p.id;
+      return h('details', {class: 'tp-route', 'data-course': cle},
+        h('summary', {text: 'Arrêts prévus · ' + p.trajet.length}),
+        h('ol', {}, p.trajet.map(a => h('li', {class: a.nom === suivi.nom ? 'tp-here' : ''},
+          h('time', {text: trHeure(a.heure)}), a.nom))));
+    }
+
+    function passage(p, perime, suivi) {
+      const min = Math.ceil((p.heure - Date.now()) / 60000);
+      const position = !perime && (p.position?.historique || Date.now() - p.position?.date < 120000) ? p.position : null;
+      const etat = p.annule ? 'Supprimé' : min <= 1 ? 'Imminent' : min + ' min';
+      const detail = [p.mission, p.quai && 'Quai ' + p.quai, !p.annule && (!p.direct || perime) && 'Horaire prévu'].filter(Boolean).join(' · ');
+      return h('div', {class: 'tp-row'},
+        h('div', {}, h('b', {text: p.destination}),
+          detail && h('small', {text: detail}),
+          !p.annule && h('small', {class: position ? 'tp-position' : ''},
+            position ? position.texte + ' · ' + trHeure(position.date) : 'Position indisponible',
+            position && Number.isFinite(position.lat) && Number.isFinite(position.lon) &&
+              h('a', {target: '_blank', rel: 'noopener noreferrer', href: 'https://www.openstreetmap.org/?mlat=' + position.lat + '&mlon=' + position.lon + '#map=16/' + position.lat + '/' + position.lon, text: 'Voir sur la carte'}))),
+        h('div', {class: 'tp-time'}, h('strong', {class: p.annule ? 'tp-remove' : '', text: etat}),
+          h('small', {text: trHeure(p.heure)}),
+          !p.annule && !perime && p.retard > 0 && h('small', {class: 'tp-delay', text: '+' + p.retard + ' min'})), trajetPassage(p, suivi));
+    }
+
+    function cartePassages(s) {
+      const k = cleSuivi(s), r = tableaux.get(k), tout = ouverts.has(k);
+      const liste = (r?.passages || []).filter(p => p.heure >= Date.now());
+      const perime = r?.at && Date.now() - r.at >= 90000;
+      const note = !TR.data?.configure ? 'Passages en attente de la clé PRIM.' : r?.erreur || (perime ? 'Données anciennes' : r?.partiel ? 'Certains quais sont indisponibles' : '');
+      return h('article', {class: 'card tp-board'},
+        h('div', {class: 'tp-bar tp-station'}, trBadge(s), h('b', {text: s.nom}),
+          trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' à ' + s.nom})),
+        note && h('small', {class: 'tp-delay', text: note}),
+        liste.length ? liste.slice(0, tout ? 12 : 3).map(p => passage(p, perime, s)) :
+          !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : 'Aucun départ annoncé à cet arrêt.'}),
+        h('div', {class: 'tp-bar tp-foot'},
+          h('small', {text: r?.at ? 'Mis à jour à ' + trHeure(r.at) : ''}),
+          liste.length > 3 && trAction(tout ? 'Réduire' : 'Voir les ' + liste.length + ' passages', () => {
+            if (tout) ouverts.delete(k); else ouverts.add(k);
+            rendreTableaux();
+          }, '', {'aria-expanded': String(tout)})));
+    }
+
+    function rendreTableaux() {
+      const zone = document.querySelector('#view #tp-list');
+      if (!zone || TAB !== 'trafic') return;
+      const cleFocus = zone.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
+      const deplies = new Set(Array.from(zone.querySelectorAll('details[open]'), d => d.dataset.course));
+      zone.replaceChildren(...trAffiches().map(cartePassages));
+      for (const d of zone.querySelectorAll('details')) if (deplies.has(d.dataset.course)) d.open = true;
+      if (cleFocus) Array.from(zone.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === cleFocus)?.focus({preventScroll: true});
+      const bouton = document.querySelector('#view #tp-refresh');
+      if (bouton) bouton.disabled = !suivis.length || !TR.data?.configure || trAffiches().some(s => tableaux.get(cleSuivi(s))?.busy);
+    }
+
+    function actualiserPassages(force = false) {
+      if (TAB !== 'trafic' || document.hidden || !document.querySelector('#view #tp-list')) return;
+      if (!TR.data?.configure) { tableaux.clear(); rendreTableaux(); return; }
+      for (const s of trAffiches()) {
+        const k = cleSuivi(s), ancien = tableaux.get(k);
+        if (ancien?.busy || (!force && ancien && Date.now() - ancien.demande < 30000)) continue;
+        const entree = {...ancien, busy: true, demande: Date.now()};
+        tableaux.set(k, entree);
+        trApi().suivi('passages', {ligne: s.id, quai: s.quai}).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
+          if (tableaux.get(k) !== entree) return;
+          tableaux.set(k, {...r, demande: entree.demande});
+          rendreTableaux();
+        });
+      }
+      rendreTableaux();
+    }
+    setInterval(actualiserPassages, 10000);
+    document.addEventListener('visibilitychange', () => actualiserPassages());
+
+    function afficherSuivi(racine = document.querySelector('#view #tp')) {
+      if (!racine) return;
+      const lignes = [...new Map(suivis.map(s => [s.id, s])).values()];
+      racine.replaceChildren(...[h('div', {class: 'tp-bar tp-head'},
+        h('div', {}, h('h2', {text: 'Prochains passages'}), h('small', {text: SRV_OS ? 'Île-de-France Mobilités · toutes les 30 s' : 'Données de démonstration'})),
+        trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !suivis.length})),
+        h('div', {class: 'tp-tabs'},
+          lignes.length > 1 && trAction('Toutes', () => { filtre = ''; afficherSuivi(); }, '', {'aria-pressed': String(!filtre)}),
+          lignes.length > 1 && lignes.map(l => trAction(trNom(l), () => { filtre = l.id; afficherSuivi(); }, '', {'aria-pressed': String(l.id === filtre)})),
+          trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'})),
+        stockageErreur && h('p', {role: 'alert', text: 'Choix conservé uniquement pour cette session.'}),
+        edition && editeur(),
+        !suivis.length && !edition && h('p', {text: 'Ajoute une ligne et choisis ton arrêt pour voir les prochains passages.'}),
+        h('div', {id: 'tp-list'})].filter(Boolean));
+      queueMicrotask(() => actualiserPassages());
+    }
+
+    document.head.append(h('style', {text: `
+      #tp{margin-bottom:20px;min-width:0;color:var(--fg);overflow-wrap:anywhere}
+      #tp *{box-sizing:border-box;min-width:0}
+      #tp h2{margin:0;font:700 19px/1.3 var(--sans, sans-serif);letter-spacing:-.4px}
+      #tp small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
+      #tp button,#tp input,#tp select{cursor:pointer;min-height:44px;background:transparent;color:rgb(var(--c2));font-family:inherit;font-size:13px;font-weight:600;border:0;padding:0 6px}
+      #tp button:disabled{opacity:.55}
+      #tp button:active{opacity:.7}
+      #tp .tp-bar,#tp .tp-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      #tp .tp-tabs{justify-content:flex-start;flex-wrap:wrap;margin:12px 0;gap:6px}
+      #tp .tp-tabs button,#tp-refresh,#tp input,#tp select{border:1px solid rgba(var(--c1),.26);border-radius:14px;padding:0 12px;color:var(--fg)}
+      #tp #tp-refresh{width:44px;display:grid;place-items:center;flex:none;border:1px solid rgba(var(--c1),.25);border-radius:50%}
+      #tp-refresh span{display:flex}
+      #tp .tp-tabs button[aria-pressed=true],#tp .tp-primary{background:rgb(var(--c2));color:#071429;border-color:transparent;border-radius:14px}
+      #tp .tp-tabs .tp-add{color:rgb(var(--c2));border-style:dashed}
+      #tp .tp-board,#tp .tp-edit{padding:0 15px;margin-bottom:12px;overflow:hidden}
+      #tp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px;align-items:start}
+      #tp .tp-board{margin:0}
+      #tp .tp-station{padding:9px 0;font-size:15px}
+      #tp .tp-station b{flex:1}
+      #tp .tp-station button{flex:none;padding-right:0}
+      #tp .tp-badge{background:linear-gradient(#0003,#0003),var(--ligne);color:white;border-radius:9px;font-size:13px;font-weight:750;padding:7px 9px;flex:none;max-width:38%;text-align:center}
+      #tp .tp-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px 0;border-top:1px solid rgba(var(--c1),.16);font-size:15px}
+      #tp .tp-route{grid-column:1/-1;color:var(--muted);font-size:13px;margin:-5px 0 -9px}
+      #tp summary{color:rgb(var(--c2));cursor:pointer;line-height:42px}
+      #tp ol{list-style:none;padding:0 0 0 16px;margin:2px 0 12px 6px;border-left:2px solid rgba(var(--c1),.45)}
+      #tp li{position:relative;padding:6px 0}
+      #tp li:before{content:'';position:absolute;left:-22px;top:10px;width:10px;height:10px;border-radius:50%;background:rgb(var(--c2))}
+      #tp time{margin-right:12px;font-variant-numeric:tabular-nums}
+      #tp .tp-here{font-weight:bold;color:var(--fg)}
+      #tp .tp-time{text-align:right;font-variant-numeric:tabular-nums}
+      #tp .tp-time strong{color:rgb(var(--c2));font-size:18px}
+      #tp .tp-remove,#tp strong.tp-remove{color:#fda4af}
+      #tp .tp-delay{color:#fcd18b}
+      #tp .tp-position{color:var(--fg);margin-top:5px}
+      #tp .tp-position:before{content:'';display:inline-block;width:7px;height:7px;background:rgb(var(--c2));border-radius:50%;margin-right:6px}
+      #tp a{display:block;color:rgb(var(--c2));padding:8px 0}
+      #tp .tp-foot{border-top:1px solid rgba(var(--c1),.14);min-height:42px}
+      #tp .tp-edit{display:grid;gap:9px;padding:12px 15px}
+      #tp .tp-edit .tp-tabs{margin:0}
+      #tp select,#tp input{width:100%;font-size:16px;background:rgb(var(--k1))}
+      #tp .tp-results{max-height:240px;overflow:auto}
+      #tp .tp-choice{display:flex;align-items:center;text-align:left;width:100%;color:var(--fg);gap:10px;padding:8px 0;border-bottom:1px solid rgba(var(--c1),.15)}
+    `}));
+
     VIEWS.trafic = (el) => {
       trLoad();
       if (!trOn()) { el.append(emptyState('Le suivi trafic arrive avec la mise à jour de ton serveur.')); return; }
-      if (!TR.data) { el.append(emptyState('Lecture du trafic T13 et RER A…')); return; }
+      if (!TR.data) { el.append(emptyState('Lecture du trafic…')); return; }
       const d = TR.data, [hTxt, hCls] = trHeroEtat(d), enCours = TR.busy || !!d.enCours;
+      if ((d.configure || d.cleEtat === 'absente') && trApi()?.suivi) {
+        const suivi = h('section', {id: 'tp', 'aria-label': 'Prochains passages'});
+        el.append(suivi); afficherSuivi(suivi);
+      }
       const jourLbl = (d.jour && d.jour.libelle) ? String(d.jour.libelle) : 'Présence non déterminée';
       const creneauLbl = d.creneau === 'matin' ? ' · créneau matin actif' : d.creneau === 'soir' ? ' · créneau soir actif' : '';
       const modeLbl = d.dernierMode === 'manuel' ? ' · manuel' : d.dernierMode === 'auto' ? ' · automatique' : '';
@@ -16337,8 +16581,8 @@ void main(){
       el.append(h('section', {class: 'card tr-hero is-' + hCls, 'data-tr': 'hero'},
         h('div', {class: 'tr-hh'},
           h('div', {class: 'tr-ht'},
-            h('b', {text: 'Tram T13 & RER A'}),
-            h('small', {text: 'Alertes sur perturbations majeures uniquement'})),
+            h('b', {text: 'Alertes · T13 et RER A'}),
+            h('small', {text: 'Les alertes automatiques restent limitées à ces deux lignes.'})),
           h('span', {class: 'tr-etat is-' + hCls, 'data-tr': 'hero-etat', text: hTxt})),
         h('dl', {class: 'tr-dl'},
           h('div', {}, h('dt', {text: 'Présence'}), h('dd', {'data-tr': 'presence', text: jourLbl + creneauLbl})),
@@ -16352,7 +16596,7 @@ void main(){
       if (!d.configure && d.cleEtat === 'absente') {
         el.append(h('section', {class: 'card tr-cfg', 'data-tr': 'sans-cle'},
           h('b', {text: 'Clé API PRIM à configurer sur le serveur'}),
-          h('p', {text: 'Les alertes trafic interrogent directement l’API PRIM d’Île-de-France Mobilités (sans IA). Dépose ton jeton PRIM dans le fichier secret du serveur (JARVIS_PRIM_CLE_FICHIER, droits 600, hors dépôt) pour activer les contrôles automatiques et la vérification manuelle.'})));
+          h('p', {text: 'Pour afficher les passages et les alertes, utilise un jeton PRIM d’Île-de-France Mobilités avec les droits correspondants. Place-le dans le fichier secret du serveur (JARVIS_PRIM_CLE_FICHIER, droits 600, hors dépôt).'})));
       } else if (!d.configure && d.cleEtat && d.cleEtat !== 'ok') {
         el.append(h('p', {class: 'tr-banner is-warn', 'data-tr': 'cle-erreur', role: 'alert', text: trCleMsg(d.cleEtat) || String(d.erreur || '') || 'Clé API PRIM invalide sur le serveur.'}));
       } else if (d.erreur) {

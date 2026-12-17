@@ -425,7 +425,7 @@ if (M) try {
     ok('codes : deux colis de la même commande gardent leurs propres codes', g.map(x => x.suivi + '/' + x.codes.join()).join() === '12345679/040506,12345678/010203');
   }
 
-  /* 0.196 — Reconstituer l'achat à partir d'avis séparés. */
+  /* 0.197 — Reconstituer l'achat à partir d'avis séparés. */
   {
     const {suiviHtml} = await import('../identification-colis.mjs');
     const FEDEX = {sender: 'tracking@fedex.com', nom: 'FedEx'};

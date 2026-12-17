@@ -753,6 +753,10 @@
     },
     /* 0.150.0 : alerte trafic PRIM (Tram T13 et RER A, sans IA) */
     trafic: {
+      suivi: async (service, params = {}) => {
+        const r = await req('/api/trafic/' + service + '?' + new URLSearchParams(params));
+        return r.status === 200 || r.j?.erreur ? r.j : {erreur: r.status === 404 ? 'Mise à jour du serveur requise.' : 'Passages indisponibles.'};
+      },
       lire: () => req('/api/trafic').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {ok: false, configure: false, cleEtat: null, erreur: 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).', lignes: [], historique: []} : null)).catch(() => null),
       verifier: () => req('/api/trafic/verifier', {}).then((r) => (r.j && typeof r.j === 'object' ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },

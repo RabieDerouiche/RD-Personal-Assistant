@@ -2990,20 +2990,20 @@ srv.listen(0, async () => {
       });
       const orphelin = q.locator('.cmd-card[data-cmd="fed"]');
       const info = await orphelin.innerText();
-      ok('0.196 Colis sans article : suivi, date de l’avis et identification accessible', /Contenu à identifier/.test(info) && /avis du/.test(info) && /123456789012/.test(info));
+      ok('0.197 Colis sans article : suivi, date de l’avis et identification accessible', /Contenu à identifier/.test(info) && /avis du/.test(info) && /123456789012/.test(info));
       await orphelin.locator('.cmd-modifier').click();
       await q.locator('#sheet .cmd-identifier input').fill('Casque de voyage');
       await q.locator('#sheet .cmd-nommer').click();
       await q.waitForTimeout(380);
-      ok('0.196 Nom choisi visible après enregistrement', (await orphelin.innerText()).includes('Casque de voyage'));
+      ok('0.197 Nom choisi visible après enregistrement', (await orphelin.innerText()).includes('Casque de voyage'));
       await orphelin.locator('.cmd-id b').click();
       await q.locator('#sheet .cmd-modifier').click();
       const largeur = await q.evaluate(() => [...document.querySelectorAll('#sheet .cmd-choix')].every(e => e.scrollWidth <= e.clientWidth + 1));
       await q.locator('#sheet [data-rattacher="c6"]').click();
-      ok('0.196 Choisir un achat attend confirmation, liste sans débordement', largeur && (await orphelin.count()) === 1 && (await q.locator('#sheet .cmd-confirmer').count()) === 1);
+      ok('0.197 Choisir un achat attend confirmation, liste sans débordement', largeur && (await orphelin.count()) === 1 && (await q.locator('#sheet .cmd-confirmer').count()) === 1);
       await q.locator('#sheet .cmd-confirmer').click();
       await q.waitForTimeout(380);
-      ok('0.196 Fusion manuelle sans suggestion, une seule carte', !(await orphelin.count()) && (await q.locator('.cmd-card[data-cmd="c6"]').count()) === 1);
+      ok('0.197 Fusion manuelle sans suggestion, une seule carte', !(await orphelin.count()) && (await q.locator('.cmd-card[data-cmd="c6"]').count()) === 1);
       await q.context().close();
       /* « Pour moi » : la question, ses deux réponses */
       const p = await pageWith({grokOff: true, commandes: 'doublon'}, '#demandes'); await calme(p);
@@ -4036,6 +4036,33 @@ srv.listen(0, async () => {
         await calme(q);
         await jusqua(q, () => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2, null, 6000);
         ok('0.150 lien profond #voir-trafic-... : ouvre proprement #trafic', await q.evaluate(() => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2));
+        await q.setViewportSize({width: 390, height: 844});
+        const tp = q.locator('#view #tp');
+        await tp.locator('.tp-route summary').first().click();
+        await tp.locator('#tp-refresh').click();
+        ok('Trafic : les arrêts du véhicule restent dépliés après actualisation et les données de démonstration sont explicites',
+          await tp.locator('details[open] li').count() === 3 && /Données de démonstration/.test(await tp.innerText())
+          && !/false|null|undefined/.test(await tp.innerText()));
+        await tp.locator('.tp-add').click();
+        await tp.locator('.tp-edit').getByText('Bus', {exact: true}).click();
+        await tp.locator('input').fill('482');
+        await tp.locator('.tp-choice').click();
+        await tp.locator('select').selectOption('0');
+        await tp.locator('.tp-primary').click();
+        await tp.locator('.tp-tabs').getByText('Bus 482').click();
+        await tp.locator('.tp-row').first().waitFor();
+        ok('Trafic : ajout et filtre du bus, décompte et destination à 390 px',
+          await tp.locator('.tp-board').count() === 1 && /Place Beltrame/.test(await tp.innerText())
+          && /3 min/.test(await tp.innerText()) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await q.reload();
+        await tp.locator('.tp-board').nth(2).waitFor();
+        await tp.locator('.tp-board').last().getByText('Modifier').click();
+        await tp.locator('select').selectOption('1');
+        await tp.locator('.tp-primary').click();
+        ok('Trafic : arrêt conservé après rechargement puis modifié', /Place Beltrame/.test(await tp.locator('.tp-station').last().innerText()));
+        await tp.locator('.tp-board').last().getByText('Modifier').click();
+        await tp.locator('.tp-edit .tp-remove').click();
+        ok('Trafic : retrait du bus sans modifier les alertes', await tp.locator('.tp-board').count() === 2 && await q.locator('#tr-lignes .tr-line').count() === 2);
       } finally { await q.context().close(); }
 
       const m = await pageWith({grokOff: true, trafic: 'majeure'}, '#espaces');
