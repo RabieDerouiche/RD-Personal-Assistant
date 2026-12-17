@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.195.0 — Présenter le code d’un colis
+
+Dans Achats › Commandes, chaque carte en cours et sa fiche proposent un bouton. « Afficher le code » ressort dès que Jarvis repère un code ou un visuel. La feuille affiche les chiffres en grand et les images d’origine sur fond blanc. Elle donne aussi accès au mail, y compris si le visuel manque. Fermer la feuille efface le code. Les commandes passées perdent le bouton.
+
+Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas sans code sur des commandes fictives. Les modèles de mails des transporteurs restent à confirmer en utilisation réelle.
+
 ### 16/12/2026 : 0.194.0, une note de frais pas créée se relance (« Réessayer la création »)
 - **Pourquoi** : la note de la box de décembre, validée par lui, a vu sa création coupée en route sur le serveur ; JARVIS effaçait son oui et n'offrait plus aucun bouton (la notification disait pourtant « à relancer »). Serveur et kit du portail : `docs/jarvis-os.md`, 0.194.0.
 - **Fait** (bloc des notes de frais, 0.86.0) : `aRelancer()` (la dernière note de chaque sorte en échec, avec empreinte, pas encore relancée) ; « Pour moi » montre « Notes de frais pas créées » quand il n'y a qu'elles ; la carte dit « Pas créée », la raison (ligne « Création ») et « Relire et réessayer » ; la feuille dit que Hermes cherche d'abord la dépense sur le portail et propose « Réessayer la création » (confirmation « Oui : réessayer la création ») ; `noteValider` dit « Création relancée » ; la feuille d'une carte de Travail propose « Relire et réessayer la note » ; le compteur de « Pour moi » les compte.
@@ -721,8 +727,8 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Reste** : son avis sur l'iPhone ; la recherche PS5 réelle à la veille de 18 h.
 
 
-### 16/12/2026 — 0.195.0, confidentialité des montants dans Argent
+### 17/12/2026 — 0.196.0, confidentialité des montants dans Argent
 
 - Sur la tuile Argent d’Espaces et dans la carte en haut d’Argent, l’œil active ou retire un flou doux. L’app garde le choix dans ce navigateur. Au premier usage, les montants restent visibles.
 - Le flou reprend la couleur du texte et laisse le symbole € net. Il remplace les chiffres dans le résumé, sur l’accueil et dans les totaux en haut de « Le mois ». Le lecteur d’écran annonce « Montant masqué ». Le détail des opérations reste accessible.
-- Vérification sur données fictives avec le segment 195 du banc mobile. Reste à vérifier sur iPhone réel après mise en ligne.
+- Vérification sur données fictives avec le segment 196 du banc mobile. Reste à vérifier sur iPhone réel après mise en ligne.

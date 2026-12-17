@@ -1095,7 +1095,7 @@ srv.listen(0, async () => {
         const t = await p.evaluate(() => [...document.querySelectorAll('#view .mchips')].map((x) => x.innerText.replace(/\s+/g, ' ')).join(' | '));
         ok('Sorties : un prix écrit en phrase donne son premier montant (« 18 € TTC au guichet », pas « 186 320 € »), 0 € = « Gratuit », trajet en une ligne', /18 € TTC au guichet/.test(t) && !/186/.test(t) && /Gratuit/.test(t) && /Voiture 9 min \(5,7 km\) · transports 14 min/.test(t) && !/rome2rio/i.test(t), t.slice(0, 200)); }
     });
-    await seg(195, async () => {
+    await seg(196, async () => {
       const q = await pageWith({}, '#espaces');
       const tuile = '#view .esp-tile[data-go="argent"]', montant = tuile + ' .esp-v', oeil = '#view .rad-prive';
       const total = await q.textContent(montant);
@@ -2942,6 +2942,26 @@ srv.listen(0, async () => {
       ok('0.126 Commandes : la chronologie de la fiche : chaque mail, le plus récent en tête, à la minute, avec qui l’a écrit et son mail à ouvrir (quatre pour le lecteur audio, dont « En transit chez Colissimo » que la carte ne montre pas)',
         f1.chrono.length === 4 && /à 07:31 En cours de livraison Colissimo · Ouvrir ce mail$/.test(f1.chrono[0]) && f1.chrono.some((x) => /à 23:40 En transit chez Colissimo Colissimo/.test(x)) && /à 21:14 Commande confirmée Jouet Exemple/.test(f1.chrono[3]) && f1.liens.length === 4 && /#all\/f1d$/.test(f1.liens[0]) && !/En transit chez Colissimo/.test(f1.carte) && !/Housse de transport/.test(f1.carte) && f1.contenu.some((x) => /Housse de transport Rose 18,97 €/.test(x)), JSON.stringify([f1.chrono, f1.liens, f1.contenu]));
       ok('0.126 Commandes : dans la fiche rien ne dépasse de l’écran, aucun bouton sous 40 px, aucun texte vert', f2.dehors === 0 && f1.dehors === 0 && f2.petits.length === 0 && f1.petits.length === 0 && f2.vert === 0 && f1.vert === 0, JSON.stringify([f2.dehors, f1.dehors, f2.petits, f1.petits, f2.vert, f1.vert]));
+      const codes = await q.evaluate(async () => {
+        const boutons = [...document.querySelectorAll('#view .cmd-card .cmd-code')];
+        const ids = boutons.map(b => b.closest('.cmd-card').dataset.cmd);
+        const discret = !document.querySelector('.cmd-box').textContent.includes('012345');
+        const image = document.createElement('canvas').toDataURL();
+        window.__CODES_COLIS.c3[0].visuels = [image];
+        document.querySelector('[data-cmd="c3"] .cmd-code').click();
+        const pass = document.querySelector('#sheet .cmd-pass');
+        const visible = pass?.querySelector('strong')?.textContent === '012345' && pass.querySelector('img')?.src === image && pass.querySelector('a')?.href.endsWith('/f3');
+        document.querySelector('#sheet .sheet-close').click();
+        return {ids, discret, visible, efface: !document.querySelector('.cmd-codes')};
+      });
+      ok('0.195 Commandes : bouton sur les seules commandes en cours, code et image à la demande, effacés à la fermeture',
+        codes.ids.join() === 'c3,c1,c6,c2' && codes.discret && codes.visible && codes.efface, JSON.stringify(codes));
+      await q.waitForTimeout(350);
+      await q.evaluate(() => document.querySelector('[data-cmd="c2"] .cmd-id b').click());
+      await q.evaluate(() => document.querySelector('#sheet .cmd-code').click());
+      ok('0.195 Commandes : depuis la fiche, sans code, accès au mail', await q.evaluate(() => /Aucun code/.test(document.querySelector('#sheet .cmd-codes').textContent) && !!document.querySelector('#sheet .cmd-codes a')));
+      await q.evaluate(() => document.querySelector('#sheet .sheet-close').click());
+      await q.waitForTimeout(350);
       /* son geste : « C'est livré » */
       await q.evaluate(() => [...document.querySelectorAll('.cmd-card[data-cmd="c1"] .cmd-acts .btn')].find((x) => x.textContent === 'C’est livré').click());
       await q.waitForFunction(() => (document.querySelector('.cmd-card[data-cmd="c1"]') || {dataset: {}}).dataset.statut === 'livree', null, {timeout: 6000}).catch(() => {});
