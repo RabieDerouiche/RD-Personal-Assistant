@@ -12,6 +12,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
+**Commandes, 0.202.1 (17/12/2026)**. Les bancs vérifient la lecture des avis Colissimo et des codes en mode serveur avec Gmail fictif. L’installation sur le serveur privé et la lecture des vrais avis restent à vérifier. Voir `docs/jarvis-os.md`.
+
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
 **Trafic (0.203.0, Codex)** — Choix du sens, détail des véhicules et itinéraires locaux. Voir `docs/journal-jarvis.md`. Déploiement et contrôle sur le flux PRIM du serveur à confirmer.
@@ -19,7 +21,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
 - *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
-- *Reste* : fusion de la 0.202.0, demande nᵒ 29 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
+- *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
+- *Aussi (17/12, autre session)* : Codex second administrateur du serveur (root, piloté par l'espace Codex de ChatGPT via un ordinateur hôte en SSH). Fait : rien sur le serveur ; demande nᵒ 30 (dossier de transmission) prête dans `docs/demandes-serveur-en-attente.md`. Reste : l'envoyer, puis l'accès SSH de Codex, `AGENTS.md` posé, verrou et journal, skill `codex-serveur`.
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
