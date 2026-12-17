@@ -32,7 +32,7 @@ try {
   nav = await chromium.launch(); const ctx = await nav.newContext({...devices['iPhone 15 Pro Max'], locale: 'fr-FR', timezoneId: 'Europe/Paris'}); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((j) => { try { if (!localStorage.getItem('jarvis.settings')) localStorage.setItem('jarvis.settings', JSON.stringify({serverToken: j})); localStorage.setItem('jarvis.radar.reste', JSON.stringify({jusqua: 'mois'})); } catch (e) { /* rien */ } }, jeton);
-  await p.goto(BASE + '/?serveur#argent'); await p.waitForSelector('.rad-courantes', {timeout: 30000});
+  await p.goto(BASE + '/?serveur#argent'); await p.waitForSelector('.rad-courantes', {timeout: 30000}); await p.click('#view .rad-prive');
   const panneau = p.locator('.rad-courantes'), form = p.locator('.rad-cr-form'), gros = async () => plat(await p.locator('.rad-big').textContent());
   const visible = (sel) => form.locator(sel).isVisible(), presse = async () => (await form.locator('.rad-cr-modes button[aria-pressed=true]').textContent());
   const ajouter = async () => { await panneau.getByRole('button', {name: 'Ajouter une dépense courante'}).tap(); await form.waitFor({timeout: 10000}); };

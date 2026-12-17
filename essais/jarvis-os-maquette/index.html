@@ -4763,21 +4763,29 @@ void main(){
   const RAD_FX = {jusqua: 'paie'};
   try { Object.assign(RAD_FX, JSON.parse(localStorage.getItem('jarvis.radar.reste') || '{}')); } catch (e) { /* rien */ }
   const radFxSave = () => { try { localStorage.setItem('jarvis.radar.reste', JSON.stringify(RAD_FX)); } catch (e) { /* rien */ } };
-  /* Confidentialité du résumé uniquement. Le texte masqué ne contient aucun chiffre du montant. */
+  /* L’affichage en clair reste temporaire, même si la 0.198.0 l’avait mémorisé. */
+  delete RAD_FX.masquer;
+  let radMasque = true;
+  function radRemasquer() {
+    if (radMasque) return;
+    radMasque = true;
+    if (['accueil', 'espaces', 'argent'].includes(TAB)) renderView(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) radRemasquer(); });
+  window.addEventListener('pagehide', radRemasquer);
   const RAD_MASQUE = 'Montant masqué';
-  const radResumeEur = (n) => RAD_FX.masquer ? RAD_MASQUE : radEur(n);
+  const radResumeEur = (n) => radMasque ? RAD_MASQUE : radEur(n);
   const radValeur = (v) => v === RAD_MASQUE
     ? h('span', {class: 'rad-flou'}, h('span', {class: 'sr', text: RAD_MASQUE}))
     : v;
-  const radPhrase = (t) => RAD_FX.masquer ? t.split(RAD_MASQUE).flatMap((part, i) => i ? [radValeur(RAD_MASQUE), part] : [part]) : radNw(t);
+  const radPhrase = (t) => radMasque ? t.split(RAD_MASQUE).flatMap((part, i) => i ? [radValeur(RAD_MASQUE), part] : [part]) : radNw(t);
   ICONS.oeil = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
   ICONS.oeilBarre = ICONS.oeil + '<path d="M3 3l18 18"/>';
   function radConfidentialite() {
-    const label = (RAD_FX.masquer ? 'Afficher' : 'Masquer') + ' les montants du résumé Argent';
+    const label = (radMasque ? 'Afficher' : 'Masquer') + ' les montants du résumé Argent';
     return h('button', {type: 'button', class: 'rad-prive', 'aria-label': label, title: label,
-      html: icon(RAD_FX.masquer ? 'oeilBarre' : 'oeil', 21), onclick: () => {
-        RAD_FX.masquer = !RAD_FX.masquer;
-        radFxSave();
+      html: icon(radMasque ? 'oeilBarre' : 'oeil', 21), onclick: () => {
+        radMasque = !radMasque;
         renderView(true);
         document.querySelector('#view .rad-prive')?.focus({preventScroll: true});
       }});
