@@ -376,6 +376,19 @@ try {
     && !toutTexte.includes(CLE_VAL) && !toutTexte.includes(CLE_VAL2),
     J([r401.erreur, cApres401 - cAvant401, r403.erreur, r429.erreur, cPendantBackoff - cAvant429, cApresBackoff - cAvant429, r500.erreur, rBad.erreur]));
 
+  {
+    const avant = PRIM.calls.length, notifications = pushes.length;
+    PRIM.mode = 'ok';
+    PRIM.byLine['line:IDFM:C05555'] = [disr({id: 'info', status: 'active'}), disr({id: 'demain', status: 'future'})];
+    const lireInfos = ligne => tr.traiter('GET', '/api/trafic/incidents', new URLSearchParams({ligne}));
+    const [a,b] = await Promise.all([lireInfos('C05555'), lireInfos('C05555')]);
+    ok('Suivi station : rapport partagé hors des lignes habituelles, sans push ni secret',
+      a.status === 200 && a.body.incidents.length === 1 && J(a) === J(b) && !J(a).includes(CLE_VAL)
+      && PRIM.calls.length === avant + 1 && pushes.length === notifications, J(a));
+    const invalide = await lireInfos('C05555/../../');
+    ok('Suivi station : identifiant invalide rejeté sans requête', invalide.status === 400 && PRIM.calls.length === avant + 1);
+  }
+
   /* 15. Fichier trafic.json corrompu mis de côté proprement */
   const fCor = path.join(DIR, 'trafic-corrompu.json');
   fs.writeFileSync(fCor, '{abime', {mode: 0o600});

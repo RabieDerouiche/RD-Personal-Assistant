@@ -16,7 +16,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Trafic (0.203.0, Codex)** — Choix du sens, détail des véhicules et itinéraires locaux. Voir `docs/journal-jarvis.md`. Déploiement et contrôle sur le flux PRIM du serveur à confirmer.
+**Trafic (0.204.0, Codex)** — Itinéraires sans favoris, montée, descente, incidents et suivi de la prochaine course à la station choisie. Bancs sur données simulées. Demande « Trafic 0.204.0 » pour Serveur Codex préparée dans `docs/demandes-serveur-en-attente.md`. Déploiement et contrôle PRIM réel à confirmer.
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.

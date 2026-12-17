@@ -110,24 +110,59 @@ function parDirection(passages, direction, selection) {
     if (p.destination !== 'Destination inconnue') destinations.set(normaliser(p.destination), p.destination);
   }
   const cible = normaliser(direction);
-  const compatibles = passages.filter(p => !cible || normaliser(p.destination) === cible);
+  const compatibles = [], dessertes = new Map(), descente = selection?.arret;
+  let incomplets = 0, interrompus = 0;
+  for (const p of passages) {
+    // Référence temporelle = départ à la station de montée, pas à l'origine de la course.
+    const apres = p.trajet.filter(a => a.arrivee > p.heure);
+    if (selection?.editeur && p.destination !== 'Destination inconnue' && !p.annule && !p.parti) for (const a of apres) {
+      if (!a.quai) continue;
+      if (!dessertes.has(a.quai)) dessertes.set(a.quai, new Set());
+      dessertes.get(a.quai).add(p.destination);
+    }
+    const sens = normaliser(p.destination);
+    if (cible && sens !== cible) continue;
+    if (!descente || p.annule) { compatibles.push(p); continue; }
+    const fin = apres.find(a => a.quai === descente.quais[0] ||
+      (!a.quai && normaliser(a.nom) === normaliser(descente.nom)));
+    if (!fin) {
+      if (p.parti) continue;
+      if (p.descenteSupprimee) { interrompus++; continue; }
+      // Le suivi au quai seul peut indiquer le terminus sans les arrêts intermédiaires.
+      if (normaliser(descente.nom) === sens) compatibles.push({...p, descente: {nom: descente.nom}});
+      else if (!apres.length || normaliser(apres.at(-1).nom) !== sens) incomplets++;
+      continue;
+    }
+    compatibles.push({...p, descente: {nom: descente.nom, heure: fin.arrivee},
+      trajet: p.trajet.slice(0, p.trajet.indexOf(fin) + 1),
+      troncons: p.troncons.filter(s => s.arrivee <= fin.arrivee)});
+  }
   const enCours = compatibles.filter(p => p.parti).reverse();
   const choix = enCours.find(p => p.id === selection?.id);
+  const aVenir = compatibles.filter(p => !p.parti).sort((a, b) => a.montee - b.montee);
+  const premiers = aVenir.slice(0, 12);
+  const prochain = aVenir.find(p => !p.annule);
+  if (prochain && !premiers.includes(prochain)) premiers[11] = prochain;
   return {
     enCours: choix ? [choix, ...enCours.filter(p => p !== choix).slice(0, 11)] : enCours.slice(0, 12),
     directions: [...destinations.values()].sort(tri.compare),
-    passages: compatibles.filter(p => !p.parti).slice(0, 12)
+    ...(selection?.editeur && {dessertes: Object.fromEntries([...dessertes].map(([q, noms]) => [q, [...noms]]))}),
+    incomplets, interrompus,
+    passages: premiers
   };
 }
 
 // Une course de ligne contient plusieurs appels. Un StopMonitoring n'en donne parfois qu’un.
 export function passagesSiri(body, ligne, station, stations, now, selection) {
   const service = body?.Siri?.ServiceDelivery;
-  const noms = new Map(stations.flatMap(s => s.quais.map(q => [q, s.nom])));
+  const parQuai = new Map(stations.flatMap(s => s.quais.map(q => [q, s])));
   const point = x => valeur(x).split(':').filter(Boolean).slice(-2).join(':');
-  const nom = c => valeur(c.StopPointName) || noms.get(point(c.StopPointRef)) || '';
+  const nom = c => parQuai.get(point(c.StopPointRef))?.nom || valeur(c.StopPointName) || '';
   const coords = new Map(stations.flatMap(s => Object.entries(s.coords || {})));
-  const coord = c => coords.get(point(c.StopPointRef));
+  const coord = c => {
+    const q = point(c.StopPointRef), quai = parQuai.get(q)?.quais[0];
+    return {quai, ...(coords.get(q) || coords.get(quai))};
+  };
   const cibles = new Set(station.quais);
   const resultats = new Map();
   function ajouter(v, appels, date) {
@@ -147,18 +182,23 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     const t = suivi ? selection.heure : heure(c.ActualDepartureTime) || dateAppel(c) || heure(c.ActualArrivalTime);
     if (!t || (!suivi && !c.ExpectedDepartureTime && !c.AimedDepartureTime && !c.ActualDepartureTime && c === parcours.at(-1) && parcours.length > 1)) return;
     const parti = t < now || c.DepartureStatus === 'departed' || !!c.ActualDepartureTime;
-    const destination = valeur(v.DestinationName) || noms.get(point(v.DestinationRef)) || valeur(c.DestinationDisplay)
+    const destination = valeur(v.DestinationName) || parQuai.get(point(v.DestinationRef))?.nom || valeur(c.DestinationDisplay)
       || (parcours.length > 1 && nom(parcours.at(-1))) || valeur(v.DirectionName) || 'Destination inconnue';
     const id = course || [mission, destination, heure(c.AimedDepartureTime) || t].join('/');
     const annule = !!v.Cancellation || !!c.Cancellation || /cancel/i.test(c.DepartureStatus || c.ArrivalStatus || '');
     const prevu = heure(c.AimedDepartureTime || c.AimedArrivalTime);
     const etapes = annule ? [] : etapesCourse(v, parcours, nom, coord, now);
-    const trajet = etapes.filter(a => a.nom && a.depart >= now).map(a => ({nom: a.nom, heure: a.depart, arrivee: a.arrivee}));
+    const trajet = etapes.filter(a => a.nom && a.depart >= now).map(a =>
+      ({nom: a.nom, quai: a.quai, heure: a.depart, arrivee: a.arrivee}));
+    const montee = Math.min(t, heure(c.ActualArrivalTime || c.ExpectedArrivalTime || (!c.ExpectedDepartureTime && c.AimedArrivalTime)) || t);
+    const descenteSupprimee = !!selection?.arret && parcours.some(a =>
+      selection.arret.quais.includes(point(a.StopPointRef)) && (a.Cancellation ||
+        [a.ArrivalStatus, a.DepartureStatus].some(s => s === 'missed' || s === 'cancelled')));
     if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
     const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
     const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
     resultats.set(id, {
-      id, destination, mission, trajet, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
+      id, destination, mission, trajet, montee, descenteSupprimee, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
       direct: live, annule, retard: live && prevu ? Math.round((t - prevu) / 60000) : 0,
       parti, date, troncons, debutParcours: !annule && etapes[0]?.arrivee > now ? etapes[0].nom : null, position: annule ? null : position(v, parcours, nom, now, date, direct, coord, etapes, troncons)
     });
@@ -238,6 +278,10 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
     const stations = await referentiel(ligne);
     const station = stations.find(s => s.quais.includes(quai));
     if (!station) return {erreur: 'Arrêt introuvable. Choisis un autre arrêt.'};
+    if (selection.descente) {
+      selection.arret = stations.find(s => s.quais.includes(selection.descente));
+      if (!selection.arret || selection.arret === station) return {erreur: 'Choisis un arrêt de descente différent sur cette ligne.'};
+    }
     const prim = (point = '') => {
       const u = new URL('/marketplace/' + (point ? 'stop-monitoring' : 'requete-ligne'), baseCheck.origin);
       u.searchParams.set('LineRef', 'STIF:Line::' + ligne + ':');
@@ -282,7 +326,8 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
       if (!/^(Q|SP):\d{1,10}$/.test(quai)) return erreur('Arrêt invalide.', 400);
       const info = lireCle();
       if (!info.ok || !baseCheck.ok) return erreur('Accès PRIM à configurer.');
-      const selection = {id: params.get('course'), heure: Number(params.get('depart'))};
+      const selection = {id: params.get('course'), heure: Number(params.get('depart')),
+        descente: params.get('descente'), editeur: params.get('dessertes') === '1'};
       const body = await tableau(ligne, quai, info, params.get('direction') || '', selection);
       return {status: 200, body};
     } catch (e) {
