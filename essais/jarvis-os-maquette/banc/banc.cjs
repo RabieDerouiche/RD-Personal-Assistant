@@ -4115,6 +4115,7 @@ srv.listen(0, async () => {
         await jusqua(q, v => document.querySelector('.tp-count')?.textContent !== v, heure, 3500);
         ok('Trafic : le décompte avance sans refermer les arrêts',
           heure !== await carte.locator('.tp-count').textContent() && await carte.locator('details[open]').count() === 1);
+        const premierDepart = await carte.locator('.tp-hero').getAttribute('data-cle');
         const cible = await carte.locator('.tp-others .tp-next').first().getAttribute('data-heure');
         await carte.locator('.tp-others .tp-switch').first().click();
         await tp.locator('#tp-refresh').click();
@@ -4127,8 +4128,15 @@ srv.listen(0, async () => {
         ok('Trafic : le véhicule déjà parti reste sélectionné et les deux compteurs visent son arrivée',
           await bord.count() === 1 && await bord.getAttribute('data-heure') === await bord.locator('[data-eta]').getAttribute('data-eta')
           && /En trajet/.test(await bord.innerText()) && /Camp des Loges/.test(await bord.locator('.tp-info').innerText()));
-        await bord.locator('.tp-pin').click();
-        ok('Trafic : quitter le suivi revient au prochain départ', await bord.count() === 0 && /Prochain départ/.test(await carte.innerText()));
+        const quitter = bord.getByRole('button', {name: 'Quitter le suivi'});
+        await quitter.scrollIntoViewIfNeeded();
+        await quitter.click();
+        await jusqua(q, cle => document.querySelector('.tp-hero')?.dataset.cle === cle, premierDepart, 3500);
+        const retour = carte.locator('.tp-hero');
+        ok('Trafic : quitter le suivi revient au prochain départ',
+          await bord.count() === 0 && await retour.getAttribute('data-cle') === premierDepart
+          && await retour.isVisible() && /Prochain départ/.test(await retour.textContent())
+          && await retour.locator('.tp-pin').getAttribute('aria-pressed') === 'false');
         await tp.locator('.tp-add').click();
         await tp.locator('.tp-edit').getByText('Bus', {exact: true}).click();
         await tp.locator('input').fill('482');

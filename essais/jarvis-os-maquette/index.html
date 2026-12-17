@@ -16968,7 +16968,7 @@ void main(){
           positionInteractive(p, perime, suivi),
           (epingle || p.trajet?.at(-1)?.heure > p.heure) && trAction(epingle ? 'Quitter le suivi' : 'Suivre après le départ', () => {
             if (epingle) coursesChoisies.delete(k); else coursesChoisies.set(k, {id: p.id, heure: p.heure});
-            rendreTableaux();
+            rendreTableaux(k);
           }, 'tp-pin', {'aria-pressed': String(epingle)}),
           trajetPassage(p, suivi));
       }
@@ -17015,7 +17015,7 @@ void main(){
         r?.ligneRefusee && h('small', {class: 'tp-delay', text: 'PRIM refuse l’accès au suivi par ligne. Seuls les horaires à cet arrêt sont disponibles.'}),
         selection && !choisi && r?.at && !r.busy && h('div', {class: 'tp-bar'},
           h('small', {text: 'Trajet de ' + trHeure(selection.heure) + ' terminé ou indisponible.'}),
-          trAction('Fermer', () => { coursesChoisies.delete(k); rendreTableaux(); })),
+          trAction('Fermer', () => { coursesChoisies.delete(k); rendreTableaux(k); })),
         choix && passage(choix, perime, s, choix === premier ? 1 : 2),
         !liste.length && !choix && !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
         enCours.length > 0 && h('details', {class: 'tp-partis', 'data-course': 'partis/' + k},
@@ -17026,7 +17026,7 @@ void main(){
           h('small', {text: r?.at ? 'Mise à jour à ' + trSeconde.format(r.at) : ''}),
           autres.length > 2 && trAction(tout ? 'Réduire' : 'Voir les ' + liste.length + ' passages', () => {
             if (tout) ouverts.delete(k); else ouverts.add(k);
-            rendreTableaux();
+            rendreTableaux(k);
           }, '', {'aria-expanded': String(tout)})));
     }
 
