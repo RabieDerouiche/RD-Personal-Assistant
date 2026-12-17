@@ -1,6 +1,16 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 17/12/2026, Paris, à « Serveur JARVIS 5 » ; main au commit `81e1929`, PR #532) : demande groupée nᵒ 28, JARVIS 0.201.2 (bac à sable de Codex, connexion d'agy, jeton de la mémoire)**
+**ENVOYÉE (Claude, 17/12/2026, Paris, à « Serveur JARVIS 5 » ; main au commit `98d83c5`, PR #536) : demande groupée nᵒ 29, JARVIS 0.202.0 (le relais, Hermes des routines) et lectures d'OpenBot**
+- Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only` ; `git -C /root/rd pull --ff-only`.
+- `sudo bash /root/rd/jarvis-os/agents/ia-installer.sh` (copies root d'`ia-basculer` et `ia-partager` à jour) ; `systemctl restart jarvis` (0.202.0 servie) ; `etat.json` dit « Déjà sur claude-subscription-directsdk-experimental » pour `routines`, `/etc/hermes/config.yaml` inchangé (empreinte avant et après), `hermes-gateway` pas redémarré.
+- Lectures, sans rien changer : (1) Hermes 0.23.3 : `cron.model_provider: openai-codex` est-il accepté (ses sources : la lecture de `cron.model_provider`) ; (2) OpenBot 0.86.1 : où il garde le fournisseur et le modèle de chaque agent (fichier, base, variable), qui peut l'écrire, et s'il faut le redémarrer : rendre les noms et la forme, jamais une valeur secrète ; (3) Nod 0.10.9 : où se règle sa connexion ChatGPT (même chose).
+- Contrôles : journal de JARVIS sans erreur ; Réglages › IA montre « Hermes (routines : Veille, Réveil, Bilan…) ».
+- Ne connecte aucun compte toi-même ; aucun jeton dans la conversation.
+- Retour arrière : `reset --hard` des deux copies au commit d'avant (`b78dfe9`), `ia-installer.sh` relancé, redémarrage de JARVIS.
+
+**FAITE (compte rendu de « Serveur JARVIS 5 », 17/12/2026, 16 h 59, Paris) : demande groupée nᵒ 28.** `/opt/rd` et `/root/rd` de `d607b50` à `b78dfe9` ; 0.201.2 servie, 0 erreur. `RestrictNamespaces` de JARVIS : `cgroup ipc net mnt pid user uts`. Essai `codex sandbox` sous le bac de JARVIS : « isolé-ok ». `ia-basculer` : tout sur Claude, fichiers de la mémoire et d'Hermes inchangés. `partage.json` sans jeton ; mémoire pas redémarrée. `/etc/jarvis-ia/memoire.env` pas encore créé (normal : rien de connecté ; à vérifier 0600 root après la connexion de Claude).
+
+**Texte d'origine : ENVOYÉE (Claude, 17/12/2026, Paris, à « Serveur JARVIS 5 » ; main au commit `81e1929`, PR #532) : demande groupée nᵒ 28, JARVIS 0.201.2 (bac à sable de Codex, connexion d'agy, jeton de la mémoire)**
 - Étape 0 : hors de l'heure avant une routine, rien en cours ; `sudo -u jarvis git -C /opt/rd pull --ff-only` ; `git -C /root/rd pull --ff-only`.
 - Installation : `sudo bash /root/rd/jarvis-os/agents/ia-installer.sh` (depuis `/root/rd`) : il réécrit `jarvis.service.d/ia.conf` (`RestrictNamespaces=` puis `RestrictNamespaces=user mnt pid net ipc uts cgroup`, pour le bac à sable de Codex), `memoire.service.d/ia-partage.conf` (`/etc/jarvis-ia/memoire.env`), la surveillance des deux fichiers d'agy, et lance un passage d'`ia-basculer`. Puis `systemctl daemon-reload`, `systemctl restart jarvis` (0.201.2 servie), `systemctl show jarvis -p RestrictNamespaces`.
 - Essai du bac à sable, sans connexion : le même essai que le 17/12 (`codex sandbox -- sh -c "echo isolé-ok"`) dans une unité qui reprend le bac de JARVIS avec ce nouveau fichier : il doit répondre « isolé-ok ».

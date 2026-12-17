@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.202.0';
+const VERSION = '0.202.1';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -545,6 +545,7 @@ async function runAutre(o, ch) {
     timeoutMs: o.timeoutMs || 300000, onDelta: o.onDelta, onTool: (n, i) => { act.outil(n, i); if (o.onTool) try { o.onTool(n, i); } catch { /* rien */ } }});
   act.fin(r.ok); consoAdd(o.kind || 'autre', r.usage);
   if (r.sessionId) MOT.noter(r.sessionId, ch.fournisseur);
+  if (!r.ok) MOT.echec(ch.fournisseur, r.brut || r.error).catch(() => {});   /* 0.202.0 : le relais */
   if (!r.ok) { const lim = limiteDe(r.brut || '', now()); if (lim) { S.limite = {jusqua: lim.reprise, at: now()}; r.limite = lim; } }
   return {...r, moteur: ch.fournisseur, modele: ch.modele};
 }
@@ -591,7 +592,7 @@ function runClaudeCode({prompt, system, model, resume, tools, cwd, timeoutMs, on
         /* 0.89.0 : la limite du forfait Claude : son heure de reprise, pour la relance automatique du travail coupé (limite.mjs) */
         const lim = limiteDe(out + ' ' + stderr, now());
         if (lim) S.limite = {jusqua: lim.reprise, at: now()};
-        finish({ok: false, error: friendly(out + ' ' + stderr), text: out, sessionId, used, ...(lim ? {limite: lim} : {})});
+        finish({ok: false, error: friendly(out + ' ' + stderr), brut: (out + ' ' + stderr).slice(-2000), text: out, sessionId, used, ...(lim ? {limite: lim} : {})});
       }
       else finish({ok: true, text: out, sessionId, used, ...mesure});
     });
@@ -599,6 +600,8 @@ function runClaudeCode({prompt, system, model, resume, tools, cwd, timeoutMs, on
   });
 }
 function friendly(s) {
+  /* 0.202.0 : toute erreur de Claude passe ici (appels, discussion, flux) : le relais regarde si c'est un refus durable (moteurs.mjs) */
+  if (MOT) MOT.echec('claude', s).catch(() => {});
   /* 0.57.0 (capture du propriétaire : le message anglais de Claude Code s'affichait tel quel dans la discussion) */
   if (/can.?t use your Claude subscription|payment is past due|settings\/billing|subscription.*(expired|inactive|past due)/i.test(s)) return 'Claude ne peut plus utiliser ton abonnement sur le serveur : Anthropic signale un paiement en retard ou un abonnement à renouveler. Vérifie sur claude.ai (Réglages, Facturation) ; si tout est payé, reconnecte Claude sur le serveur (claude auth login, depuis la session Serveur JARVIS).';
   if (/log ?in|auth|credential|401|unauthori/i.test(s)) return 'Claude Code n\'est pas connecté à ton abonnement sur le serveur : lance « claude auth login » sur le serveur.';
@@ -2212,13 +2215,16 @@ function mcpInterne() {
 }
 MOT = createMoteurs({dir: DATA, bins: {claude: CLAUDE, codex: process.env.JARVIS_CODEX_BIN || 'codex', agy: process.env.JARVIS_AGY_BIN || 'agy'}, envDe: envMoteur, now,
   garde: process.execPath + ' ' + JSON.stringify(GUARD), mcp: mcpInterne, log: (t) => console.log('[moteurs] ' + t),
-  eco: process.env.JARVIS_IA_ECOSYSTEME || (fs.existsSync('/var/lib/jarvis-ia') ? '/var/lib/jarvis-ia/ecosysteme.json' : '')});
+  eco: process.env.JARVIS_IA_ECOSYSTEME || (fs.existsSync('/var/lib/jarvis-ia') ? '/var/lib/jarvis-ia/ecosysteme.json' : ''),
+  /* 0.202.0 — le relais : la petite demande qui confirme un refus, et la notification quand il bascule (ou ne peut pas) */
+  sonde: async (f) => { const r = await essaiMoteur(f); return {ok: r.ok, brut: r.brut || r.error}; },
+  prevenir: (titre, texte) => { PUSH.send({title: titre, body: texte, url: '/'}, {urgency: 'high'}).catch(() => {}); }});
 setInterval(() => { MOT.entretien().catch(() => {}); }, 3600000).unref();   /* 0.201.1 : JARVIS renouvelle la connexion ChatGPT partagée */
 /* une question d'essai, sans outil : « Tester » de Réglages › IA (une toute petite demande sur l'abonnement choisi) */
 async function essaiMoteur(f, modele) {
   const o = {kind: 'essai', titre: 'Essai du moteur', prompt: 'Réponds seulement : « Prêt. »', system: 'Essai de connexion.', tools: {allow: [], deny: ['Bash', 'Read', 'Write', 'Edit', 'WebFetch', 'WebSearch']}, cwd: path.join(DATA, 'work'), timeoutMs: 120000, settings: guardSettings('chat')};
   const t0 = now(), r = f === 'claude' ? await runClaudeCode({...o, model: modele || MODELS.rapide, effort: 'low'}) : await runAutre(o, {fournisseur: f, modele: modele || MOT.choix().paliers[f].rapide, effort: ''});
-  return r.ok ? {ok: true, texte: String(r.text || '').slice(0, 200), ms: now() - t0} : {ok: false, error: r.error};
+  return r.ok ? {ok: true, texte: String(r.text || '').slice(0, 200), ms: now() - t0} : {ok: false, error: r.error, brut: r.brut};
 }
 /* la discussion de l'app (/api/sample) sur un autre moteur : sans outil, comme chez Claude ; la conversation entière à chaque question
    (pas de programme gardé ouvert) ; le texte part par morceaux, comme le flux de Claude */
@@ -3491,7 +3497,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/moteurs/connecter' && req.method === 'POST') { const b = await readBody(req); const r = await MOT.connecter(String(b.fournisseur || '')); return json(res, r && r.error ? 400 : 200, r || {}); }
       if (p === '/api/moteurs/code' && req.method === 'POST') { const b = await readBody(req); const r = MOT.code(String(b.fournisseur || ''), b.code); return json(res, r.error ? 400 : 200, r); }
       if (p === '/api/moteurs/cle' && req.method === 'POST') { const b = await readBody(req); const r = await MOT.cle(String(b.fournisseur || ''), b.cle); return json(res, r.error ? 400 : 200, r); }
-      if (p === '/api/moteurs/essai' && req.method === 'POST') { const b = await readBody(req); const f = String(b.fournisseur || ''); if (!['claude', 'codex', 'agy'].includes(f)) return json(res, 400, {error: 'Moteur inconnu.'}); return json(res, 200, await essaiMoteur(f, String(b.modele || '').replace(/[^\w.:-]/g, '').slice(0, 60))); }
+      if (p === '/api/moteurs/essai' && req.method === 'POST') { const b = await readBody(req); const f = String(b.fournisseur || ''); if (!['claude', 'codex', 'agy'].includes(f)) return json(res, 400, {error: 'Moteur inconnu.'}); const {brut, ...e} = await essaiMoteur(f, String(b.modele || '').replace(/[^\w.:-]/g, '').slice(0, 60)); return json(res, 200, e); }
       if (p === '/api/tour' && req.method === 'POST') { const b = await readBody(req); S.tour = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide', last: 0, recent: []}, S.tour || {}); if ([0, 3, 4, 6].includes(+b.every)) S.tour.every = +b.every; if (['rapide', 'equilibre'].includes(b.modele)) S.tour.modele = b.modele; save(); return json(res, 200, {tour: S.tour}); }
       if (p === '/api/tour') { const tr = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide'}, S.tour || {}); return json(res, 200, {every: tr.every, debut: tr.debut, fin: tr.fin, modele: tr.modele, last: tr.last || 0, dernier: tr.dernier || null}); }
       if (p === '/api/tour/maintenant' && req.method === 'POST') { S.tour = Object.assign({every: 0, debut: '08:00', fin: '21:00', modele: 'rapide', last: 0, recent: []}, S.tour || {}); if (!GG.status('').linked) return json(res, 409, {error: 'Google n’est pas relié.'}); return json(res, 200, await runTour()); }

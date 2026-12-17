@@ -667,7 +667,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
-### 0.202.0 — Corriger les avis Colissimo et afficher le code déjà lu
+### 0.202.1 — Corriger les avis Colissimo et afficher le code déjà lu
 
 La formule « ne perdez pas votre colis de vue » pouvait remplacer le vrai expéditeur. La lecture privilégie maintenant le nom indiqué dans l’avis et la comparaison du contenu avec les articles de l’achat fonctionne aussi quand plusieurs commandes sont possibles.
 
@@ -778,3 +778,8 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - Réglages › IA : à la connexion, « Une seule fois : cette connexion sert ensuite à tout le serveur » ; en face de chaque outil, « Connexion partagée par ton assistant » (ou pourquoi pas), lu dans `partage.json`.
 - `VERSION` passe à `'17.17'`. Testé : `node essais/bancs.mjs ia`.
 
+
+### 17/12/2026 — v17.18 (0.202.0), le relais
+
+- Réglages › IA, sous le moteur principal : « Relais si le moteur principal refuse » (le principal grisé) et son explication ; après une bascule faite seule, l'annonce « Passé seul sur … le … : … refusait. Pour revenir, choisis … ci-dessus. ». L'écosystème montre une ligne de plus : Hermes des routines.
+- `VERSION` passe à `'17.18'`. Testé : `node essais/bancs.mjs ia` (25 contrôles).

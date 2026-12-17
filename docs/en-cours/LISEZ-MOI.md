@@ -12,7 +12,14 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-## État au 17/12/2026 (Codex, branche `codex/colissimo-codes`)
+**Commandes, 0.202.1 (17/12/2026)**. Les bancs vérifient la lecture des avis Colissimo et des codes en mode serveur avec Gmail fictif. L’installation sur le serveur privé et la lecture des vrais avis restent à vérifier. Voir `docs/jarvis-os.md`.
 
-**Commandes, version 0.202.0**. Correction des expéditeurs Colissimo, du rapprochement par contenu et de la lecture des codes. Le banc mobile avec le serveur local et Gmail fictif vérifie la présentation du code au clic. L’installation sur le serveur privé et la lecture des vrais avis restent à vérifier.
-- Dernier état serveur documenté en 0.201.1 avec Panier 1.28.1. La 0.201.2 est fusionnée. Conserver le suivi des demandes 25 et 28 dans `docs/demandes-serveur-en-attente.md` et des connexions aux moteurs IA après la demande 28.
+## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
+
+**Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
+- *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
+- *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
+- *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
+- *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
+- La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
+

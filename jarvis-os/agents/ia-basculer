@@ -5,6 +5,8 @@
 #   - mémoire (Hindsight) : HINDSIGHT_API_LLM_PROVIDER = claude-code | openai-codex | antigravity, et le modèle, puis redémarrer memoire ;
 #   - Hermes du portail : model.provider = claude-subscription-directsdk-experimental | openai-codex, model.default ; pour ChatGPT, les
 #     trois hôtes d'OpenAI ajoutés à sa liste de sortie (domaines), retirés au retour sur Claude ; jamais Gemini (AI Ultra seulement) ;
+#   - Hermes des routines (0.202.0, /etc/hermes/config.yaml) : model.provider et model.default, cron.model_provider et cron.model ;
+#     sur Claude, les valeurs du dépôt (opus pour lui, sonnet pour les routines) ; hermes-gateway redémarré seulement si ça change ;
 #   - OpenBot et Nod : rien d'automatique (le fournisseur se choisit dans leur app) : leur état le dit ;
 #   - Panier : rien ici, il lit lui-même le fichier.
 # Toute autre valeur est refusée. 0.201.1 : la connexion faite une fois dans JARVIS sert à tous ; ia-partager (lancé à la fin) la donne
@@ -14,6 +16,7 @@
 set -euo pipefail
 R="${IA_RACINE:-}"; SIMU="${IA_SIMULER:-}"
 DIR="$R/var/lib/jarvis-ia"; CHOIX="$DIR/ecosysteme.json"; ETAT="$DIR/etat.json"
+HR_CONF="$R/etc/hermes/config.yaml"
 MEM_ENV="$R/etc/memoire/env"; HP_CONF="$R/etc/hermes-portail/config.yaml"; HP_DOM="$R/etc/hermes-portail/domaines"
 HOTES_OPENAI="chatgpt.com auth.openai.com api.openai.com"
 faire() { if [ -n "$SIMU" ]; then printf 'SIMULÉ : %s\n' "$*" >> "$DIR/simule.log"; else "$@"; fi; }
@@ -27,7 +30,7 @@ if [ -z "$SIMU" ]; then exec 9>/run/ia-basculer.lock; flock -w 120 9 || { journa
 lignes="$(python3 -I - "$CHOIX" <<'PY'
 import json, re, sys
 j = json.load(open(sys.argv[1], encoding='utf-8'))
-ok = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'openbot': {'claude', 'codex', 'agy'}, 'panier': {'claude', 'codex', 'agy'}, 'nod': {'claude', 'codex'}}
+ok = {'memoire': {'claude', 'codex', 'agy'}, 'hermes': {'claude', 'codex'}, 'routines': {'claude', 'codex'}, 'openbot': {'claude', 'codex', 'agy'}, 'panier': {'claude', 'codex', 'agy'}, 'nod': {'claude', 'codex'}}
 for k, v in (j.get('outils') or {}).items():
     if k not in ok or not isinstance(v, dict): continue
     if v.get('garde') is True: print(k, 'garde', '-'); continue
@@ -94,12 +97,41 @@ hermes() {
   note hermes "$f" 1 "$dit $prov ($def)."
 }
 
+# ---------- Hermes des routines (0.202.0) ----------
+routines() {
+  local f="$1" m="$2" prov def cm
+  case "$f" in
+    claude) prov=claude-subscription-directsdk-experimental; def=opus; cm=sonnet ;;   # les valeurs de jarvis-os/hermes/politique.yaml
+    codex) prov=openai-codex; def="$m"; [ "$def" != "-" ] || def=gpt-6.2-sol; cm="$def" ;;
+    *) return ;;
+  esac
+  [ -f "$HR_CONF" ] || { note routines "$f" 0 "Hermes des routines pas installé."; return; }
+  local tmp; tmp="$(mktemp "$(dirname "$HR_CONF")/.config.XXXXXX")"
+  # seulement les lignes des blocs « model: » et « cron: », et seulement si leur valeur change (une ligne déjà bonne garde son commentaire)
+  awk -v p="$prov" -v d="$def" -v cm="$cm" -v cl="$( [ "$f" = claude ] && echo 1 )" '
+    function val(l) { sub(/^  [a-z_]+:[ \t]*/, "", l); sub(/[ \t]*#.*$/, "", l); gsub(/"/, "", l); return l }
+    function bon(v, x) { return v == x || (cl && index(v, "claude-" x "-") == 1) }
+    /^model:/ {b="m"; print; next}
+    /^cron:/ {b="c"; print; next}
+    b && /^[^ #]/ {b=""}
+    b == "m" && /^  provider:/ {if (val($0) == p) print; else print "  provider: \"" p "\""; next}
+    b == "m" && /^  default:/ {if (bon(val($0), d) || (cl && val($0) ~ /^(opus|sonnet|haiku)$/)) print; else print "  default: \"" d "\""; next}
+    b == "c" && /^  model_provider:/ {if (val($0) == p) print; else print "  model_provider: \"" p "\""; next}
+    b == "c" && /^  model:/ {if (bon(val($0), cm) || (cl && val($0) ~ /^(opus|sonnet|haiku)$/)) print; else print "  model: \"" cm "\""; next}
+    {print}' "$HR_CONF" > "$tmp"
+  chmod 0644 "$tmp"; chown --reference="$HR_CONF" "$tmp" 2>/dev/null || true
+  if cmp -s "$tmp" "$HR_CONF"; then rm -f "$tmp"; note routines "$f" 1 "Déjà sur $prov."; return; fi
+  garde_copie "$HR_CONF"; mv "$tmp" "$HR_CONF"; faire systemctl try-restart hermes-gateway.service
+  note routines "$f" 1 "Passé sur $prov ($def ; routines : $cm)."
+}
+
 while read -r outil f m; do
   [ -n "${outil:-}" ] || continue
   if [ "$f" = garde ]; then note "$outil" garde 1 "Ne bouge pas."; continue; fi
   case "$outil" in
     memoire) memoire "$f" "$m" ;;
     hermes) hermes "$f" "$m" ;;
+    routines) routines "$f" "$m" ;;
     panier) note panier "$f" 1 "Panier lit le choix lui-même, à sa prochaine demande." ;;
     openbot) if [ "$f" = claude ]; then note openbot claude 1 "Sur Claude."; else note openbot "$f" 0 "À choisir dans l'app OpenBot : chaque agent, fournisseur $( [ "$f" = codex ] && echo Codex || echo Gemini ), puis « Connect »."; fi ;;
     nod) if [ "$f" = claude ]; then note nod claude 1 "Sur Claude (son pont)."; else note nod "$f" 0 "Pas automatique : la connexion ChatGPT de Nod reste à vérifier sur ton serveur."; fi ;;
@@ -120,7 +152,7 @@ connecte() { # $1 compte, $2 fournisseur → 1/0/« ? »
   printf '{"at": %s, "outils": {' "$(date +%s)"; sep=''
   for k in "${!ETATS[@]}"; do
     IFS='|' read -r f ok msg <<< "${ETATS[$k]}"
-    compte=''; case "$k" in memoire) compte=memoire ;; hermes) compte=hermes-portail ;; esac
+    compte=''; case "$k" in memoire) compte=memoire ;; hermes) compte=hermes-portail ;; routines) compte=hermes ;; esac
     c='?'; [ -z "$compte" ] || [ "$f" = claude ] || [ "$f" = garde ] || c="$(connecte "$compte" "$f")"
     printf '%s"%s": {"fournisseur": "%s", "ok": %s, "connecte": "%s", "compte": "%s", "message": %s}' "$sep" "$k" "$f" "$( [ "$ok" = 1 ] && echo true || echo false )" "$c" "$compte" "$(python3 -I -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$msg")"; sep=', '
   done
