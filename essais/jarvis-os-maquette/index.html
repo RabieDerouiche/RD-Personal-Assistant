@@ -16361,7 +16361,9 @@ void main(){
     ];
     let suivis = trDefauts, filtre = '', edition = null, catalogue = null, stockageErreur = false;
     const tableaux = new Map(), ouverts = new Set();
-    const cleSuivi = s => s.id + '/' + s.quai;
+    const trDirection = (nom = '') => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleSuivi = s => s.id + '/' + s.quai + '/' + trDirection(s.direction);
+    const libelleSuivi = s => s.nom + ' → ' + (s.direction || 'Toutes directions');
     try {
       const sauvegarde = JSON.parse(localStorage.getItem(trStock));
       if (Array.isArray(sauvegarde) && sauvegarde.every(s => s && s.id && s.quai && s.nom && s.mode && s.code)) suivis = sauvegarde;
@@ -16372,7 +16374,7 @@ void main(){
       h('button', {class: classe, type: 'button', onclick, ...attrs}, texte);
     const trNom = s => s.mode + ' ' + s.code;
     const trBadge = s => h('span', {class: 'tp-badge', style: '--ligne:#' + (/^[a-f\d]{6}$/i.test(s.couleur) ? s.couleur : '16689a'), text: trNom(s)});
-    const trAffiches = () => suivis.filter(s => !filtre || s.id === filtre);
+    const trAffiches = () => suivis.filter(s => !filtre || cleSuivi(s) === filtre);
 
     function enregistrerSuivis(liste) {
       suivis = liste;
@@ -16412,19 +16414,49 @@ void main(){
               h('option', {value: '', text: 'Choisis un arrêt'}),
               r.arrets.map((a, i) => h('option', {value: i, selected: actuel?.id === ligne.id && a.quais.includes(actuel.quai),
                 text: a.nom + (a.ville && a.ville !== a.nom ? ' · ' + a.ville : '')})));
+            const direction = h('select', {'aria-label': 'Direction', disabled: true});
+            const manuel = h('input', {type: 'text', 'aria-label': 'Autre terminus', placeholder: 'Nom du terminus', maxlength: 150, hidden: true});
+            const info = h('small', {role: 'status'});
+            const destination = () => direction.value === '*' ? manuel.value.trim() : direction.value;
             const ajouter = trAction(actuel ? 'Enregistrer' : 'Suivre cette ligne', () => {
               const {nom, quais} = r.arrets[select.value];
-              const choix = {...ligne, nom, quai: quais[0]};
+              const choix = {...ligne, nom, quai: quais[0], direction: destination()};
               enregistrerSuivis(actuel ? suivis.map(s => s === actuel ? choix : s) : [...suivis, choix]);
             }, 'tp-primary');
             const verifier = () => {
               const arret = r.arrets[select.value];
-              const doublon = arret && suivis.some(s => s !== actuel && s.id === ligne.id && arret.quais.includes(s.quai));
-              ajouter.disabled = !arret || !!doublon;
-              ajouter.textContent = doublon ? 'Arrêt déjà suivi' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
+              manuel.hidden = direction.value !== '*';
+              const cible = trDirection(destination());
+              const doublon = arret && cible && suivis.some(s => s !== actuel && s.id === ligne.id &&
+                arret.quais.includes(s.quai) && trDirection(s.direction) === cible);
+              ajouter.disabled = !arret || !cible || !!doublon;
+              ajouter.textContent = doublon ? 'Trajet déjà suivi' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
             };
-            select.onchange = verifier; verifier();
-            attente.replaceWith(select, ajouter);
+            let demande = 0;
+            const chargerDirections = async () => {
+              const numero = ++demande, arret = r.arrets[select.value];
+              direction.replaceChildren(h('option', {value: '', text: arret ? 'Recherche des directions…' : 'Choisis d’abord un arrêt'}));
+              direction.disabled = true; manuel.value = ''; info.textContent = ''; verifier();
+              if (!arret) return;
+              const precedente = actuel?.id === ligne.id && arret.quais.includes(actuel.quai) && actuel.direction;
+              const reponse = TR.data?.configure ? await trApi().suivi('passages', {ligne: ligne.id, quai: arret.quais[0]})
+                .catch(() => ({erreur: 'Connexion interrompue.'})) : {};
+              if (numero !== demande || edition !== e || !zone.contains(direction)) return;
+              const noms = reponse.directions || (reponse.passages || []).map(p => p.destination);
+              const choix = new Map(noms.filter(n => n && n !== 'Destination inconnue').map(n => [trDirection(n), n]));
+              if (precedente) choix.set(trDirection(precedente), precedente);
+              direction.replaceChildren(h('option', {value: '', text: 'Choisis une direction'}),
+                ...Array.from(choix.values(), n => h('option', {value: n, text: n})),
+                h('option', {value: '*', text: 'Saisir un autre terminus'}));
+              direction.disabled = false;
+              direction.value = precedente || (choix.size === 1 ? [...choix.values()][0] : choix.size ? '' : '*');
+              info.textContent = reponse.erreur || (choix.size ? '' : 'Aucune direction annoncée. Indique le terminus tel qu’il apparaît sur la ligne.');
+              verifier();
+            };
+            direction.onchange = verifier; manuel.oninput = verifier;
+            select.onchange = chargerDirections;
+            attente.replaceWith(h('label', {}, 'Départ', select), h('label', {}, 'Direction', direction), manuel, info, ajouter);
+            chargerDirections();
           }).catch(() => { if (attente.parentNode) { attente.remove(); erreur(); } });
         } else {
           const modes = ['RER', 'Bus', 'Train', 'Tram', 'Métro'];
@@ -16464,21 +16496,36 @@ void main(){
           h('time', {text: trHeure(a.heure)}), a.nom))));
     }
 
+    function lieuPassage(p, perime) {
+      const pos = p.position, t = Date.now();
+      if (p.annule) return null;
+      if (perime || !pos || (!pos.historique && t - pos.date >= 120000)) {
+        return h('small', {class: 'tp-absent', text: 'Position non communiquée pour ce passage'});
+      }
+      const carte = Number.isFinite(pos.lat) && Number.isFinite(pos.lon) &&
+        h('a', {target: '_blank', rel: 'noopener noreferrer', href: 'https://www.openstreetmap.org/?mlat=' + pos.lat + '&mlon=' + pos.lon + '#map=16/' + pos.lat + '/' + pos.lon,
+          text: pos.gps ? 'Voir le véhicule sur la carte' : 'Voir l’arrêt sur la carte'});
+      if (pos.de && pos.vers && pos.depart < pos.arrivee && t >= pos.depart && t < pos.arrivee) {
+        const part = (t - pos.depart) / (pos.arrivee - pos.depart);
+        return h('div', {class: 'tp-location'},
+          h('small', {text: 'Position estimée · ' + trHeure(pos.date)}),
+          h('div', {class: 'tp-rail', style: '--position:' + (100 * part) + '%', 'aria-hidden': 'true'}, h('i')),
+          h('div', {class: 'tp-ends'}, h('span', {text: pos.de}), h('span', {text: pos.vers})));
+      }
+      return h('div', {class: 'tp-location'},
+        h('small', {class: 'tp-position', text: (pos.vers ? 'Arrivée prévue · ' + pos.vers : pos.texte) + ' · ' + trHeure(pos.vers ? pos.arrivee : pos.date)}), carte);
+    }
+
     function passage(p, perime, suivi) {
       const min = Math.ceil((p.heure - Date.now()) / 60000);
-      const position = !perime && (p.position?.historique || Date.now() - p.position?.date < 120000) ? p.position : null;
       const etat = p.annule ? 'Supprimé' : min <= 1 ? 'Imminent' : min + ' min';
       const detail = [p.mission, p.quai && 'Quai ' + p.quai, !p.annule && (!p.direct || perime) && 'Horaire prévu'].filter(Boolean).join(' · ');
       return h('div', {class: 'tp-row'},
         h('div', {}, h('b', {text: p.destination}),
-          detail && h('small', {text: detail}),
-          !p.annule && h('small', {class: position ? 'tp-position' : ''},
-            position ? position.texte + ' · ' + trHeure(position.date) : 'Position indisponible',
-            position && Number.isFinite(position.lat) && Number.isFinite(position.lon) &&
-              h('a', {target: '_blank', rel: 'noopener noreferrer', href: 'https://www.openstreetmap.org/?mlat=' + position.lat + '&mlon=' + position.lon + '#map=16/' + position.lat + '/' + position.lon, text: 'Voir sur la carte'}))),
+          detail && h('small', {text: detail})),
         h('div', {class: 'tp-time'}, h('strong', {class: p.annule ? 'tp-remove' : '', text: etat}),
           h('small', {text: trHeure(p.heure)}),
-          !p.annule && !perime && p.retard > 0 && h('small', {class: 'tp-delay', text: '+' + p.retard + ' min'})), trajetPassage(p, suivi));
+          !p.annule && !perime && p.retard > 0 && h('small', {class: 'tp-delay', text: '+' + p.retard + ' min'})), lieuPassage(p, perime), trajetPassage(p, suivi));
     }
 
     function cartePassages(s) {
@@ -16487,11 +16534,13 @@ void main(){
       const perime = r?.at && Date.now() - r.at >= 90000;
       const note = !TR.data?.configure ? 'Passages en attente de la clé PRIM.' : r?.erreur || (perime ? 'Données anciennes' : r?.partiel ? 'Certains quais sont indisponibles' : '');
       return h('article', {class: 'card tp-board'},
-        h('div', {class: 'tp-bar tp-station'}, trBadge(s), h('b', {text: s.nom}),
-          trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' à ' + s.nom})),
+        h('div', {class: 'tp-bar tp-station'}, trBadge(s),
+          h('b', {}, s.nom, h('span', {class: 'tp-towards', text: '→ ' + (s.direction || 'Toutes directions')})),
+          trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' · ' + libelleSuivi(s)})),
         note && h('small', {class: 'tp-delay', text: note}),
+        r?.ligneRefusee && h('small', {class: 'tp-delay', text: 'PRIM refuse l’accès au suivi par ligne. Seuls les horaires à cet arrêt sont disponibles.'}),
         liste.length ? liste.slice(0, tout ? 12 : 3).map(p => passage(p, perime, s)) :
-          !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : 'Aucun départ annoncé à cet arrêt.'}),
+          !note && h('p', {text: !r || r.busy ? 'Recherche des passages…' : s.direction ? 'Aucun départ annoncé dans cette direction.' : 'Aucun départ annoncé à cet arrêt.'}),
         h('div', {class: 'tp-bar tp-foot'},
           h('small', {text: r?.at ? 'Mis à jour à ' + trHeure(r.at) : ''}),
           liste.length > 3 && trAction(tout ? 'Réduire' : 'Voir les ' + liste.length + ' passages', () => {
@@ -16520,7 +16569,7 @@ void main(){
         if (ancien?.busy || (!force && ancien && Date.now() - ancien.demande < 30000)) continue;
         const entree = {...ancien, busy: true, demande: Date.now()};
         tableaux.set(k, entree);
-        trApi().suivi('passages', {ligne: s.id, quai: s.quai}).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
+        trApi().suivi('passages', {ligne: s.id, quai: s.quai, direction: s.direction || ''}).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
           if (tableaux.get(k) !== entree) return;
           tableaux.set(k, {...r, demande: entree.demande});
           rendreTableaux();
@@ -16533,13 +16582,14 @@ void main(){
 
     function afficherSuivi(racine = document.querySelector('#view #tp')) {
       if (!racine) return;
-      const lignes = [...new Map(suivis.map(s => [s.id, s])).values()];
+      const lignes = suivis;
       racine.replaceChildren(...[h('div', {class: 'tp-bar tp-head'},
         h('div', {}, h('h2', {text: 'Prochains passages'}), h('small', {text: SRV_OS ? 'Île-de-France Mobilités · toutes les 30 s' : 'Données de démonstration'})),
         trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !suivis.length})),
         h('div', {class: 'tp-tabs'},
           lignes.length > 1 && trAction('Toutes', () => { filtre = ''; afficherSuivi(); }, '', {'aria-pressed': String(!filtre)}),
-          lignes.length > 1 && lignes.map(l => trAction(trNom(l), () => { filtre = l.id; afficherSuivi(); }, '', {'aria-pressed': String(l.id === filtre)})),
+          lignes.length > 1 && lignes.map(l => trAction([trBadge(l), h('span', {text: libelleSuivi(l)})],
+            () => { filtre = cleSuivi(l); afficherSuivi(); }, 'tp-filter', {'aria-pressed': String(cleSuivi(l) === filtre)})),
           trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'})),
         stockageErreur && h('p', {role: 'alert', text: 'Choix conservé uniquement pour cette session.'}),
         edition && editeur(),
@@ -16563,6 +16613,19 @@ void main(){
       #tp-refresh span{display:flex}
       #tp .tp-tabs button[aria-pressed=true],#tp .tp-primary{background:rgb(var(--c2));color:#071429;border-color:transparent;border-radius:14px}
       #tp .tp-tabs .tp-add{color:rgb(var(--c2));border-style:dashed}
+      #tp .tp-filter{display:flex;align-items:center;text-align:left;gap:8px;flex:1 1 270px;padding:6px 9px;line-height:1.35}
+      #tp .tp-towards{display:block;color:rgb(var(--c2));margin-top:3px}
+      #tp label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+      #tp .tp-edit small:empty{display:none}
+      #tp .tp-location,#tp .tp-absent{grid-column:1/-1}
+      #tp .tp-location{font-size:13px;background:rgba(var(--c1),.065);border-radius:11px;padding:9px 11px}
+      #tp .tp-location small{margin:0}
+      #tp .tp-ends{display:flex;justify-content:space-between;gap:12px}
+      #tp .tp-ends span:last-child{text-align:right}
+      #tp .tp-rail{position:relative;margin:12px 5px 10px;height:3px;background:linear-gradient(to right,rgb(var(--c2)) var(--position),rgba(var(--c1),.3) 0)}
+      #tp .tp-rail:before,#tp .tp-rail:after,#tp .tp-rail i{content:'';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--fg)}
+      #tp .tp-rail:after{left:100%}
+      #tp .tp-rail i{left:var(--position);width:14px;height:14px;background:rgb(var(--c2));border:2px solid #082844;z-index:1;box-shadow:0 0 0 4px rgba(var(--c1),.2)}
       #tp .tp-board,#tp .tp-edit{padding:0 15px;margin-bottom:12px;overflow:hidden}
       #tp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px;align-items:start}
       #tp .tp-board{margin:0}

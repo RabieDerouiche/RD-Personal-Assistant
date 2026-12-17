@@ -1160,12 +1160,19 @@
         if (service === 'arrets') return {arrets: [{nom: a, quais: [quai]}, {nom: b, quais: ['Q:999']}]};
         if (mode === 'erreur') return {erreur: 'Passages indisponibles.'};
         const at = Date.now(), cycle = debut + Math.floor((at - debut) / 360000) * 360000;
-        return {at, passages: [3, 9, 15, 21, 27].map((minutes, i) => ({
-          id: code + '-' + i, trajet: i === 3 ? [] : [params.quai === quai ? a : b, c, params.quai === quai ? b : a].map((nom, j) => ({nom, heure: cycle + (minutes + (code === 'A' ? 2 : 0) + j * 5) * 60000})),
-          heure: cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000,
-          destination: params.quai === quai ? b : a, quai: i % 2 + 1, retard: i === 1 ? 2 : 0,
-          direct: i < 3, annule: i === 3, position: i < 2 ? {texte: i ? 'Prochain arrêt estimé · ' + c : 'À quai · ' + (params.quai === quai ? a : b), date: at} : null
-        })).filter(p => p.heure > at)};
+        const origine = params.quai === quai ? a : b;
+        const directions = [params.quai === quai ? b : a];
+        if (code === 'A' && params.quai === quai) directions.push('Marne-la-Vallée – Chessy');
+        const passages = [3, 9, 15, 21, 27].map((minutes, i) => {
+          const destination = directions[i % directions.length], heure = cycle + (minutes + (code === 'A' ? 2 : 0)) * 60000;
+          return {
+            id: code + '-' + i, trajet: i === 3 ? [] : [origine, c, destination].map((nom, j) => ({nom, heure: heure + j * 300000})),
+            heure, destination, quai: i % 2 + 1, retard: i === 1 ? 2 : 0,
+            direct: i < 3, annule: i === 3, position: i === 0 ? {texte: 'À quai · ' + origine, date: at}
+              : i === 1 ? {de: c, vers: origine, depart: at - 120000, arrivee: heure, date: at} : null
+          };
+        }).filter(p => p.heure > at && (!params.direction || p.destination === params.direction));
+        return {at, directions, passages};
       },
       lire: () => Promise.resolve(cloneTrafic()),
       verifier: () => {

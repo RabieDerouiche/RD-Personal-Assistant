@@ -672,6 +672,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 Achats › Commandes montre l’article du vendeur en priorité, puis le contenu indiqué par le transporteur. En l’absence de description, la carte affiche « Contenu à identifier », la date de l’avis et le suivi disponible. « Identifier » ouvre le mail, permet de donner un nom au colis ou de le rattacher à un achat en cours. Depuis chaque fiche active, « Renommer ou fusionner » donne le même choix. Il faut confirmer avant de regrouper les deux fiches.
 
 Le segment 135 couvre la carte sans contenu, le nom, le choix de la seconde commande, la confirmation et la fusion proposée dans Pour moi. Ces contrôles utilisent des données fictives.
+### 0.199.0 — Direction et localisation des départs dans Trafic
+
+- Les cartes et filtres affichent la ligne, le départ et le terminus choisi. On peut enregistrer plusieurs directions depuis la même gare. Le serveur filtre les courses avant de limiter les résultats. Les anciens suivis se précisent avec « Modifier ».
+- La [requête par ligne de PRIM](https://prim.iledefrance-mobilites.fr/fr/apis/idfm-ivtr-requete_ligne) fournit les passages de chaque course. La [requête à l’arrêt](https://prim.iledefrance-mobilites.fr/fr/aide-et-contact/documentation/prise-en-main-des-api/prise-en-main-des-api-prochains-passages/identification-des-objets) utilise la zone de gare pour la SNCF. Un repère situe le véhicule entre deux arrêts quand des horaires cohérents le permettent. L’écran distingue les estimations, le GPS et les arrêts signalés.
+- Tests avec des réponses SIRI simulées et le segment mobile 150. La disponibilité des données par transporteur et les droits de la clé de production restent à confirmer.
+
 ### 0.196.0 — Trafic, prochains passages en Île-de-France
 
 - La page `#trafic` affiche les départs par ligne et arrêt, les temps d’attente, les destinations, les quais, les retards et les suppressions disponibles. La liste est enregistrée sur l’appareil, séparément pour la maquette et le serveur. Elle démarre avec le T13 et le RER A à leur terminus commun. Les alertes automatiques existantes restent indépendantes.
