@@ -4728,10 +4728,10 @@ void main(){
   function radMois(m) {
     const max = Math.max(1, ...m.postes.map((p) => p.montant || 0)), pc = radPct(m.total, m.precedent), complet = m.totalCourantes != null, ev = m.evolution || [], evMax = Math.max(1, ...ev.map((e) => e.total || 0));
     return h('div', {class: 'stack rad-mois'},
-      h('p', {class: 'lead'}, radNw((m.libelle ? 'En ' + m.libelle + ' : ' : '') + radEur(m.total) + (m.precedent ? ', contre ' + radEur(m.precedent) + (m.precedentLibelle ? ' en ' + m.precedentLibelle : ' le mois précédent') + (pc == null ? '' : ' (' + (pc > 0 ? '+' : '') + pc + ' %)') : '') + '.')),
-      complet && m.totalCourantes ? h('p', {class: 'muted rad-mois-dont'}, radNw('Soit ' + radEur(m.totalFixes) + ' de prélèvements et environ ' + radEur(m.totalCourantes) + ' de dépenses courantes (estimé).' + (m.reel ? ' Tu as noté ' + radEur(m.reel) + ' de dépenses courantes ce mois-ci.' : ''))) : null,
-      complet ? (m.paie ? h('section', {class: 'card rad-vivre' + (m.resteAVivre < 0 ? ' is-bad' : '')}, h('small', {class: 'rad-k', text: 'Reste à vivre ce mois-ci'}), h('b', {class: 'rad-big', text: radEur(m.resteAVivre)}),
-          h('p', {class: 'muted'}, radNw('Ta paie de ' + radEur(m.paie) + ', moins ' + radEur(m.total) + ' de dépenses prévues (' + Math.round(m.total / m.paie * 100) + '\u00a0% de ta paie).' + (m.resteAVivre < 0 ? ' Tes dépenses prévues dépassent ta paie.' : ''))),
+      h('p', {class: 'lead'}, radPhrase((m.libelle ? 'En ' + m.libelle + ' : ' : '') + radResumeEur(m.total) + (m.precedent ? ', contre ' + radResumeEur(m.precedent) + (m.precedentLibelle ? ' en ' + m.precedentLibelle : ' le mois précédent') + (pc == null ? '' : ' (' + (pc > 0 ? '+' : '') + pc + ' %)') : '') + '.')),
+      complet && m.totalCourantes ? h('p', {class: 'muted rad-mois-dont'}, radPhrase('Soit ' + radResumeEur(m.totalFixes) + ' de prélèvements et environ ' + radResumeEur(m.totalCourantes) + ' de dépenses courantes (estimé).' + (m.reel ? ' Tu as noté ' + radResumeEur(m.reel) + ' de dépenses courantes ce mois-ci.' : ''))) : null,
+      complet ? (m.paie ? h('section', {class: 'card rad-vivre' + (m.resteAVivre < 0 ? ' is-bad' : '')}, h('small', {class: 'rad-k', text: 'Reste à vivre ce mois-ci'}), h('b', {class: 'rad-big'}, radValeur(radResumeEur(m.resteAVivre))),
+          h('p', {class: 'muted'}, radPhrase('Ta paie de ' + radResumeEur(m.paie) + ', moins ' + radResumeEur(m.total) + ' de dépenses prévues (' + Math.round(m.total / m.paie * 100) + '\u00a0% de ta paie).' + (m.resteAVivre < 0 ? ' Tes dépenses prévues dépassent ta paie.' : ''))),
           h('button', {type: 'button', class: 'btn ghost sm', onclick: radPaieSheet}, 'Changer le montant de ma paie'))
         : h('section', {class: 'card rad-vivre is-vide'}, h('small', {class: 'rad-k', text: 'Reste à vivre'}), h('p', {class: 'muted', text: 'Donne le montant de ta paie : JARVIS te dira ce qu’il te reste une fois tout payé. Il reste sur ton serveur.'}),
           h('button', {type: 'button', class: 'btn sm main', onclick: radPaieSheet}, 'Donner le montant de ma paie'))) : null,
@@ -4763,6 +4763,25 @@ void main(){
   const RAD_FX = {jusqua: 'paie'};
   try { Object.assign(RAD_FX, JSON.parse(localStorage.getItem('jarvis.radar.reste') || '{}')); } catch (e) { /* rien */ }
   const radFxSave = () => { try { localStorage.setItem('jarvis.radar.reste', JSON.stringify(RAD_FX)); } catch (e) { /* rien */ } };
+  /* Confidentialité du résumé uniquement. Le texte masqué ne contient aucun chiffre du montant. */
+  const RAD_MASQUE = 'Montant masqué';
+  const radResumeEur = (n) => RAD_FX.masquer ? RAD_MASQUE : radEur(n);
+  const radValeur = (v) => v === RAD_MASQUE
+    ? h('span', {class: 'rad-flou'}, h('span', {class: 'sr', text: RAD_MASQUE}))
+    : v;
+  const radPhrase = (t) => RAD_FX.masquer ? t.split(RAD_MASQUE).flatMap((part, i) => i ? [radValeur(RAD_MASQUE), part] : [part]) : radNw(t);
+  ICONS.oeil = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+  ICONS.oeilBarre = ICONS.oeil + '<path d="M3 3l18 18"/>';
+  function radConfidentialite() {
+    const label = (RAD_FX.masquer ? 'Afficher' : 'Masquer') + ' les montants du résumé Argent';
+    return h('button', {type: 'button', class: 'rad-prive', 'aria-label': label, title: label,
+      html: icon(RAD_FX.masquer ? 'oeilBarre' : 'oeil', 21), onclick: () => {
+        RAD_FX.masquer = !RAD_FX.masquer;
+        radFxSave();
+        renderView(true);
+        document.querySelector('#view .rad-prive')?.focus({preventScroll: true});
+      }});
+  }
   const radGet = (d, k, def) => (!radAPI() && RAD_FX[k]) || (d && d[RAD_KEY[k]]) || def;
   function radPut(k, v) {
     if (RAD.data) RAD.data[RAD_KEY[k]] = v;
@@ -4973,15 +4992,15 @@ void main(){
   const radParMois = (x) => radC(radMontantMois(x)) * (x.rythme === 'annuel' ? 1 : x.rythme === 'trimestriel' ? 4 : 12) / 12 / 100;
   function radHero(R, d, al, soon) {
     const tot = R.tReste + R.tDeja, pc = tot ? Math.round(R.tDeja / tot * 100) : 0, nx = R.reste[0];
-    return h('section', {class: 'card shop-hero rad-hero'}, h('span', {class: 'rad-coin', html: icon('euro', 24)}),
+    return h('section', {class: 'card shop-hero rad-hero'}, radConfidentialite(),
       h('div', {class: 'rad-hero-tx'},
         h('small', {class: 'rad-k', text: R.mois ? 'Reste à payer d’ici la fin du mois (' + radJour(R.fin) + ')' : 'Reste à payer d’ici ta paie ' + radPaieFin(R)}),
-        h('b', {class: 'rad-big', text: radEur(R.tTout)}),
-        R.tCourant ? h('small', {class: 'rad-k rad-dont'}, radNw('dont environ ' + radEur(R.tCourant) + ' de dépenses courantes (courses, essence…) et ' + radEur(R.tReste) + ' de prélèvements')) : null,
-        h('p', {class: R.fx.length ? '' : 'rad-vide'}, radNw(!R.fx.length ? 'Rien de validé pour l’instant : ce total ne compte que tes dépenses fixes validées. ' + ((d.propositions || []).length ? 'Valide plus bas celles trouvées dans tes mails, et ajoute les autres (crédit, mutuelle…).' : 'Ajoute-les plus bas (crédit, mutuelle, abonnements…).')
-          : nx ? R.reste.length + (R.reste.length > 1 ? ' prélèvements' : ' prélèvement') + ' · prochain : ' + nx.x.service + ', ' + radQuand(nx.date, R.t) + ', ' + (nx.x.estime ? 'environ ' : '') + radEur(nx.x.montant) : 'Plus aucun prélèvement fixe d’ici là.')),
+        h('b', {class: 'rad-big'}, radValeur(radResumeEur(R.tTout))),
+        R.tCourant ? h('small', {class: 'rad-k rad-dont'}, radPhrase('dont environ ' + radResumeEur(R.tCourant) + ' de dépenses courantes (courses, essence…) et ' + radResumeEur(R.tReste) + ' de prélèvements')) : null,
+        h('p', {class: R.fx.length ? '' : 'rad-vide'}, radPhrase(!R.fx.length ? 'Rien de validé pour l’instant : ce total ne compte que tes dépenses fixes validées. ' + ((d.propositions || []).length ? 'Valide plus bas celles trouvées dans tes mails, et ajoute les autres (crédit, mutuelle…).' : 'Ajoute-les plus bas (crédit, mutuelle, abonnements…).')
+          : nx ? R.reste.length + (R.reste.length > 1 ? ' prélèvements' : ' prélèvement') + ' · prochain : ' + nx.x.service + ', ' + radQuand(nx.date, R.t) + ', ' + (nx.x.estime ? 'environ ' : '') + radResumeEur(nx.x.montant) : 'Plus aucun prélèvement fixe d’ici là.')),
         h('div', {class: 'rad-prog', role: 'img', 'aria-label': pc + ' % des dépenses fixes de la période déjà prélevées'}, h('i', {style: 'width:' + pc + '%'})),
-        h('small', {class: 'rad-prog-l'}, radNw('Déjà prélevé ' + (R.mois || !R.P.prev ? 'depuis le 1er ' + RAD_MOIS[R.t.getMonth()] : 'depuis ta paie du ' + radJour(R.P.prev)) + ' : ' + radEur(R.tDeja))),
+        h('small', {class: 'rad-prog-l'}, radPhrase('Déjà prélevé ' + (R.mois || !R.P.prev ? 'depuis le 1er ' + RAD_MOIS[R.t.getMonth()] : 'depuis ta paie du ' + radJour(R.P.prev)) + ' : ' + radResumeEur(R.tDeja))),
         R.rev.defaut ? h('button', {type: 'button', class: 'mchip is-amber rad-paie-defaut', onclick: radPaieSheet}, 'Paie supposée le 28 : règle-la') : null,
         h('div', {class: 'seg rad-to', role: 'group', 'aria-label': 'Jusqu’à quand'}, [['paie', 'Jusqu’à ma paie'], ['mois', 'Jusqu’à la fin du mois']].map(([k, l]) =>
           h('button', {type: 'button', 'aria-pressed': String((R.mois ? 'mois' : 'paie') === k), onclick: () => { RAD_FX.jusqua = k; radFxSave(); renderView(true); }}, l))),
@@ -4989,7 +5008,7 @@ void main(){
           h('span', {class: 'mchip', text: soon.length + (soon.length > 1 ? ' échéances' : ' échéance') + ' sous 7 jours'}),
           /* 0.68.0 : ce qui reste de ses paiements en plusieurs fois (souvent après sa paie, donc hors du reste à payer) : un appui y mène */
           radActifs(d).length ? h('button', {type: 'button', class: 'mchip rad-chip-plans', onclick: () => { RAD.f = 'fixes'; renderView(true); setTimeout(() => { const e = document.querySelector('.rad-plans'); if (e) e.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 80); }},
-            'En plusieurs fois : ' + radEur(radActifs(d).reduce((t, p) => t + radC(p.reste), 0) / 100)) : null,
+            'En plusieurs fois : ', radValeur(radResumeEur(radActifs(d).reduce((t, p) => t + radC(p.reste), 0) / 100))) : null,
           h('span', {class: 'mchip', text: 'lu ' + radLu(d.maj)}))));
   }
   /* 0.73.0 — B1 : les dépenses fixes encore en cours (une dépense finie hier ne compte ni dans la liste ni dans « Fixes (N) ») */
@@ -5144,7 +5163,11 @@ void main(){
         h('p', {class: 'muted rad-cr-aide', text: 'Facultatif. Gardé sur ton serveur seulement : jamais dans Pilotage, chez les bots ni dans la mémoire de JARVIS.'}),
         h('button', {type: 'submit', class: 'btn main'}, 'Enregistrer'))});
   }
-  document.head.append(h('style', {text: '.rad-hero .rad-coin{align-self:flex-start;flex:0 0 44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--accent);border:1px solid var(--line);background:var(--glass)}'
+  document.head.append(h('style', {text: '.rad-prive{cursor:pointer;align-self:flex-start;flex:0 0 44px;width:44px;height:44px;padding:0;border-radius:14px;display:grid;place-items:center;color:var(--accent);border:1px solid var(--line);background:var(--glass)}'
+    + '.rad-flou,.hud-ro .rad-flou,.orb-foc .rad-flou{display:inline-block;white-space:nowrap;vertical-align:baseline;line-height:1;font-size:inherit;color:inherit;overflow:visible;margin:0}'
+    + '.rad-flou::before{content:"";display:inline-block;width:3.1em;height:.72em;margin:0 .34em 0 .1em;background:linear-gradient(90deg,currentColor 12%,transparent 19%,currentColor 25% 35%,transparent 43%,currentColor 49% 56%,transparent 63% 67%,currentColor 71% 78%,transparent 83%,currentColor 90%);border-radius:.2em;filter:blur(.2em);opacity:.75}'
+    + '.rad-flou::after{content:"€"}'
+    + '.esp-tile.esp-argent{padding:0;align-content:stretch;min-width:0}.esp-argent .esp-ouvrir{display:grid;align-content:start;gap:inherit;padding:14px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:none;border:0;border-radius:inherit}.esp-argent .rad-prive{position:absolute;top:8px;right:8px;z-index:3}.esp-argent .esp-sig{right:60px;pointer-events:none}'
     + '.rad-hero{margin-bottom:0}.rad-hero p{margin:4px 0 8px;color:var(--muted);font-size:13.5px}.rad-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:0;box-sizing:border-box}.rad-seg::-webkit-scrollbar{display:none}.rad-seg button{flex:0 0 auto;padding:0 12px}'
     + '.rad-amt{margin:2px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rad-amt b{font:600 17px var(--display)}.rad-up{font:600 12.5px var(--sans);color:#fde68a}'
     + '.rad-due.is-soon .ech-date b{color:#fde68a}.rad-due.is-kept{opacity:.72}.rad-al-h{display:flex;gap:10px;align-items:center}'
@@ -5199,14 +5222,19 @@ void main(){
     + '.esp-lead{color:var(--muted);margin:0 0 12px}'}));
   const escH = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   VIEWS.espaces = (el) => {
-    const tile = (id, ic, name, v, sub, o) => { o = o || {}; const b = h('button', {type: 'button', class: 'esp-tile' + (o.amb ? ' amb' : ''), 'data-go': id, onclick: () => go(id)}, h('span', {class: 'esp-ic', html: icon(ic, 18)}), h('span', {class: 'esp-n', text: name}), h('b', {class: 'esp-v', text: v}), h('span', {class: 'esp-s', html: sub}));
+    const tile = (id, ic, name, v, sub, o = {}) => {
+      const attrs = {class: 'esp-tile' + (o.amb ? ' amb' : ''), 'data-go': id};
+      const b = h('button', {type: 'button', onclick: () => go(id), ...(o.action ? {class: 'esp-ouvrir'} : attrs)},
+        h('span', {class: 'esp-ic', html: icon(ic, 18)}), h('span', {class: 'esp-n', text: name}), h('b', {class: 'esp-v'}, radValeur(v)), h('span', {class: 'esp-s', html: sub}));
+      /* La tuile reste dans la grille, avec deux boutons indépendants. */
+      if (o.action) return h('div', {...attrs, class: attrs.class + ' esp-argent'}, b, o.action);
       if (o.photo) o.photo((url) => { if (!url || b.querySelector('img')) return; b.classList.add('pic'); b.prepend(h('img', {src: url, alt: '', decoding: 'async'})); });
       return b; };
     const T = [];
     /* Argent (le Radar) */
     if (radOn()) {
       radLoad(); const d = RAD.data, R = d ? radReste(d) : null, nv = d ? (d.propositions || []).length : 0;
-      T.push(tile('argent', 'euro', 'Argent', R ? radEur(R.tTout) : 'Radar', R ? (R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie') + (nv ? ', <b>' + nv + ' à valider</b>' : '') : 'lecture de tes mails…', {amb: nv > 0}));
+      T.push(tile('argent', 'euro', 'Argent', R ? radResumeEur(R.tTout) : 'Radar', R ? (R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie') + (nv ? ', <b>' + nv + ' à valider</b>' : '') : 'lecture de tes mails…', {amb: nv > 0, action: radConfidentialite()}));
     }
     /* Achats */
     const live = S.ach.filter((f) => !['achete', 'retire'].includes(famState(f))), hot = live.filter((f) => ACH_HOT.includes(famState(f)));
@@ -9089,11 +9117,11 @@ void main(){
     const tOf = (a) => { const m = String(a.time || '').match(/(\d{1,2})h(\d{2})?/); return m ? +m[1] + (+m[2] || 0) / 60 : null; };
     const next = today.filter((a) => tOf(a) != null && tOf(a) > nowH).sort((a, b) => tOf(a) - tOf(b))[0];
     const pm = pourMoiN(), urg = D.dem.filter((d) => d.due != null && d.due <= 2).length;
-    const ro = (pos, act, k, b, sub, amb) => h('button', {type: 'button', class: 'hud-ro q-' + pos + (amb ? ' amb' : ''), 'data-k': k, onclick: act}, h('small', {text: k}), h('b', {text: b}), h('span', {text: sub}));
+    const ro = (pos, act, k, b, sub, amb) => h('button', {type: 'button', class: 'hud-ro q-' + pos + (amb ? ' amb' : ''), 'data-k': k, onclick: act}, h('small', {text: k}), h('b', {}, radValeur(b)), h('span', {text: sub}));
     const metB = ml ? (ml.match(/-?\d+°/) || [''])[0] || ml.split(' · ')[0] : '', metS = ml ? ml.replace(/^-?\d+° · /, '') : 'Afficher la météo';
     let argB = null, argS = '';
     const argOn = typeof radOn === 'function' && radOn(), ko = SRV_OS && !SNAP && hudKo(), wait = SRV_OS && !SNAP && !ko;   /* 0.59.0 : données pas encore lues ; 0.73.0 : ou illisibles */
-    if (argOn) { radLoad(); const R = RAD.data ? radReste(RAD.data) : null; if (R) { argB = radEur(R.tTout); argS = R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie'; } }
+    if (argOn) { radLoad(); const R = RAD.data ? radReste(RAD.data) : null; if (R) { argB = radResumeEur(R.tTout); argS = R.mois ? 'd’ici la fin du mois' : 'd’ici ta paie'; } }
     const deals = (S.ach || []).filter((f) => ['achat', 'bon'].includes(famState(f)));
     const core = h('div', {class: 'hud-core'}, HUD.g ? HUD.g.el : C('claude', 150).el, h('svg', {class: 'hud-lines', 'aria-hidden': 'true'}),
       ko ? ro('tl', () => go('agenda'), 'AGENDA', '—', 'lecture impossible') : wait ? ro('tl', () => go('agenda'), 'AGENDA', '…', 'lecture de l’agenda') : ro('tl', () => go('agenda'), 'AGENDA', today.length + ' rendez-vous', next ? next.time + ' ' + next.title : today.length ? 'fini pour aujourd’hui' : 'journée libre'),
@@ -13064,14 +13092,14 @@ void main(){
     const RH = {tout: false, ouvert: ''};
     function radDepense(m) {
       const d = m.depense; if (!d) return null;
-      const parts = [[d.fixes, 'de dépenses fixes déjà passées', d.nFixes], [d.plans, 'd’échéances de paiements en plusieurs fois', d.nPlans], [d.courantes, d.nBudget ? 'de dépenses courantes (notées, ou comptées d’après ton budget pour ce qui est écoulé et pas noté : ' + radEur(d.courantesBudget) + ')' : 'de dépenses courantes notées', d.nNotes]].filter((x) => x[0] > 0 || x[2] > 0);   /* 0.99.0 : un budget pas noté compte pour ses semaines écoulées */
-      const dits = parts.map(([v, l, n]) => radEur(v) + ' ' + l + ' (' + n + ')');
+      const parts = [[d.fixes, 'de dépenses fixes déjà passées', d.nFixes], [d.plans, 'd’échéances de paiements en plusieurs fois', d.nPlans], [d.courantes, d.nBudget ? 'de dépenses courantes (notées, ou comptées d’après ton budget pour ce qui est écoulé et pas noté : ' + radResumeEur(d.courantesBudget) + ')' : 'de dépenses courantes notées', d.nNotes]].filter((x) => x[0] > 0 || x[2] > 0);   /* 0.99.0 : un budget pas noté compte pour ses semaines écoulées */
+      const dits = parts.map(([v, l, n]) => radResumeEur(v) + ' ' + l + ' (' + n + ')');
       const phrase = dits.length ? 'Soit ' + (dits.length > 1 ? dits.slice(0, -1).join(', ') + ' et ' : '') + dits[dits.length - 1] + '.' : 'Rien de passé ni de noté pour l’instant.';
       const jq = d.jusqua ? ' Les dépenses fixes sont comptées jusqu’à hier (' + radDate(d.jusqua) + ') : celles d’aujourd’hui sont encore dans le reste à payer.' : ' Aucune dépense fixe n’est encore passée ce mois-ci.';
       const lignes = (d.lignes || []).slice().reverse();
       const sorte = (l) => (l.sorte === 'courante' ? (l.budget ? 'Dépense courante · d’après ton budget, pas notée' : l.fait ? 'Dépense courante · cochée « Fait ce mois-ci »' : 'Dépense courante · notée') : l.sorte === 'plan' ? 'Paiement en plusieurs fois' : (l.poste || 'Dépense fixe')) + (l.estime ? ' · montant estimé' : '');
-      return h('section', {class: 'card rad-depense'}, h('small', {class: 'rad-k', text: 'Déjà dépensé en ' + moisLong(d.mois)}), h('b', {class: 'rad-big', text: radEur(d.total)}),
-        h('p', {class: 'muted'}, radNw(phrase + jq)),
+      return h('section', {class: 'card rad-depense'}, h('small', {class: 'rad-k', text: 'Déjà dépensé en ' + moisLong(d.mois)}), h('b', {class: 'rad-big'}, radValeur(radResumeEur(d.total))),
+        h('p', {class: 'muted'}, radPhrase(phrase + jq)),
         lignes.length ? h('details', {class: 'rad-dep-det'}, h('summary', {text: 'Le détail (' + lignes.length + ')'}), h('div', {class: 'rad-dep-l'}, lignes.map((l) => h('div', {class: 'rad-dep-r'},
           h('span', {class: 'rad-evo-m', text: radDate(l.date)}), h('span', {class: 'rad-dep-s'}, h('b', {text: l.service}), h('small', {text: sorte(l)})), h('b', {class: 'rad-evo-v nw', text: radEur(l.montant)}))))) : null);
     }
@@ -13125,7 +13153,7 @@ void main(){
     radHero = function (R, d) {
       const el = RHO93.apply(this, arguments), dep = d && d.mois && d.mois.depense, pl = el && el.querySelector('.rad-prog-l');
       if (dep && pl) pl.after(h('button', {type: 'button', class: 'rad-deja-mois', onclick: () => { RAD.f = 'mois'; renderView(true); setTimeout(() => { const e = document.querySelector('.rad-depense'); if (e) e.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 80); }},
-        radNw('Déjà dépensé en ' + moisLong(dep.mois) + ' : ' + radEur(dep.total)), h('span', {'aria-hidden': 'true', text: ' ›'})));
+        radPhrase('Déjà dépensé en ' + moisLong(dep.mois) + ' : ' + radResumeEur(dep.total)), h('span', {'aria-hidden': 'true', text: ' ›'})));
       return el;
     };
 
@@ -13654,7 +13682,7 @@ void main(){
         { const m = performance.now(); if (!GST.ne) GST.ne = m; if (m - GST.ne < 1700) { core.classList.add('nait'); core.style.setProperty('--nd', (150 - Math.round(m - GST.ne)) + 'ms'); } }
         const ping = h('i', {class: 'orb-ping', 'aria-hidden': 'true'});
         let glisse = false;
-        const chips = items.map((it) => h('button', {type: 'button', class: 'orb-c' + (it.amb ? ' amb' : ''), 'data-k': it.k, onclick: (ev) => { if (glisse) { ev.preventDefault(); return; } it.act(); }}, h('small', {text: it.k}), h('b', {text: it.b})));
+        const chips = items.map((it) => h('button', {type: 'button', class: 'orb-c' + (it.amb ? ' amb' : ''), 'data-k': it.k, onclick: (ev) => { if (glisse) { ev.preventDefault(); return; } it.act(); }}, h('small', {text: it.k}), h('b', {}, radValeur(it.b))));
         core.append(svg, ping, ...chips);
         try { globeNeuf(core); } catch (e) { /* le globe d'aujourd'hui reste */ }
         const foc = h('button', {type: 'button', class: 'orb-foc', 'aria-live': 'polite', onclick: () => { const it = items[ORB.front]; if (it) it.act(); }});
@@ -13670,7 +13698,7 @@ void main(){
         const auPoint = (i) => { const it = items[i]; if (!it) return; ORB.front = i;
           chips.forEach((c, k) => c.classList.toggle('is-front', k === i));
           foc.className = 'orb-foc'; teinter();
-          foc.replaceChildren(h('small', {text: it.k}), h('b', {text: it.b}), it.sub ? h('span', {text: ' — ' + it.sub}) : null, h('i', {text: '›'}));
+          foc.replaceChildren(h('small', {text: it.k}), h('b', {}, radValeur(it.b)), it.sub ? h('span', {text: ' — ' + it.sub}) : null, h('i', {text: '›'}));
           if (!reduit) { void foc.offsetWidth; foc.classList.add('va'); ping.classList.remove('va'); void ping.offsetWidth; ping.classList.add('va'); } };
         if (MODE !== '1') { let pris = false; try { autreMoteur({core, svg, e1, e2, e3, ping, chips, items, auPoint, reduit, glisser: (v) => { glisse = v; }}); pris = true; } catch (e) { pris = false; } if (pris) return; }   /* un essai de mouvement prend la main ; en cas d'erreur, l'orbite d'aujourd'hui */
         let geo = '';

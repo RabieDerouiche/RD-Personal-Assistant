@@ -1095,6 +1095,47 @@ srv.listen(0, async () => {
         const t = await p.evaluate(() => [...document.querySelectorAll('#view .mchips')].map((x) => x.innerText.replace(/\s+/g, ' ')).join(' | '));
         ok('Sorties : un prix écrit en phrase donne son premier montant (« 18 € TTC au guichet », pas « 186 320 € »), 0 € = « Gratuit », trajet en une ligne', /18 € TTC au guichet/.test(t) && !/186/.test(t) && /Gratuit/.test(t) && /Voiture 9 min \(5,7 km\) · transports 14 min/.test(t) && !/rome2rio/i.test(t), t.slice(0, 200)); }
     });
+    await seg(196, async () => {
+      const q = await pageWith({}, '#espaces');
+      const tuile = '#view .esp-tile[data-go="argent"]', montant = tuile + ' .esp-v', oeil = '#view .rad-prive';
+      const total = await q.textContent(montant);
+      await q.tap(oeil);
+      ok('Argent : toucher l’œil masque le total sans quitter Espaces', q.url().endsWith('#espaces') && /\d/.test(total) && !/\d/.test(await q.textContent(montant)));
+      const flou = (sel) => q.evaluate((s) => {
+        const e = document.querySelector(s + ' .rad-flou');
+        return !!e && getComputedStyle(e, '::before').filter.startsWith('blur(') && e.offsetWidth > 0;
+      }, sel);
+      ok('Argent : le montant de la tuile est flouté', await flou(montant));
+      await q.screenshot({path: path.join(SH, 'argent-prive-espaces.png')});
+      await q.tap(tuile);
+      await calme(q);
+      const resume = '#view .rad-hero';
+      const masque = async () => {
+        const t = await q.textContent(resume);
+        return !/\d\s*€/.test(t) && await flou(resume + ' .rad-big') && await flou(resume + ' .rad-deja-mois');
+      };
+      ok('Argent : reste, prélèvements et dépenses masqués en entrant', await masque());
+      await q.screenshot({path: path.join(SH, 'argent-prive.png')});
+      await q.reload(); await prete(q);
+      ok('Argent : la confidentialité est gardée au rechargement', await masque());
+      await q.tap(resume + ' .rad-deja-mois');
+      await calme(q);
+      ok('Argent : les totaux du mois restent masqués', await q.evaluate(() => {
+        const montants = [...document.querySelectorAll('#view .rad-mois .rad-big')];
+        return montants.length > 0 && montants.every((b) => /Montant masqué/.test(b.textContent));
+      }));
+      await q.tap(oeil); await calme(q);
+      ok('Argent : l’œil du résumé réaffiche les montants', await q.textContent(resume + ' .rad-big') === total && /\d/.test(await q.textContent(resume + ' .rad-deja-mois .nw')));
+      await q.tap('.tab[data-tab="espaces"]');
+      await jusqua(q, (t) => document.querySelector('#view .esp-argent .esp-v')?.textContent === t, total);
+      ok('Argent : le même choix s’applique à la tuile', await q.textContent(montant) === total);
+      await q.tap(tuile); await calme(q);
+      await q.tap(oeil); await calme(q);
+      ok('Argent : le résumé peut aussi activer le masquage', await masque());
+      await q.tap('.tab[data-tab="accueil"]'); await calme(q);
+      ok('Argent : le reste à payer est aussi masqué sur l’accueil', await q.evaluate(() => /Montant masqué/.test(document.querySelector('#view .hud-ro[data-k="ARGENT"] b')?.textContent)));
+      await q.context().close();
+    });
     await seg(39, async () => {
       /* Radar (maquette du 21/11/2026, rubrique Argent) : prélèvements à venir, alertes, abonnements, total du mois, conseil Navigo ; données d'exemple */
       { p = await page('#argent');
