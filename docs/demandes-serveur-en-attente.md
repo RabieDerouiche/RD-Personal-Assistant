@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 18/12/2026, à « Serveur JARVIS 5 », après la fusion) : demande groupée nᵒ 31, JARVIS 0.208.0 et la note du forfait mobile (sorte `mobile` de hermes-portail ; `docs/hermes-portail.md`, « Le forfait mobile »).** Le texte complet (opérateur, adresses, réglages) part seulement dans la session du serveur, pas ici.
+**ENVOYÉE (Claude, 18/12/2026, 12 h 32, Paris, à « Serveur JARVIS 5 » ; main au commit `bceb5a2`, PR #548) : demande groupée nᵒ 31, JARVIS 0.208.0 et la note du forfait mobile (sorte `mobile` de hermes-portail ; `docs/hermes-portail.md`, « Le forfait mobile »).** Le texte complet (opérateur, adresses, réglages) part seulement dans la session du serveur, pas ici.
 - Étape 0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis` ; `git -C /root/rd pull --ff-only` ; `install.sh` du portail depuis `/root/rd`. Contrôle : 0.208.0 servie, sorte `mobile` reconnue.
 - Étape 1 : `note-mobile.conf` et son modèle de champs (root 600), copiés de ceux de la box ; contrôle : le mail qui annonce la facture de décembre est trouvé.
 - Étape 2 : il enregistre lui-même son identifiant dans Termius (`sudo hermes-portail enregistrer`).
