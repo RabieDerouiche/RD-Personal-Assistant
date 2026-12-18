@@ -12,7 +12,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-**Espaces et Commandes, 0.206.0 (18/12/2026)**. Commandes a sa propre page. Le rapprochement vendeur et plateforme est automatique, y compris pour les achats déjà validés. Installation sur le serveur privé et contrôle des fiches réelles à confirmer.
+**Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 

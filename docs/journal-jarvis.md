@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.209.0 — Les illustrations d’Espaces et la carte Argent (18/12/2026)
+
+- Les seize rubriques ont chacune une illustration en couleur, intégrée à la page. Les favoris reprennent leur palette. Voyages garde la photo de la destination.
+- Argent s’aligne sur les autres lignes et conserve son portefeuille en favori. Le montant reste masqué à l’ouverture. L’œil et l’ouverture du résumé ont chacun leur bouton.
+- Le banc mobile contrôle le décodage des seize icônes et les trois formats d’Argent, dont le petit favori sur 320 px.
+
 ### 0.206.0 — Espaces et Commandes (18/12/2026)
 
 - Espaces regroupe les rubriques par usage. On peut rechercher une rubrique et choisir jusqu’à trois favoris sur l’appareil. Les montants masqués le restent. Dans une rubrique, le glissement depuis le bord gauche revient à Espaces sans quitter Jarvis.
