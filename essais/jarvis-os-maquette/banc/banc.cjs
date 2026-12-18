@@ -1097,6 +1097,49 @@ srv.listen(0, async () => {
         const t = await p.evaluate(() => [...document.querySelectorAll('#view .mchips')].map((x) => x.innerText.replace(/\s+/g, ' ')).join(' | '));
         ok('Sorties : un prix écrit en phrase donne son premier montant (« 18 € TTC au guichet », pas « 186 320 € »), 0 € = « Gratuit », trajet en une ligne', /18 € TTC au guichet/.test(t) && !/186/.test(t) && /Gratuit/.test(t) && /Voiture 9 min \(5,7 km\) · transports 14 min/.test(t) && !/rome2rio/i.test(t), t.slice(0, 200)); }
     });
+    await seg(209, async () => {
+      const q = await pageWith({grokOff: true, registre: true, commandes: true}, '#espaces');
+      await calme(q);
+      const visuels = await q.evaluate(async () => {
+        const tiles = [...document.querySelectorAll('#view .esp-tile')];
+        const fonds = tiles.map(t => getComputedStyle(t.querySelector('.esp-ic')).backgroundImage);
+        const images = await Promise.all(fonds.map(async fond => {
+          const image = new Image();
+          image.src = fond.slice(5, -2);
+          try { await image.decode(); return image.naturalWidth > 0; } catch { return false; }
+        }));
+        return {total: tiles.length, distincts: new Set(fonds).size, lisibles: images.filter(Boolean).length};
+      });
+      ok('Espaces, une illustration distincte et lisible pour chaque espace', visuels.total >= 16 &&
+        visuels.total === visuels.distincts && visuels.total === visuels.lisibles, JSON.stringify(visuels));
+      const verifier = async (mode) => {
+        const resultat = await q.evaluate(() => {
+          const t = document.querySelector('#view .esp-argent'), carte = t.getBoundingClientRect();
+          const interieur = ['.esp-ic', '.esp-n', '.esp-v', '.esp-sig', '.rad-prive'].map(s => t.querySelector(s).getBoundingClientRect());
+          const image = interieur[0], oeil = interieur.at(-1);
+          const distincts = interieur.every((a, i) => interieur.slice(i + 1).every(b =>
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+          return {distincts, oeil: oeil.width >= 44 && oeil.height >= 44, visible: image.width >= 36 &&
+            interieur.every(r => r.width > 0 && r.left >= carte.left && r.right <= carte.right && r.top >= carte.top && r.bottom <= carte.bottom),
+            masque: !!t.querySelector('.rad-flou') && /Montant masqué/.test(t.querySelector('.esp-ouvrir').getAttribute('aria-label')) && !/\d/.test(t.querySelector('.esp-v').textContent),
+            mode: t.classList.contains('es-grand') ? 'grand' : t.classList.contains('es-fav') ? 'petit' : 'liste'};
+        });
+        ok('Argent en format ' + mode + ', illustration, valeur, compteur et œil séparés', resultat.mode === mode && resultat.distincts &&
+          resultat.oeil && resultat.visible && resultat.masque, JSON.stringify(resultat));
+      };
+      await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important}'});
+      await verifier('liste');
+      for (const [mode, favoris] of [['grand', ['argent','travail','trafic']], ['petit', ['commandes','argent','achats']]]) {
+        await q.evaluate(ids => localStorage.setItem('jv-favoris-espaces', JSON.stringify(ids)), favoris);
+        await q.setViewportSize({width: mode === 'grand' ? 390 : 320, height: 844});
+        await q.reload(); await prete(q); await calme(q);
+        await verifier(mode);
+        await q.tap('.esp-argent .rad-prive'); await calme(q);
+        ok('Argent en favori ' + mode + ', révéler le montant sans ouvrir la fiche', q.url().endsWith('#espaces') &&
+          /\d/.test(await q.textContent('.esp-argent .esp-v')));
+      }
+      await q.context().close();
+    });
     await seg(196, async () => {
       const q = await pageWith({}, '#espaces');
       const tuile = '#view .esp-tile[data-go="argent"]', montant = tuile + ' .esp-v', oeil = '#view .rad-prive';
