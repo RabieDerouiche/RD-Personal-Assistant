@@ -186,6 +186,19 @@ export function estMajeure(d, nowMs = Date.now()) {
   return RE_BLOQUANT.test(sevName);
 }
 
+// Les gares nommées par un incident (arrêts ou zones d'arrêt), sans doublon, dix au plus.
+export function garesTouchees(d) {
+  const noms = [];
+  for (const o of Array.isArray(d && d.impacted_objects) ? d.impacted_objects : []) {
+    const pt = o && o.pt_object;
+    if (!pt || !['stop_area', 'stop_point'].includes(pt.embedded_type)) continue;
+    const nom = nettoyerHtml(pt.name || '', 120);
+    if (nom && !noms.includes(nom)) noms.push(nom);
+    if (noms.length >= 10) break;
+  }
+  return noms;
+}
+
 export function cleIncident(code, d, titre = '') {
   const brut = String((d && (d.disruption_id || d.id)) || '').trim();
   if (brut) return 'prim:' + code + ':' + brut;
@@ -629,8 +642,11 @@ export function createTrafic(opts = {}) {
     const reponse = appelLigne(ligne, info.cle).then(r => {
       if (r.retryMs) repriseRapports = now() + r.retryMs;
       if (!r.ok) return indisponible;
-      const incidents = normaliserDisruptions(ligne, r.disruptions, now(), false)
-        .map(({titre, message, majeure, fin}) => ({titre, message, majeure, fin}));
+      // 0.207.0 : même filtre « du jour » que les alertes (les travaux de plusieurs mois n'y reviennent pas),
+      // et les gares touchées, pour que la page place d'abord ce qui concerne la sienne (sans rien cacher d'autre).
+      const gares = new Map(r.disruptions.map(d => [cleIncident(ligne.code, d, extraireTextes(d).titre), garesTouchees(d)]));
+      const incidents = normaliserDisruptions(ligne, r.disruptions, now())
+        .map(({cle, titre, message, majeure, debut, fin}) => ({titre, message, majeure, debut, fin, arrets: gares.get(cle) || []}));
       return {status: 200, body: {incidents, at: now()}};
     }).catch(() => indisponible);
     for (const [k, item] of rapports) if (item.fin <= t) rapports.delete(k);

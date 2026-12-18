@@ -1081,7 +1081,8 @@
         {code: 'T13', nom: 'Tram T13', id: 'line:IDFM:C02344', etat: 'majeure', majeures: 1, mineures: 1, erreur: '', incidents: [
           {cle: 'prim:T13:inc-t13-maj', id: 'inc-t13-maj', titre: 'Trafic interrompu entre Saint-Germain-en-Laye et Mareil-Marly',
             message: 'Incident technique (exemple inventé) : circulation interrompue sur ce tronçon, reprise estimée vers 9 h 30. <img src=x onerror=alert(1)>',
-            majeure: true, severite: 'bloquante', effet: 'NO_SERVICE', debut: navDate(7, 30), fin: navDate(9, 30), notifie: true, notifieA: notifT13},
+            majeure: true, severite: 'bloquante', effet: 'NO_SERVICE', debut: navDate(7, 30), fin: navDate(9, 30), notifie: true, notifieA: notifT13,
+            arrets: ['Saint-Germain-en-Laye', 'Mareil-Marly']},
           {cle: 'prim:T13:inc-t13-info', id: 'inc-t13-info', titre: 'Travaux de soirée annoncés jeudi prochain',
             message: 'Information voyageurs (exemple inventé) : circulation adaptée à partir de 22 h jeudi prochain.',
             majeure: false, severite: 'information', effet: 'INFORMATION', debut: navDate(22, 0), fin: navDate(23, 55), notifie: false, notifieA: null}
@@ -1159,7 +1160,11 @@
         const [, , code, , a, b, c, quai] = exemples.find(l => l[0] === params.ligne);
         if (service === 'incidents') {
           const rapport = lignes.find(l => l.id === 'line:IDFM:' + params.ligne);
-          return {at: Date.now(), incidents: (rapport?.incidents || []).filter(i => i.majeure)};
+          const incidents = (rapport?.incidents || []).filter(i => i.majeure).map(i => ({...i, arrets: i.arrets || []}));
+          /* 0.207.0 : une information d'une autre gare de la ligne, que la carte replie sous « Ailleurs sur la ligne ». */
+          if (mode === 'majeure' && params.ligne === 'C01742') incidents.push({titre: 'Ascenseur hors service', majeure: false,
+            message: 'Accès par l’escalier (exemple inventé).', debut: navDate(6, 0), fin: navDate(20, 0), arrets: ['Boissy-Saint-Léger']});
+          return {at: Date.now(), incidents};
         }
         const stations = [{nom: a, quais: [quai]}, {nom: b, quais: ['Q:999']}, {nom: c, quais: ['Q:998']}];
         if (code === 'T13') stations.push({nom: 'Mareil-Marly', quais: ['Q:997']},
