@@ -375,9 +375,19 @@ test('0.208.1 : une heure attendue reste du temps réel tant que PRIM ne la chan
   assert.equal(p.direct, true);
   assert.equal(p.retard, 2);
   assert.equal(p.position, null);
-  const [vieux] = extraire(ligne({...course, RecordedAtTime: iso(-75)}));
-  assert.equal(vieux.direct, false);
-  assert.equal(vieux.retard, 0);
+  // 0.209.1 : relevé du serveur après la 0.208.1 : les trains à venir de sa gare restaient sans temps réel,
+  // leur prévision datant de plus d'une heure. Tant que la réponse fraîche de PRIM la porte, elle vaut.
+  for (const minutes of [-75, -360]) {
+    const [vieux] = extraire(ligne({...course, RecordedAtTime: iso(minutes)}));
+    assert.equal(vieux.direct, true, 'relevé de ' + -minutes + ' min');
+    assert.equal(vieux.retard, 2);
+    assert.equal(vieux.position, null);
+  }
+  const sansAttendu = c => { const {ExpectedDepartureTime, ...reste} = c; return reste; };
+  const [horaire] = extraire(ligne({...course, RecordedAtTime: iso(-75),
+    EstimatedCalls: {EstimatedCall: course.EstimatedCalls.EstimatedCall.map(sansAttendu)}}));
+  assert.equal(horaire.direct, false);
+  assert.equal(horaire.retard, 0);
   const [nonSuivi] = extraire(ligne({...ancien, Monitored: false}));
   assert.equal(nonSuivi.direct, false);
 });

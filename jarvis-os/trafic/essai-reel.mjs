@@ -29,7 +29,7 @@ const point = x => val(x).split(':').filter(Boolean).slice(-2).join(':');
 // Pour chaque course qui dessert la gare : heure attendue ou seulement prévue, âge du relevé, GPS, à quai.
 function bilan(brute, quais, ligne) {
   const service = brute.corps?.Siri?.ServiceDelivery, b = {courses: 0, aLaGare: 0, attendu: 0, prevuSeul: 0,
-    nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '>10min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0};
+    nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '10-60min': 0, '>60min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0};
   const compter = (j, appels, date) => {
     if (val(j.LineRef).split(':').filter(Boolean).pop() !== ligne) return;
     b.courses++;
@@ -41,7 +41,7 @@ function bilan(brute, quais, ligne) {
     if (attendu && prevu && Date.parse(attendu) !== Date.parse(prevu)) b.ecartNonNul++;
     if (j.Monitored === false) b.nonSuivi++;
     const age = date ? (brute.recu - Date.parse(date)) / 60000 : NaN;
-    b.releve[!Number.isFinite(age) ? 'absent' : age < 2 ? '<2min' : age <= 10 ? '2-10min' : '>10min']++;
+    b.releve[!Number.isFinite(age) ? 'absent' : age < 2 ? '<2min' : age <= 10 ? '2-10min' : age <= 60 ? '10-60min' : '>60min']++;
     if (j.VehicleLocation?.Latitude) b.gps++;
     if (c.VehicleAtStop === true) b.aQuai++;
   };
@@ -81,7 +81,8 @@ try {
       }
       console.log(e.nom, descente ? 'vers ' + gare.nom : 'tous', r.status, JSON.stringify({
         erreur: b.erreur || null, passages: (b.passages || []).length, enCours: (b.enCours || []).length,
-        direct: tous.filter(p => p.direct).length, positions: types, ligneRefusee: !!b.ligneRefusee,
+        direct: tous.filter(p => p.direct).length, aVenirDirect: (b.passages || []).filter(p => p.direct).length,
+        aVenirRetard: (b.passages || []).filter(p => p.retard).length, positions: types, ligneRefusee: !!b.ligneRefusee,
         partiel: !!b.partiel, incomplets: b.incomplets || 0, interrompus: b.interrompus || 0}));
     }
     for (const brute of brutes.filter(x => x.ligne === e.ligne).slice(0, 3)) {
