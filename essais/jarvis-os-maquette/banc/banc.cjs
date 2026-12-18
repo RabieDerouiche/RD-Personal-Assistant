@@ -4801,6 +4801,47 @@ srv.listen(0, async () => {
         await jxP.context().close();
       }
     });
+    await seg(207, async () => {
+      /* 0.207.0 (relecture du Trafic de Codex) : l'état des alertes en haut, avant les passages ; les incidents de sa gare et de toute
+         la ligne d'abord, ceux d'autres gares repliés ; les animations seulement pour l'illustration visible, jamais les traînées. */
+      const d0 = new Date(), horloge = +new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), 8, 15);
+      const q = await pageWith({trafic: 'majeure'}, '#trafic', {horloge});
+      try {
+        await calme(q);
+        await jusqua(q, () => document.querySelectorAll('#view #tp .tp-board .tp-hero').length === 2
+          && document.querySelectorAll('#view #tp .tp-board .tp-incident').length === 2, null, 10000);
+        const o = await q.evaluate(() => {
+          const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+          const hero = r('#view .tr-hero'), tp = r('#view #tp');
+          return {hero: hero && hero.top, heroH: hero && hero.height, tp: tp && tp.top, ecran: innerHeight};
+        });
+        ok('0.207 Trafic : l’état des alertes est en haut, avant les passages, et tient dans un tiers d’écran',
+          o.hero != null && o.tp != null && o.hero < o.tp && o.hero < o.ecran && o.heroH < o.ecran / 3, JSON.stringify(o));
+        const inc = await q.evaluate(() => [...document.querySelectorAll('#view #tp .tp-board')].map((c) => {
+          const d = c.querySelector('.tp-incident');
+          return {code: c.querySelector('.tp-badge').textContent, resume: d ? d.querySelector('summary').textContent : '', tout: d ? d.textContent : ''};
+        }));
+        const t13 = inc.find((x) => /T13/.test(x.code)) || {}, rer = inc.find((x) => /RER/.test(x.code)) || {};
+        ok('0.207 Trafic : l’incident de sa gare passe en tête avec « À ta gare » ; celui d’une autre gare reste replié sous « Ailleurs sur la ligne »',
+          /^⚠\s+À ta gare · Trafic interrompu/.test(t13.resume) && /^⚠\s+Trafic très perturbé/.test(rer.resume) && !/Boissy/.test(rer.resume)
+          && /Ailleurs sur la ligne/.test(rer.tout) && /Ascenseur hors service · Boissy-Saint-Léger/.test(rer.tout), JSON.stringify(inc));
+        const anims = () => q.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.animationName
+          && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#tp')).map((a) => a.animationName));
+        const enHaut = await anims();
+        await q.evaluate(() => { const sc = document.getElementById('scroller'); sc.scrollTop = sc.scrollHeight; });
+        await q.waitForTimeout(700);
+        const enBas = await anims();
+        await q.evaluate(() => { document.getElementById('scroller').scrollTop = 0; });
+        await q.waitForTimeout(400);
+        await q.evaluate(() => document.querySelector('#view .tp-illustration').click());
+        await q.waitForTimeout(700);
+        const detail = await anims();
+        const decor = (l) => l.filter((n) => /^tp-(city|streak|lights)$/.test(n));
+        ok('0.207 Trafic : jamais d’animation des traînées ; décor animé seulement pour l’illustration visible, arrêté hors écran et sous le détail',
+          !enHaut.includes('tp-streak') && decor(enHaut).length > 0 && decor(enHaut).length <= 4 && !decor(enBas).length && !decor(detail).length,
+          JSON.stringify({enHaut, enBas, detail}));
+      } finally { await q.context().close(); }
+    });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne
      relance que les segments dont le texte a changé quand la page et le commun n'ont pas bougé */

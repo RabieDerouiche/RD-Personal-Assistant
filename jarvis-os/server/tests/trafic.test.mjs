@@ -379,7 +379,9 @@ try {
   {
     const avant = PRIM.calls.length, notifications = pushes.length;
     PRIM.mode = 'ok';
-    PRIM.byLine['line:IDFM:C05555'] = [disr({id: 'info', status: 'active'}), disr({id: 'demain', status: 'future'})];
+    /* 0.207.0 : un incident du jour même (T est le 14/12 à 8 h 04) ; le filtre « du jour » s'applique aussi ici. */
+    const ceJour = {application_periods: [{begin: '20261214T070000', end: '20261214T100000'}], updated_at: '20261214T074000'};
+    PRIM.byLine['line:IDFM:C05555'] = [disr({id: 'info', status: 'active', ...ceJour}), disr({id: 'demain', status: 'future'})];
     const lireInfos = ligne => tr.traiter('GET', '/api/trafic/incidents', new URLSearchParams({ligne}));
     const [a,b] = await Promise.all([lireInfos('C05555'), lireInfos('C05555')]);
     ok('Suivi station : rapport partagé hors des lignes habituelles, sans push ni secret',
@@ -387,6 +389,25 @@ try {
       && PRIM.calls.length === avant + 1 && pushes.length === notifications, J(a));
     const invalide = await lireInfos('C05555/../../');
     ok('Suivi station : identifiant invalide rejeté sans requête', invalide.status === 400 && PRIM.calls.length === avant + 1);
+  }
+
+  {
+    /* 0.207.0 : les cartes de passages suivent le même filtre « du jour » que les alertes (choix de la 0.192.0),
+       et chaque incident dit quelles gares il touche, pour placer d'abord ceux de sa gare. */
+    PRIM.mode = 'ok';
+    PRIM.byLine['line:IDFM:C05556'] = [
+      disr({id: 'jour', disruption_id: 'jour', application_periods: [{begin: '20261214T070000', end: '20261214T100000'}], updated_at: '20261214T074000', impacted_objects: [
+        {pt_object: {embedded_type: 'stop_area', id: 'stop_area:IDFM:43198', name: 'Saint-Germain-en-Laye'}},
+        {pt_object: {embedded_type: 'line', id: 'line:IDFM:C05556', name: 'Ligne'}}]}),
+      disr({id: 'travaux', disruption_id: 'travaux', severity: {name: 'perturbée', effect: 'REDUCED_SERVICE'},
+        application_periods: [{begin: '20260901T000000', end: '20270301T000000'}], updated_at: '20260901T000000'})
+    ];
+    const r = await tr.traiter('GET', '/api/trafic/incidents', new URLSearchParams({ligne: 'C05556'}));
+    const i = r.body.incidents || [];
+    ok('Suivi station : les travaux de plusieurs mois ne reviennent pas sur les cartes (même filtre que les alertes)',
+      r.status === 200 && i.length === 1 && i[0].titre.length > 0, J(r));
+    ok('Suivi station : chaque incident donne son début et les gares touchées',
+      i.length === 1 && i[0].debut === '20261214T070000' && J(i[0].arrets) === J(['Saint-Germain-en-Laye']), J(i));
   }
 
   /* 15. Fichier trafic.json corrompu mis de côté proprement */

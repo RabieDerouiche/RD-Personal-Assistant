@@ -16,7 +16,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Trafic (0.205.0, Codex)** — Montée et descente sans terminus à ressaisir, stabilité des arrêts au défilement, fermeture tactile du détail, complément PRIM en gare pour le RER. Bancs sur données simulées. Demande « Trafic 0.205.0 » pour Serveur Codex préparée dans `docs/demandes-serveur-en-attente.md`. Déploiement et contrôle PRIM réel à confirmer.
+**Trafic (0.207.0, relecture de Claude du 18/12 sur les 0.203 à 0.205 de Codex)** — Incidents des cartes filtrés au jour et triés par gare, état des alertes en tête, animations seulement visibles. Bancs verts (vus rouges avant). À faire : installer main sur le serveur (après midi le vendredi : CRA de la semaine à 12 h) et tester sur les vraies données PRIM ; demande dans `docs/demandes-serveur-en-attente.md`.
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.

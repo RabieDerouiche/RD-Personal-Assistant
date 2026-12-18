@@ -816,3 +816,12 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - La fiche se ferme par glissement depuis sa poignée ou depuis le début de la liste. Une mise à jour conserve les arrêts dépliés et le repère de lecture. Les cartes attendent la fin du défilement pour intégrer les nouvelles prévisions.
 - Le serveur exploite les rangs et passages SIRI. Pour un RER attendu sous quinze minutes sans position exploitable, une lecture complémentaire au quai est partagée trente secondes. La référence de course, la destination et l’horaire doivent concorder. L’ouverture du détail ne déclenche aucun appel.
 - Bancs sur données simulées. La disponibilité des relevés réels et la mise à jour du serveur privé restent à vérifier.
+
+### 18/12/2026 — v17.22 (0.207.0), relecture du Trafic de Codex (Claude)
+
+- **Pourquoi** : relecture des versions 0.203.0 à 0.205.0 (Codex). Trois défauts, chacun vu rouge au banc sur le code d'avant.
+- **Incidents sur les cartes** : la lecture à la demande (`/api/trafic/incidents`, 0.204.0) n'appliquait plus le filtre « du jour » de la 0.192.0 ; les travaux de plusieurs mois revenaient sur chaque carte. Le serveur applique maintenant le même filtre que les alertes, et rend pour chaque incident son début et les gares qu'il touche (`garesTouchees`, objets `stop_area`/`stop_point` de PRIM). La carte place d'abord sa gare (« À ta gare · … ») et ce qui touche toute la ligne ; les incidents d'autres gares restent repliés sous « Ailleurs sur la ligne » (rien n'est caché).
+- **Ordre de la page** : l'état des alertes (T13 et RER A) était sous les passages, à environ trois écrans. Il passe en tête, compact : présence, créneaux et dernier contrôle sont repliés (`details.tr-plus`) ; le détail par ligne et l'historique restent en bas.
+- **Animations** : 21 animations tournaient en continu. Le décor ne s'anime plus que pour l'illustration visible (`IntersectionObserver`, classe `tp-vu`) et s'arrête sous le détail ouvert ; l'animation des traînées (repeinte à chaque image) est retirée.
+- **Banc** : `banc.cjs`, nouveau `seg(207)` (ordre et hauteur de l'en-tête, incidents de sa gare d'abord, animations hors écran et sous le détail) ; `trafic.test.mjs` (filtre du jour et gares touchées sur `/api/trafic/incidents`). Données d'exemple : gares touchées pour l'incident T13, une information « ailleurs » sur le RER A.
+- **Reste** : le tri par gare compare des noms ; il n'est pas vérifié sur les vraies données PRIM. Les versions 0.203 à 0.205 ne sont toujours vérifiées que sur données simulées.

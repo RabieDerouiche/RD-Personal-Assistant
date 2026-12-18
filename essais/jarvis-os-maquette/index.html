@@ -6237,7 +6237,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.21'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.22'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -17158,8 +17158,17 @@ void main(){
           <circle class="tp-lamp" cx="45" cy="114" r="21" fill="url(#lamp)"/><circle class="tp-lamp" cx="91" cy="114" r="21" fill="url(#lamp)"/>
         </g>
       </svg>`;
-      return h('div', {class: 'tp-scene', html: svg.replace(/(id="|url\(#)/g, '$1tr' + (++sceneNumero) + '-')});
+      const scene = h('div', {class: 'tp-scene', html: svg.replace(/(id="|url\(#)/g, '$1tr' + (++sceneNumero) + '-')});
+      if (trVue) trVue.observe(scene); else scene.classList.add('tp-vu');
+      return scene;
     }
+    // 0.207.0 : le décor ne s'anime que visible à l'écran (batterie) ; une scène retirée de la page n'est plus observée.
+    const trVue = 'IntersectionObserver' in window ? new IntersectionObserver(l => {
+      for (const e of l) {
+        if (!e.target.isConnected) trVue.unobserve(e.target);
+        else e.target.classList.toggle('tp-vu', e.isIntersecting);
+      }
+    }) : null;
 
     const coursesChoisies = new Map();
     function decompte(heure, t) {
@@ -17186,15 +17195,25 @@ void main(){
       const incidents = (rapport?.incidents || trIncsJour(dernier)).filter(i =>
         (!i.debut || +trParseDate(i.debut) <= t) && (!i.fin || +trParseDate(i.fin) >= t));
       const supprime = r?.passages?.find(c => c.annule && c.heure >= t && (!p || c.heure < p.heure));
+      // 0.207.0 : d'abord sa gare (ou sa descente), puis ce qui touche toute la ligne ; les autres gares restent repliées.
+      const miennes = [s.nom, s.descente].filter(Boolean).map(trDirection);
+      const ici = i => (i.arrets || []).some(n => miennes.includes(trDirection(n)));
+      const proches = incidents.filter(i => ici(i) || !i.arrets?.length)
+        .sort((a, b) => Number(ici(b)) - Number(ici(a)) || Number(!!b.majeure) - Number(!!a.majeure));
+      const ailleurs = incidents.filter(i => !proches.includes(i));
       const messages = [];
       if (supprime) messages.push('Passage de ' + trHeure(supprime.heure) + ' supprimé à ' + s.nom);
       if (r?.interrompus) messages.push('Certains passages ne desservent plus ' + s.descente);
-      if (incidents.length) messages.push(...incidents.map(i => i.titre || 'Perturbation sur la ligne'));
-      if (!messages.length) return rapport?.erreur ? h('small', {class: 'tp-delay', text: 'Info incidents indisponible'}) : null;
-      return h('details', {class: 'tp-incident', 'data-course': 'alerte/' + cleSuivi(s)},
-        h('summary', {}, '⚠  ' + messages[0] + (messages.length > 1 ? '  ·  +' + (messages.length - 1) : '')),
+      messages.push(...proches.map(i => (ici(i) ? 'À ta gare · ' : '') + (i.titre || 'Perturbation sur la ligne')));
+      if (!messages.length && !ailleurs.length) return rapport?.erreur ? h('small', {class: 'tp-delay', text: 'Info incidents indisponible'}) : null;
+      const resume = messages.length ? '⚠  ' + messages[0] + (messages.length > 1 ? '  ·  +' + (messages.length - 1) : '')
+        : 'ⓘ  ' + (ailleurs.length === 1 ? '1 info ailleurs sur la ligne' : ailleurs.length + ' infos ailleurs sur la ligne');
+      return h('details', {class: 'tp-incident' + (messages.length ? '' : ' tp-ailleurs'), 'data-course': 'alerte/' + cleSuivi(s)},
+        h('summary', {}, resume),
         messages.slice(1).map(m => h('small', {text: m})),
-        incidents.map(i => i.message && h('p', {text: i.message})),
+        proches.map(i => i.message && h('p', {text: i.message})),
+        ailleurs.length > 0 && h('div', {class: 'tp-loin'}, h('small', {text: 'Ailleurs sur la ligne'}),
+          ailleurs.map(i => h('p', {text: (i.titre || 'Information') + ' · ' + i.arrets.join(', ')}))),
         incidents.length > 0 && h('small', {text: 'Information de ligne · vérifie les passages annoncés à ' + s.nom +
           (rapport?.at ? ' · ' + trHeure(rapport.at) : '')}));
     }
@@ -17679,11 +17698,12 @@ void main(){
       #tp .tp-scene{content-visibility:auto}
       @keyframes tp-pulse{0%,100%{box-shadow:0 0 0 3px #68eaff33,0 0 12px #63dfff66}60%{box-shadow:0 0 0 7px #68eaff08,0 0 15px #57dfffbb}}
       @keyframes tp-city{to{transform:translateX(279px)}}
-      @keyframes tp-streak{to{stroke-dashoffset:-124}}
       @keyframes tp-lights{50%{opacity:.5}}
-      #tp .tp-city{animation:tp-city 32s linear infinite}
-      #tp .tp-streak{animation:tp-streak 3s linear infinite}
-      #tp .tp-lamp,#tp .tp-stars{animation:tp-lights 3.5s ease-in-out infinite}
+      #tp .tp-vu .tp-city{animation:tp-city 32s linear infinite}
+      #tp .tp-vu .tp-lamp,#tp .tp-vu .tp-stars{animation:tp-lights 3.5s ease-in-out infinite}
+      #tp:has(dialog[open]) .tp-scene *{animation-play-state:paused}
+      #tp .tp-loin{margin-top:8px;opacity:.8}
+      #tp .tp-ailleurs summary{color:var(--muted)}
       @media(max-width:365px){#tp .tp-head h2{font-size:16px}#tp .tp-head small{font-size:10px}#tp .tp-add{padding:0 10px}#tp .tp-count{font-size:34px}#tp .tp-scene{width:65%}#tp .tp-board{padding:0 12px}}
       @media(prefers-reduced-motion:reduce){#tp *,#tp *:before{animation:none!important;transition:none!important}}
     `}));
@@ -17693,6 +17713,29 @@ void main(){
       if (!trOn()) { el.append(emptyState('Le suivi trafic arrive avec la mise à jour de ton serveur.')); return; }
       if (!TR.data) { el.append(emptyState('Lecture du trafic…')); return; }
       const d = TR.data, [hTxt, hCls] = trHeroEtat(d), enCours = TR.busy || !!d.enCours;
+      const jourLbl = (d.jour && d.jour.libelle) ? String(d.jour.libelle) : 'Présence non déterminée';
+      const creneauLbl = d.creneau === 'matin' ? ' · créneau matin actif' : d.creneau === 'soir' ? ' · créneau soir actif' : '';
+      const modeLbl = d.dernierMode === 'manuel' ? ' · manuel' : d.dernierMode === 'auto' ? ' · automatique' : '';
+      const ctrlTxt = d.dernierControle ? trQuand(d.dernierControle) + modeLbl : 'Aucun contrôle pour le moment';
+      // 0.207.0 : l'état des alertes passe en tête de la page (il était sous les passages, à trois écrans) ; le détail reste replié.
+      const plus = h('details', {class: 'tr-plus'}, h('summary', {text: 'Présence, créneaux et dernier contrôle'}),
+        h('dl', {class: 'tr-dl'},
+          h('div', {}, h('dt', {text: 'Présence'}), h('dd', {'data-tr': 'presence', text: jourLbl + creneauLbl})),
+          h('div', {}, h('dt', {text: 'Alertes auto'}), h('dd', {'data-tr': 'horaires', text: trCreneauxTxt(d.creneaux)})),
+          h('div', {}, h('dt', {text: 'Dernier contrôle'}), h('dd', {'data-tr': 'dernier', text: ctrlTxt}))));
+      const ancien = document.querySelector('#view .tr-hero .tr-plus');
+      if (ancien && ancien.open) plus.open = true;
+      el.append(h('section', {class: 'card tr-hero is-' + hCls, 'data-tr': 'hero'},
+        h('div', {class: 'tr-hh'},
+          h('div', {class: 'tr-ht'},
+            h('b', {text: 'Alertes · T13 et RER A'}),
+            h('small', {text: 'Le détail par ligne est en bas de page.'})),
+          h('span', {class: 'tr-etat is-' + hCls, 'data-tr': 'hero-etat', text: hTxt})),
+        plus,
+        d.configure ? h('div', {class: 'tr-acts'},
+          h('button', {type: 'button', class: 'btn main sm tr-btn', 'data-tr': 'verifier', disabled: enCours ? '' : null, onclick: trVerifier},
+            h('span', {class: 'ic', html: icon('refresh', 16)}), enCours ? 'Vérification…' : 'Vérifier maintenant')) : null,
+        TR.msg ? h('p', {class: 'tr-msg' + (TR.msgErr ? ' is-err' : ''), 'data-tr': 'msg', role: TR.msgErr ? 'alert' : 'status', text: TR.msg}) : null));
       if ((d.configure || d.cleEtat === 'absente') && trApi()?.suivi) {
         // Les alertes globales peuvent changer sans vider la liste avant de rétablir le défilement.
         const existant = document.querySelector('#view #tp');
@@ -17703,25 +17746,6 @@ void main(){
           afficherSuivi(suivi);
         }
       }
-      const jourLbl = (d.jour && d.jour.libelle) ? String(d.jour.libelle) : 'Présence non déterminée';
-      const creneauLbl = d.creneau === 'matin' ? ' · créneau matin actif' : d.creneau === 'soir' ? ' · créneau soir actif' : '';
-      const modeLbl = d.dernierMode === 'manuel' ? ' · manuel' : d.dernierMode === 'auto' ? ' · automatique' : '';
-      const ctrlTxt = d.dernierControle ? trQuand(d.dernierControle) + modeLbl : 'Aucun contrôle pour le moment';
-      el.append(h('section', {class: 'card tr-hero is-' + hCls, 'data-tr': 'hero'},
-        h('div', {class: 'tr-hh'},
-          h('div', {class: 'tr-ht'},
-            h('b', {text: 'Alertes · T13 et RER A'}),
-            h('small', {text: 'Les alertes automatiques restent limitées à ces deux lignes.'})),
-          h('span', {class: 'tr-etat is-' + hCls, 'data-tr': 'hero-etat', text: hTxt})),
-        h('dl', {class: 'tr-dl'},
-          h('div', {}, h('dt', {text: 'Présence'}), h('dd', {'data-tr': 'presence', text: jourLbl + creneauLbl})),
-          h('div', {}, h('dt', {text: 'Alertes auto'}), h('dd', {'data-tr': 'horaires', text: trCreneauxTxt(d.creneaux)})),
-          h('div', {}, h('dt', {text: 'Dernier contrôle'}), h('dd', {'data-tr': 'dernier', text: ctrlTxt}))),
-        d.configure ? h('div', {class: 'tr-acts'},
-          h('button', {type: 'button', class: 'btn main sm tr-btn', 'data-tr': 'verifier', disabled: enCours ? '' : null, onclick: trVerifier},
-            h('span', {class: 'ic', html: icon('refresh', 16)}), enCours ? 'Vérification…' : 'Vérifier maintenant')) : null,
-        TR.msg ? h('p', {class: 'tr-msg' + (TR.msgErr ? ' is-err' : ''), 'data-tr': 'msg', role: TR.msgErr ? 'alert' : 'status', text: TR.msg}) : null));
-
       if (!d.configure && d.cleEtat === 'absente') {
         el.append(h('section', {class: 'card tr-cfg', 'data-tr': 'sans-cle'},
           h('b', {text: 'Clé API PRIM à configurer sur le serveur'}),
@@ -17762,6 +17786,7 @@ void main(){
       + '.tr-hh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}'
       + '.tr-ht{display:grid;gap:3px;min-width:0;flex:1 1 160px}.tr-ht b{font-size:17px;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}'
       + '.tr-ht small{font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
+      + '.tr-plus summary{cursor:pointer;font-size:13px;color:var(--muted);min-height:32px;display:flex;align-items:center}.tr-plus[open] summary{margin-bottom:6px}'
       + '.tr-dl{margin:0;display:grid;gap:8px;min-width:0}'
       + '.tr-dl > div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0;padding-top:7px;border-top:1px solid rgba(var(--c1),.14)}'
       + '.tr-dl dt{font-size:12.5px;color:var(--muted);flex:0 0 auto}.tr-dl dd{margin:0;font-size:13.5px;font-weight:500;color:var(--fg);text-align:right;flex:1 1 170px;min-width:0;overflow-wrap:anywhere}'
