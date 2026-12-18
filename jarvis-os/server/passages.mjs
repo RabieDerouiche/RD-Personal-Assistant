@@ -214,6 +214,9 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
     const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
     const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
+    // 0.207.1 : PRIM ne renvoie une prévision qu'à son changement ; une heure attendue de moins d'une heure reste du temps réel
+    // (relevé du 18/12/2026 : à sa gare, la plupart avaient plus de 10 minutes). La position, elle, exige toujours un relevé frais.
+    const prevue = !!((c.ExpectedDepartureTime || c.ExpectedArrivalTime) && v.Monitored !== false && date && now - date < 3600000);
     const origine = point(v.OriginRef);
     // Saint-Germain-en-Laye est l’origine des départs de la branche ouest du A.
     const origineA = ligne === 'C01742' && station.quais.includes('SP:43198') && arrets[0] === c;
@@ -221,7 +224,7 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     resultats.set(id, {
       ...(course && {reference: true}), ...(departIci && {departIci}), ...(descenteAnnoncee && {descenteAnnoncee}),
       id, destination, mission, trajet, montee, descenteSupprimee, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
-      direct: live, annule, retard: live && prevu ? Math.round((t - prevu) / 60000) : 0,
+      direct: live || prevue, annule, retard: (live || prevue) && prevu ? Math.round((t - prevu) / 60000) : 0,
       parti, date, troncons, debutParcours: !annule && etapes[0]?.arrivee > now ? etapes[0].nom : null, position: annule ? null : position(v, arrets, nom, now, date, direct, coord, etapes, troncons)
     });
   }

@@ -16,7 +16,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Trafic (0.207.0, relecture de Claude du 18/12 sur les 0.203 à 0.205 de Codex)** — Incidents des cartes filtrés au jour et triés par gare, état des alertes en tête, animations seulement visibles. Bancs verts (vus rouges avant). Installée le 18/12 à 11 h 45 et testée sur les vraies données (résultat : `docs/jarvis-os.md`, 0.207.0) : aucune position pour les trains à venir à sa gare, T13 sans temps réel. Reste : refaire le relevé à d'autres heures avant d'investir encore dans la localisation.
+**Trafic (0.207.1, relecture de Claude du 18/12 sur les 0.203 à 0.205 de Codex)** — Incidents filtrés au jour et triés par gare ; bandeau d'état en tête, premier départ lisible sans défiler à 664 px ; le temps réel de PRIM (heures attendues, retards) enfin montré ; animations seulement visibles. 0.207.0 installée le 18/12 à 11 h 45 ; 0.207.1 à installer. Relevé réel : `docs/jarvis-os.md`, 0.207.1. Reste : un relevé aux heures de pointe, la localisation (aucun GPS, rien avant le départ à sa gare).
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
