@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.204.0';
+const VERSION = '0.205.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2388,11 +2388,6 @@ const COMMANDES = createCommandes({file: path.join(DATA, 'commandes.json'), now,
   /* 0.153.0 : l'état des colis Colissimo, Chronopost et La Poste lu chez La Poste (clé tapée par lui : jarvis-os/laposte/cle.sh) ; sans clé, rien */
   laposte: createLaPoste({cle: process.env.JARVIS_LAPOSTE_CLE || ''}),
   push: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
-  /* 0.135.0 : un achat sans article lisible : Claude (modèle rapide, sans aucun outil, comme les factures du Radar) donne l'article ou sa
-     catégorie ; 12 mails au plus par jour, chacun une seule fois (commandes.mjs, `nommer`) */
-  ia: (prompt, system) => { const box = path.join(DATA, 'commandes-ia'); fs.mkdirSync(box, {recursive: true, mode: 0o700});
-    return runClaude({kind: 'commandes', titre: 'Commandes : nom d’un achat', prompt, system, model: MODELS.rapide, cwd: box, timeoutMs: 120000, settings: guardSettings('chat'),
-      tools: {allow: [], deny: ['Bash', 'Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'LS', 'NotebookEdit', 'NotebookRead', 'WebFetch', 'WebSearch', 'Task']}}); },
   prix: {
     suivis: async () => { if (!pilLie()) return []; const g = await sheetRead(exePlage('Prix', 'A3:Z400')), hd = (g[0] || []).map(exeCle), iP = hd.indexOf('produit'), iS = hd.indexOf('statut'); if (iP < 0) return [];
       return g.slice(1).map((r, k) => ({produit: String(r[iP] ?? '').trim(), ligne: k + 4, statut: iS < 0 ? '' : String(r[iS] ?? '').trim()})).filter((x) => x.produit && (!x.statut || exeCle(x.statut) === 'suivi')); },

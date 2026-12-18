@@ -12,7 +12,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-**Commandes, 0.203.1 (17/12/2026)**. Le banc mobile avec le serveur et Gmail fictif vérifie le regroupement par référence du sujet et la lecture des codes. L’installation sur le serveur privé et la lecture des vrais avis restent à vérifier. Voir `docs/jarvis-os.md`.
+**Espaces et Commandes, 0.205.0 (18/12/2026)**. Commandes a sa propre page. Le rapprochement vendeur et plateforme est automatique, y compris pour les achats déjà validés. Installation sur le serveur privé et contrôle des fiches réelles à confirmer.
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 

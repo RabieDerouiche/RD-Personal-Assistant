@@ -185,7 +185,7 @@ srv.listen(0, async () => {
         await p.goto(base + '#argent'); await p.waitForTimeout(1800);
         const a = await p.evaluate(() => ({hero: getComputedStyle(document.querySelector('#view .rad-hero')).backgroundImage, pg: document.documentElement.style.getPropertyValue('--pg')}));
         ok('cartes : plus de bleu marine (verre presque noir), la couleur de la rubrique (rose pour Sorties), une teinte de fond par page (Argent en vert), le bord irisé sur la carte phare',
-          /rgb\(21, 23, 31\)/.test(c.tile) && /0\.95\d*,? 0\.44\d*,? 0\.71|244, 114, 182/.test(c.tile) && c.pg === '#22d3ee' && a.pg === '#34d399' && /conic-gradient/.test(a.hero) && !/rgb\(4, 11, 31\)/.test(c.top), JSON.stringify({tile: c.tile.slice(0, 160), top: c.top, pg: [c.pg, a.pg]})); }
+          /rgb\(21, 23, 31\)/.test(c.tile) && /0\.95\d*,? 0\.44\d*,? 0\.71|244, 114, 182|srgb 0\.95\d* 0\.44\d* 0\.71/.test(c.tile) && c.pg === '#22d3ee' && a.pg === '#34d399' && /conic-gradient/.test(a.hero) && !/rgb\(4, 11, 31\)/.test(c.top), JSON.stringify({tile: c.tile.slice(0, 160), top: c.top, pg: [c.pg, a.pg]})); }
       /* 0.59.0 (son retour du 22/11 : chargement de l'accueil, appuis sur la barre qui buggent) */
       { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
         ok('démarrage : ni « Maquette » ni « Vue d’ensemble » avant que l’app soit prête, une lueur à la place, l’orbe de la barre esquissée', /<p class="demo" id="demo"><\/p>/.test(html) && /<h1 class="view-title" id="view-title"><\/h1>/.test(html) && /#view:empty \{/.test(html) && /\.talk-slot:not\(:has\(\.jv-btn\)\)::before/.test(html));
@@ -202,6 +202,8 @@ srv.listen(0, async () => {
       { await p.goto(base + '#espaces'); await p.waitForTimeout(2000);
         ok('barre : hors de la zone qui défile (sur iPhone, un appui pendant que la page glisse ne sert plus seulement à l’arrêter)', await p.evaluate(() => document.getElementById('tabs').parentElement === document.body && !document.getElementById('scroller').contains(document.getElementById('tabs'))));
         /* doigt posé sur une tuile pendant que des données arrivent : la page n'est pas remplacée sous le doigt ; l'appui ouvre la tuile ; un seul rafraîchissement ensuite */
+        await p.locator('#view .esp-tile[data-go="sorties"]').evaluate(t => t.scrollIntoView({block: 'center', behavior: 'instant'}));
+        await p.waitForTimeout(650);
         const c = await p.context().newCDPSession(p); const r = await p.evaluate(() => { const b = document.querySelector('.esp-tile[data-go="sorties"]').getBoundingClientRect(); window.__t0 = document.querySelector('.esp-tile[data-go="sorties"]'); return [b.left + b.width / 2, b.top + b.height / 2]; });
         await c.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: r[0], y: r[1]}]}); await p.waitForTimeout(60);
         const pendant = await p.evaluate(() => { window.__uxRerender(); window.__uxRerender(); return document.querySelector('.esp-tile[data-go="sorties"]') === window.__t0; });
@@ -2910,10 +2912,27 @@ srv.listen(0, async () => {
     await seg(93, async () => {
       /* 0.120.0 (sa demande du 30/11/2026) : Achats › « Commandes » : ses commandes lues dans ses mails, leur livraison, ses gestes */
       const q = await pageWith({grokOff: true, commandes: true}, '#achats'); await calme(q);
-      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
-      const filtre = await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].map((x) => x.textContent));
-      ok('0.120 Achats : un filtre « Commandes » avec le nombre de commandes en cours (4 : ni livrée ni annulée)', filtre.includes('Commandes4'), JSON.stringify(filtre));
-      await q.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)).click()); await calme(q);
+      ok('Commandes quitte les filtres Achats', !await q.locator('.dm-seg button').filter({hasText: /^Commandes/}).count());
+      await q.evaluate(() => { location.hash = '#espaces'; }); await calme(q);
+      await q.waitForFunction(() => /4 en cours/.test(document.querySelector('.esp-tile[data-go="commandes"] .esp-v')?.textContent));
+      await q.click('.es-outils button');
+      await q.fill('.es-recherche', 'colis');
+      ok('Espaces, la recherche colis isole le favori Commandes', await q.locator('#view .esp-tile:visible').count() === 1 && await q.locator('.es-grand[data-go="commandes"]').isVisible());
+      await q.click('.es-outils button');
+      await q.click('.es-mod');
+      await q.click('.es-options [data-id="voyages"]');
+      await q.click('.es-options [data-id="achats"]');
+      await q.click('.es-actions .main'); await calme(q);
+      ok('Espaces, les favoris personnalisés sont enregistrés pour cet appareil', await q.evaluate(() => !!document.querySelector('.es-fav[data-go="achats"]') && JSON.parse(localStorage.getItem('jv-favoris-espaces')).join() === 'commandes,trafic,achats'));
+      await q.click('.esp-tile[data-go="commandes"]'); await calme(q);
+      await q.click('.cmd-filtres [data-etat="a_retirer"]');
+      ok('Espace Commandes, un appui isole le retrait', q.url().endsWith('#commandes') && await q.locator('.cmd-card:visible').count() === 1 && await q.locator('.cmd-card[data-statut="a_retirer"]').isVisible());
+      await q.click('.cmd-filtres [data-etat=""]');
+      const passe = await q.locator('.cmd-fin .cmd-id b').first().textContent();
+      await q.fill('.cmd-recherche', passe);
+      ok('Commandes, la recherche ouvre les résultats dans les archives', await q.locator('details.cmd-fin[open] .cmd-card:visible').count() > 0);
+      await q.fill('.cmd-recherche', '');
+      await q.evaluate(() => document.activeElement.blur());
       const lire = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), carte = (id) => { const c = v.querySelector('.cmd-card[data-cmd="' + id + '"]'); if (!c) return null;
           return {txt: c.innerText || c.textContent, statut: c.querySelector('.cmd-st').textContent, lui: c.querySelector('.cmd-st').classList.contains('lui'), frise: [...c.querySelectorAll('.cmd-frise > div')].map((x) => x.className + ':' + x.textContent), acts: [...c.querySelectorAll('.cmd-acts .btn')].map((x) => x.textContent), suivi: (c.querySelector('.cmd-acts a') || {}).href || '', repliee: !!c.closest('details.cmd-fin')}; };
         return {ordre: [...v.querySelectorAll('.cmd-box > .cmd-card')].map((x) => x.dataset.cmd), ordreFin: [...v.querySelectorAll('details.cmd-fin .cmd-card')].map((x) => x.dataset.cmd), c1: carte('c1'), c2: carte('c2'), c3: carte('c3'), c4: carte('c4'), c5: carte('c5'), c6: carte('c6'), prop: !!v.querySelector('.cmd-box .cmd-prop'), autres: [...v.querySelectorAll('.fam, .idee-wrap, .shop-hero ~ .panel')].filter((x) => x.offsetParent).length,
@@ -3007,9 +3026,7 @@ srv.listen(0, async () => {
       /* 0.135.0 (ses captures du 2/12/2026 : « les noms, c'est un peu n'importe quoi », « une commande qu'il a indiquée 2 fois », « dans le nom il rajoute
          commande… commande chez, ça ne sert à rien », « quand tu cliques sur la commande ça fait rien, tu dois cliquer sur Détail ; le bouton Détail
          sert à rien ») ; son QCM : quand c'est flou, une carte dans « Pour moi » ET une notification */
-      const q = await pageWith({grokOff: true, commandes: 'doublon'}, '#achats'); await calme(q);
-      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
-      await q.evaluate(() => { const x = [...document.querySelectorAll('#view .dm-seg button')].find((y) => /^Commandes/.test(y.textContent)); if (x) x.click(); }); await calme(q);
+      const q = await pageWith({grokOff: true, commandes: 'doublon'}, '#commandes'); await calme(q);
       await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
       const lire = () => { const W = document.documentElement.clientWidth, v = document.getElementById('view'), cartes = [...v.querySelectorAll('.cmd-card')], c = (id) => v.querySelector('.cmd-card[data-cmd="' + id + '"]'), t = (id, sel) => ((c(id) && c(id).querySelector(sel)) || {}).textContent || '';
         return {n: cartes.length, commandeChez: cartes.filter((x) => /Commande chez|Commande ·|^Commande$/.test((x.querySelector('.cmd-id b') || {}).textContent || '')).length, detail: cartes.filter((x) => [...x.querySelectorAll('.btn')].some((b) => /^Détail$/.test(b.textContent.trim()))).length,
@@ -3072,8 +3089,7 @@ srv.listen(0, async () => {
       await p.evaluate(() => document.querySelector('#view .cmd-meme .btn.main').click());
       await p.waitForFunction(() => !document.querySelector('#view .cmd-meme'), null, {timeout: 6000}).catch(() => {});
       const e = await p.evaluate(() => ({reste: !!document.querySelector('#view .cmd-meme'), toast: (document.getElementById('toasts') || {}).textContent || '', n: (document.querySelector('#tabs .tab[data-tab="demandes"] .badge, #tabs .badge') || {}).textContent || ''}));
-      await p.evaluate(() => { location.hash = '#achats'; }); await calme(p);
-      await p.evaluate(() => { const x = [...document.querySelectorAll('#view .dm-seg button')].find((y) => /^Commandes/.test(y.textContent)); if (x) x.click(); }); await calme(p);
+      await p.evaluate(() => { location.hash = '#commandes'; }); await calme(p);
       const g = await p.evaluate(() => ({c7: !!document.querySelector('.cmd-card[data-cmd="c7"]'), c8: !!document.querySelector('.cmd-card[data-cmd="c8"]'), meme: !!document.querySelector('.cmd-meme')}));
       ok('0.135 Pour moi : « Oui, fusionner » : la question part, il est prévenu, le compte de « Pour moi » baisse ; dans Commandes il ne reste qu’une commande (celle qui a l’article)',
         !e.reste && /Fusionnée/.test(e.toast) && +e.n === +d.n - 1 && g.c7 && !g.c8 && !g.meme, JSON.stringify([d && d.n, e, g]));
@@ -3152,7 +3168,7 @@ srv.listen(0, async () => {
       const tuiles = () => Object.fromEntries([...document.querySelectorAll('#view .esp-tile[data-go], #view .esp-row[data-go]')].map((t) => { const s = t.querySelector('.esp-sig'); return [t.dataset.go, s ? (s.classList.contains('lui') ? 'ambre:' + s.textContent : 'bleu') : '']; }));
       const a = await q.evaluate(tuiles);
       ok('0.120 indicateurs : la porte « Espaces » de la barre porte un point ambre quand quelque chose l’attend dans un espace', p0 === 'ambre', JSON.stringify(p0));
-      ok('0.120 indicateurs : sur Espaces, Travail porte une pastille ambre avec le nombre (la note à valider), Achats aussi (la proposition, le colis à retirer, ce qui est à décider)', /^ambre:[1-9]/.test(a.travail || '') && /^ambre:[2-9]/.test(a.achats || ''), JSON.stringify(a));
+      ok('Espaces, pastilles distinctes pour le travail, les prix et les commandes', /^ambre:[1-9]/.test(a.travail || '') && /^ambre:[1-9]/.test(a.achats || '') && /^ambre:[2-9]/.test(a.commandes || ''), JSON.stringify(a));
       /* la mesure se fait tuiles posées (une tuile qui apparaît est inclinée un instant par son animation : contrôle instable sous la charge sinon) */
       await q.addStyleTag({content: '#view *,#view *::before,#view *::after{animation:none!important;transition:none!important;transform:none!important}'}); await q.waitForTimeout(250);
       const dehors = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view .esp-sig')].filter((e) => { const k = e.getBoundingClientRect(), t = e.parentElement.getBoundingClientRect(); return k.right > t.right || k.top < t.top || k.right > W; }).length; });
@@ -3210,9 +3226,7 @@ srv.listen(0, async () => {
       ok('0.121 notification : « /#voir-initiative-<id> » ouvre « Pour moi » sur sa carte', v.vise && v.hash === '#demandes', JSON.stringify(v));
       await q2.context().close();
       /* un délai qui expire, sur la commande */
-      const q3 = await pageWith({grokOff: true, commandes: 'delai'}, '#achats'); await calme(q3);
-      await q3.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
-      await q3.evaluate(() => [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)).click()); await calme(q3);
+      const q3 = await pageWith({grokOff: true, commandes: 'delai'}, '#commandes'); await calme(q3);
       await q3.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
       await q3.evaluate(() => { const d = document.querySelector('#view details.cmd-fin'); if (d) d.open = true; });
       const d = await q3.evaluate(() => { const W = document.documentElement.clientWidth, cs = [...document.querySelectorAll('#view .cmd-box > .cmd-card')], al = (id) => { const x = document.querySelector('#view .cmd-card[data-cmd="' + id + '"] .cmd-alerte'); return x ? {txt: x.textContent, ambre: /251, 191, 36/.test(getComputedStyle(x).borderTopColor + getComputedStyle(x).color + getComputedStyle(x.querySelector('.ic') || x).color), dehors: x.getBoundingClientRect().right > W + 1} : null; };
@@ -3814,9 +3828,7 @@ srv.listen(0, async () => {
     });
     await seg(151, async () => {
       /* 0.151.0 : la photo de l'article, prise dans le mail de commande par le serveur, remplit la vignette de la commande ; sans photo, l'icône */
-      const q = await pageWith({grokOff: true, commandes: 'photo'}, '#achats'); await calme(q);
-      await q.waitForFunction(() => [...document.querySelectorAll('#view .dm-seg button')].some((x) => /^Commandes/.test(x.textContent)), null, {timeout: 8000}).catch(() => {});
-      await q.evaluate(() => { const b = [...document.querySelectorAll('#view .dm-seg button')].find((x) => /^Commandes/.test(x.textContent)); if (b) b.click(); }); await calme(q);
+      const q = await pageWith({grokOff: true, commandes: 'photo'}, '#commandes'); await calme(q);
       await q.waitForFunction(() => { const i = document.querySelector('.cmd-card[data-cmd="c1"] .cmd-pic img'); return i && i.complete && i.naturalWidth > 0; }, null, {timeout: 5000}).catch(() => {});
       const r = await q.evaluate(() => { const pic = (id) => { const c = document.querySelector('.cmd-card[data-cmd="' + id + '"] .cmd-pic'); if (!c) return null; const im = c.querySelector('img'), k = c.getBoundingClientRect(), ki = im && im.getBoundingClientRect();
         return {img: !!im, nat: im ? im.naturalWidth : 0, w: Math.round(k.width), h: Math.round(k.height), iw: ki ? Math.round(ki.width) : 0, ih: ki ? Math.round(ki.height) : 0, icone: !!c.querySelector('svg')}; }; return {c1: pic('c1'), c2: pic('c2')}; });

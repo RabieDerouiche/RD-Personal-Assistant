@@ -104,14 +104,28 @@ const prixDe = (l) => { if (/^(gratuit|offert|free|inclus)e?s?$/i.test(l)) retur
 const RE_FIN = /^(sous-?total|subtotal|exp[ée]dition|shipping|livraison|frais de (livraison|port)|frais d['’]exp[ée]dition|taxes?|tva|dont tva|total|r[ée]duction|remise|discount|code promo|informations? client|customer information|adresse|shipping address|billing address|mode d['’]exp[ée]dition|mode de livraison|moyen|payment)/i;
 const nomArticle = (v) => { let n = TXT(v, 300).replace(/^\* /, ''); if (n.length > 40) { const i = n.indexOf(', ', 15); if (i > 0) n = n.slice(0, i); } return couper(n, 79); };   /* 0.135.0 : jamais coupé au milieu d'un mot */
 const lignesDe = (texte) => String(texte).slice(0, 20000).split(/\n|\|/).map((l) => l.replace(/\s+/g, ' ').trim());
+// La place de marché et sa boutique ont généralement deux numéros indépendants.
+// Conserver uniquement les noms explicitement attribués, jamais une signature.
+function vendeurDe(ligne) {
+  const m = ligne.match(/(?:^|\s)(?:vendus?(?: et exp[ée]di[ée]s?)? par|colis exp[ée]di[ée](?:s|\(s\))? par|sold (?:and shipped )?by)\s*:?\s+([\p{L}\d][\p{L}\d .&'’+-]{1,49})[^\p{L}\d@]*$/iu);
+  const nom = m && marchandPropre(m[1].replace(/[. ]+$/, ''));
+  return nom && !GENERIQUE.test(plat(nom)) && !TRANSPORTEURS.some(([, re]) => re.test(plat(nom))) ? nom : '';
+}
 export function articlesDe(texte) {
   const arts = []; let cur = null, cand = null;
-  for (const l of lignesDe(texte)) { if (arts.length >= 20) break; if (!l) continue;
+  const cellules = lignesDe(texte).filter(Boolean);
+  for (const [i, l] of cellules.entries()) { if (arts.length >= 20) break; if (!l) continue;
     if (l.length > 400) { cur = null; cand = null; continue; }
     const q = l.match(/^(?:quantité|quantity|qté|qty)\s*:?\s*(\d{1,2})$/i);
     if (q) { if (cand) { arts.push({nom: cand.nom, quantite: Math.max(1, Math.min(99, +q[1])), prix: null, variante: ''}); cand = null; cur = null; } else if (cur) cur.quantite = Math.max(1, Math.min(99, +q[1])); continue; }
     if (RE_FIN.test(l)) { cur = null; cand = null; continue; }
     const a = l.match(/^(.{3,300}?)(?:\s*×\s*|\s+x\s*)(\d{1,2})$/) || l.match(/^(.{3,300}?)\s*(?:quantité|quantity|qté|qty)\s*:?\s*(\d{1,2})$/i), b = !a && l.match(/^(\d{1,2})\s*[×x]\s+(.{3,300})$/);
+    // Une barre dans le titre est indistinguable d'une séparation de cellules.
+    // Reprendre le début du titre juste après le vendeur, avant les attributs.
+    if (a && i >= 2 && vendeurDe(cellules[i - 2]) && /\b(?:r[ée]f|couleur|taille)\s*:/i.test(a[1]) &&
+        cellules[i - 1].length <= 150 && !RE_FIN.test(cellules[i - 1]) && !/[:@<>]/.test(cellules[i - 1])) {
+      a[1] = cellules[i - 1];
+    }
     if (a || b) { cur = {nom: nomArticle(a ? a[1] : b[2]), quantite: Math.max(1, Math.min(99, +(a ? a[2] : b[1]))), prix: null, variante: '', _l: 0}; arts.push(cur); cand = null; continue; }
     const am = l.match(/^\* (.{3,300})$/); if (am) { cand = {nom: nomArticle(am[1]), reste: 3}; cur = null; continue; }   /* article seulement si une quantité suit */
     if (cand) { if (--cand.reste <= 0) cand = null; continue; }
@@ -121,10 +135,26 @@ export function articlesDe(texte) {
   // Certaines boutiques séparent le libellé et la quantité par une catégorie.
   // Chercher le nom dans les cellules voisines d'une quantité et d'un prix.
   if (!arts.length) {
-    const lignes = lignesDe(texte).filter(Boolean);
+    const lignes = cellules;
+    // Tableau « Articles | Quantité | Prix », avec référence et quantité
+    // dans des cellules séparées. Exiger un prix pour reconnaître chaque ligne.
+    const debut = lignes.findIndex((l, i) => /^(?:articles?|produits?|items?)$/i.test(l) &&
+      /^(?:quantit[ée]|quantity|qté|qty)$/i.test(lignes[i + 1]) && /^(?:prix|price)$/i.test(lignes[i + 2]));
+    if (debut >= 0) {
+      let start = debut + 3;
+      for (let i = start; i < lignes.length && arts.length < 20 && !RE_FIN.test(lignes[i]); i++) {
+        if (!/^[1-9]\d?$/.test(lignes[i]) || i <= start || i - start > 4) continue;
+        const prix = lignes.slice(i + 1, i + 5).filter(l => prixDe(l) !== null);
+        if (!prix.length || !/\p{L}{3}/u.test(lignes[start]) || /[@<>]|https?:/i.test(lignes[start])) continue;
+        const nom = lignes.slice(start, i).join(' ').split(/\br[ée]f(?:[ée]rence)?\s*:/i)[0].trim();
+        arts.push({nom: nomArticle(joli(nom)), quantite: +lignes[i], prix: prixDe(prix.at(-1)), variante: ''});
+        start = i + 2 + lignes.slice(i + 1, i + 5).lastIndexOf(prix.at(-1));
+        i = start - 1;
+      }
+    }
     const libelle = s => s && s.length <= 180 && /[a-zà-ÿ]{3}/i.test(s) &&
       !RE_FIN.test(s) && !/[:@<>]|https?|^(?:vendu par|gratuit|quantit[ée]|d[ée]tail|commande|votre |produits?$)/i.test(s) && prixDe(s) === null;
-    for (let i = 1; i < lignes.length - 1 && arts.length < 20; i++) {
+    if (!arts.length) for (let i = 1; i < lignes.length - 1 && arts.length < 20; i++) {
       const q = lignes[i].match(/^(?:quantit[ée]|quantity|qté|qty)\s*:?\s*([1-9]\d?)$/i);
       if (!q || !/[€$£]|EUR/i.test(lignes[i + 1])) continue;
       const prix = prixDe(lignes[i + 1]);
@@ -184,7 +214,8 @@ export function lireCommande(m) {
   /* 0.135.0 : un libellé du mail (« Article : … », « Produit : … ») nomme l'achat quand aucune liste n'est lisible */
   if (!articles.length && !service) { const lb = source.match(/(?:^|[\n|])\s*(?:articles?|produits?|d[ée]signation|product|item)\s*:\s*([^\n|]{3,120})/i);
     if (lb && /[A-Za-zÀ-ÿ]{3}/.test(lb[1]) && !/^\s*\d/.test(lb[1])) articles.push({nom: nomArticle(lb[1]), quantite: 1, prix: null, variante: ''}); }
-  const tx = totauxDe(texte), tots = [...texte.slice(0, 20000).matchAll(/total(?: ttc| de la commande| payé| à payer)?[^\d€\n]{0,24}?(\d[\d   .,]*)\s*€/gi)], total = typeof tx.total === 'number' ? tx.total : tots.length ? montantDe(tots[tots.length - 1][1]) : null;
+  const vendeurs = service ? [] : [...new Set(lignesDe(source).map(vendeurDe).filter(Boolean))].slice(0, 10);
+  const tx = {...(m.texteHtml && totauxDe(m.texteHtml)), ...totauxDe(texte)}, tots = [...texte.slice(0, 20000).matchAll(/total(?: ttc| de la commande| payé| à payer)?[^\d€\n]{0,24}?(\d[\d   .,]*)\s*€/gi)], total = typeof tx.total === 'number' ? tx.total : tots.length ? montantDe(tots[tots.length - 1][1]) : null;
   const sj = objet.match(/\bsur la vente ([^.!|]{2,40}?)\s+(?:est|a été|sera)(?![\wÀ-ÿ])/i), sujet = sj ? 'Vente ' + TXT(sj[1], 40) : '';
   const rj2 = t.match(/disponible jusqu'au ([^.|\n]{0,40})/), retraitJusqua = rj2 ? datesDans(rj2[1], date)[0] || null : null;
   const pf = (Array.isArray(m.pieces) ? m.pieces : []).find((x) => x && /pdf/i.test(String(x.mimeType || '') + ' ' + String(x.filename || '')) && /factur|invoice|receipt|recu/.test(plat(x.filename))), facture = pf ? TXT(pf.filename, 80) : '';
@@ -195,7 +226,7 @@ export function lireCommande(m) {
   const transporteur = ((porteur && TRANSPORTEURS.find(([, re]) => re.test(nomP + ' ' + dom))) || TRANSPORTEURS.find(([, re]) => re.test(o)) || TRANSPORTEURS.find(([, re]) => re.test(t.slice(0, 4000))) || TRANSPORTEURS.find(([, re]) => re.test(nomP + ' ' + dom)) || [])[0] || '';
   const urls = (texte.match(/https:\/\/[^\s\])>"']+/g) || []).filter(urlSure), suiviUrl = urls.find((u) => /suivi|track|colis|parcel|shipment|livraison/i.test(u)) || '';
   const nb = (v) => (typeof v === 'number' ? v : null);
-  return {...base, genre: typeLu, marchand, cle, numero, refAchat, suivi, articles,
+  return {...base, genre: typeLu, marchand, cle, numero, refAchat, suivi, articles, vendeurs,
     enseigne: !service ? enseigneDomaine(dom) : '', reference: porteur ? referenceEnvoi(source) : '', total: typeof total === 'number' && total > 0 && total < 1e6 ? total : null, sousTotal: nb(tx.sousTotal), fraisLivraison: nb(tx.fraisLivraison), taxes: nb(tx.taxes), remise: nb(tx.remise),
     prevue, prevueFin, retourJusqua, retraitJusqua, transporteur, suiviUrl, expediteur, contenu, sujet, facture, par: porteur ? 't' : 'm',
     transit: genre === 'expedition' && service && /en transit|en cours d'acheminement/.test(t.slice(0, 1500)), bientot: genre === 'echec' && /va etre mis a disposition/.test(o + ' ' + t.slice(0, 1500))};
@@ -368,6 +399,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
       if (a && b && a !== b) reunir(cmds, a, b);
     }
     regrouperReferences(cmds);
+    regrouperVendeurs(cmds);
     const paires = fusionner(cmds).concat(rapprocherColis(cmds)), out = cmds.map(deriver).filter(Boolean), parId = new Map(out.map((c) => [c.id, c]));
     DBL = paires.filter(d => parId.has(d.a) && parId.has(d.b) && d.a !== d.b &&
       !parId.get(d.a).finie && !parId.get(d.b).finie).map((d) => doublon(d, parId.get(d.a), parId.get(d.b)));
@@ -539,6 +571,47 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
     }
     return questions;
   }
+  function regrouperVendeurs(cmds) {
+    // Calculer les candidats avant toute fusion. Un même vendeur peut avoir
+    // plusieurs achats proches, y compris au même prix, dans les deux sens.
+    const ouverts = cmds.filter(c => c.cle && !c.clos && !C.retirees.includes(idDe(c))).map(c => ({
+      c, ...resumeC(c), vendeurs: new Set(c.recs.flatMap(r => r.vendeurs || []).map(cleDe))
+    }));
+    const meilleurs = new Map();
+    function retenir(c, lien) {
+      const courant = meilleurs.get(c);
+      if (!courant || courant.score < lien.score) meilleurs.set(c, lien);
+      else if (courant.score === lien.score) meilleurs.set(c, {score: lien.score, ambigu: true});
+    }
+    for (const a of ouverts) {
+      if (!a.vendeurs.size) continue;
+      a.c.place = true;
+      if (a.vendeurs.size !== 1 || a.vendeurs.has(a.cle)) continue;
+      for (const b of ouverts) {
+        if (!a.vendeurs.has(b.cle) || b.vendeurs.size || refus(a.c, b.c)) continue;
+        const jours = (b.le - a.le) / 864e5;
+        if (jours < -2 || jours > 10 || (a.c.suivis.size && b.c.suivis.size &&
+            ![...a.c.suivis].some(n => b.c.suivis.has(n)))) continue;
+        const prix = a.total !== null && b.total !== null;
+        if (prix && Math.round(a.total * 100) !== Math.round(b.total * 100)) continue;
+        const communs = a.mots.filter(m => b.mots.includes(m) && !/^(?:taille|unique|incl|accessoires|couleur|ref)$/.test(m));
+        const article = communs.length >= 2 && communs.join('').length >= 9;
+        if (prix ? (a.mots.length && b.mots.length && !article && !memeArt(a.mots, b.mots))
+                 : !(article && (communs.length >= 3 || memeArt(a.mots, b.mots)))) continue;
+        const lien = {a, b, score: (prix ? 1 : 0) + (article ? 1 : 0), prix};
+        retenir(a, lien);
+        retenir(b, lien);
+      }
+    }
+    for (const a of ouverts) {
+      const lien = meilleurs.get(a);
+      if (!lien || lien.ambigu || lien.a !== a || meilleurs.get(lien.b) !== lien) continue;
+      const {b, prix} = lien;
+      a.c.rapprochement = 'Vendeur indiqué par ' + a.c.marchand + (prix ? ' et même montant' : ' et même article');
+      a.c.boutique = b.c.marchand;
+      reunir(cmds, a.c, b.c);
+    }
+  }
   function fusionner(cmds) {
     for (let tour = 0; tour < 200; tour++) {
       const R = cmds.map(resumeC), paires = []; let fait = false;
@@ -550,6 +623,8 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
         const sur = (artMeme && !(tot && !totMeme)) || (totMeme && !(art && !artMeme));
         if (C.memes[cle] === 'non' || refus(cmds[h], cmds[k])) continue;
         const distincts = cmds[h].suivis.size && cmds[k].suivis.size && ![...cmds[h].suivis].some(n => cmds[k].suivis.has(n));
+        // Ne pas contourner l'ambiguïté d'une place de marché via la marque.
+        if ((cmds[h].place || cmds[k].place) && C.memes[cle] !== 'oui') continue;
         if ((sur && !distincts) || C.memes[cle] === 'oui') { reunir(cmds, cmds[h], cmds[k]); fait = true; break; }
         paires.push({id: cle, a: R[h].id, b: R[k].id}); }
       if (!fait) return paires;
@@ -611,7 +686,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
       /* 0.126.0 : le titre est le produit principal ; la fiche a tout le contenu, le détail du prix, le colis, la facture */
       /* 0.135.0 : jamais « Commande chez … » : l'article principal, ce que l'objet nomme, sinon le nom donné par l'IA ; vide si rien (l'écran montre le vendeur) */
       titre, transportSeul, titrePerso, _ancre: (recs.find(r => !r.lp) || premier).id, _mails: recs.map(r => r.id),
-      expediteur: dernier('expediteur'), _reference: dernier('reference'), rapprochement: c.rapprochement || '', suivis: [...c.suivis], marque: (princ && princ.marque) || '', autres: Math.max(0, arts.length - 1),
+      boutique: c.boutique || '', expediteur: dernier('expediteur'), _reference: dernier('reference'), rapprochement: c.rapprochement || '', suivis: [...c.suivis], marque: (princ && princ.marque) || '', autres: Math.max(0, arts.length - 1),
       articles: arts.map((x, i) => ({nom: x.nom, marque: x.marque || '', quantite: x.quantite || 1, photo: (urls[i] && C.photos[urls[i]] && C.photos[urls[i]].f) || '', prix: nb(x.prix), variante: x.variante || '', principal: x === princ})), total: rp.total || null,
       prix: {sousTotal: nb(rp.sousTotal), livraison: nb(rp.fraisLivraison), taxes: nb(rp.taxes), remise: nb(rp.remise), total: rp.total || null},
       colis: {transporteur, numero: dernier('suivi'), url: dernier('suiviUrl')}, retraitJusqua, facture: rf ? {nom: rf.facture, mail: filUrl(rf.fil)} : null,
@@ -647,7 +722,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
       await push({title: 'À toi : est-ce la même commande ?', body: qui(a) + ' et ' + qui(b) + ' : dis-le dans JARVIS (Oui, fusionner ou Non).', url: '/#voir-commande-prop-' + d.id, tag: 'commande-meme-' + d.id}).catch(() => {}); }
     const nom = (c) => (c.titre || 'Ta commande') + (c.marchand ? ' (' + c.marchand + ')' : '');
     if (C.migre) { C.examinees = [...new Set(C.examinees.concat(cmds.map((c) => c.id)))].slice(-400); delete C.migre; }   /* relecture complète : rien n'est reproposé pour ce qui existait */
-    if (!depart && bouge.length > 3) await push({title: bouge.length + ' commandes ont bougé', body: bouge.slice(0, 5).map((c) => TXT(nom(c), 50) + ' : ' + ANNONCE[c.statut]).join('\n'), url: '/#achats', tag: 'commandes-' + now()}).catch(() => {});
+    if (!depart && bouge.length > 3) await push({title: bouge.length + ' commandes ont bougé', body: bouge.slice(0, 5).map((c) => TXT(nom(c), 50) + ' : ' + ANNONCE[c.statut]).join('\n'), url: '/#commandes', tag: 'commandes-' + now()}).catch(() => {});
     else if (!depart) for (const c of bouge) await push({title: TXT(nom(c), 60) + ' : ' + ANNONCE[c.statut], body: c.statut === 'livree' ? 'Livrée' + (c.retour ? ' : retour possible jusqu’au ' + c.retour.jusqua.split('-').reverse().join('/') + '.' : '.') : c.statut === 'a_retirer' ? 'Ton colis t’attend en point de retrait' + (c.retraitJusqua ? ' : à retirer avant le ' + c.retraitJusqua.slice(8) + '/' + c.retraitJusqua.slice(5, 7) + ' inclus.' : '.') : c.statut === 'non_remise' ? 'Le colis n’a pas pu t’être remis : regarde l’avis du transporteur.' : c.prevue ? 'Livraison prévue le ' + c.prevue.split('-').reverse().join('/') + '.' : 'Mis à jour d’après ton mail.', url: '/#voir-commande-' + c.id, tag: 'commande-' + c.id}).catch(() => {});
     /* un colis à retirer : prévenu une fois par rappel dû (0.180.0 : _rappel, voir construire), jamais la nuit (le rappel attend le matin) ;
        un délai de retour ne sonne pas (0.130.0) */
@@ -716,7 +791,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
     occupe = (async () => {
       const compte = session();
       if (compte === null) { passes.clear(); return; }
-      const depart = !C.depart, reprise = !C.codesLus || !C.identificationLue || !C.rapprochementLu || !C.avisLus || !C.referencesLues;
+      const depart = !C.depart, reprise = !C.codesLus || !C.identificationLue || !C.rapprochementLu || !C.avisLus || !C.referencesLues || !C.vendeursLus;
       const r = await gm(() => gmail.chercher(REQUETE + (depart || reprise ? ' newer_than:60d' : ' newer_than:3d'), 100));
       const vus = new Set(C.vus), recs = [], marques = {fils: [], vus: []}, extraits = new Map();
       const connus = new Map(C.recs.map(x => [x.id, x]));
@@ -737,7 +812,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
             objet: masquer(m.subject), texte: masquer(m.plaintextBody), texteHtml: masquer(m.texteHtml), suiviHtml: m.suiviHtml,
             date: m.date, pieces: m.attachments, aCode, cible: !!cible});
         } catch { return; }
-        if (lu.genre === 'autre') { if (ancien && relire) ancien.refAchat = null; return; }
+        if (lu.genre === 'autre') { if (ancien && relire) { ancien.refAchat = null; ancien.vendeurs = []; } return; }
         if (cible) {
           // Un résultat Gmail peut n'être qu'une mention ou une publicité.
           if (lu.par === 't' && !cible.suivis.includes(lu.suivi)) return;
@@ -765,7 +840,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
       // reste à reprendre au prochain passage. Réchauffer les codes après redémarrage.
       const aRevoir = new Set(construire().sort(trierCmd).flatMap(c => [
         ...c._sources.filter(x => x.aCode && !passe(x.id)),
-        ...c._mails.map(id => connus.get(id)).filter(x => x?.fil && ((!c.finie && !x.avisLu) || x.refAchat === undefined))
+        ...c._mails.map(id => connus.get(id)).filter(x => x?.fil && ((!c.finie && !x.avisLu) || x.refAchat === undefined || !x.vendeurs))
       ]).map(x => x.fil));
       const prioritaires = [...aRevoir].slice(0, 12);
       const fils = new Map(prioritaires.map(id => [id, {id}]));
@@ -777,7 +852,7 @@ export function createCommandes({file, gmail, sujets = () => [], push = async ()
         if (h) marques.fils.push([t.id, h]);
         for (const m of x?.messages || []) await traiterMail(m, t.id, null, aRevoir.has(t.id));
       }
-      C.codesLus = true; C.identificationLue = true; C.rapprochementLu = true; C.avisLus = true; C.referencesLues = true;
+      C.codesLus = true; C.identificationLue = true; C.rapprochementLu = true; C.avisLus = true; C.referencesLues = true; C.vendeursLus = true;
       const limite = now() - 150 * 864e5;
       C.recs = C.recs.concat(recs).filter(x => Date.parse(x.le) > limite).slice(-600);
       // L'objet du reçu ne parle pas toujours d'une commande. Rechercher aussi le

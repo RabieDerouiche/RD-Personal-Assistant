@@ -667,6 +667,12 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
+### 0.205.0 — Espaces et Commandes (18/12/2026)
+
+- Espaces regroupe les rubriques par usage. On peut rechercher une rubrique et choisir jusqu’à trois favoris sur l’appareil. Les montants masqués le restent.
+- Commandes quitte les filtres Achats. Sa page permet de chercher aussi dans les archives et d’isoler les retraits ou les livraisons. La navigation et les notifications y conduisent directement.
+- Les confirmations de la place de marché et du vendeur sont comparées par vendeur déclaré, montant, article et proximité des dates. Le serveur reprend les anciens relevés progressivement et conserve les validations, les mails et les codes. Un refus antérieur, des suivis incompatibles ou plusieurs candidats aussi probables empêchent la fusion. L’appel au modèle pour nommer les commandes a été retiré du serveur.
+
 ### 0.203.1 — Un seul achat pour la confirmation et l’expédition tardive
 
 Les sujets étaient ajoutés après le calcul de la liste des commandes. Le serveur compare désormais aussi leur référence lors du regroupement. La fiche indique la raison du rapprochement. Valider une livraison s’applique aussi aux colis rattachés, pour éviter de les retrouver séparément dans l’historique.
