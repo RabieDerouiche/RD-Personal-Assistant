@@ -437,6 +437,9 @@
   .talk-slot:not(:has(.jv-btn))::before { content: ""; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 50% 42%, rgba(207, 250, 254, .9), rgba(34, 211, 238, .4) 34%, rgba(10, 20, 40, .3) 72%); box-shadow: 0 0 22px rgba(34, 211, 238, .35); animation: bootPulse 1.6s ease-in-out infinite; }
   @keyframes bootPulse { 50% { opacity: .45; } }
 </style><title>J.A.R.V.I.S OS</title><style id="espaces-commandes">
+/* Dans un espace ouvert, laisser le glissement latéral à navBack.
+   Le navigateur peut sinon remonter jusqu’à la page précédant la PWA. */
+html:has(#nav-back:not([hidden])){overscroll-behavior-x:none}
 #view :is(.cmd-box,.es-accueil) [hidden],#view .cmd-box [hidden],#view .es-vide:empty{display:none!important}
 .es-accueil{position:relative}
 #view .es-outils{position:absolute;right:0;top:-63px;display:flex;gap:8px;z-index:2}
@@ -479,7 +482,8 @@
 #view .es-accueil .es-fav.esp-argent:not(.es-grand) .esp-n{margin-bottom:5px}
 #view .es-accueil .es-ligne .esp-v{max-width:39vw}
 .es-accueil .esp-tile:focus-within{outline:2px solid #6be4ff}
-#view .es-accueil .es-ligne .esp-ouvrir{display:grid;grid-column:1/-1;grid-template-columns:inherit;gap:inherit;padding:0}
+#view .es-accueil .es-ligne.esp-argent{grid-template-columns:1fr}
+#view .es-accueil .es-ligne .esp-ouvrir{display:grid;grid-column:1/-1;grid-template-columns:38px minmax(0,1fr) auto;gap:inherit;padding:0}
 #view .es-accueil .es-ligne .esp-ouvrir .esp-ic{grid-column:1}
 #view .es-accueil .esp-argent .esp-ouvrir::before{content:"";position:absolute;inset:0;cursor:pointer}
 #view .es-accueil .es-ligne{grid-column:1/-1;display:grid;align-content:center;align-items:center;grid-template-columns:38px minmax(0,1fr) auto;gap:1px 11px;padding:10px 41px 10px 12px;min-height:66px;border-radius:16px;background:radial-gradient(ellipse at 0% 40%,color-mix(in srgb,var(--es) 8%,transparent),transparent 65%),linear-gradient(105deg,#15171f,#10141ef5)!important}
@@ -14545,9 +14549,10 @@ void main(){
       let filtre = avant?.dataset.filtre || '';
       const normal = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const mots = new Map(liste().map(c => [c.id, normal([c.marchand, c.boutique, c.numero, c.titre, c.transporteur, c.colis?.numero, ...(c.suivis || []), ...(c.articles || []).map(a => a.nom)].join(' '))]));
-      let ouvert = !!document.querySelector('#view .cmd-fin[open]');
+      let ouvert = avant?.value.trim() ? avant.dataset.ouvert === 'oui' : !!document.querySelector('#view .cmd-fin[open]');
       const appliquer = () => {
         recherche.dataset.filtre = filtre;
+        recherche.dataset.ouvert = ouvert ? 'oui' : 'non';
         const q = normal(recherche.value.trim()), cible = q || filtre;
         let total = 0, passes = 0;
         for (const carte of box.querySelectorAll('.cmd-card')) {

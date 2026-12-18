@@ -669,7 +669,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 
 ### 0.205.0 — Espaces et Commandes (18/12/2026)
 
-- Espaces regroupe les rubriques par usage. On peut rechercher une rubrique et choisir jusqu’à trois favoris sur l’appareil. Les montants masqués le restent.
+- Espaces regroupe les rubriques par usage. On peut rechercher une rubrique et choisir jusqu’à trois favoris sur l’appareil. Les montants masqués le restent. Dans une rubrique, le glissement depuis le bord gauche revient à Espaces sans quitter Jarvis.
 - Commandes quitte les filtres Achats. Sa page permet de chercher aussi dans les archives et d’isoler les retraits ou les livraisons. La navigation et les notifications y conduisent directement.
 - Les confirmations de la place de marché et du vendeur sont comparées par vendeur déclaré, montant, article et proximité des dates. Le serveur reprend les anciens relevés progressivement et conserve les validations, les mails et les codes. Un refus antérieur, des suivis incompatibles ou plusieurs candidats aussi probables empêchent la fusion. L’appel au modèle pour nommer les commandes a été retiré du serveur.
 
