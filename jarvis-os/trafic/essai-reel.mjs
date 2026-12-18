@@ -30,7 +30,7 @@ const point = x => val(x).split(':').filter(Boolean).slice(-2).join(':');
 function bilan(brute, quais, ligne) {
   const service = brute.corps?.Siri?.ServiceDelivery, b = {courses: 0, aLaGare: 0, attendu: 0, prevuSeul: 0,
     nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '10-60min': 0, '>60min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0,
-    aVenir: 0, ecartAVenir: {'<30s': 0, '30s-2min': 0, '2-5min': 0, '>5min': 0, avance: 0}};
+    aVenir: 0, ecartAVenir: {'<30s': 0, '30s-2min': 0, '2-5min': 0, '>5min': 0, avance: 0}, ecarts: []};
   const compter = (j, appels, date) => {
     if (val(j.LineRef).split(':').filter(Boolean).pop() !== ligne) return;
     b.courses++;
@@ -45,6 +45,9 @@ function bilan(brute, quais, ligne) {
       b.aVenir++;
       const e = prevu ? (Date.parse(attendu) - Date.parse(prevu)) / 1000 : 0;
       if (e) b.ecartAVenir[e < 0 ? 'avance' : e < 30 ? '<30s' : e < 120 ? '30s-2min' : e <= 300 ? '2-5min' : '>5min']++;
+      // 0.210.1 : course par course, pour confronter un écart d'au moins une minute au retard que JARVIS affiche.
+      if (Math.abs(e) >= 60) b.ecarts.push({course: val(j.DatedVehicleJourneyRef || j.FramedVehicleJourneyRef?.DatedVehicleJourneyRef),
+        ecart: Math.round(e), dans: Math.round((Date.parse(attendu) - brute.recu) / 60000), vers: val(j.DestinationName)});
     }
     if (j.Monitored === false) b.nonSuivi++;
     const age = date ? (brute.recu - Date.parse(date)) / 60000 : NaN;
@@ -76,11 +79,13 @@ try {
     const arrets = await lire('/api/trafic/arrets', {ligne: e.ligne});
     const gare = (arrets.body.arrets || []).find(a => norm(a.nom).includes(e.descente));
     const station = (arrets.body.arrets || []).find(a => a.quais.includes(e.quai));
+    const vus = new Map();
     for (const descente of [null, gare?.quais[0]]) {
       const q = {ligne: e.ligne, quai: e.quai, ...(descente && {descente})};
       const r = await lire('/api/trafic/passages', q);
       const b = r.body, tous = [...(b.passages || []), ...(b.enCours || [])];
       const types = {};
+      if (!descente) for (const p of tous) vus.set(p.id, p);
       for (const p of tous) {
         const pos = p.position, t = !pos ? 'aucune' : pos.gps ? 'gps' : pos.confirme ? 'a-quai' : pos.de ? 'entre-arrets'
           : pos.historique ? 'dernier-passage' : pos.prochain ? 'prochain-arret' : 'autre';
@@ -93,7 +98,14 @@ try {
         partiel: !!b.partiel, incomplets: b.incomplets || 0, interrompus: b.interrompus || 0}));
     }
     for (const brute of brutes.filter(x => x.ligne === e.ligne).slice(0, 3)) {
-      console.log(e.nom, 'PRIM brut', brute.service, JSON.stringify(bilan(brute, station?.quais || [e.quai], e.ligne)));
+      const {ecarts, ...resume} = bilan(brute, station?.quais || [e.quai], e.ligne);
+      console.log(e.nom, 'PRIM brut', brute.service, JSON.stringify(resume));
+      // Chaque écart PRIM d'au moins une minute : la course est-elle affichée par JARVIS, et avec quel retard ?
+      for (const x of ecarts) {
+        const p = vus.get(x.course);
+        console.log(e.nom, 'écart', brute.service, JSON.stringify({ecartS: x.ecart, dansMin: x.dans, vers: x.vers,
+          jarvis: p ? {retard: p.retard, direct: p.direct, parti: p.parti, annule: p.annule} : 'absente'}));
+      }
     }
   }
 } finally {
