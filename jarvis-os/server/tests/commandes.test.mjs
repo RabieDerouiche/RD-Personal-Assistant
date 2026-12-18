@@ -39,6 +39,42 @@ if (M) try {
     const C = createCommandes({file: fichier, gmail, now, push: async (m) => { pushs.push(m); return []; }, log: () => {}, pauseQuota: 5, ...(plus.ia ? {ia: plus.ia} : {}), ...(plus.photo ? {photo: plus.photo, photos: plus.photos} : {}), ...(plus.laposte ? {laposte: plus.laposte} : {}),
       prix: {suivis: async () => plus.suivis || [], acheter: async (x) => { ecrits.push(x); return plus.refusEcriture ? {ok: false, error: 'Pilotage indisponible.'} : {ok: true}; }}});
     return {C, pushs, ecrits, fichier, appels: () => appels}; };
+  {
+    const place = (id, prix = '88.90', autre = '') => ({...msg(id, id, 'Merci pour votre commande',
+      'Votre commande est confirmée.', '2026-11-30T12:00:00Z', {nom: 'Marché Exemple'}),
+      texteHtml: 'Commande n° ' + id + ' | vendu et expédié par Atelier Hélène | | \nMaison de poupée château en bois | Figurines et meubles inclus Ref : 000Couleur : RoseTaille : Taille UniqueQuantité : 1 | 79,95 € | ' + autre + ' | TOTAL COMMANDE |\n | ' + prix + ' €'});
+    const boutique = (id, nom = 'MAISON DE POUPÉE BOIS XL', marchand = 'Atelier Helene') => msg(id, id,
+      'Expédition de votre commande N°' + id, 'Articles | Quantité | Prix | ' + nom + ' | «LA PARISIENNE»\nREF: TEST\n | 1 | HT: | 66,62 € | TTC: | 79,95 € | Sous-total (HT) | 66,62 € | Total (TTC) | 88,90 €',
+      '2026-12-01T10:00:00Z', {nom: marchand + ' via Operator Marketplace L', sender: 'ventes@atelier.example'});
+    const p = place('MAR12345'), v = boutique('VEN98765');
+    const lire = async mails => { const b = banc(mails); await b.C.lire(); return b; };
+    const b = await lire([v, p]), [c] = b.C.etat().commandes;
+    ok('place de marché et vendeur avec numéros différents, libellé coupé et total HTML', b.C.etat().commandes.length === 1 &&
+      c.boutique === 'Atelier Helene' && c.total === 88.9 && c.titre === 'Maison de poupée château en bois' && c.statut === 'expediee' &&
+      c.articles.length === 1 && c.etapes.length === 2 && b.C.etat().doublons.length === 0, JSON.stringify(b.C.etat().commandes).slice(0,600));
+    for (const [label, mails] of [
+      ['deux boutiques candidates', [p, v, boutique('VEN00002')]],
+      ['deux commandes de la plateforme candidates', [p, v, place('MAR00002')]],
+      ['vendeurs multiples', [place('MAR12345', '88.90', 'Vendu par Atelier Voisin'), v]],
+      ['autre total', [place('MAR12345', '99.90'), v]],
+      ['article sans rapport', [p, boutique('VEN98765', 'TABLE DE JARDIN')]],
+      ['autre vendeur', [p, boutique('VEN98765', undefined, 'Atelier Voisin')]],
+      ['hors délai', [p, {...v, date: '2026-11-01T10:00:00Z'}]]
+    ]) {
+      const t = await lire(mails);
+      ok('place de marché, pas de rapprochement si ' + label, t.C.etat().commandes.length === mails.length);
+    }
+    const avant = await lire([{...p, texteHtml: ''}, v]);
+    for (const x of avant.C.etat().commandes) avant.C.marquer(x.id, 'livree');
+    const fichier = avant.fichier, data = JSON.parse(fs.readFileSync(fichier));
+    delete data.vendeursLus;
+    for (const r of data.recs) delete r.vendeurs;
+    fs.writeFileSync(fichier, JSON.stringify(data));
+    const apres = banc([p, v], {fichier}); await apres.C.lire(); await apres.C.lire();
+    const liste = banc([], {fichier}).C.etat().commandes;
+    ok('deux validations historiques, une seule fiche livrée après relecture et redémarrage, sans nouvelle alerte',
+      Object.keys(data.main).length === 2 && liste.length === 1 && liste[0].statut === 'livree' && !apres.pushs.length);
+  }
   const CYCLE = () => [msg('a1', 'fa', 'Confirmation de commande #EX12345', '| Lecteur audio pour enfant × 1 |\n| Total | 120,01 € |', '2026-11-28T10:00:00Z'),
     msg('a2', 'fb', 'Votre commande EX12345 a été expédiée', 'Remise à Colissimo. Livraison prévue le 2 décembre 2026. Numéro de suivi : 8A00000000001', '2026-11-29T10:00:00Z'),
     msg('a3', 'fc', 'Votre colis est en cours de livraison', 'Commande EX12345', '2026-11-30T07:00:00Z'),
@@ -682,7 +718,7 @@ if (M) try {
   }
 
   const src = fs.readFileSync(new URL('../commandes.mjs', import.meta.url), 'utf8');
-  ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », que le serveur relie à Claude sans outil), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
+  ok('le module n’appelle aucune IA par lui-même (0.135.0 : seulement l’option injectée « ia », désactivée sur le serveur), n’exécute rien et n’ouvre aucune adresse (ni fetch, ni child_process, ni claude)', !/\bfetch\(|child_process|spawn\(|runClaude|claude\(/.test(src));
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 fs.writeSync(1, out.join('\n') + '\n' + (fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).') + '\n');

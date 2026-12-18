@@ -53,13 +53,24 @@ try {
   ok('Réglages : compte Google affiché', await p.evaluate(() => /proprietaire@example\.org/.test(document.querySelector('.set-wrap').textContent)));
   /* Commandes : téléphone relié, vrai pont, mail HTML dans Gmail, puis fil indisponible au clic. */
   {
-    FG.recherche = q => q.includes('subject:commande') ? ['avis201', ...filsAchat].map(id => ({id, historyId: '4'})) : null;
+    FG.recherche = q => q.includes('subject:commande') ? ['avis201', 'marche205', 'vendeur205', ...filsAchat].map(id => ({id, historyId: '4'})) : null;
     for (const [i, fil] of filsAchat.entries()) {
       FG.fils[fil] = [{id: 'achat' + i, threadId: fil, internalDate: String(Date.now() - (i ? 1 : 29) * 864e5), labelIds: ['INBOX'],
         payload: {mimeType: 'text/plain', headers: [{name: 'From', value: i ? '"Camille Exemple" <avis@commerce-exemple.fr>' : '"L’équipe Fnac" <commandes@fnac.com>'},
           {name: 'Subject', value: i ? 'Votre commande est expédiée' : 'Confirmation de votre commande'}],
           body: {data: Buffer.from(i ? 'Article : Radio de voyage' : 'Total : 42,50 €').toString('base64url')}}}];
     }
+    for (const [id, expediteur, objet, corps] of [
+      ['marche205', 'Marché Exemple', 'Merci pour votre commande',
+        '<p>Votre commande est confirmée !N° 123400567 le 01/12</p><p>vendu et exp&#xE9;di&#xE9; par Atelier H&eacute;l&egrave;ne</p>' +
+        '<table><tr><td>Maison de poupée château en bois | Figurines et meubles Ref : 000Couleur : RoseTaille : UniqueQuantité : 1</td><td>79.95 €</td></tr>' +
+        '<tr><td>TOTAL COMMANDE</td><td>88.90 &#x20AC;</td></tr></table>'],
+      ['vendeur205', 'Atelier Hélène via Operator Marketplace L', 'Expédition de votre commande N°VEND98765',
+        '<table><tr><td>Articles</td><td>Quantité</td><td>Prix</td></tr><tr><td>MAISON DE POUPÉE BOIS XL | ACCESSOIRES<br>REF: EXEMPLE</td><td>1</td><td>79,95 €</td></tr>' +
+        '<tr><td>Total (TTC)</td><td>88,90 €</td></tr></table>']
+    ]) FG.fils[id] = [{id, threadId: id, internalDate: String(Date.now() - (id === 'marche205' ? 3 : 2) * 864e5), labelIds: ['INBOX'],
+      payload: {mimeType: 'text/html', headers: [{name: 'From', value: '"' + expediteur + '" <contact@' + id + '.example>'},
+        {name: 'Subject', value: objet}], body: {data: Buffer.from(corps).toString('base64url')}}}];
     const html = '<p>Votre colis Atelier Exemple est disponible en point de retrait.</p><p>N° du colis 6A00000000789</p>' +
       '<p>Votre code de retrait :</p><table><tr><td>00</td><td>13</td><td>09</td></tr></table><p>Ne perdez pas votre colis de vue !</p>';
     FG.fils.avis201 = [{id: 'msg201', threadId: 'avis201', internalDate: String(Date.now()), labelIds: ['INBOX'],
@@ -70,10 +81,10 @@ try {
     await p.waitForFunction(async () => (await window.JarvisServeur.commandes.lire())?.commandes.some(c => c.colis.numero === '6A00000000789'));
     await p.waitForFunction(async () => !(await window.JarvisServeur.commandes.lire())?.lecture.enCours);
     FG.fils.avis201 = [];
+    delete FG.fils.marche205; delete FG.fils.vendeur205;
     for (const fil of filsAchat) delete FG.fils[fil];
     FG.recherche = null;
-    await app.goto(BASE + '/?serveur#achats');
-    await app.locator('#view .dm-seg button').filter({hasText: /^Commandes/}).click();
+    await app.goto(BASE + '/?serveur#commandes');
     const carte = app.locator('#view .cmd-card').filter({hasText: '6A00000000789'});
     const texte = await carte.innerText();
     await carte.locator('.cmd-code').click();
@@ -87,7 +98,11 @@ try {
     const liste = await achat.allInnerTexts();
     ok('Commandes en direct : une seule carte par sujet numéroté avec le marchand, le produit, le prix et le statut',
       liste.length === 1 && /Radio de voyage/.test(liste[0]) && /42,50/.test(liste[0]) && /Expédiée/.test(liste[0]) &&
-      /Fnac/.test(liste[0]) && !/Camille Exemple/.test(liste[0]) && await app.locator('#view .cmd-card').count() === 2, JSON.stringify(liste));
+      /Fnac/.test(liste[0]) && !/Camille Exemple/.test(liste[0]), JSON.stringify(liste));
+    const marche = await app.locator('#view .cmd-card').filter({hasText: 'Atelier Hélène'}).allInnerTexts();
+    ok('Commandes en direct, une seule fiche pour les deux numéros du vendeur et de la place de marché',
+      marche.length === 1 && /Maison de poupée château en bois/.test(marche[0]) && /via Marché Exemple/.test(marche[0]) &&
+      /88,90/.test(marche[0]) && /Expédiée/.test(marche[0]) && await app.locator('#view .cmd-card').count() === 3, JSON.stringify(marche));
     await app.close();
     delete FG.fils.avis201;
   }
