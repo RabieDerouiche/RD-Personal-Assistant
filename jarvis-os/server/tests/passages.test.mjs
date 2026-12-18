@@ -292,3 +292,77 @@ test('une série de suppressions ne masque pas le premier tram encore annoncé',
   assert.equal(body.passages.length, 12);
   assert.equal(body.passages.find(p => !p.annule).id, 'annonce');
 });
+
+test('un ancien terminus enregistré ne masque plus les autres trains qui desservent la descente', async () => {
+  const b = banc(() => Response.json(ligne({...tram('direct', 4), DestinationName: 'Autre terminus'},
+    {...tram('inverse', 5), Cancellation: true, EstimatedCalls: {EstimatedCall: [appel(204, 2), appel(123, 5)]}},
+    tram('suivant', 8))), reseau);
+  const {body} = await b.lire(undefined, 'Saint-Germain-en-Laye', desserte);
+  assert.deepEqual(body.passages.map(p => p.id), ['direct', 'suivant']);
+});
+
+const rer = {...course, LineRef: 'STIF:Line::C01742:', EstimatedCalls: {EstimatedCall: [appel(123, 3)]}};
+const quaiRer = (v, date = iso(0)) => siri({StopMonitoringDelivery: [{MonitoredStopVisit: [
+  {RecordedAtTime: date, MonitoredVehicleJourney: {...rer, MonitoredCall: appel(123, 3), ...v}}
+]}]});
+const lectureRer = (visite, train = rer) => banc(u => u.pathname.endsWith('requete-ligne')
+  ? Response.json(ligne(train)) : visite(), [{stop_name: 'Mairie', stop_id: 'IDFM:111'}]);
+
+test('RER A, observation à quai ou GPS de la même course et cache commun aux filtres', async () => {
+  for (const [donnee, marque] of [[{MonitoredCall: {...appel(123, 3), VehicleAtStop: true}}, 'confirme'],
+    [{VehicleLocation: {Latitude: 48.84, Longitude: 2.3}}, 'gps']]) {
+    const b = lectureRer(() => Response.json(quaiRer(donnee)));
+    const [premier, second] = await Promise.all([b.lire('C01742'), b.lire('C01742', 'Terminus')]);
+    assert.equal(premier.body.passages[0].position[marque], true);
+    assert.deepEqual(premier.body.passages, second.body.passages);
+    assert.equal(b.appels.length, 4);
+    assert.equal(b.appels.at(-1).u.searchParams.get('MonitoringRef'), 'STIF:StopArea:SP:42:');
+  }
+});
+
+test('RER A, le quai complète le trajet par un départ amont, sans changer l’horaire de montée', async () => {
+  const b = lectureRer(() => Response.json(quaiRer({PreviousCalls: [{PreviousCall: [
+    {...appel(111, -3), ActualDepartureTime: iso(-1)}]}]})));
+  const [p] = (await b.lire('C01742')).body.passages;
+  assert.equal(p.position.de, 'Mairie');
+  assert.equal(p.position.vers, 'Centre');
+  assert.equal(p.troncons[0].depart, t - 60000);
+  assert.equal(p.heure, t + 180000);
+});
+
+test('RER A, aucun emprunt à une autre course, à un relevé ancien ou à un quai indisponible', async () => {
+  const gps = {VehicleLocation: {Latitude: 48.84, Longitude: 2.3}};
+  for (const visite of [quaiRer({...gps, DatedVehicleJourneyRef: 'autre'}), quaiRer({...gps, DestinationName: 'Opposée'}),
+    quaiRer({...gps, MonitoredCall: appel(123, 8)}), quaiRer(gps, iso(-3)), null]) {
+    const b = lectureRer(() => visite ? Response.json(visite) : new Response('', {status: 429}));
+    const [p] = (await b.lire('C01742')).body.passages;
+    assert.equal(p.position, null);
+    assert.equal(p.heure, t + 180000);
+  }
+});
+
+test('RER A, les rangs rétablissent le sens, sans interpoler à travers un rang manquant', async () => {
+  for (const rang of [2, 3]) {
+    const b = lectureRer(() => Response.json(quaiRer({})), {...rer, EstimatedCalls: {EstimatedCall: [
+      {...appel(123, 3), Order: rang}, {...appel(111, -2), Order: 1, DepartureStatus: 'departed'}]}});
+    const [p] = (await b.lire('C01742')).body.passages;
+    if (rang === 2) {
+      assert.equal(p.position.de, 'Mairie');
+      assert.equal(p.position.vers, 'Centre');
+      assert.equal(b.appels.length, 3);
+    } else {
+      assert.equal(p.troncons.length, 0);
+      assert.equal(p.position.historique, true);
+      assert.equal(p.position.date, t - 120000);
+    }
+  }
+});
+
+test('départ à l’origine du RER, aucune rame inventée en amont et pas de demande de quai lointaine', async () => {
+  const b = lectureRer(() => Response.json(quaiRer({})), {...rer, OriginRef: 'STIF:StopArea:SP:42:',
+    EstimatedCalls: {EstimatedCall: [appel(123, 24)]}});
+  const [p] = (await b.lire('C01742')).body.passages;
+  assert.equal(p.departIci, true);
+  assert.equal(p.position, null);
+  assert.equal(b.appels.length, 3);
+});
