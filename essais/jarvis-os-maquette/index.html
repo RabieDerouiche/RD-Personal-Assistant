@@ -3329,6 +3329,7 @@ void main(){
      Fermeture au-delà de 110 px, ou 50 px d'un geste vif ; sinon la fenêtre revient en place. */
   function swipeToClose() {
     const LAYERS = [
+      {sel: '.tp-zoom', on: el => el.open, close: el => el.close(), slide: !reduced, poignee: '.tp-zoom-head'},
       {sel: '#sheet', on: () => !$('sheet').hidden, close: () => closeSheet(), slide: false},
       {sel: '#chat', on: () => CHAT.open, close: () => closeChat(), slide: true},
       {sel: '#app', on: () => !!APP.id, close: () => closeApp(), slide: true},
@@ -3339,18 +3340,18 @@ void main(){
     document.addEventListener('touchstart', (e) => {
       G = null; if (e.touches.length !== 1) return;
       const t = e.target, L = LAYERS.find((l) => { const el = t.closest && t.closest(l.sel); return el && l.on(el); }); if (!L) return;
-      const el = t.closest(L.sel); if (field(t) || scrolledIn(t, el)) return;
+      const el = t.closest(L.sel); if (field(t) || (!(L.poignee && t.closest(L.poignee)) && scrolledIn(t, el))) return;
       G = {L, el, y0: e.touches[0].clientY, x0: e.touches[0].clientX, t0: performance.now(), dy: 0, on: false};
     }, {passive: true});
     document.addEventListener('touchmove', (e) => {
       if (!G) return; const ty = e.touches[0].clientY - G.y0, tx = e.touches[0].clientX - G.x0;
-      if (!G.on) { if ((Math.abs(tx) > 10 && Math.abs(tx) > Math.abs(ty)) || ty < -6) { G = null; return; } if (ty < 10) return; G.on = true; G.el.style.transition = 'none'; }
+      if (!G.on) { if ((Math.abs(tx) > 10 && Math.abs(tx) > Math.abs(ty)) || ty < -6) { G = null; return; } if (ty < 10) return; G.on = true; if (G.L.poignee) G.el.style.animation = 'none'; G.el.style.transition = 'none'; }
       G.dy = Math.max(0, ty); G.el.style.transform = 'translateY(' + G.dy + 'px)'; if (e.cancelable) e.preventDefault();
     }, {passive: false});
-    const end = () => {
+    const end = e => {
       const g = G; G = null; if (!g || !g.on) return;
       const fast = g.dy > 50 && g.dy / Math.max(1, performance.now() - g.t0) > 0.6;
-      if (g.dy > 110 || fast) {
+      if (e.type !== 'touchcancel' && (g.dy > 110 || fast)) {
         if (g.L.slide) { g.el.style.transition = 'transform .22s ease-in'; g.el.style.transform = 'translateY(100%)'; setTimeout(() => { g.L.close(g.el); g.el.style.transition = ''; g.el.style.transform = ''; }, 220); }
         else { g.el.style.transition = ''; g.el.style.transform = ''; g.L.close(g.el); }
       } else { g.el.style.transition = 'transform .2s'; g.el.style.transform = ''; setTimeout(() => { g.el.style.transition = ''; }, 220); }
@@ -5295,7 +5296,7 @@ void main(){
     window.addEventListener('resize', placeInd);
     /* glisser depuis le bord gauche de l'écran : retour, comme dans une app iPhone (seulement quand « ‹ Retour » est affiché, rien d'ouvert par-dessus) */
     let E = null;
-    document.addEventListener('touchstart', (e) => { E = null; const b = $('nav-back'); if (e.touches.length !== 1 || e.touches[0].clientX > 24 || !b || b.hidden || !$('sheet').hidden || CHAT.open || APP.id) return; E = {x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: performance.now(), on: false}; }, {passive: true});
+    document.addEventListener('touchstart', (e) => { E = null; const b = $('nav-back'); if (e.touches.length !== 1 || e.touches[0].clientX > 24 || !b || b.hidden || !$('sheet').hidden || CHAT.open || APP.id || e.target.closest?.('.tp-zoom')) return; E = {x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: performance.now(), on: false}; }, {passive: true});
     document.addEventListener('touchmove', (e) => { if (!E) return; const dx = e.touches[0].clientX - E.x0, dy = e.touches[0].clientY - E.y0; if (!E.on) { if (Math.abs(dy) > Math.abs(dx)) { E = null; return; } if (dx < 10) return; E.on = true; } const v = $('view'); v.style.transition = 'none'; v.style.transform = 'translateX(' + Math.max(0, dx) + 'px)'; v.style.opacity = String(1 - Math.min(0.5, dx / innerWidth)); }, {passive: true});
     const eEnd = (e, cancel) => { const g = E; E = null; if (!g || !g.on) return; const v = $('view'); v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; if (cancel) return; const dx = e.changedTouches[0].clientX - g.x0, fast = dx / Math.max(1, performance.now() - g.t0) > 0.5; if (dx > 100 || (dx > 40 && fast)) navBack(); };
     document.addEventListener('touchend', (e) => eEnd(e, false), {passive: true});
@@ -6127,7 +6128,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.20'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.21'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -16514,8 +16515,10 @@ void main(){
     const tableaux = new Map(), ouverts = new Set();
     const trDirection = (nom = '') => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleSuivi = s => s.id + '/' + s.quai + '/' + trDirection(s.direction) + (s.arrivee ? '/' + s.arrivee : '');
-    const libelleSuivi = s => s.nom + ' → ' + (s.descente || s.direction || 'Toutes directions') +
-      (s.descente && s.direction && s.descente !== s.direction ? ' · vers ' + s.direction : '');
+    // Les anciennes clés restent valides pour les itinéraires enregistrés.
+    const memeSuivi = (a, b) => a.id === b.id && a.quai === b.quai &&
+      (a.arrivee ? a.arrivee === b.arrivee : cleSuivi(a) === cleSuivi(b));
+    const libelleSuivi = s => s.nom + ' → ' + (s.descente || s.direction || 'Toutes directions');
     try {
       const sauvegarde = JSON.parse(localStorage.getItem(trStock));
       if (Array.isArray(sauvegarde) && sauvegarde.every(s => s && s.id && s.quai && s.nom && s.mode && s.code)) suivis = sauvegarde;
@@ -16578,7 +16581,7 @@ void main(){
       };
       const etapes = h('div', {class: 'tp-etapes'});
       function dessiner() {
-        const disponibles = suivis.filter(s => !b.etapes.some(a => a.cle === cleSuivi(s)));
+        const disponibles = suivis.filter(s => !b.etapes.some(a => memeSuivi(suiviEtape(a), s)));
         etapes.replaceChildren(...b.etapes.map((a, i) => {
           const s = suiviEtape(a);
           return h('div', {class: 'tp-etape'},
@@ -16688,11 +16691,11 @@ void main(){
             const manuel = h('input', {type: 'text', 'aria-label': 'Autre terminus', placeholder: 'Nom du terminus', maxlength: 150, hidden: true});
             const info = h('small', {role: 'status'});
             const sens = h('div', {class: 'tp-sens'});
-            const destination = () => direction.value === '*' ? manuel.value.trim() : direction.value === '+' ? '' : direction.value;
+            const destination = () => direction.value === '*' ? manuel.value.trim() : direction.value;
             const choixCourant = () => {
               const origine = r.arrets[select.value], fin = r.arrets[descente.value];
               if (!origine || origine === fin) return null;
-              return {...ligne, nom: origine.nom, quai: origine.quais[0], direction: destination(),
+              return {...ligne, nom: origine.nom, quai: origine.quais[0], direction: fin ? '' : destination(),
                 descente: fin?.nom || '', arrivee: fin?.quais[0] || ''};
             };
             const ajouter = trAction('', () => {
@@ -16704,61 +16707,59 @@ void main(){
                 edition = null; afficherSuivi();
               } else enregistrerSuivis(actuel ? suivis.map(s => s === actuel ? choix : s) : [...suivis, choix], actuel, choix);
             }, 'tp-primary');
+            const champDirection = h('label', {}, 'Direction', direction);
             const verifier = () => {
-              manuel.hidden = direction.value !== '*';
+              const sansDirection = !!brouillon || descente.value !== '';
+              champDirection.hidden = sens.hidden = info.hidden = sansDirection;
+              manuel.hidden = sansDirection || direction.value !== '*';
+              // Les terminus ne filtrent que les suivis sans arrêt de descente.
               for (const bouton of sens.children) bouton.setAttribute('aria-pressed', String(bouton.value === direction.value));
               const choix = choixCourant();
               const doublon = choix && (brouillon
-                ? brouillon.etapes.some((a, i) => i !== e.indice && a.cle === cleSuivi(choix))
-                : suivis.some(s => s !== actuel && cleSuivi(s) === cleSuivi(choix)));
-              ajouter.disabled = !choix || direction.disabled || (!trDirection(destination()) && direction.value !== '+') ||
+                ? brouillon.etapes.some((a, i) => i !== e.indice && memeSuivi(suiviEtape(a), choix))
+                : suivis.some(s => s !== actuel && memeSuivi(s, choix)));
+              ajouter.disabled = !choix || (!sansDirection && (direction.disabled || !trDirection(destination()))) ||
                 (brouillon && !choix.arrivee) || !!doublon;
               ajouter.textContent = doublon ? 'Trajet déjà suivi' : brouillon ? 'Valider cette étape' : actuel ? 'Enregistrer' : 'Suivre cette ligne';
             };
             let demande = 0;
-            const chargerDirections = async () => {
+            const chargerDirections = async (restaurer = true) => {
               const numero = ++demande, arret = r.arrets[select.value];
               const memeDepart = arret && actuel?.id === ligne.id && arret.quais.includes(actuel.quai);
               descente.disabled = !arret;
               descente.replaceChildren(h('option', {value: '', text: brouillon ? 'Choisis ta descente' : 'Tous les passages'}),
                 ...r.arrets.map((a, i) => a !== arret && h('option', {value: i,
-                  selected: memeDepart && a.quais.includes(actuel.arrivee),
+                  selected: restaurer && memeDepart && a.quais.includes(actuel.arrivee),
                   text: a.nom + (a.ville && a.ville !== a.nom ? ' · ' + a.ville : '')})).filter(Boolean));
               direction.replaceChildren(h('option', {value: '', text: arret ? 'Recherche des directions…' : 'Choisis d’abord un arrêt'}));
               sens.replaceChildren(); direction.disabled = true; manuel.value = ''; info.textContent = ''; verifier();
-              if (!arret) return;
-              const precedente = memeDepart && actuel.direction;
-              const reponse = TR.data?.configure ? await trApi().suivi('passages', {ligne: ligne.id, quai: arret.quais[0], dessertes: '1'})
+              if (!arret || brouillon || descente.value) return;
+              const precedente = memeDepart && !actuel.arrivee && actuel.direction;
+              const reponse = TR.data?.configure ? await trApi().suivi('passages', {ligne: ligne.id, quai: arret.quais[0], directions: '1'})
                 .catch(() => ({erreur: 'Connexion interrompue.'})) : {};
               if (numero !== demande || edition !== e || !zone.contains(direction)) return;
-              const proposer = (initial) => {
-                const fin = r.arrets[descente.value];
-                const directs = fin && reponse.dessertes?.[fin.quais[0]];
-                const noms = directs || reponse.directions || (reponse.passages || []).map(p => p.destination);
-                const choix = new Map(noms.filter(n => n && n !== 'Destination inconnue').map(n => [trDirection(n), n]));
-                if (initial && precedente) choix.set(trDirection(precedente), precedente);
-                const options = Array.from(choix.values(), n => h('option', {value: n, text: n}));
-                if (fin) options.unshift(h('option', {value: '+', text: 'Tous les terminus desservant ma descente'}));
-                else options.unshift(h('option', {value: '', text: 'Choisis une direction'}));
-                direction.replaceChildren(...options, h('option', {value: '*', text: 'Saisir un autre terminus'}));
-                sens.replaceChildren();
-                if (choix.size <= 8 && (!fin || choix.size > 1)) for (const n of choix.values()) {
-                  sens.append(trAction('→ ' + n, () => { direction.value = n; verifier(); }, '', {value: n}));
-                }
-                direction.disabled = false;
-                direction.value = (initial && precedente) || (fin ? (directs && choix.size === 1 ? [...choix.values()][0] : '+') :
-                  choix.size === 1 ? [...choix.values()][0] : choix.size ? '' : '*');
-                info.textContent = reponse.erreur || (fin && !directs ? 'Aucune desserte confirmée pour le moment. Seules les courses qui rejoignent ta descente seront retenues.' :
-                  !fin && !choix.size ? 'Aucune direction annoncée. Choisis une descente ou indique le terminus.' : '');
-                verifier();
-              };
-              descente.onchange = () => proposer(false);
-              proposer(true);
+              const noms = reponse.directions || (reponse.passages || []).map(p => p.destination);
+              const choix = new Map(noms.filter(n => n && n !== 'Destination inconnue').map(n => [trDirection(n), n]));
+              if (precedente) choix.set(trDirection(precedente), precedente);
+              direction.replaceChildren(h('option', {value: '', text: 'Choisis une direction'}),
+                ...Array.from(choix.values(), n => h('option', {value: n, text: n})),
+                h('option', {value: '*', text: 'Saisir un autre terminus'}));
+              if (choix.size <= 8) for (const n of choix.values()) {
+                sens.append(trAction('→ ' + n, () => { direction.value = n; verifier(); }, '', {value: n}));
+              }
+              direction.disabled = false;
+              direction.value = precedente || (choix.size === 1 ? [...choix.values()][0] : choix.size ? '' : '*');
+              info.textContent = reponse.erreur || (!choix.size ? 'Aucune direction annoncée. Choisis une descente ou indique le terminus.' : '');
+              verifier();
             };
             direction.onchange = verifier; manuel.oninput = verifier;
-            select.onchange = () => { descente.onchange = null; chargerDirections(); };
+            select.onchange = () => chargerDirections(false);
+            descente.onchange = () => {
+              if (!brouillon && !descente.value && direction.disabled) chargerDirections(false);
+              else verifier();
+            };
             attente.replaceWith(h('label', {}, 'Je monte à', select), h('label', {}, 'Je descends à', descente),
-              h('label', {}, 'Direction', direction), sens, manuel, info, ajouter);
+              champDirection, sens, manuel, info, ajouter);
             chargerDirections();
           }).catch(() => { if (attente.parentNode) { attente.remove(); erreur(); } });
         } else {
@@ -16775,7 +16776,7 @@ void main(){
             const lignes = catalogue.filter(l => l.mode === e.mode && trDirection([trNom(l), l.detail, trBranches[l.id]].join(' ')).includes(trDirection(q)))
               .sort((a, b) => Number(b.code.toLowerCase() === q) - Number(a.code.toLowerCase() === q));
             resultats.replaceChildren(...lignes.slice(0, limite).map(l => trAction([trBadge(l),
-              h('span', {}, trBranches[l.id] || l.detail || trNom(l), h('small', {text: 'Départ et direction  ›'}))],
+              h('span', {}, trBranches[l.id] || l.detail || trNom(l), h('small', {text: 'Montée et descente  ›'}))],
               () => { e.ligne = l; dessiner(); }, 'tp-choice')));
             if (lignes.length > limite) resultats.append(trAction('Voir plus de lignes', () => { limite += 60; remplir(); }));
             if (!lignes.length) resultats.textContent = 'Aucune ligne trouvée.';
@@ -16799,7 +16800,7 @@ void main(){
       const cle = cleSuivi(suivi) + '/' + p.id;
       return h('details', {class: 'tp-route', 'data-course': cle},
         h('summary', {text: 'Arrêts prévus · ' + restants.length}),
-        h('ol', {}, restants.map(a => h('li', {class: a.nom === suivi.nom ? 'tp-here' : ''},
+        h('ol', {}, restants.map(a => h('li', {'data-arret': a.quai || a.nom, class: a.nom === suivi.nom ? 'tp-here' : ''},
           h('time', {text: trHeure(a.heure)}), a.nom))));
     }
 
@@ -16807,23 +16808,32 @@ void main(){
     const trSeconde = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit'});
     function positionPassage(p, perime, t) {
       const mesure = p.position, frais = !perime && t - (p.date || mesure?.date) < 120000;
+      const releveFrais = !perime && t - mesure?.date < 120000;
       if (p.annule) return null;
       const troncons = p.troncons || [];
       const actif = troncons.find(a => a.depart <= t && t < a.arrivee);
-      if (frais && mesure?.gps) return {...mesure, ...actif, horaire: !actif?.estime || !p.direct};
-      if (frais && mesure?.confirme && (!mesure.fin || t < mesure.fin)) return mesure;
-      if (mesure?.arret && !mesure.historique && mesure.fin && t >= mesure.fin && !actif) return null;
+      if (releveFrais && mesure?.gps) return {...mesure, ...actif, horaire: !actif?.estime || !p.direct};
+      if (releveFrais && mesure?.confirme && (!mesure.fin || t < mesure.fin)) return mesure;
       if (actif) return {...actif, horaire: !frais || !actif.estime || !p.direct};
       const halte = troncons.find(a => a.arrivee <= t && t < a.sortie);
       if (halte) return {texte: 'Arrêt estimé · ' + halte.vers, date: halte.arrivee};
+      if (mesure?.gps || mesure?.confirme) return null;
+      if (p.departIci && t < p.heure && (!mesure || mesure.prochain)) {
+        return {texte: 'Départ prévu de ta station', date: p.heure, origine: true};
+      }
       if ((mesure?.vers && t >= mesure.arrivee) || (mesure?.prochain && p.trajet?.[0]?.heure <= t)) return null;
       return frais || mesure?.historique ? mesure : null;
+    }
+
+    function previsionPassage(p, t) {
+      const repere = p.trajet?.find(a => a.heure > t);
+      return repere ? 'Passage prévu · ' + repere.nom + ' à ' + trHeure(repere.heure) : 'Localisation indisponible';
     }
 
     function lieuPassage(p, perime, compact = false) {
       const t = Date.now(), pos = positionPassage(p, perime, t);
       if (p.annule) return null;
-      if (!pos) return h('small', {class: 'tp-absent', text: 'Position non transmise'});
+      if (!pos) return h('small', {class: 'tp-absent', text: previsionPassage(p, t)});
       const carte = Number.isFinite(pos.lat) && Number.isFinite(pos.lon) &&
         h('a', {target: '_blank', rel: 'noopener noreferrer', href: 'https://www.openstreetmap.org/?mlat=' + pos.lat + '&mlon=' + pos.lon + '#map=16/' + pos.lat + '/' + pos.lon,
           text: pos.gps ? 'Voir le GPS du véhicule' : 'Voir l’arrêt sur la carte'});
@@ -16883,15 +16893,17 @@ void main(){
         d.cours = p; d.etat = etat;
         const lieu = pos?.gps && Number.isFinite(pos.lat) && Number.isFinite(pos.lon);
         const arrets = (p.trajet || []).filter(a => a.heure > t && (!mobile || a.heure > pos.sortie));
-        const titre = mobile ? 'Vers ' + pos.vers : pos?.texte || 'Position non transmise';
+        const titre = mobile ? 'Vers ' + pos.vers : pos?.texte || previsionPassage(p, t);
         const source = mobile ? pos.horaire ? 'Estimation sur horaires' : 'Position estimée' :
-          pos?.confirme ? 'Arrêt confirmé' : 'Suivi du trajet';
+          pos?.confirme ? 'Arrêt confirmé' : pos?.historique ? 'Dernier relevé à ' + trSeconde.format(pos.date) :
+          pos?.origine ? 'Origine de la course' : !pos ? 'Position inconnue' : 'Suivi du trajet';
         const descente = d.s.descente || itineraire()?.etapes.find(a => a.cle === cleSuivi(d.s))?.descente;
-        const point = (nom, heure, classe = '') => h('li', {class: classe}, h('span', {}, nom,
+        const point = (nom, heure, classe = '') => h('li', {class: classe, 'data-arret': nom}, h('span', {}, nom,
           nom === d.s.nom && h('small', {text: 'Ta station'}),
           descente && trDirection(nom) === trDirection(descente) && h('small', {text: 'Ta descente'})), h('time', {text: trSeconde.format(heure)}));
         d.compteur = h('strong');
         d.marque = h('div', {class: 'tp-navette'}, h('i', {html: icon('trafic', 18)}), h('span', {text: 'En route'}));
+        const restaurer = ancrerArrets(d.contenu, d.panneau);
         const alerteOuverte = d.contenu.querySelector('.tp-incident')?.open;
         d.contenu.replaceChildren(h('div', {},
           h('div', {class: 'tp-zoom-title'}, h('small', {text: (!SRV_OS ? 'Démo · ' : '') + source}),
@@ -16910,10 +16922,12 @@ void main(){
             arrets.map(a => point(a.nom, a.arrivee || a.heure))),
           h('small', {text: mobile ? 'Le repère avance selon le temps entre deux arrêts. ' +
             (lieu ? 'La carte indique le dernier relevé GPS.' : 'Aucun relevé GPS reçu.') :
+            pos?.origine ? 'Cette course commence ici. La présence à quai reste à confirmer.' :
             !pos ? 'Les horaires disponibles ne suffisent pas à localiser ce véhicule.' : ''})));
         const alerte = d.contenu.querySelector('.tp-incident');
         if (alerte && alerteOuverte) alerte.open = true;
-        if (transition && !reduced) d.contenu.animate([{opacity: .45, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 380});
+        restaurer();
+        if (transition && !reduced && !d.panneau.scrollTop) d.contenu.animate([{opacity: .45, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 380});
       }
       if (mobile) {
         d.compteur.textContent = decompte(pos.arrivee, t);
@@ -17001,7 +17015,7 @@ void main(){
       trApi().suivi('incidents', {ligne: id}).catch(() => ({erreur: true})).then(r => {
         if (infosLignes.get(id) !== entree) return;
         infosLignes.set(id, {...r, demande: t});
-        for (const s of trAffiches()) if (s.id === id && !tableaux.get(cleSuivi(s))?.busy) rendreTableaux(cleSuivi(s));
+        for (const s of trAffiches()) if (s.id === id && !tableaux.get(cleSuivi(s))?.busy) rafraichirCarte(cleSuivi(s));
       });
     }
     function alertePassage(s, p, r) {
@@ -17051,7 +17065,7 @@ void main(){
       const changements = [p.montee, p.descente?.heure, ...(p.troncons || []).flatMap(a => [a.depart, a.arrivee, a.sortie])];
       const reception = tableaux.get(k)?.at;
       if (reception && !perime) changements.push(reception + 90000);
-      const fin = Math.min(...[...changements, p.position?.fin, (p.date || p.position?.date) + 120000].filter(x => x > t));
+      const fin = Math.min(...[...changements, p.position?.fin, p.position?.date + 120000, p.date + 120000].filter(x => x > t));
       const attrs = {'data-cle': JSON.stringify([k, p.id]), 'data-heure': cible, 'data-quai': aQuai, 'data-fin-position': Number.isFinite(fin) ? fin : null, 'data-parti': parti};
       if (selection) {
         const epingle = coursesChoisies.get(k)?.id === p.id;
@@ -17108,11 +17122,11 @@ void main(){
       const note = !TR.data?.configure ? 'Passages en attente de la clé PRIM.' : r?.erreur || (perime ? 'Données anciennes' : r?.partiel ? 'Certains quais sont indisponibles' : '');
       const index = itineraire()?.etapes.findIndex(a => a.cle === k);
       const etape = itineraire()?.etapes[index];
-      return h('article', {class: 'card tp-board'},
+      return h('article', {class: 'card tp-board', 'data-suivi': k},
         etape && h('small', {class: 'tp-leg', text: 'Étape ' + (index + 1) + ' / ' + itineraire().etapes.length +
           (s.descente || etape.descente ? '  ·  Descendre à ' + (s.descente || etape.descente) : '')}),
         h('div', {class: 'tp-bar tp-station'}, trBadge(s),
-          h('span', {class: 'tp-origin'}, s.nom, !choix && s.direction && ' → ' + s.direction),
+          h('span', {class: 'tp-origin'}, s.nom, !choix && (s.descente || s.direction) && ' → ' + (s.descente || s.direction)),
           trAction('Modifier', () => choisirSuivi(s), '', {'aria-label': 'Modifier ' + trNom(s) + ' · ' + libelleSuivi(s)})),
         note && h('small', {class: 'tp-delay', text: note}),
         r?.ligneRefusee && h('small', {class: 'tp-delay', text: 'PRIM refuse l’accès au suivi par ligne. Seuls les horaires à cet arrêt sont disponibles.'}),
@@ -17134,6 +17148,45 @@ void main(){
           }, '', {'aria-expanded': String(tout)})));
     }
 
+    // Ne pas remplacer un élément sous le doigt ou pendant l’inertie.
+    const aRedessiner = new Set();
+    let dernierScroll = -Infinity, finScroll;
+    const scTrafic = $('scroller');
+    scTrafic.addEventListener('scroll', () => {
+      if (TAB === 'trafic') dernierScroll = performance.now();
+    }, {passive: true});
+    function rafraichirCarte(cle) {
+      if (performance.now() - dernierScroll >= 160) { rendreTableaux(cle); return; }
+      aRedessiner.add(cle);
+      if (!finScroll) finScroll = setTimeout(function reprendre() {
+        if (performance.now() - dernierScroll < 160) { finScroll = setTimeout(reprendre, 160); return; }
+        finScroll = null;
+        for (const k of aRedessiner) rendreTableaux(k);
+        aRedessiner.clear();
+      }, 160);
+    }
+
+    // Conserver l’arrêt lu même si un arrêt plus haut vient de disparaître.
+    function ancrerArrets(zone, sc) {
+      if (!sc.scrollTop) return () => {};
+      const haut = sc.getBoundingClientRect().top + 72;
+      const reperes = () => zone.querySelectorAll('details[open] [data-arret], .tp-lineaire [data-arret], .tp-row, .tp-board');
+      const cle = n => [n.closest('[data-course]')?.dataset.course, n.dataset.arret, n.dataset.cle, n.dataset.suivi].join('|');
+      const visible = Array.from(reperes()).find(n => {
+        const rect = n.getBoundingClientRect();
+        return rect.height && rect.top >= haut && rect.top < innerHeight;
+      });
+      const bas = zone.getBoundingClientRect().bottom;
+      if (!visible && bas > haut) return () => {};
+      const id = visible && cle(visible), y = visible ? visible.getBoundingClientRect().top : bas;
+      return () => {
+        const cible = visible && Array.from(reperes()).find(n => cle(n) === id);
+        if (visible && !cible) return;
+        const delta = (cible ? cible.getBoundingClientRect().top : zone.getBoundingClientRect().bottom) - y;
+        if (Math.abs(delta) > 1) sc.scrollTop += delta;
+      };
+    }
+
     // Le décompte et le repère évoluent sans recréer les cartes ni relancer le réseau.
     function avancerPassages() {
       if (TAB !== 'trafic' || document.hidden) return;
@@ -17144,7 +17197,7 @@ void main(){
       detailOuvert = null;
       for (const ligne of zone.querySelectorAll('[data-heure]')) {
         const heure = Number(ligne.dataset.heure);
-        if (heure < t || Number(ligne.dataset.finPosition) <= t) { rendreTableaux(); return; }
+        if (heure < t || Number(ligne.dataset.finPosition) <= t) { rafraichirCarte(ligne.closest('.tp-board').dataset.suivi); return; }
         if (ligne.closest('details:not([open])')) continue;
         const compteur = ligne.querySelector('.tp-count');
         if (compteur) {
@@ -17159,7 +17212,7 @@ void main(){
       for (const rail of zone.querySelectorAll('.tp-rail')) {
         if (rail.closest('details:not([open])')) continue;
         const a = Number(rail.dataset.depart), b = Number(rail.dataset.arrivee);
-        if (t >= b) { rendreTableaux(); return; }
+        if (t >= b) { rafraichirCarte(rail.closest('.tp-board').dataset.suivi); return; }
         const eta = rail.parentElement.querySelector('[data-eta]');
         if (eta) eta.textContent = decompte(b, t);
         rail.style.setProperty('--position', (t - a) * 100 / (b - a) + '%');
@@ -17168,6 +17221,7 @@ void main(){
     setInterval(avancerPassages, 1000);
 
     function rendreTableaux(cleModifiee) {
+      if (cleModifiee) aRedessiner.delete(cleModifiee); else aRedessiner.clear();
       const zone = document.querySelector('#view #tp-list');
       if (!zone || TAB !== 'trafic') return;
       if (detailOuvert?.panneau.isConnected) { actualiserDetail(Date.now()); return; }
@@ -17178,9 +17232,18 @@ void main(){
       if (cleModifiee && indice < 0) return;
       const carte = zone.children.length === visibles.length && zone.children[indice];
       const avant = new Map(Array.from((carte || zone).querySelectorAll('.tp-row'), el => [el.dataset.cle, el]));
-      if (carte) carte.replaceChildren(...cartePassages(visibles[indice]).childNodes);
-      else zone.replaceChildren(...visibles.map(cartePassages));
-      for (const d of zone.querySelectorAll('details')) if (deplies.has(d.dataset.course)) d.open = true;
+      const restaurer = ancrerArrets(carte || zone, scTrafic);
+      const construire = s => {
+        const contenu = cartePassages(s);
+        for (const d of contenu.querySelectorAll('details')) if (deplies.has(d.dataset.course)) d.open = true;
+        return contenu;
+      };
+      if (carte) {
+        const contenu = construire(visibles[indice]);
+        carte.replaceChildren(...contenu.childNodes);
+      }
+      else zone.replaceChildren(...visibles.map(construire));
+      restaurer();
       // À la réception de nouvelles prévisions, glisser vers la valeur corrigée
       // sur le même tronçon. À l’arrêt suivant, faire entrer la nouvelle paire.
       if (!reduced) for (const el of (carte || zone).querySelectorAll('.tp-row')) {
@@ -17228,7 +17291,7 @@ void main(){
         const entree = {...ancien, busy: true, demande: Date.now()};
         tableaux.set(k, entree); demarre = true;
         const choix = coursesChoisies.get(k);
-        const params = {ligne: s.id, quai: s.quai, direction: s.direction || ''};
+        const params = {ligne: s.id, quai: s.quai, direction: s.arrivee ? '' : s.direction || ''};
         if (s.arrivee) params.descente = s.arrivee;
         if (choix) { params.course = choix.id; params.depart = choix.heure; }
         trApi().suivi('passages', params).catch(() => ({erreur: 'Connexion interrompue.'})).then(r => {
@@ -17238,7 +17301,7 @@ void main(){
           const donnees = r.erreur && ancien?.at && Date.now() - ancien.at < 180000
             ? {...ancien, erreur: r.erreur, busy: false} : r;
           tableaux.set(k, {...donnees, demande: entree.demande});
-          rendreTableaux(k);
+          if (!ancien?.at || force) rendreTableaux(k); else rafraichirCarte(k);
         });
       }
       if (!document.querySelector('#view #tp-list .tp-board')) rendreTableaux();
@@ -17300,6 +17363,7 @@ void main(){
       #tp .tp-tabs button[aria-pressed=true],#tp .tp-primary{background:rgb(var(--c2));color:#071429;border-color:transparent;border-radius:14px}
       #tp .tp-filter{display:flex;align-items:center;text-align:left;gap:8px}
       #tp label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+      #tp .tp-edit [hidden]{display:none!important}
       #tp .tp-edit small:empty{display:none}
       #tp .tp-ends span:last-child{text-align:right}
       #tp .tp-rail:before,#tp .tp-rail:after,#tp .tp-rail i{content:'';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--fg)}
@@ -17429,7 +17493,8 @@ void main(){
       #tp .tp-zoom[open]{animation:tp-arrive .36s cubic-bezier(.15,.82,.22,1)}
       @keyframes tp-arrive{from{transform:translateY(45%);opacity:.2}}
       #tp .tp-zoom::backdrop{background:#010710c9}
-      #tp .tp-zoom-head{position:sticky;top:0;z-index:4;padding:12px 20px;background:#0d2439;border-bottom:1px solid #6492b433;font-size:14px;font-weight:650}
+      #tp .tp-zoom-head{position:sticky;top:0;z-index:4;padding:18px 20px 10px;touch-action:pan-x;background:#0d2439;border-bottom:1px solid #6492b433;font-size:14px;font-weight:650}
+      #tp .tp-zoom-head::before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:4px;background:#99bdcf}
       #tp .tp-zoom-head span:nth-child(2){flex:1}
       #tp .tp-zoom-body{padding:20px 24px calc(26px + env(safe-area-inset-bottom))}
       #tp .tp-zoom-title .tp-bar{font-size:21px;line-height:1.2;margin:6px 0;letter-spacing:-.4px}
@@ -17449,7 +17514,7 @@ void main(){
       #tp .tp-navette i{position:absolute;bottom:-16px;left:-14px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#a5f8ff;color:#061a30;box-shadow:0 0 0 5px #96ebff22,0 0 26px #45c8ffb0}
       #tp .tp-navette span{position:absolute;left:28px;bottom:-10px;color:#99efff;white-space:nowrap;font-size:12px}
       #tp:has(dialog[open]) .tp-board *{animation-play-state:paused!important}
-      #tp .tp-board{content-visibility:auto;contain-intrinsic-size:auto 710px}
+      #tp .tp-scene{content-visibility:auto}
       @keyframes tp-pulse{0%,100%{box-shadow:0 0 0 3px #68eaff33,0 0 12px #63dfff66}60%{box-shadow:0 0 0 7px #68eaff08,0 0 15px #57dfffbb}}
       @keyframes tp-city{to{transform:translateX(279px)}}
       @keyframes tp-streak{to{stroke-dashoffset:-124}}
@@ -17467,8 +17532,14 @@ void main(){
       if (!TR.data) { el.append(emptyState('Lecture du trafic…')); return; }
       const d = TR.data, [hTxt, hCls] = trHeroEtat(d), enCours = TR.busy || !!d.enCours;
       if ((d.configure || d.cleEtat === 'absente') && trApi()?.suivi) {
-        const suivi = h('section', {id: 'tp', 'aria-label': 'Prochains passages'});
-        el.append(suivi); afficherSuivi(suivi);
+        // Les alertes globales peuvent changer sans vider la liste avant de rétablir le défilement.
+        const existant = document.querySelector('#view #tp');
+        const suivi = existant || h('section', {id: 'tp', 'aria-label': 'Prochains passages'});
+        el.append(suivi);
+        if (!existant || suivi.dataset.configure !== String(d.configure)) {
+          suivi.dataset.configure = String(d.configure);
+          afficherSuivi(suivi);
+        }
       }
       const jourLbl = (d.jour && d.jour.libelle) ? String(d.jour.libelle) : 'Présence non déterminée';
       const creneauLbl = d.creneau === 'matin' ? ' · créneau matin actif' : d.creneau === 'soir' ? ' · créneau soir actif' : '';
