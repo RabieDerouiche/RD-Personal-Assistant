@@ -4812,11 +4812,28 @@ srv.listen(0, async () => {
           && document.querySelectorAll('#view #tp .tp-board .tp-incident').length === 2, null, 10000);
         const o = await q.evaluate(() => {
           const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
-          const hero = r('#view .tr-hero'), tp = r('#view #tp');
+          const hero = r('#view .tr-bandeau'), tp = r('#view #tp');
           return {hero: hero && hero.top, heroH: hero && hero.height, tp: tp && tp.top, ecran: innerHeight};
         });
-        ok('0.207 Trafic : l’état des alertes est en haut, avant les passages, et tient dans un tiers d’écran',
-          o.hero != null && o.tp != null && o.hero < o.tp && o.hero < o.ecran && o.heroH < o.ecran / 3, JSON.stringify(o));
+        ok('0.207 Trafic : l’état des alertes est en haut, avant les passages, sur une seule rangée',
+          o.hero != null && o.tp != null && o.hero < o.tp && o.hero < o.ecran && o.heroH <= 56, JSON.stringify(o));
+        await q.evaluate(() => document.querySelector('#view .tr-bandeau').click());
+        await q.waitForTimeout(900);
+        const vu = await q.evaluate(() => { const r = document.querySelector('#view .tr-hero').getBoundingClientRect(); return {haut: Math.round(r.top), ecran: innerHeight}; });
+        ok('0.208.1 Trafic : toucher le bandeau descend au détail des alertes', vu.haut >= 0 && vu.haut < vu.ecran / 2, JSON.stringify(vu));
+        await q.evaluate(() => { document.getElementById('scroller').scrollTop = 0; });
+        await q.waitForTimeout(300);
+        /* 0.208.1 : sur le plus petit iPhone courant (390 × 664), le premier compte à rebours reste visible sans défiler,
+           au-dessus de la barre d'onglets (l'en-tête des alertes l'avait poussé dessous en 0.207.0). */
+        await q.setViewportSize({width: 390, height: 664});
+        await q.waitForTimeout(400);
+        const v = await q.evaluate(() => {
+          const c = document.querySelector('#view .tp-hero .tp-count'), barre = document.getElementById('tabs');
+          return {bas: c && Math.round(c.getBoundingClientRect().bottom), limite: Math.round(barre ? barre.getBoundingClientRect().top : innerHeight)};
+        });
+        ok('0.208.1 Trafic : sur un écran de 664 px, le premier compte à rebours se lit sans défiler', v.bas != null && v.bas <= v.limite, JSON.stringify(v));
+        await q.setViewportSize({width: 430, height: 932});
+        await q.waitForTimeout(300);
         const inc = await q.evaluate(() => [...document.querySelectorAll('#view #tp .tp-board')].map((c) => {
           const d = c.querySelector('.tp-incident');
           return {code: c.querySelector('.tp-badge').textContent, resume: d ? d.querySelector('summary').textContent : '', tout: d ? d.textContent : ''};
@@ -4841,6 +4858,25 @@ srv.listen(0, async () => {
           !enHaut.includes('tp-streak') && decor(enHaut).length > 0 && decor(enHaut).length <= 4 && !decor(enBas).length && !decor(detail).length,
           JSON.stringify({enHaut, enBas, detail}));
       } finally { await q.context().close(); }
+      /* 0.208.1 : PRIM ne renvoie une prévision qu'à son changement (relevé réel du 18/12/2026) ; un relevé de 15 minutes
+         avec une heure attendue reste « temps réel » sur la carte. */
+      const r = await pageWith({}, '#trafic');
+      try {
+        await calme(r);
+        await jusqua(r, () => !!document.querySelector('#view #tp .tp-hero .tp-feed'), null, 10000);
+        await r.evaluate(() => {
+          const api = window.__TRAFIC_ADMIN, suivi = api.suivi;
+          api.suivi = async (service, params) => {
+            const rep = await suivi(service, params);
+            if (service === 'passages') for (const p of [...(rep.passages || []), ...(rep.enCours || [])]) if (p.direct) p.date = Date.now() - 15 * 60000;
+            return rep;
+          };
+          document.querySelector('#view #tp-refresh').click();
+        });
+        await r.waitForTimeout(1500);
+        const actifs = await r.evaluate(() => [...document.querySelectorAll('#view #tp .tp-hero .tp-feed')].map((x) => x.classList.contains('active')));
+        ok('0.208.1 Trafic : une heure attendue relevée il y a 15 minutes reste marquée temps réel', actifs.length > 0 && actifs.every(Boolean), JSON.stringify(actifs));
+      } finally { await r.context().close(); }
     });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne
