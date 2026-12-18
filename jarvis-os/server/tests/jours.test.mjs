@@ -250,6 +250,10 @@ fs.rmSync(DIR, {recursive: true, force: true});
     fs.writeFileSync(path.join(RT2, 'ndf-claude-2026-11.json'), JSON.stringify({...base, sorte: 'claude', etat: 'echec', texte: 'Pas créée : alerte du portail.', at: Tm + 5000}));
     const n1 = M2.push.length; await JM.tic();
     ok('notes : une sorte inconnue ignorée ; un échec notifié « pas créée », à faire à la main', M2.push.length === n1 + 1 && /abonnement Claude de novembre : pas créée/.test(M2.push[M2.push.length - 1].title) && !JM.brut().notes['autre:2026-11'], JSON.stringify(M2.push.slice(-1)));
+    /* 18/12/2026 (sa demande) : la note du forfait mobile, une sorte de plus (facture prise sur l'espace client une fois annoncée par mail) */
+    fs.writeFileSync(path.join(RT2, 'ndf-mobile-2026-11.json'), JSON.stringify({...base, sorte: 'mobile', etat: 'a_valider', texte: 'Préparée et vérifiée à blanc.', at: Tm + 4500}));
+    { const n2 = M2.push.length; await JM.tic(); const pm = M2.push.slice(n2);
+      ok('note du forfait mobile : lue, gardée à valider, notifiée une fois avec son nom et son lien', pm.length === 1 && /Note du forfait mobile de novembre : à valider/.test(pm[0].title) && pm[0].url === '/#voir-note-mobile-2026-11' && JM.notesVues().some((x) => x.cle === 'mobile:2026-11' && x.etat === 'a_valider'), JSON.stringify(pm)); }
     /* 0.194.0 (16/12/2026, la note de la box de décembre coupée en route : son oui effacé, plus aucun bouton) : une note pas créée se relance par un nouvel oui */
     { const rx = await JM.traiter('POST', '/api/jours/note/valider', async () => ({sorte: 'claude', mois: '2026-11', empreinte: 'autre'}));
       ok('0.194 note pas créée : un oui sur une autre empreinte reste refusé', rx.status === 409 && /changé/.test(rx.body.error), JSON.stringify(rx.body));

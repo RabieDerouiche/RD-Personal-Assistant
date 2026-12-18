@@ -16,6 +16,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Note de frais du forfait mobile (0.208.0, 18/12/2026, Claude ; branche `claude/upbeat-hypatia-t566mk`)** — Sorte `mobile` de hermes-portail : rien n'est tenté avant le mail qui annonce la facture, puis la facture est prise sur l'espace client, comme celle de la box. Bancs `portail`, `jours` et `travail` verts (vus rouges avant). Reste : la demande nᵒ 31 au serveur (`docs/demandes-serveur-en-attente.md`), son identifiant enregistré par lui dans Termius, l'essai de connexion (second facteur inconnu), puis la première note « à valider ».
+
 **Trafic (0.207.0, relecture de Claude du 18/12 sur les 0.203 à 0.205 de Codex)** — Incidents des cartes filtrés au jour et triés par gare, état des alertes en tête, animations seulement visibles. Bancs verts (vus rouges avant). À faire : installer main sur le serveur (après midi le vendredi : CRA de la semaine à 12 h) et tester sur les vraies données PRIM ; demande dans `docs/demandes-serveur-en-attente.md`.
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**

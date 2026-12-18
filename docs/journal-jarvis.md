@@ -825,3 +825,10 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Animations** : 21 animations tournaient en continu. Le décor ne s'anime plus que pour l'illustration visible (`IntersectionObserver`, classe `tp-vu`) et s'arrête sous le détail ouvert ; l'animation des traînées (repeinte à chaque image) est retirée.
 - **Banc** : `banc.cjs`, nouveau `seg(207)` (ordre et hauteur de l'en-tête, incidents de sa gare d'abord, animations hors écran et sous le détail) ; `trafic.test.mjs` (filtre du jour et gares touchées sur `/api/trafic/incidents`). Données d'exemple : gares touchées pour l'incident T13, une information « ailleurs » sur le RER A.
 - **Reste** : le tri par gare compare des noms ; il n'est pas vérifié sur les vraies données PRIM. Les versions 0.203 à 0.205 ne sont toujours vérifiées que sur données simulées.
+
+### 18/12/2026 — 0.208.0, note de frais du forfait mobile (Claude)
+
+- **Pourquoi** : sa demande, une note de frais de plus (le forfait mobile, déclaré en entier), faite par hermes-portail.
+- **Page** : seulement le lien d'une notification (`#voir-note-mobile-<mois>` reconnu, `essais/jarvis-os-maquette/index.html`) ; la carte « Forfait mobile » de Travail et la note à valider viennent du serveur (`travail.mjs`, `jours.mjs`), sans autre changement d'écran.
+- **Banc** : `jours.test.mjs` (note lue, notifiée avec son lien) et `travail.test.mjs` (sept cartes), vus rouges avant correction.
+- **Reste** : la première vraie note, après l'essai de connexion sur le serveur.

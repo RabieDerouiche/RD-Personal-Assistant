@@ -14,8 +14,8 @@
 #   sudo hermes-portail cra-mois <adresse> --mois <AAAA-MM> --conges <AAAA-MM-JJ[:matin|:apres-midi],…> --feries <AAAA-MM-JJ,…> [--a-blanc]   (le compte rendu d'activité du MOIS : complète les jours vides, contrôle, puis « Valider » ; --a-blanc : rien de tapé)
 #   sudo hermes-portail teletravail [--mois AAAA-MM] [--electricite <facture.pdf>] [--sans-depense] [--diagnostic] [--jours-rodage <jours|jarvis> [--comparer JJ/MM/AAAA]]   (la note de télétravail du mois, À BLANC : jours de JARVIS, pièces, calcul, PDF unique, dépense remplie puis annulée ; « teletravail drive <id> --vers <dossier> » : un PDF du Drive)
 #   sudo hermes-portail teletravail-auto           (le dernier jour du mois, après midi : la note de télétravail préparée, puis posée pour sa validation ; rien sans teletravail.conf)
-#   sudo hermes-portail note <box|claude|grok> [--mois AAAA-MM] [--facture <pdf>] [--comparer <JJ/MM/AAAA>] [--diagnostic]   (une note à facture : préparée, à blanc, posée pour sa validation ; --comparer : à blanc comparée à une dépense existante, rien posé)
-#   sudo hermes-portail notes-auto                 (la minuterie de chaque jour : télétravail le dernier jour, box à partir du 15, Claude et Grok Bot dès leur facture)
+#   sudo hermes-portail note <box|claude|grok|mobile> [--mois AAAA-MM] [--facture <pdf>] [--comparer <JJ/MM/AAAA>] [--diagnostic]   (une note à facture : préparée, à blanc, posée pour sa validation ; --comparer : à blanc comparée à une dépense existante, rien posé)
+#   sudo hermes-portail notes-auto                 (la minuterie de chaque jour : télétravail le dernier jour, box à partir du 15, Claude et Grok Bot dès leur facture, le forfait mobile dès le mail qui l'annonce)
 #   sudo hermes-portail ndf-auto | ndf etat        (la minuterie de 5 minutes : une note validée dans JARVIS, ou d'une sorte déjà validée une fois, créée pour de vrai)
 #   sudo hermes-portail cra-auto                   (la minuterie : une semaine confirmée dans JARVIS, saisie et soumise ; compte rendu pour JARVIS ; rien sans /etc/hermes-portail/cra.conf)
 #   sudo hermes-portail cra-mois-auto              (la minuterie : le 26 ou après, le mois validé dans JARVIS, complété et validé par Hermes ; rien sans « adresse_mois= » dans cra.conf)
@@ -1583,7 +1583,9 @@ os.replace(tmp, dest)
     # depuis le modèle de root → la dépense vérifiée à blanc sur le portail → posée pour sa validation (la première de la sorte) ou
     # créée seule. --comparer <JJ/MM/AAAA> : rodage, à blanc puis comparé à la dépense existante de ce jour-là ; rien n'est posé.
     sorte=${1:-}; shift || true
-    [[ "$sorte" =~ ^(box|claude|grok)$ ]] || { echo "Sorte attendue : box, claude ou grok."; exit 1; }
+    # 18/12/2026 (sa demande) : mobile, le forfait mobile ; la facture n'est pas jointe au mail qui l'annonce : elle se prend sur l'espace client,
+    # comme celle de la box, mais seulement une fois ce mail arrivé (réglage signal_requete) : une connexion par mois, pas une par jour.
+    [[ "$sorte" =~ ^(box|claude|grok|mobile)$ ]] || { echo "Sorte attendue : box, claude, grok ou mobile."; exit 1; }
     conf="$ETC/note-$sorte.conf"; mois=""; facture=""; comparer=""; diag=""
     while [ $# -gt 0 ]; do case "$1" in
       --mois) mois=${2:-}; shift 2 ;; --facture) facture=${2:-}; shift 2 ;; --comparer) comparer=${2:-}; shift 2 ;; --diagnostic) diag=--diagnostic; shift ;;
@@ -1613,6 +1615,14 @@ os.replace(tmp, dest)
       else echo "  facture : pas encore dans Gmail ($(head -c 160 "$P/facture.erreur" | tr '\n' ' '))."; rm -f "$tmp"; echo "Résultat note : attente"; exit 6; fi
       rm -f "$tmp"
     else
+      # le mail qui annonce la facture (signal_requete), cherché par JARVIS dans la fenêtre : sans lui, rien n'est tenté, réessayé demain
+      sig=$(reglage signal_requete)
+      if [ -n "$sig" ]; then
+        id "$JARVIS_U" >/dev/null 2>&1 && [ -f "$JARVIS_SRV/google.mjs" ] || { echo "JARVIS n'est pas installé ici (utilisateur $JARVIS_U, $JARVIS_SRV)."; exit 1; }
+        q="$sig after:$(date -d "$de" +%Y/%m/%d) before:$(date -d "$a + 1 day" +%Y/%m/%d)"
+        if par_jarvis --requete "$q" --existe > /dev/null 2> "$P/signal.erreur"; then echo "  facture : annoncée par mail, à prendre sur l'espace client."
+        else echo "  facture : pas encore annoncée par mail ($(head -c 160 "$P/signal.erreur" | tr '\n' ' '))."; echo "Résultat note : attente"; exit 6; fi
+      fi
       adr_f=$(reglage facture_adresse)
       [[ "$adr_f" =~ ^https?://[A-Za-z0-9._:/?=%\&~+-]+$ ]] || { echo "Réglage « facture_adresse » attendu (https://…)."; exit 1; }
       code=(); [ -n "$(reglage code_mail)" ] && code=(--code-mail "$(reglage code_mail)")
@@ -1668,7 +1678,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
     install -d -o root -g root -m 0700 "$NDF"; touch "$NDF/tentes.txt"; chmod 0600 "$NDF/tentes.txt"
     exec 8> "$NDF/.verrou-auto"; flock -n 8 || exit 0
     limite_attente && exit 0   # 26/11/2026 : la limite du forfait tient encore : rien tenté avant sa levée
-    for s in box claude grok; do
+    for s in box claude grok mobile; do
       [ -f "$ETC/note-$s.conf" ] || continue
       grep -qx "$s $mois" "$NDF/tentes.txt" && continue
       grep -qE "^$s $mois " "$NDF/creees.txt" 2>/dev/null && continue
@@ -1701,7 +1711,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
     for d in "$NDF"/*-[0-9][0-9][0-9][0-9]-[0-9][0-9]; do
       [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/etat" ] || continue
       b=$(basename "$d"); s=${b%-*-*}; m=${b#"$s"-}
-      [[ "$s" =~ ^(teletravail|box|claude|grok)$ ]] || continue
+      [[ "$s" =~ ^(teletravail|box|claude|grok|mobile)$ ]] || continue
       e=$(cat "$d/etat")
       if [ "$e" = auto_limite ]; then   # 26/11/2026 : une sorte déjà validée une fois, sa création coupée par la limite avant tout contact
         ndf_validee_une_fois "$s" || continue

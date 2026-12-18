@@ -13272,7 +13272,7 @@ void main(){
     if (VIEWS.travail) { const VT_NDF = VIEWS.travail; VIEWS.travail = (el) => { VT_NDF(el); notesLoad(); }; }
     const VU_NDF = voirUrl;
     voirUrl = function (hash) {
-      const m = String(hash || '').match(/^#voir-note-(teletravail|box|claude|grok)-(\d{4}-\d{2})$/);
+      const m = String(hash || '').match(/^#voir-note-(teletravail|box|claude|grok|mobile)-(\d{4}-\d{2})$/);
       if (!m) return VU_NDF(hash);
       try { history.replaceState(null, '', '#demandes'); } catch (e) { /* rien */ }
       if (TAB !== 'demandes') go('demandes');
