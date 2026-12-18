@@ -4122,7 +4122,31 @@ srv.listen(0, async () => {
         ok('Trafic : le détail animé situe le véhicule entre ses arrêts et signale l’absence de GPS',
           await zoom.locator('.tp-navette').getAttribute('style') !== part && /Aucun relevé GPS/.test(await zoom.innerText())
           && /Ta station/.test(await zoom.innerText()) && !/undefined|false|null/.test(await zoom.innerText()));
-        await zoom.getByText('Fermer').click();
+        const gestes = await q.context().newCDPSession(q);
+        const glisser = async (x, y, dy) => {
+          const toucher = (type, delta) => gestes.send('Input.dispatchTouchEvent',
+            {type, touchPoints: type === 'touchEnd' ? [] : [{x, y: y + delta}]});
+          await toucher('touchStart', 0);
+          for (let i = 1; i <= 8; i++) { await toucher('touchMove', dy * i / 8); await q.waitForTimeout(20); }
+          await toucher('touchEnd');
+        };
+        const cadre = await zoom.boundingBox();
+        await glisser(170, cadre.y + 22, 32);
+        await q.waitForTimeout(300);
+        ok('Trafic : un petit geste ne ferme pas la fiche', await zoom.isVisible());
+        await glisser(170, cadre.y + 22, 155);
+        await zoom.waitFor({state: 'detached', timeout: 2500});
+        await gestes.detach();
+        ok('Trafic : un glissement vers le bas ferme la fiche et conserve les arrêts', await carte.locator('.tp-route[open]').count() === 1);
+        const avantMaj = await q.evaluate(() => {
+          const sc = document.querySelector('#scroller');
+          sc.scrollTop = document.querySelector('.tp-route[open] li').getBoundingClientRect().top + sc.scrollTop - 140;
+          document.querySelector('#tp-refresh').click();
+          return sc.scrollTop;
+        });
+        await q.waitForTimeout(450);
+        ok('Trafic : pas de saut en lisant les arrêts pendant une actualisation',
+          avantMaj > 100 && Math.abs(avantMaj - await q.locator('#scroller').evaluate(sc => sc.scrollTop)) < 3);
         const heure = await carte.locator('.tp-count').textContent();
         await jusqua(q, v => document.querySelector('.tp-count')?.textContent !== v, heure, 3500);
         ok('Trafic : le décompte avance sans refermer les arrêts',
@@ -4186,6 +4210,9 @@ srv.listen(0, async () => {
         await tp.locator('.tp-choice').click();
         await tp.getByLabel('Arrêt de départ').selectOption({label: 'Mareil-Marly'});
         await tp.getByLabel('Arrêt de descente').selectOption({label: 'L’Étang – Les Sablons'});
+        ok('Trafic : les deux arrêts suffisent pour aller à L’Étang – Les Sablons',
+          !await tp.getByLabel('Direction', {exact: true}).isVisible() && !await tp.locator('.tp-sens').isVisible()
+          && await tp.locator('.tp-primary').isEnabled());
         await tp.locator('.tp-primary').click();
         ok('Trafic : la ligne seule permet aussi de définir les deux arrêts',
           /Mareil-Marly.*L’Étang/.test(await tp.locator('.tp-board').last().locator('.tp-reperes').textContent()));
@@ -4198,6 +4225,9 @@ srv.listen(0, async () => {
         await tp.locator('.tp-choice').click();
         await tp.getByLabel('Arrêt de départ').selectOption({label: 'Mareil-Marly'});
         await tp.getByLabel('Arrêt de descente').selectOption({label: 'Camp des Loges'});
+        ok('Trafic : les deux arrêts suffisent pour aller à Camp des Loges',
+          !await tp.getByLabel('Direction', {exact: true}).isVisible() && !await tp.locator('.tp-sens').isVisible()
+          && await tp.locator('.tp-primary').isEnabled());
         await tp.locator('.tp-primary').click();
         await tp.getByLabel('Réutiliser une ligne suivie').selectOption({index: 2});
         await tp.getByLabel('Monter l’étape 2').click();

@@ -667,7 +667,7 @@ L'app de JARVIS OS (`essais/jarvis-os-maquette/index.html`), qui a remplacé ces
 - **Bancs** : `banc.cjs` mis à jour sur les segments 72, 76, 86 (`'nod'` + 3 routines Hermes), 90 et 91 (`'nod'` dans `VUES`), 95 (`#voir-routine-reveil`), et nouveau **`seg(145)`** (tuile et ordre Espaces, vue `#nod` 3 onglets, mesures 390 px, zéro vert, feuille `#nd-sheet`, lancement 2 appuis, pause/reprise, lien Hermes → Nod, XSS texte pur, états dégradés). Vérifiés en local sans navigateur : `node --check`, compilation `vm.Script` des 7 scripts inline d'`index.html`, sandbox des 9 scénarios de `donnees-fictives.js`, contrôle CSS sans vert, `fiab-b1` (13/13) et `fiab-b3` (24/24).
 - **Pas vérifié** : passage Playwright Chromium de `banc.cjs` (confié à la CI GitHub Actions) ; affichage sur son iPhone après « Mettre à jour ».
 
-### 0.205.0 — Espaces et Commandes (18/12/2026)
+### 0.206.0 — Espaces et Commandes (18/12/2026)
 
 - Espaces regroupe les rubriques par usage. On peut rechercher une rubrique et choisir jusqu’à trois favoris sur l’appareil. Les montants masqués le restent. Dans une rubrique, le glissement depuis le bord gauche revient à Espaces sans quitter Jarvis.
 - Commandes quitte les filtres Achats. Sa page permet de chercher aussi dans les archives et d’isoler les retraits ou les livraisons. La navigation et les notifications y conduisent directement.
@@ -809,3 +809,10 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - La carte distingue la montée, la descente et le terminus affiché sur le véhicule. Le décompte vise l’arrivée à la station de montée, puis le départ du quai. Le détail s’arrête à la descente. Le serveur filtre les courses avant de limiter les résultats.
 - Les cartes et le détail reprennent les incidents de la ligne. Le rapport est partagé deux minutes entre les arrêts. Ouvrir le détail ne déclenche aucun appel supplémentaire. Les notifications automatiques restent inchangées.
 - Tests avec des données fictives dans les bancs passages et trafic et le segment mobile 150. Déploiement sur le serveur privé à confirmer.
+
+### 18/12/2026 — v17.21 (0.205.0), gestes dans Trafic et suivi RER
+
+- Une étape se valide avec les deux arrêts. Les anciens favoris gardent leurs références et leur terminus ne masque plus une autre course qui dessert la descente.
+- La fiche se ferme par glissement depuis sa poignée ou depuis le début de la liste. Une mise à jour conserve les arrêts dépliés et le repère de lecture. Les cartes attendent la fin du défilement pour intégrer les nouvelles prévisions.
+- Le serveur exploite les rangs et passages SIRI. Pour un RER attendu sous quinze minutes sans position exploitable, une lecture complémentaire au quai est partagée trente secondes. La référence de course, la destination et l’horaire doivent concorder. L’ouverture du détail ne déclenche aucun appel.
+- Bancs sur données simulées. La disponibilité des relevés réels et la mise à jour du serveur privé restent à vérifier.

@@ -10,6 +10,7 @@ const ref = x => valeur(x).split(':').filter(Boolean).pop();
 const heure = x => Date.parse(x) || null;
 const dateAppel = c => heure(c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.AimedDepartureTime || c.AimedArrivalTime);
 const recent = (t, now) => t && now - t < 120000 && t <= now + 10000;
+const lignesRer = new Set(['C01742', 'C01743', 'C01727', 'C01728', 'C01729']);
 const tri = new Intl.Collator('fr', {numeric: true});
 
 function catalogue(rows) {
@@ -42,25 +43,27 @@ function arrets(rows) {
 
 // Ne relier que deux arrêts consécutifs de la même course. Les heures de passage
 // servent à estimer une progression temporelle, jamais à inventer des coordonnées.
-function etapesCourse(v, parcours, nom, coord, now) {
+function etapesCourse(arrets, nom, coord, now) {
   const etapes = [];
-  const enregistres = liste(v.RecordedCalls?.RecordedCall);
-  for (const c of [...enregistres, ...parcours]) {
+  for (const c of arrets) {
     if (c.Cancellation || [c.DepartureStatus, c.ArrivalStatus].some(s => ['missed', 'cancelled'].includes(s))) continue;
     const entree = heure(c.ActualArrivalTime || c.ExpectedArrivalTime);
     const sortie = heure(c.ActualDepartureTime || c.ExpectedDepartureTime);
     const a = {
-      nom: nom(c), arrivee: entree || sortie || heure(c.AimedArrivalTime || c.AimedDepartureTime),
+      nom: nom(c), ordre: Number(c.Order), arrivee: entree || sortie || heure(c.AimedArrivalTime || c.AimedDepartureTime),
       depart: sortie || entree || heure(c.AimedDepartureTime || c.AimedArrivalTime),
       prevision: !!(entree || sortie), departConfirme: !!c.ActualDepartureTime, mesure: heure(c.ActualDepartureTime || c.ActualArrivalTime),
       ...coord(c)
     };
+    if (!a.mesure && c.DepartureStatus === 'departed') a.mesure = sortie;
+    if (!a.mesure && c.ArrivalStatus === 'arrived') a.mesure = entree;
     if (a.mesure > now) a.mesure = null;
     const ancien = etapes.at(-1);
     if (ancien && ancien.nom && ancien.nom === a.nom && Math.abs(ancien.depart - a.arrivee) < 120000) {
       // Un arrêt peut se trouver à la fois dans les relevés et dans les prévisions.
       if (!ancien.departConfirme && a.depart) ancien.depart = a.depart;
       ancien.mesure ||= a.mesure;
+      ancien.prevision ||= a.prevision;
     } else etapes.push(a);
   }
   return etapes;
@@ -73,6 +76,7 @@ function segments(etapes) {
     if (!a.nom || !b.nom || a.nom === b.nom || !a.depart || !b.arrivee ||
         b.arrivee <= a.depart || b.arrivee - a.depart > 30 * 60000 ||
         a.arrivee > a.depart || b.arrivee > b.depart) continue;
+    if (Number.isInteger(a.ordre) && Number.isInteger(b.ordre) && b.ordre !== a.ordre + 1) continue;
     // Des compteurs RATP peuvent regrouper plusieurs arrêts à la même heure.
     if (etapes[i - 2]?.depart >= a.arrivee || (etapes[i + 1]?.arrivee && etapes[i + 1].arrivee <= b.depart)) continue;
     resultat.push({de: a.nom, vers: b.nom, depart: a.depart, arrivee: b.arrivee,
@@ -109,7 +113,8 @@ function parDirection(passages, direction, selection) {
   for (const p of passages) {
     if (p.destination !== 'Destination inconnue') destinations.set(normaliser(p.destination), p.destination);
   }
-  const cible = normaliser(direction);
+  // Un ancien favori peut encore contenir un terminus en plus des deux arrêts.
+  const cible = selection?.arret ? '' : normaliser(direction);
   const compatibles = [], dessertes = new Map(), descente = selection?.arret;
   let incomplets = 0, interrompus = 0;
   for (const p of passages) {
@@ -122,7 +127,11 @@ function parDirection(passages, direction, selection) {
     }
     const sens = normaliser(p.destination);
     if (cible && sens !== cible) continue;
-    if (!descente || p.annule) { compatibles.push(p); continue; }
+    if (!descente) { compatibles.push(p); continue; }
+    if (p.annule) {
+      if (p.descenteAnnoncee || normaliser(descente.nom) === sens) compatibles.push(p);
+      continue;
+    }
     const fin = apres.find(a => a.quai === descente.quais[0] ||
       (!a.quai && normaliser(a.nom) === normaliser(descente.nom)));
     if (!fin) {
@@ -168,11 +177,17 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
   function ajouter(v, appels, date) {
     if (!v || ref(v.LineRef) !== ligne) return;
     const direct = !!recent(date, now) && v.Monitored !== false;
-    const parcours = [...liste(v.PreviousCalls?.PreviousCall), ...appels, ...liste(v.OnwardCalls?.OnwardCall)];
+    const appelsDe = (groupe, champ) => liste(groupe).flatMap(g => liste(g[champ] || (g.StopPointRef && g)));
+    const parcours = [...appelsDe(v.PreviousCalls, 'PreviousCall'), ...appels, ...appelsDe(v.OnwardCalls, 'OnwardCall')];
+    const arrets = [...appelsDe(v.RecordedCalls, 'RecordedCall'), ...parcours];
+    // Si SIRI donne un rang à chacun, c’est lui qui fixe l’ordre, pas le retard prévu.
+    if (arrets.every(a => Number.isInteger(+a.Order))) {
+      arrets.sort((a, b) => a.Order - b.Order);
+      parcours.sort((a, b) => a.Order - b.Order);
+    }
     const course = valeur(v.DatedVehicleJourneyRef || v.FramedVehicleJourneyRef?.DatedVehicleJourneyRef);
     const mission = valeur(v.JourneyNote) || valeur(v.VehicleJourneyName);
     const pointSuivi = c => cibles.has(point(c.StopPointRef));
-    const arrets = [...liste(v.RecordedCalls?.RecordedCall), ...parcours];
     // Si la gare de départ a quitté la fenêtre SIRI, seule la référence de
     // course déjà choisie permet de continuer le suivi après le départ.
     const suivi = course && course === selection?.id && selection.heure <= now &&
@@ -187,7 +202,9 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     const id = course || [mission, destination, heure(c.AimedDepartureTime) || t].join('/');
     const annule = !!v.Cancellation || !!c.Cancellation || /cancel/i.test(c.DepartureStatus || c.ArrivalStatus || '');
     const prevu = heure(c.AimedDepartureTime || c.AimedArrivalTime);
-    const etapes = annule ? [] : etapesCourse(v, parcours, nom, coord, now);
+    const etapes = annule ? [] : etapesCourse(arrets, nom, coord, now);
+    const descenteAnnoncee = annule && selection?.arret && parcours.slice(parcours.indexOf(c) + 1)
+      .some(a => selection.arret.quais.includes(point(a.StopPointRef)) && dateAppel(a) > t);
     const trajet = etapes.filter(a => a.nom && a.depart >= now).map(a =>
       ({nom: a.nom, quai: a.quai, heure: a.depart, arrivee: a.arrivee}));
     const montee = Math.min(t, heure(c.ActualArrivalTime || c.ExpectedArrivalTime || (!c.ExpectedDepartureTime && c.AimedArrivalTime)) || t);
@@ -197,10 +214,15 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
     const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
     const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
+    const origine = point(v.OriginRef);
+    // Saint-Germain-en-Laye est l’origine des départs de la branche ouest du A.
+    const origineA = ligne === 'C01742' && station.quais.includes('SP:43198') && arrets[0] === c;
+    const departIci = !parti && !annule && (origine ? cibles.has(origine) : +c.Order === 1 || origineA);
     resultats.set(id, {
+      ...(course && {reference: true}), ...(departIci && {departIci}), ...(descenteAnnoncee && {descenteAnnoncee}),
       id, destination, mission, trajet, montee, descenteSupprimee, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
       direct: live, annule, retard: live && prevu ? Math.round((t - prevu) / 60000) : 0,
-      parti, date, troncons, debutParcours: !annule && etapes[0]?.arrivee > now ? etapes[0].nom : null, position: annule ? null : position(v, parcours, nom, now, date, direct, coord, etapes, troncons)
+      parti, date, troncons, debutParcours: !annule && etapes[0]?.arrivee > now ? etapes[0].nom : null, position: annule ? null : position(v, arrets, nom, now, date, direct, coord, etapes, troncons)
     });
   }
   for (const d of liste(service?.EstimatedTimetableDelivery)) {
@@ -236,10 +258,10 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
     cache.set(cle, {fin: now() + duree, promesse});
     return promesse;
   }
-  async function lire(url, cle) {
+  async function lire(url, cle, delai = timeoutMs) {
     const headers = {Accept: 'application/json'};
     if (cle) headers.apiKey = cle;
-    const r = await fetchFn(url.href, {headers, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs)});
+    const r = await fetchFn(url.href, {headers, redirect: 'manual', signal: AbortSignal.timeout(delai)});
     if (cle && r.status === 429) reprise = now() + parseRetryAfterMs(r.headers?.get('retry-after'), now());
     if (r.status !== 200) throw Object.assign(new Error(), {status: r.status});
     const body = await r.json();
@@ -282,14 +304,14 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
       selection.arret = stations.find(s => s.quais.includes(selection.descente));
       if (!selection.arret || selection.arret === station) return {erreur: 'Choisis un arrêt de descente différent sur cette ligne.'};
     }
-    const prim = (point = '') => {
+    const prim = (point = '', complement = false) => {
       const u = new URL('/marketplace/' + (point ? 'stop-monitoring' : 'requete-ligne'), baseCheck.origin);
       u.searchParams.set('LineRef', 'STIF:Line::' + ligne + ':');
       // La SNCF fournit les passages par zone de gare, les autres réseaux par quai.
       if (point) u.searchParams.set('MonitoringRef', (point.startsWith('SP:') ? 'STIF:StopArea:' : 'STIF:StopPoint:') + point + ':');
       return memo([info.mtimeMs, ligne, point].join('/'), 30000, async () => {
         if (now() < reprise) throw Object.assign(new Error(), {status: 429});
-        const data = await lire(u, info.cle);
+        const data = await lire(u, info.cle, complement ? Math.min(timeoutMs, 1800) : timeoutMs);
         return {data, at: now()};
       });
     };
@@ -300,7 +322,33 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
     try {
       const r = await prim();
       const passages = extraire(r);
-      if (passages.some(p => !p.parti)) return {...parDirection(passages, direction, selection), at: r.at};
+      if (passages.some(p => !p.parti)) {
+        const tableau = parDirection(passages, direction, selection);
+        const cible = tableau.passages.find(p => p.id === selection.id && !p.annule) || tableau.passages.find(p => !p.annule);
+        // Une seule lecture complémentaire par gare (cache partagé, 30 s). Une visite
+        // au quai peut confirmer le train que la requête de ligne ne situe pas.
+        const aSituer = p => p?.reference && !p.annule && !p.parti && p.montee <= now() + 15 * 60000 &&
+          (!p.position || p.position.prochain || p.position.historique) &&
+          !p.troncons.some(s => s.depart <= now() && now() < s.arrivee);
+        if (!selection.editeur && !selection.directions && lignesRer.has(ligne) && aSituer(cible)) {
+          const gare = station.quais.find(q => q.startsWith('SP:')) || quai;
+          const complement = await prim(gare, true).catch(() => null);
+          if (complement) {
+            const visites = extraire(complement);
+            for (const p of tableau.passages.filter(aSituer)) {
+              const visite = visites.find(v => v.reference && v.id === p.id && !v.annule && !v.parti &&
+                v.destination !== 'Destination inconnue' && normaliser(v.destination) === normaliser(p.destination) &&
+                (!p.mission || !v.mission || v.mission === p.mission) && Math.abs(v.heure - p.heure) <= 60000);
+              const pos = visite?.position;
+              if (!pos || !(pos.gps || pos.confirme || pos.de || pos.historique)) continue;
+              if (p.position?.historique && pos.historique && p.position.date >= pos.date) continue;
+              p.position = pos;
+              if (pos.de) p.troncons.unshift(...visite.troncons.filter(s => s.depart === pos.depart));
+            }
+          }
+        }
+        return {...tableau, at: r.at};
+      }
       enCours = passages;
     } catch (e) {
       if (e.status === 429) throw e;
@@ -308,7 +356,7 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
     }
     const zones = station.quais.filter(q => q.startsWith('SP:'));
     const points = zones.length ? zones : station.quais;
-    const reponses = await Promise.allSettled(points.slice(0, 8).map(prim));
+    const reponses = await Promise.allSettled(points.slice(0, 8).map(q => prim(q)));
     const valides = reponses.filter(r => r.status === 'fulfilled').map(r => r.value);
     if (!valides.length && !enCours.length) throw reponses[0].reason;
     const uniques = new Map([...valides.flatMap(extraire), ...enCours].map(p => [p.id, p]));
@@ -327,7 +375,7 @@ export function createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, par
       const info = lireCle();
       if (!info.ok || !baseCheck.ok) return erreur('Accès PRIM à configurer.');
       const selection = {id: params.get('course'), heure: Number(params.get('depart')),
-        descente: params.get('descente'), editeur: params.get('dessertes') === '1'};
+        descente: params.get('descente'), directions: params.get('directions') === '1', editeur: params.get('dessertes') === '1'};
       const body = await tableau(ligne, quai, info, params.get('direction') || '', selection);
       return {status: 200, body};
     } catch (e) {

@@ -12,11 +12,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-**Espaces et Commandes, 0.205.0 (18/12/2026)**. Commandes a sa propre page. Le rapprochement vendeur et plateforme est automatique, y compris pour les achats déjà validés. Installation sur le serveur privé et contrôle des fiches réelles à confirmer.
+**Espaces et Commandes, 0.206.0 (18/12/2026)**. Commandes a sa propre page. Le rapprochement vendeur et plateforme est automatique, y compris pour les achats déjà validés. Installation sur le serveur privé et contrôle des fiches réelles à confirmer.
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Trafic (0.204.0, Codex)** — Itinéraires sans favoris, montée, descente, incidents et suivi de la prochaine course à la station choisie. Bancs sur données simulées. Demande « Trafic 0.204.0 » pour Serveur Codex préparée dans `docs/demandes-serveur-en-attente.md`. Déploiement et contrôle PRIM réel à confirmer.
+**Trafic (0.205.0, Codex)** — Montée et descente sans terminus à ressaisir, stabilité des arrêts au défilement, fermeture tactile du détail, complément PRIM en gare pour le RER. Bancs sur données simulées. Demande « Trafic 0.205.0 » pour Serveur Codex préparée dans `docs/demandes-serveur-en-attente.md`. Déploiement et contrôle PRIM réel à confirmer.
 
 **Chantier : Claude, ChatGPT ou Gemini au choix, pour tout l'écosystème (0.202.0 ; Panier 1.28.1).**
 - *Sur le serveur* : 0.201.2 (demande nᵒ 28 faite le 17/12 : le bac à sable de Codex marche sous JARVIS). Rien n'est encore connecté.
