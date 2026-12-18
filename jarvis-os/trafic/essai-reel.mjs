@@ -29,7 +29,8 @@ const point = x => val(x).split(':').filter(Boolean).slice(-2).join(':');
 // Pour chaque course qui dessert la gare : heure attendue ou seulement prévue, âge du relevé, GPS, à quai.
 function bilan(brute, quais, ligne) {
   const service = brute.corps?.Siri?.ServiceDelivery, b = {courses: 0, aLaGare: 0, attendu: 0, prevuSeul: 0,
-    nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '10-60min': 0, '>60min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0};
+    nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '10-60min': 0, '>60min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0,
+    aVenir: 0, ecartAVenir: {'<30s': 0, '30s-2min': 0, '2-5min': 0, '>5min': 0, avance: 0}};
   const compter = (j, appels, date) => {
     if (val(j.LineRef).split(':').filter(Boolean).pop() !== ligne) return;
     b.courses++;
@@ -39,6 +40,12 @@ function bilan(brute, quais, ligne) {
     const attendu = c.ExpectedDepartureTime || c.ExpectedArrivalTime, prevu = c.AimedDepartureTime || c.AimedArrivalTime;
     if (attendu) b.attendu++; else b.prevuSeul++;
     if (attendu && prevu && Date.parse(attendu) !== Date.parse(prevu)) b.ecartNonNul++;
+    // Taille de l'écart pour les seuls départs à venir : JARVIS arrondit le retard à la minute.
+    if (attendu && Date.parse(attendu) > brute.recu) {
+      b.aVenir++;
+      const e = prevu ? (Date.parse(attendu) - Date.parse(prevu)) / 1000 : 0;
+      if (e) b.ecartAVenir[e < 0 ? 'avance' : e < 30 ? '<30s' : e < 120 ? '30s-2min' : e <= 300 ? '2-5min' : '>5min']++;
+    }
     if (j.Monitored === false) b.nonSuivi++;
     const age = date ? (brute.recu - Date.parse(date)) / 60000 : NaN;
     b.releve[!Number.isFinite(age) ? 'absent' : age < 2 ? '<2min' : age <= 10 ? '2-10min' : age <= 60 ? '10-60min' : '>60min']++;
