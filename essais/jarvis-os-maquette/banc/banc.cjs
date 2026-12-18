@@ -4149,6 +4149,11 @@ srv.listen(0, async () => {
         ok('0.150 lien profond #voir-trafic-... : ouvre proprement #trafic', await q.evaluate(() => location.hash === '#trafic' && document.querySelectorAll('#tr-lignes .tr-line').length === 2));
         await q.setViewportSize({width: 390, height: 844});
         const tp = q.locator('#view #tp');
+        /* 0.210.0 : les cartes sont compactes par défaut ; ces contrôles portent sur la carte dépliée (illustration, position, arrêts). */
+        const deplier = async () => { for (let i = 0; i < 8; i++) {
+          const fait = await q.evaluate(() => { const b = document.querySelector('#view #tp .tp-deplier[aria-expanded=false]'); if (b) b.click(); return !!b; });
+          if (!fait) break; await q.waitForTimeout(150); } };
+        await deplier();
         await tp.locator('.tp-route summary').first().click();
         await tp.locator('#tp-refresh').click();
         ok('Trafic : les arrêts du véhicule restent dépliés après actualisation et les données de démonstration sont explicites',
@@ -4228,6 +4233,7 @@ srv.listen(0, async () => {
           await tp.locator('.tp-board').count() === 1 && /Place Beltrame/.test(await tp.innerText())
           && /3 min/.test(await tp.locator('.tp-count').getAttribute('aria-label')) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const cleBus = await carte.locator('.tp-hero').getAttribute('data-cle');
+        await deplier();
         await carte.locator('.tp-pin').click();
         await q.evaluate(fausseDate, 195000);
         await jusqua(q, () => !!document.querySelector('.tp-hero[data-parti]'), null, 4000);
@@ -4257,6 +4263,7 @@ srv.listen(0, async () => {
           !await tp.getByLabel('Direction', {exact: true}).isVisible() && !await tp.locator('.tp-sens').isVisible()
           && await tp.locator('.tp-primary').isEnabled());
         await tp.locator('.tp-primary').click();
+        await deplier();
         ok('Trafic : la ligne seule permet aussi de définir les deux arrêts',
           /Mareil-Marly.*L’Étang/.test(await tp.locator('.tp-board').last().locator('.tp-reperes').textContent()));
         await tp.locator('.tp-board').last().getByText('Modifier').click();
@@ -4277,6 +4284,7 @@ srv.listen(0, async () => {
         await tp.locator('.tp-primary').click();
         await q.reload();
         await tp.locator('.tp-leg').nth(1).waitFor();
+        await deplier();
         ok('Trafic : itinéraire nommé, ordre des étapes et descente conservés après rechargement',
           await tp.getByLabel('Itinéraire', {exact: true}).inputValue() === 'Maison → Travail'
           && /RER A/.test(await carte.locator('.tp-station').innerText())
@@ -4885,6 +4893,11 @@ srv.listen(0, async () => {
         ok('0.207 Trafic : l’incident de sa gare passe en tête avec « À ta gare » ; celui d’une autre gare reste replié sous « Ailleurs sur la ligne »',
           /^⚠\s+À ta gare · Trafic interrompu/.test(t13.resume) && /^⚠\s+Trafic très perturbé/.test(rer.resume) && !/Boissy/.test(rer.resume)
           && /Ailleurs sur la ligne/.test(rer.tout) && /Ascenseur hors service · Boissy-Saint-Léger/.test(rer.tout), JSON.stringify(inc));
+        /* 0.210.0 : l'illustration n'existe que sur une carte dépliée ; la page compacte est courte, l'écran de 664 px
+           permet encore de la faire sortir de l'écran en défilant */
+        await q.setViewportSize({width: 390, height: 664});
+        await q.evaluate(() => document.querySelector('#view #tp .tp-deplier').click());
+        await q.waitForTimeout(400);
         const anims = () => q.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.animationName
           && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#tp')).map((a) => a.animationName));
         const enHaut = await anims();
@@ -4920,6 +4933,68 @@ srv.listen(0, async () => {
         const actifs = await r.evaluate(() => [...document.querySelectorAll('#view #tp .tp-hero .tp-feed')].map((x) => x.classList.contains('active')));
         ok('0.208.1 Trafic : une heure attendue relevée il y a 15 minutes reste marquée temps réel', actifs.length > 0 && actifs.every(Boolean), JSON.stringify(actifs));
       } finally { await r.context().close(); }
+    });
+    await seg(210, async () => {
+      /* 0.210.0 : carte compacte par défaut (l'illustration au toucher, retenue par carte), « Pars dans X min » avec le temps de marche,
+         trajets suivis envoyés au serveur (lignes et arrêts seulement), alertes sur les lignes de ses trajets. */
+      const d0 = new Date(), horloge = +new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), 8, 15);
+      const q = await pageWith({}, '#trafic', {horloge});
+      const cartes = () => jusqua(q, () => document.querySelectorAll('#view #tp .tp-board .tp-hero').length === 2, null, 10000);
+      try {
+        await calme(q); await cartes();
+        const m = await q.evaluate(() => [...document.querySelectorAll('#view #tp .tp-board')].map((c) => ({carte: Math.round(c.getBoundingClientRect().height),
+          hero: Math.round(c.querySelector('.tp-hero').getBoundingClientRect().height), scene: !!c.querySelector('.tp-hero .tp-scene'),
+          compte: !!c.querySelector('.tp-hero .tp-count'), bouton: !!c.querySelector('.tp-hero .tp-deplier')})));
+        const brut = await q.evaluate(() => [...document.querySelectorAll('#view #tp .tp-cmp-info, #view #tp .tp-timer')]
+          .flatMap((x) => [...x.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)));
+        ok('0.210 Trafic : aucun texte parasite dans la carte (pas de « 0 » sans temps de marche)', brut.length === 0, JSON.stringify(brut));
+        ok('0.210 Trafic : carte compacte par défaut, sans illustration, moitié de la hauteur d’avant (928 px), décompte gardé',
+          m.length === 2 && m.every((x) => !x.scene && x.compte && x.bouton && x.carte <= 464 && x.hero <= 200), JSON.stringify(m));
+        await q.evaluate(() => document.querySelector('#view #tp .tp-board .tp-deplier').click());
+        await q.waitForTimeout(400);
+        const d = await q.evaluate(() => { const c = document.querySelectorAll('#view #tp .tp-board');
+          return {scene: !!c[0].querySelector('.tp-hero .tp-scene'), reperes: !!c[0].querySelector('.tp-hero .tp-reperes'), autre: !!c[1].querySelector('.tp-hero .tp-scene')}; });
+        ok('0.210 Trafic : toucher « Illustration et position » déplie cette carte seulement', d.scene && d.reperes && !d.autre, JSON.stringify(d));
+        await q.reload(); await calme(q); await cartes();
+        const garde = await q.evaluate(() => [...document.querySelectorAll('#view #tp .tp-board')].map((c) => !!c.querySelector('.tp-hero .tp-scene')));
+        ok('0.210 Trafic : la carte dépliée le reste après rechargement, l’autre reste compacte', JSON.stringify(garde) === '[true,false]', JSON.stringify(garde));
+        const envoye = await q.evaluate(() => window.__TRAFIC_SUIVIS || null);
+        const champs = ['id', 'mode', 'code', 'nom', 'quai', 'arrivee', 'descente', 'direction', 'marche'];
+        ok('0.210 Trafic : les trajets suivis sont envoyés au serveur, lignes et arrêts seulement',
+          Array.isArray(envoye) && envoye.length === 2 && envoye[0].id === 'C02344' && envoye[1].quai === 'SP:43198'
+          && envoye.every((x) => Object.keys(x).every((k) => champs.includes(k))), JSON.stringify(envoye));
+        const tp = q.locator('#view #tp');
+        await tp.locator('.tp-board').nth(1).getByText('Modifier').click();
+        await tp.getByLabel('Arrêt de descente').selectOption({label: 'Boissy-Saint-Léger'});
+        await tp.getByLabel('À pied jusqu’à l’arrêt').selectOption('10');
+        await tp.locator('.tp-primary').click();
+        await cartes();
+        await q.waitForTimeout(500);
+        const pars = await q.evaluate(() => {
+          const c = document.querySelectorAll('#view #tp .tp-board')[1], hero = c.querySelector('.tp-hero');
+          const autres = [...c.querySelectorAll('.tp-others .tp-next')];
+          return {pars: (hero.querySelector('.tp-pars') || {}).textContent || '', avance: (+hero.dataset.heure - Date.now()) / 60000,
+            lignes: autres.filter((x) => x.dataset.parti !== 'true').map((x) => ({min: (+x.dataset.heure - Date.now()) / 60000, juste: /Trop juste à pied/.test(x.textContent)})),
+            stock: JSON.parse(localStorage.getItem('jarvis.trafic.arrets.demo'))[1].marche, envoye: window.__TRAFIC_SUIVIS[1].marche,
+            arrivee: window.__TRAFIC_SUIVIS[1].arrivee};
+        });
+        ok('0.210 Trafic : avec 10 min de marche, la carte vise le premier départ qu’il peut prendre et dit quand partir ; un départ trop proche est signalé',
+          /^Pars (dans \d+ min|maintenant)/.test(pars.pars) && pars.avance >= 9 && pars.lignes.some((x) => x.juste)
+          && pars.lignes.every((x) => x.juste === (x.min < 9)) && pars.stock === 10 && pars.envoye === 10 && pars.arrivee === 'Q:999', JSON.stringify(pars));
+        await q.evaluate(() => {
+          const l = JSON.parse(localStorage.getItem('jarvis.trafic.arrets.demo'));
+          l.push({id: 'C00001', mode: 'Bus', code: '482', couleur: '0055c8', nom: 'Gare de Villeneuve', quai: 'Q:151', direction: 'Place Beltrame'});
+          localStorage.setItem('jarvis.trafic.arrets.demo', JSON.stringify(l));
+        });
+        await q.reload(); await calme(q);
+        await jusqua(q, () => /Bus 482/.test((document.querySelector('#view .tr-bandeau') || {}).textContent || ''), null, 6000);
+        const alertes = await q.evaluate(() => ({bandeau: document.querySelector('#view .tr-bandeau .tr-bt').textContent,
+          titre: document.querySelector('#view .tr-hero .tr-ht b').textContent, sous: document.querySelector('#view .tr-hero .tr-ht small').textContent,
+          lignes: document.querySelectorAll('#tr-lignes .tr-line').length}));
+        ok('0.210 Trafic : les alertes suivent les lignes de ses trajets (plus limitées au T13 et au RER A)',
+          alertes.bandeau === 'Alertes T13 · RER A · Bus 482' && /Bus 482/.test(alertes.titre) && !/deux lignes/.test(alertes.sous)
+          && /retard/.test(alertes.sous) && alertes.lignes === 3, JSON.stringify(alertes));
+      } finally { await q.context().close(); }
     });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne

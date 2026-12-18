@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.209.1';
+const VERSION = '0.210.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -3296,7 +3296,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/veille-ia' || p === '/api/veille-ia/lancer') { const r = await VEILLE_IA.traiter(req.method, p); if (r) return json(res, r.status, r.body); }
       if (p === '/api/veille-ia/decision' && req.method === 'POST') { const r = await VEILLE_IA.traiter(req.method, p, await readBody(req)); if (r) return json(res, r.status, r.body); }   /* 0.178.0 : il tranche un point */   /* 0.140.0 : mêmes gardes que les Jeux */
       if (p === '/api/nod' || p.startsWith('/api/nod/')) { const r = await NOD_ESPACE.traiter(req, p, url, {readBody}); if (r) return json(res, r.status, r.body); }   /* 0.145.0 : espace Nod (appareil relié, verrou passé) */
-      if (p === '/api/trafic' || p.startsWith('/api/trafic/')) { const r = await TRAFIC.traiter(req.method, p, url.searchParams); if (r) return json(res, r.status, r.body); }   /* 0.196.0 : alertes et prochains passages (appareil relié, verrou passé) */
+      if (p === '/api/trafic' || p.startsWith('/api/trafic/')) { const r = await TRAFIC.traiter(req.method, p, url.searchParams, () => readBody(req, 16000)); if (r) return json(res, r.status, r.body); }   /* 0.196.0 : alertes et prochains passages (appareil relié, verrou passé) ; 0.210.0 : trajets suivis (POST /api/trafic/suivis) */
       if (p.startsWith('/api/jeux')) { const r = await JEUX.traiter(req.method, p, () => readBody(req));   /* 0.136.0 : l'espace « Jeux » (mêmes gardes que le Radar) */
         if (r && r.fichier) { streamFichier(res, r.fichier, {'content-type': /png$/.test(r.fichier) ? 'image/png' : /webp$/.test(r.fichier) ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=2592000'}); return; }
         if (r) return json(res, r.status, r.body); }

@@ -459,6 +459,76 @@ try {
       J(lReraL));
   }
 
+  /* 18. 0.210.0 : les trajets suivis envoyés par la page fixent les lignes surveillées ; retard ou suppression du premier départ
+     qu'il peut encore prendre (marche comprise), signalé une fois, seulement par le contrôle automatique. */
+  {
+    const t0 = Date.parse('2026-12-17T08:00:00+01:00');
+    let tS = t0;
+    const isoS = (m) => new Date(tS + m * 60000).toISOString();
+    const appels = [], pushS = [];
+    const course = (id, aimed, attendu) => ({LineRef: {value: 'STIF:Line::C12345:'}, DatedVehicleJourneyRef: {value: id},
+      DestinationName: [{value: 'Terminus'}], RecordedAtTime: isoS(-90), EstimatedCalls: {EstimatedCall: [
+        {StopPointRef: {value: 'STIF:StopPoint:Q:123:'}, AimedDepartureTime: isoS(aimed), ExpectedDepartureTime: isoS(attendu)},
+        {StopPointRef: {value: 'STIF:StopPoint:Q:222:'}, AimedArrivalTime: isoS(aimed + 9), ExpectedArrivalTime: isoS(attendu + 9)}]}});
+    let courses = [];
+    const fetchS = async (url) => {
+      const u = new URL(url);
+      appels.push(u.pathname);
+      if (u.pathname.includes('arrets-lignes')) return Response.json([{stop_name: 'Centre', stop_id: 'IDFM:monomodalStopPlace:42'},
+        {stop_name: 'Mairie', stop_id: 'IDFM:111'}, {stop_name: 'Terminus', stop_id: 'IDFM:222'}]);
+      if (u.pathname.includes('relations')) return Response.json([{zdaid: '42', arrid: '123'}]);
+      if (u.pathname.includes('line_reports')) return Response.json({disruptions: []});
+      if (u.pathname.includes('requete-ligne')) return Response.json({Siri: {ServiceDelivery: {ResponseTimestamp: isoS(0),
+        EstimatedTimetableDelivery: [{EstimatedJourneyVersionFrame: [{EstimatedVehicleJourney: courses}]}]}}});
+      return new Response('{}', {status: 404});
+    };
+    const fS = path.join(DIR, 't-suivis.json');
+    const creer = () => createTrafic({file: fS, cleFile: fBon, baseUrl: PRIM_URL, now: () => tS, fetch: fetchS, presence: presSurSite,
+      push: async (m) => { pushS.push(m); }, log: () => {}, delaiEntreLignesMs: 0, pollMs: 0});
+    const trS = creer();
+    const corps = (suivis) => async () => ({suivis});
+    const tram = {id: 'C12345', mode: 'Tram', code: 'T99', nom: 'Centre', quai: 'SP:42', arrivee: 'Q:222', descente: 'Terminus', marche: 5};
+    const rera = {id: 'C01742', mode: 'RER', code: 'A', nom: 'Saint-Germain-en-Laye', quai: 'SP:43198'};
+    const refus = await Promise.all([
+      trS.traiter('POST', '/api/trafic/suivis', undefined, corps([{...tram, id: 'C1; rm'}])),
+      trS.traiter('POST', '/api/trafic/suivis', undefined, corps([{...tram, quai: '../x'}])),
+      trS.traiter('POST', '/api/trafic/suivis', undefined, corps(Array.from({length: 13}, (_, i) => ({...tram, quai: 'Q:' + i})))),
+      trS.traiter('POST', '/api/trafic/suivis', undefined, async () => null)]);
+    const rOk = await trS.traiter('POST', '/api/trafic/suivis', undefined, corps([tram, rera, {...tram}]));
+    ok('0.210 suivis : refus (ligne, arrêt, plus de 12, corps vide) ; les lignes surveillées suivent les trajets, RER A garde son code',
+      refus.every((r) => r && r.status === 400) && rOk.status === 200 && rOk.body.suivis === 2
+      && J(rOk.body.lignes.map((l) => [l.id, l.code, l.nom])) === J([['line:IDFM:C12345', 'T99', 'Tram T99'], ['line:IDFM:C01742', 'RERA', 'RER A']]),
+      J([refus.map((r) => r && r.status), rOk.body.lignes]));
+
+    // c1 : en retard de 10 min mais parti avant qu'il puisse l'attraper (5 min de marche) ; c2 : 6 min de retard, à signaler.
+    courses = [course('c1', -7, 3), course('c2', 8, 14), course('c3', 20, 20)];
+    await trS.tic();
+    const nPush = pushS.length;
+    tS += 6 * 60000;
+    courses = [course('c2', 2, 8), course('c3', 14, 14)];
+    await trS.tic();
+    ok('0.210 retard : un seul message, pour le premier départ qu’il peut prendre (pas celui qu’il rate), heure prévue, marche comprise',
+      nPush === 1 && pushS.length === 1 && /Tram T99/.test(pushS[0].title) && /le 08 h 08 a 6 min de retard/.test(pushS[0].title)
+      && /Centre → Terminus\. Pars à 08 h 09\./.test(pushS[0].body) && pushS[0].url === '/#trafic' && appels.some((a) => a.includes('requete-ligne')),
+      J(pushS));
+
+    tS += 6 * 60000;
+    courses = [{...course('c3', 8, 8), Cancellation: true}, course('c4', 20, 20)];
+    const avantManuel = pushS.length;
+    await trS.traiter('POST', '/api/trafic/verifier');
+    const apresManuel = pushS.length;
+    await trS.tic();
+    ok('0.210 suppression : la vérification manuelle n’envoie rien ; le contrôle automatique signale le départ supprimé',
+      avantManuel === 1 && apresManuel === 1 && pushS.length === 2 && /le 08 h 20 est supprimé/.test(pushS[1].title),
+      J(pushS));
+
+    const trS2 = creer();
+    const e2 = await trS2.etat();
+    ok('0.210 redémarrage : trajets et lignes relus depuis trafic.json (0600)',
+      e2.suivis === 2 && e2.lignes.length === 2 && e2.lignes[0].id === 'line:IDFM:C12345' && (fs.statSync(fS).mode & 0o777) === 0o600,
+      J(e2.lignes));
+  }
+
   /* 17. Contrôles statiques de sécurité sur server.mjs et mcp.mjs */
   const SRV_SRC = fs.readFileSync(path.join(HERE, '..', 'server.mjs'), 'utf8');
   const MCP_SRC = fs.readFileSync(path.join(HERE, '..', 'mcp.mjs'), 'utf8');

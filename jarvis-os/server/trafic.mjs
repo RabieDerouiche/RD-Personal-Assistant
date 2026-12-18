@@ -254,6 +254,44 @@ function parseRetryAfterMs(val, nowMs) {
   return 15 * 60 * 1000;
 }
 
+/* 0.210.0 : les trajets suivis sur l'appareil, envoyés par la page (jamais de nom de personne : des lignes et des arrêts).
+   Ils fixent les lignes surveillées et les trajets dont le retard est signalé. */
+const MAX_SUIVIS = 12;
+const RE_LIGNE = /^C\d{5,7}$/;
+const RE_QUAI = /^(Q|SP):\d{1,10}$/;
+const MODES = new Set(['RER', 'Train', 'Tram', 'Métro', 'Bus']);
+const texteCourt = (v, n = 80) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+export function validerSuivis(liste) {
+  if (!Array.isArray(liste) || liste.length > MAX_SUIVIS) return null;
+  const out = [];
+  for (const x of liste) {
+    if (!x || typeof x !== 'object' || !RE_LIGNE.test(x.id) || !RE_QUAI.test(x.quai) || !MODES.has(x.mode)) return null;
+    if (x.arrivee && !RE_QUAI.test(x.arrivee)) return null;
+    const code = texteCourt(x.code, 12), nom = texteCourt(x.nom);
+    if (!code || !nom) return null;
+    const marche = Math.round(Number(x.marche) || 0);
+    const s = {id: x.id, mode: x.mode, code, nom, quai: x.quai};
+    if (x.arrivee) { s.arrivee = x.arrivee; s.descente = texteCourt(x.descente); }
+    else if (texteCourt(x.direction)) s.direction = texteCourt(x.direction, 150);
+    if (marche > 0) s.marche = Math.min(marche, 60);
+    if (!out.some((o) => o.id === s.id && o.quai === s.quai && o.arrivee === s.arrivee && o.direction === s.direction)) out.push(s);
+  }
+  return out;
+}
+/* Les lignes déjà connues gardent leur code (même clé d'incident, donc pas de nouvelle alerte après le changement). */
+export function lignesDesSuivis(suivis, base = LIGNES_DEFAUT) {
+  if (!suivis || !suivis.length) return base;
+  const out = [];
+  for (const s of suivis) {
+    const id = 'line:IDFM:' + s.id;
+    if (out.some((l) => l.id === id)) continue;
+    const connue = base.find((l) => l.id === id);
+    const code = (s.mode === 'RER' ? 'RER' : s.mode === 'Métro' ? 'M' : s.mode === 'Bus' ? 'BUS' : '') + s.code.replace(/\s+/g, '').toUpperCase();
+    out.push(connue || {code: code.slice(0, 16), nom: (s.mode === 'Métro' ? 'Métro ' : s.mode + ' ') + s.code, id});
+  }
+  return out;
+}
+
 function lignesVides(lignes) {
   return lignes.map((l) => ({code: l.code, nom: l.nom, id: l.id, etat: 'inconnu', majeures: 0, mineures: 0, erreur: null, incidents: []}));
 }
@@ -263,7 +301,8 @@ export function createTrafic(opts = {}) {
   const cleFile = opts.cleFile ?? process.env.JARVIS_PRIM_CLE_FICHIER ?? '';
   const baseUrlBrute = opts.baseUrl ?? process.env.JARVIS_PRIM_URL ?? HOTE_PRIM;
   const baseCheck = validerBaseUrl(baseUrlBrute);
-  const lignes = Array.isArray(opts.lignes) && opts.lignes.length ? opts.lignes : LIGNES_DEFAUT;
+  const lignesBase = Array.isArray(opts.lignes) && opts.lignes.length ? opts.lignes : LIGNES_DEFAUT;
+  let lignes = lignesBase;
   const creneaux = opts.creneaux || CRENEAUX_DEFAUT;
   const now = opts.now || Date.now;
   const fetchFn = opts.fetch || globalThis.fetch;
@@ -275,18 +314,21 @@ export function createTrafic(opts = {}) {
   const retentionMs = Number.isFinite(opts.retentionMs) ? opts.retentionMs : RETENTION_MS;
   const delaiEntreLignesMs = Number.isFinite(opts.delaiEntreLignesMs) ? opts.delaiEntreLignesMs : 250;
 
-  let D = {version: 1, notifies: {}, dernierControle: null, dernierMode: null, erreur: null, lignes: lignesVides(lignes)};
+  let D = {version: 1, notifies: {}, dernierControle: null, dernierMode: null, erreur: null, suivis: [], lignes: lignesVides(lignes)};
   if (file) {
     try {
       const j = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (j && typeof j === 'object' && !Array.isArray(j)) {
+        const suivis = validerSuivis(j.suivis) || [];
+        lignes = lignesDesSuivis(suivis, lignesBase);
         D = {
           version: 1,
           notifies: j.notifies && typeof j.notifies === 'object' && !Array.isArray(j.notifies) ? j.notifies : {},
           dernierControle: Number.isFinite(j.dernierControle) ? j.dernierControle : null,
           dernierMode: j.dernierMode === 'auto' || j.dernierMode === 'manuel' ? j.dernierMode : null,
           erreur: typeof j.erreur === 'string' ? j.erreur : null,
-          lignes: Array.isArray(j.lignes) && j.lignes.length === lignes.length ? j.lignes : lignesVides(lignes)
+          suivis,
+          lignes: Array.isArray(j.lignes) && j.lignes.length === lignes.length && j.lignes.every((l, i) => l && l.id === lignes[i].id) ? j.lignes : lignesVides(lignes)
         };
       } else {
         throw new Error('forme');
@@ -437,7 +479,8 @@ export function createTrafic(opts = {}) {
       dernierMode: D.dernierMode,
       erreur: cleInfo.ok ? D.erreur : (cleInfo.etat === 'absente' ? null : messageCleEtat(cleInfo.etat)),
       lignes: lignesActuelles(),
-      historique: historiqueListe()
+      historique: historiqueListe(),
+      suivis: D.suivis.length
     };
   }
 
@@ -547,6 +590,7 @@ export function createTrafic(opts = {}) {
     }
 
     const nouveauxPush = [];
+    const retards = manuel ? [] : await retardsSuivis();
     if (!manuel) {
       for (const rl of resLignes) {
         for (const inc of rl.incidents) {
@@ -575,6 +619,14 @@ export function createTrafic(opts = {}) {
     D.lignes = resLignes;
     sauver();
 
+    for (const r of retards) {
+      if (D.notifies[r.cle]) continue;
+      D.notifies[r.cle] = {cle: r.cle, ligne: r.ligne, code: r.code, titre: r.titre, message: r.message, severite: 'retard', notifieA: now()};
+      sauver();
+      const tag = 'trafic-' + crypto.createHash('sha1').update(r.cle).digest('hex').slice(0, 16);
+      await push({title: (r.ligne + ' : ' + r.titre).slice(0, 110), body: r.message.slice(0, 220), url: '/#trafic', tag}).catch(() => {});
+    }
+
     for (const {ligne: rl, inc} of nouveauxPush) {
       const title = (rl.nom + ' : ' + (inc.titre || 'perturbation majeure')).slice(0, 110);
       const body = (inc.message || inc.titre || 'Perturbation majeure en cours.').slice(0, 220);
@@ -584,6 +636,47 @@ export function createTrafic(opts = {}) {
 
     const out = await etat(pres);
     return {...out, ok: !erreurGlobale};
+  }
+
+  /* 0.210.0 : pour chaque trajet suivi avec une direction ou une descente, le premier départ qu'il peut encore prendre
+     (marche comprise) ; signalé une seule fois s'il est supprimé ou en retard de 5 minutes ou plus (même créneaux et jours sur site). */
+  async function retardsSuivis() {
+    const out = [];
+    for (const s of D.suivis) {
+      if (!s.arrivee && !s.direction) continue;
+      const params = new URLSearchParams({ligne: s.id, quai: s.quai});
+      if (s.arrivee) params.set('descente', s.arrivee); else params.set('direction', s.direction);
+      const r = await passages('/api/trafic/passages', params).catch(() => null);
+      if (!r || r.status !== 200 || !Array.isArray(r.body?.passages)) continue;
+      const t = now(), marche = (s.marche || 0) * 60000;
+      const p = r.body.passages.find((x) => !x.parti && (x.montee || x.heure) - marche >= t);
+      if (!p || !(p.annule || p.retard >= 5)) continue;
+      const ligne = lignesDesSuivis([s], lignesBase)[0];
+      const hm = paris(new Date(p.heure - (p.annule ? 0 : p.retard * 60000))).hm.replace(':', ' h ');
+      const vers = s.descente || s.direction;
+      const depart = p.montee || p.heure;
+      out.push({
+        cle: 'retard/' + s.id + '/' + s.quai + '/' + p.id + '/' + (p.annule ? 'supprime' : 'retard'),
+        ligne: ligne.nom, code: ligne.code,
+        titre: p.annule ? 'le ' + hm + ' est supprimé' : 'le ' + hm + ' a ' + p.retard + ' min de retard',
+        message: s.nom + ' → ' + vers + '.' + (!p.annule && marche ? ' Pars à ' + paris(new Date(depart - marche)).hm.replace(':', ' h ') + '.' : '')
+      });
+    }
+    return out;
+  }
+
+  /* La page envoie ses trajets suivis ; les lignes surveillées suivent. */
+  function enregistrerSuivis(corps) {
+    const suivis = validerSuivis(corps && corps.suivis);
+    if (!suivis) return {status: 400, body: {erreur: 'Trajets invalides.'}};
+    if (JSON.stringify(suivis) !== JSON.stringify(D.suivis)) {
+      const avant = new Map(D.lignes.map((l) => [l.id, l]));
+      D.suivis = suivis;
+      lignes = lignesDesSuivis(suivis, lignesBase);
+      D.lignes = lignesVides(lignes).map((l) => avant.get(l.id) || l);
+      sauver();
+    }
+    return null;
   }
 
   async function verifier({manuel = true} = {}) {
@@ -623,7 +716,8 @@ export function createTrafic(opts = {}) {
     if (cleInfo.etat === 'absente') return null;
     if (!cleInfo.ok) return {nom: 'Trafic Île-de-France', ok: false, detail: messageCleEtat(cleInfo.etat), pousser: false};
     if (D.erreur) return {nom: 'Trafic Île-de-France', ok: false, detail: purgerCle(D.erreur, cleInfo.cle), pousser: false};
-    return {nom: 'Trafic Île-de-France', ok: true, detail: D.dernierControle ? 'T13 et RER A vérifiés' : 'T13 et RER A prêts (jours sur site)', pousser: false};
+    const noms = lignes.map((l) => l.nom).join(', ');
+    return {nom: 'Trafic Île-de-France', ok: true, detail: D.dernierControle ? noms + ' : vérifiés' : noms + ' : prêts (jours sur site)', pousser: false};
   }
 
   // Lecture à la demande, indépendante des notifications et de leurs créneaux.
@@ -656,7 +750,11 @@ export function createTrafic(opts = {}) {
   }
 
   const passages = createPassages({fetchFn, now, timeoutMs, baseCheck, lireCle, parseRetryAfterMs});
-  async function traiter(method, p, params = new URLSearchParams()) {
+  async function traiter(method, p, params = new URLSearchParams(), lireCorps = async () => null) {
+    if (method === 'POST' && p === '/api/trafic/suivis') {
+      const refus = enregistrerSuivis(await lireCorps().catch(() => null));
+      return refus || {status: 200, body: await etat()};
+    }
     if (method === 'GET' && p === '/api/trafic/incidents') return incidentsStation(params.get('ligne'));
     if (method === 'GET' && ['/api/trafic/lignes', '/api/trafic/arrets', '/api/trafic/passages'].includes(p)) return passages(p, params);
     if (p === '/api/trafic' && method === 'GET') return {status: 200, body: await etat()};

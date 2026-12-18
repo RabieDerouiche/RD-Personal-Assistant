@@ -391,3 +391,19 @@ test('0.208.1 : une heure attendue reste du temps réel tant que PRIM ne la chan
   const [nonSuivi] = extraire(ligne({...ancien, Monitored: false}));
   assert.equal(nonSuivi.direct, false);
 });
+
+test('0.210.0 : « départ ici » sans gare codée en dur, quand la station est un terminus de la ligne dans la même réponse', () => {
+  const premierIci = {...course, DatedVehicleJourneyRef: {value: 'part'}, EstimatedCalls: {EstimatedCall: [appel(123, 6), appel(111, 12)]}};
+  const arrive = {...course, DatedVehicleJourneyRef: {value: 'arrive'}, DestinationName: [{value: 'Centre'}],
+    EstimatedCalls: {EstimatedCall: [appel(111, 2), appel(123, 30)]}};
+  const terminus = extraire(ligne(premierIci, arrive)).find(p => p.id === 'part');
+  assert.equal(terminus.departIci, true);
+  const milieu = extraire(ligne(premierIci)).find(p => p.id === 'part');
+  assert.equal(milieu.departIci, undefined);
+  // Le RER A à Saint-Germain-en-Laye suit la même règle, sans exception.
+  const sgl = {nom: 'Saint-Germain-en-Laye', quais: ['SP:43198', 'Q:123']};
+  const rerA = c => ({...c, LineRef: {value: 'STIF:Line::C01742:'}});
+  const lire = (...cs) => passagesSiri(ligne(...cs.map(rerA)), 'C01742', sgl, [{nom: 'Mairie', quais: ['Q:111']}, sgl], t);
+  assert.equal(lire(premierIci, {...arrive, DestinationName: [{value: 'Saint-Germain-en-Laye'}]}).find(p => p.id === 'part').departIci, true);
+  assert.equal(lire(premierIci).find(p => p.id === 'part').departIci, undefined);
+});

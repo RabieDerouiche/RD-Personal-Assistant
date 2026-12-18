@@ -758,6 +758,8 @@
         return r.status === 200 || r.j?.erreur ? r.j : {erreur: r.status === 404 ? 'Mise à jour du serveur requise.' : 'Passages indisponibles.'};
       },
       lire: () => req('/api/trafic').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {ok: false, configure: false, cleEtat: null, erreur: 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).', lignes: [], historique: []} : null)).catch(() => null),
+      /* 0.210.0 : les trajets suivis (lignes et arrêts) fixent les lignes surveillées et les retards signalés ; rend l'état du trafic */
+      enregistrer: (suivis) => req('/api/trafic/suivis', {suivis}).then((r) => (r.status === 200 && r.j && Array.isArray(r.j.lignes) ? r.j : null)).catch(() => null),
       verifier: () => req('/api/trafic/verifier', {}).then((r) => (r.j && typeof r.j === 'object' ? r.j : {ok: false, error: r.status === 404 ? 'Le serveur de JARVIS n’est pas encore à jour (0.150.0).' : 'Le serveur de JARVIS ne répond pas.'})).catch(() => ({ok: false, error: 'Serveur injoignable.'}))
     },
     /* 0.191.0 : espace « Hermes » (routines hermes-portail, coffre, outils et limites) */
