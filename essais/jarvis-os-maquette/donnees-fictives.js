@@ -1145,6 +1145,7 @@
       historique
     };
     const cloneTrafic = () => JSON.parse(JSON.stringify(etatTrafic));
+    const lignesConnues = JSON.parse(JSON.stringify(lignes));
     window.__TRAFIC = cloneTrafic();
     const exemples = [
       ['C02344', 'Tram', 'T13', '6e491e', 'Saint-Germain-en-Laye', 'Saint-Cyr', 'Camp des Loges', 'Q:480904'],
@@ -1227,6 +1228,20 @@
           passages: directs.filter(p => !p.parti), enCours: directs.filter(p => p.parti)};
       },
       lire: () => Promise.resolve(cloneTrafic()),
+      /* 0.210.0 : comme le serveur, les lignes surveillées suivent les trajets envoyés (une ligne connue garde ses incidents). */
+      enregistrer: (liste) => {
+        window.__TRAFIC_SUIVIS = JSON.parse(JSON.stringify(liste));
+        const vues = [];
+        for (const s of liste) {
+          const id = 'line:IDFM:' + s.id;
+          if (vues.some((l) => l.id === id)) continue;
+          const code = (s.mode === 'RER' ? 'RER' : s.mode === 'Métro' ? 'M' : s.mode === 'Bus' ? 'BUS' : '') + String(s.code).toUpperCase();
+          vues.push(lignesConnues.find((l) => l.id === id) || {code, nom: s.mode + ' ' + s.code, id, etat: 'normal', majeures: 0, mineures: 0, erreur: '', incidents: []});
+        }
+        if (vues.length) etatTrafic.lignes = vues;
+        window.__TRAFIC = cloneTrafic();
+        return Promise.resolve(cloneTrafic());
+      },
       verifier: () => {
         if (!etatTrafic.configure) return Promise.resolve({ok: false, error: 'Clé API PRIM absente sur le serveur.'});
         const delai = window.__TR_DELAI != null ? window.__TR_DELAI : 40;

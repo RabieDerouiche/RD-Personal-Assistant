@@ -839,6 +839,14 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Banc** : `jours.test.mjs` (note lue, notifiée avec son lien) et `travail.test.mjs` (sept cartes), vus rouges avant correction.
 - **Reste** : la première vraie note, après l'essai de connexion sur le serveur.
 
+### 18/12/2026 — v17.24 (0.210.0), carte compacte, « Pars dans X min », alertes sur ses lignes (Claude)
+
+- **Carte compacte par défaut** : une carte de trajet passe de 928 px à 403 px (mesuré à 390 px de large). Elle garde la destination, le décompte, « Pars dans », le quai et le retard, la descente et l'incident. « Illustration, position et arrêts › » déplie la carte (illustration, repères, position, suivi après le départ, arrêts) ; la carte dépliée le reste sur l'appareil (`jarvis.trafic.arrets.<mode>.deplies`). Les départs suivants ne montrent leur position qu'une fois partis ou sur une carte dépliée.
+- **Temps de marche** : champ « À pied jusqu'à l'arrêt » de l'éditeur (0 à 30 min). La carte vise le premier départ qu'il peut encore prendre et affiche « Pars dans X min · hh:mm » (actualisé chaque seconde). Un départ trop proche est noté « Trop juste à pied ». Modifier un trajet demande toujours une direction ou une descente.
+- **Alertes** : les trajets suivis (lignes et arrêts, rien d'autre) partent au serveur (`trApi().enregistrer`, `POST /api/trafic/suivis`). Le bandeau et la carte des alertes nomment les lignes surveillées (« Alertes T13 · RER A · Bus 482 »). La phrase « limitées à ces deux lignes » est retirée.
+- **Banc** : `seg(210)` couvre la hauteur compacte, le dépliage par carte retenu, l'envoi des trajets, la marche (premier départ atteignable, « Trop juste ») et les lignes des alertes. Il vérifie aussi qu'aucun texte parasite n'apparaît : un « 0 » s'affichait sans temps de marche, il a été vu à la capture puis corrigé. Les segments 150 et 207 déplient les cartes qu'ils examinent. Tout a été vu rouge avant correction.
+- **Reste** : le premier vrai retard signalé, aux heures de trajet d'un jour sur site.
+
 ### 18/12/2026 — v17.23 (0.208.1), le temps réel de PRIM et le premier départ visible (Claude)
 
 - **Temps réel** : le relevé brut de PRIM (deux passages, midi) montre une heure attendue pour toutes les courses à sa gare, avec des relevés souvent de plus de 10 minutes. Le serveur (`passages.mjs`) et la carte (`passage()`) ne les comptaient en temps réel qu'à moins de 2 minutes : retards cachés, « Prévu » affiché. Une heure attendue de moins d'une heure compte maintenant ; la position exige toujours un relevé frais.

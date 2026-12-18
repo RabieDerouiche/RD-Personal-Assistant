@@ -174,6 +174,12 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
   };
   const cibles = new Set(station.quais);
   const resultats = new Map();
+  // 0.210.0 : la station est un terminus si des courses de la même réponse s'y arrêtent pour finir
+  // (sans Saint-Germain-en-Laye codée en dur ; une course y prend alors son départ quand son premier appel connu est là).
+  const courses = [...liste(service?.EstimatedTimetableDelivery).flatMap(d => liste(d.EstimatedJourneyVersionFrame).flatMap(f => liste(f.EstimatedVehicleJourney))),
+    ...liste(service?.StopMonitoringDelivery).flatMap(d => liste(d.MonitoredStopVisit).map(x => x.MonitoredVehicleJourney).filter(Boolean))];
+  const terminus = courses.some(v => ref(v.LineRef) === ligne &&
+    (cibles.has(point(v.DestinationRef)) || normaliser(valeur(v.DestinationName)) === normaliser(station.nom)));
   function ajouter(v, appels, date) {
     if (!v || ref(v.LineRef) !== ligne) return;
     const direct = !!recent(date, now) && v.Monitored !== false;
@@ -219,9 +225,7 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     // est donc la prévision du moment, quel que soit son âge. La position, elle, exige toujours un relevé frais.
     const prevue = !!((c.ExpectedDepartureTime || c.ExpectedArrivalTime) && v.Monitored !== false);
     const origine = point(v.OriginRef);
-    // Saint-Germain-en-Laye est l’origine des départs de la branche ouest du A.
-    const origineA = ligne === 'C01742' && station.quais.includes('SP:43198') && arrets[0] === c;
-    const departIci = !parti && !annule && (origine ? cibles.has(origine) : +c.Order === 1 || origineA);
+    const departIci = !parti && !annule && (origine ? cibles.has(origine) : +c.Order === 1 || (terminus && arrets[0] === c));
     resultats.set(id, {
       ...(course && {reference: true}), ...(departIci && {departIci}), ...(descenteAnnoncee && {descenteAnnoncee}),
       id, destination, mission, trajet, montee, descenteSupprimee, heure: t, quai: valeur(c.DeparturePlatformName || c.ArrivalPlatformName),
