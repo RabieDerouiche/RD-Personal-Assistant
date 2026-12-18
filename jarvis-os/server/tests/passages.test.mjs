@@ -375,7 +375,7 @@ test('0.208.1 : une heure attendue reste du temps réel tant que PRIM ne la chan
   assert.equal(p.direct, true);
   assert.equal(p.retard, 2);
   assert.equal(p.position, null);
-  // 0.208.2 : relevé du serveur après la 0.208.1 : les trains à venir de sa gare restaient sans temps réel,
+  // 0.209.1 : relevé du serveur après la 0.208.1 : les trains à venir de sa gare restaient sans temps réel,
   // leur prévision datant de plus d'une heure. Tant que la réponse fraîche de PRIM la porte, elle vaut.
   for (const minutes of [-75, -360]) {
     const [vieux] = extraire(ligne({...course, RecordedAtTime: iso(minutes)}));

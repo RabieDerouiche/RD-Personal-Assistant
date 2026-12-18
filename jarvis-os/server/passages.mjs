@@ -214,7 +214,7 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
     const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
     const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
-    // 0.208.2 : PRIM ne date une prévision que de son dernier changement (relevés du 18/12/2026 : à sa gare, la plupart
+    // 0.209.1 : PRIM ne date une prévision que de son dernier changement (relevés du 18/12/2026 : à sa gare, la plupart
     // des trains à venir avaient un relevé de plus d'une heure). Une heure attendue que la réponse fraîche porte encore
     // est donc la prévision du moment, quel que soit son âge. La position, elle, exige toujours un relevé frais.
     const prevue = !!((c.ExpectedDepartureTime || c.ExpectedArrivalTime) && v.Monitored !== false);
