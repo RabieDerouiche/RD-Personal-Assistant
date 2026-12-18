@@ -2,6 +2,8 @@
 // Sous l'utilisateur du service, avec le chemin du fichier de clé du service :
 //   sudo -u jarvis env JARVIS_PRIM_CLE_FICHIER=<chemin> node /opt/rd/jarvis-os/trafic/essai-reel.mjs
 // N'affiche que des comptes, des types et des noms de gares : jamais la clé, jamais le texte d'un message.
+// « PRIM brut » : pour les courses qui desservent la gare, combien ont une heure attendue (temps réel) ou seulement prévue,
+// l'âge du relevé, le GPS et la présence à quai, tels que PRIM les envoie, avant tout calcul de JARVIS.
 // Rien n'est écrit hors d'un dossier temporaire effacé à la fin ; aucune notification n'est envoyée.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +11,49 @@ import path from 'node:path';
 import {createTrafic} from '../server/trafic.mjs';
 
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'trafic-essai-'));
-const tr = createTrafic({file: path.join(dossier, 'trafic.json'), push: async () => [], log: () => {}});
+// Les réponses SIRI brutes sont gardées le temps de l'essai pour dire ce que PRIM donne vraiment (temps réel ou horaire prévu).
+const brutes = [];
+const fetchEspion = async (url, init) => {
+  const r = await fetch(url, init);
+  if (/\/marketplace\/(requete-ligne|stop-monitoring)/.test(url) && r.status === 200) {
+    const copie = r.clone();
+    brutes.push({service: /stop-monitoring/.test(url) ? 'arret' : 'ligne', ligne: (/Line::(C\d+)/.exec(decodeURIComponent(url)) || [])[1],
+      corps: await copie.json().catch(() => null), recu: Date.now()});
+  }
+  return r;
+};
+const tr = createTrafic({file: path.join(dossier, 'trafic.json'), push: async () => [], log: () => {}, fetch: fetchEspion});
+const liste = x => Array.isArray(x) ? x : x ? [x] : [];
+const val = x => String((Array.isArray(x) ? x[0] : x)?.value ?? (typeof x === 'string' ? x : '')).trim();
+const point = x => val(x).split(':').filter(Boolean).slice(-2).join(':');
+// Pour chaque course qui dessert la gare : heure attendue ou seulement prévue, âge du relevé, GPS, à quai.
+function bilan(brute, quais, ligne) {
+  const service = brute.corps?.Siri?.ServiceDelivery, b = {courses: 0, aLaGare: 0, attendu: 0, prevuSeul: 0,
+    nonSuivi: 0, releve: {'<2min': 0, '2-10min': 0, '>10min': 0, absent: 0}, gps: 0, aQuai: 0, ecartNonNul: 0};
+  const compter = (j, appels, date) => {
+    if (val(j.LineRef).split(':').filter(Boolean).pop() !== ligne) return;
+    b.courses++;
+    const c = appels.find(a => quais.includes(point(a.StopPointRef)));
+    if (!c) return;
+    b.aLaGare++;
+    const attendu = c.ExpectedDepartureTime || c.ExpectedArrivalTime, prevu = c.AimedDepartureTime || c.AimedArrivalTime;
+    if (attendu) b.attendu++; else b.prevuSeul++;
+    if (attendu && prevu && Date.parse(attendu) !== Date.parse(prevu)) b.ecartNonNul++;
+    if (j.Monitored === false) b.nonSuivi++;
+    const age = date ? (brute.recu - Date.parse(date)) / 60000 : NaN;
+    b.releve[!Number.isFinite(age) ? 'absent' : age < 2 ? '<2min' : age <= 10 ? '2-10min' : '>10min']++;
+    if (j.VehicleLocation?.Latitude) b.gps++;
+    if (c.VehicleAtStop === true) b.aQuai++;
+  };
+  for (const d of liste(service?.EstimatedTimetableDelivery)) for (const f of liste(d.EstimatedJourneyVersionFrame))
+    for (const j of liste(f.EstimatedVehicleJourney)) compter(j, [...liste(j.RecordedCalls).flatMap(g => liste(g.RecordedCall || g)),
+      ...liste(j.EstimatedCalls).flatMap(g => liste(g.EstimatedCall || g))], j.RecordedAtTime || f.RecordedAtTime || d.ResponseTimestamp);
+  for (const d of liste(service?.StopMonitoringDelivery)) for (const v of liste(d.MonitoredStopVisit)) {
+    const j = v.MonitoredVehicleJourney;
+    if (j?.MonitoredCall) compter(j, [{...j.MonitoredCall, StopPointRef: j.MonitoredCall.StopPointRef || v.MonitoringRef}], v.RecordedAtTime || d.ResponseTimestamp);
+  }
+  return b;
+}
 const lire = (p, q) => tr.traiter('GET', p, new URLSearchParams(q));
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -24,6 +68,7 @@ try {
       ({majeure: i.majeure, debut: i.debut, gares: i.arrets}))));
     const arrets = await lire('/api/trafic/arrets', {ligne: e.ligne});
     const gare = (arrets.body.arrets || []).find(a => norm(a.nom).includes(e.descente));
+    const station = (arrets.body.arrets || []).find(a => a.quais.includes(e.quai));
     for (const descente of [null, gare?.quais[0]]) {
       const q = {ligne: e.ligne, quai: e.quai, ...(descente && {descente})};
       const r = await lire('/api/trafic/passages', q);
@@ -38,6 +83,9 @@ try {
         erreur: b.erreur || null, passages: (b.passages || []).length, enCours: (b.enCours || []).length,
         direct: tous.filter(p => p.direct).length, positions: types, ligneRefusee: !!b.ligneRefusee,
         partiel: !!b.partiel, incomplets: b.incomplets || 0, interrompus: b.interrompus || 0}));
+    }
+    for (const brute of brutes.filter(x => x.ligne === e.ligne).slice(0, 3)) {
+      console.log(e.nom, 'PRIM brut', brute.service, JSON.stringify(bilan(brute, station?.quais || [e.quai], e.ligne)));
     }
   }
 } finally {
