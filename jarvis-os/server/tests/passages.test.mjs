@@ -34,7 +34,8 @@ test('tri, suppression, horaires Paris, filtrage de la ligne et des appels pass�
   assert.deepEqual(r[1].trajet.map(a => a.nom), ['Mairie', 'Centre']);
   const perime = extraire(data, t + 125000);
   assert.equal(perime[1].position, null);
-  assert.equal(perime[1].direct, false);
+  // 0.208.1 : la position exige un relevé frais ; l'heure attendue, elle, reste du temps réel (voir le dernier test).
+  assert.equal(perime[1].direct, true);
 });
 
 test('StopMonitoring : coordonnées fraîches seulement, aucune position inventée', () => {
@@ -365,4 +366,18 @@ test('départ à l’origine du RER, aucune rame inventée en amont et pas de de
   assert.equal(p.departIci, true);
   assert.equal(p.position, null);
   assert.equal(b.appels.length, 3);
+});
+
+test('0.208.1 : une heure attendue reste du temps réel tant que PRIM ne la change pas (relevé ancien), retard compris ; jamais de position ancienne', () => {
+  // Relevé PRIM du 18/12/2026 : la plupart des prévisions de la gare ont plus de 10 minutes, car elles ne sont renvoyées qu'à leur changement.
+  const ancien = {...course, RecordedAtTime: iso(-15)};
+  const [p] = extraire(ligne(ancien));
+  assert.equal(p.direct, true);
+  assert.equal(p.retard, 2);
+  assert.equal(p.position, null);
+  const [vieux] = extraire(ligne({...course, RecordedAtTime: iso(-75)}));
+  assert.equal(vieux.direct, false);
+  assert.equal(vieux.retard, 0);
+  const [nonSuivi] = extraire(ligne({...ancien, Monitored: false}));
+  assert.equal(nonSuivi.direct, false);
 });
