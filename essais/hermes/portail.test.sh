@@ -1049,6 +1049,37 @@ HERMES_BANC_AUJOURDHUI=2026-11-26 bash /usr/local/sbin/hermes-portail note grok 
 verif "note grok : le contrôle de TVA de la routine de Chronos (20 % du HT) arrête une facture fausse, sans montant affiché" bash -c "[ $rc = 2 ] && grep -q 'contrôle de TVA' $T/grok1.log && ! grep -qE '27[.,]00|25[.,]00' $T/grok1.log"
 HERMES_BANC_AUJOURDHUI=2026-11-26 bash /usr/local/sbin/hermes-portail note grok --mois 2026-11 --facture $T/grok-nov.pdf > $T/grok2.log 2>&1; rc=$?
 verif "note grok : TVA juste → posée à valider (la première de sa sorte) ; compte rendu pour JARVIS" bash -c "[ $rc = 0 ] && grep -q 'Résultat note : a_valider' $T/grok2.log && python3 -I -c \"import json,sys; r=json.load(open('/var/lib/hermes-portail-retours/ndf-grok-2026-11.json')); sys.exit(0 if r['etat']=='a_valider' and r['montant']==30.0 else 1)\""
+# 18/12/2026 : le forfait mobile (sorte « mobile ») : la facture n'est pas jointe au mail qui l'annonce ; rien n'est tenté sur l'espace client avant ce mail
+python3 -I - $T <<'PY'
+import sys
+def pdf(chemin, lignes):
+    flux = 'BT /F1 11 Tf 50 780 Td 14 TL ' + ' '.join('(%s) Tj T*' % l for l in lignes) + ' ET'
+    objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+            '<< /Length %d >>\nstream\n%s\nendstream' % (len(flux.encode('latin-1')), flux)]
+    out = b'%PDF-1.4\n'; pos = []
+    for i, o in enumerate(objs, 1):
+        pos.append(len(out)); out += ('%d 0 obj\n%s\nendobj\n' % (i, o)).encode('latin-1')
+    x = len(out)
+    out += ('xref\n0 %d\n0000000000 65535 f \n' % (len(objs) + 1)).encode() + b''.join(('%010d 00000 n \n' % p).encode() for p in pos)
+    out += ('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objs) + 1, x)).encode()
+    open(chemin, 'wb').write(out)
+pdf(sys.argv[1] + '/mobile-dec.pdf', ['FACTURE MOBILE (inventee)', 'Date de facture 08/12/2026', 'Montant total TTC 19,99 EUR'])
+PY
+chmod 0600 $T/mobile-dec.pdf
+printf 'champs=/etc/hermes-portail/note-box-champs.txt\nsignal_requete=subject:avis-invente\nfacture_adresse=pas-une-adresse\n' > /etc/hermes-portail/note-mobile.conf; chmod 0600 /etc/hermes-portail/note-mobile.conf
+HERMES_BANC_AUJOURDHUI=2026-12-14 bash /usr/local/sbin/hermes-portail note mobile --mois 2026-12 > $T/mobile1.log 2>&1; rc=$?
+verif "note mobile : facture pas encore annoncée par mail → attente (code 6), l'espace client n'est pas ouvert" bash -c "[ $rc = 6 ] && grep -q 'pas encore annoncée par mail' $T/mobile1.log && grep -q 'Résultat note : attente' $T/mobile1.log && ! grep -q 'facture_adresse' $T/mobile1.log"
+sed -i 's/^signal_requete=.*/signal_requete=subject:assurance-invente/' /etc/hermes-portail/note-mobile.conf
+HERMES_BANC_AUJOURDHUI=2026-12-14 bash /usr/local/sbin/hermes-portail note mobile --mois 2026-12 > $T/mobile2.log 2>&1; rc=$?
+verif "note mobile : le mail arrivé → on passe à l'espace client (ici, son adresse fausse arrête avant tout passage)" bash -c "[ $rc = 1 ] && grep -q 'annoncée par mail' $T/mobile2.log && grep -q 'facture_adresse' $T/mobile2.log"
+HERMES_BANC_AUJOURDHUI=2026-12-14 bash /usr/local/sbin/hermes-portail note mobile --mois 2026-12 --facture $T/mobile-dec.pdf > $T/mobile3.log 2>&1; rc=$?
+verif "note mobile : la facture lue (montant, date) → posée à valider, la première de sa sorte ; compte rendu pour JARVIS" bash -c "[ $rc = 0 ] && grep -q 'Résultat note : a_valider' $T/mobile3.log && python3 -I -c \"import json,sys; r=json.load(open('/var/lib/hermes-portail-retours/ndf-mobile-2026-12.json')); sys.exit(0 if r['etat']=='a_valider' and r['montant']==19.99 else 1)\""
+sed -i 's/^signal_requete=.*/signal_requete=subject:avis-invente/' /etc/hermes-portail/note-mobile.conf
+HERMES_BANC_AUJOURDHUI=2027-01-14 bash /usr/local/sbin/hermes-portail notes-auto > $T/mobile4.log 2>&1; rc=$?
+verif "notes-auto : mobile essayée chaque jour, sans tentative notée tant que le mail n'est pas là" bash -c "[ $rc = 0 ] && grep -q '== Note mobile de 2027-01' $T/mobile4.log && ! grep -q '^mobile 2027-01' $NDFV/tentes.txt 2>/dev/null"
+rm -f /etc/hermes-portail/note-mobile.conf
 # le rodage du télétravail sur les jours de JARVIS notés jusqu'ici (le 30, à venir, ignoré)
 ttconf; touch $FT/serveur/sans-30; chmod a+r $FT/serveur/sans-30
 HERMES_BANC_AUJOURDHUI=2026-11-26 bash /usr/local/sbin/hermes-portail teletravail --mois 2026-11 --jours-rodage jarvis --electricite $T/elec.pdf --sans-depense > $T/ttr.log 2>&1; rc=$?

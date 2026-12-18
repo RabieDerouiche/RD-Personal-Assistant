@@ -9,7 +9,7 @@ description: Tenir Hermes Agent sur le serveur de JARVIS — surtout hermes-port
 
 | Instance | Ce qu'elle fait | Doc |
 |---|---|---|
-| **hermes-portail** (en service) | CRA de la semaine (vendredi midi) et du mois, CRA signé du client (déposé après son oui dans JARVIS), notes de frais, note de télétravail (dernier jour du mois) | `docs/hermes-portail.md` |
+| **hermes-portail** (en service) | CRA de la semaine (vendredi midi) et du mois, CRA signé du client (déposé après son oui dans JARVIS), notes de frais (abonnement Claude, box, forfait mobile depuis le 18/12/2026), note de télétravail (dernier jour du mois) | `docs/hermes-portail.md` |
 | **Hermes principal** (arrêté le 3/12/2026, 0.158.0, et Telegram avec lui) | Veille, Réveil, Bilan sont à OpenBot ; Prix suivis, Sorties, Veille IA à Nod. Ses copies de routines restent en pause dans `jarvis-os/hermes/routines.conf` (gardées pour les noms) | `docs/hermes.md`, `docs/hermes-deroule.md` |
 
 Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail, son adresse et ses hôtes ne vont jamais dans le dépôt.
@@ -19,7 +19,7 @@ Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail,
 ## Avant d'agir
 
 - hermes-portail : `docs/hermes-portail.md` (« Ce que c'est », « Son dossier n'est pas `~/.hermes` », « La clé en mémoire »,
-  « Le CRA signé du client », « La note de frais de télétravail », « Durcissement », « État »).
+  « Le CRA signé du client », « La note de frais de télétravail », « Le forfait mobile », « Durcissement », « État »).
 - Ce qu'Hermes a le droit de faire : toujours par les outils du serveur MCP de JARVIS (`docs/hermes-deroule.md`).
 
 ## Changer une skill ou une routine
