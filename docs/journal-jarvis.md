@@ -826,7 +826,14 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Banc** : `banc.cjs`, nouveau `seg(207)` (ordre et hauteur de l'en-tête, incidents de sa gare d'abord, animations hors écran et sous le détail) ; `trafic.test.mjs` (filtre du jour et gares touchées sur `/api/trafic/incidents`). Données d'exemple : gares touchées pour l'incident T13, une information « ailleurs » sur le RER A.
 - **Reste** : le tri par gare compare des noms ; il n'est pas vérifié sur les vraies données PRIM. Les versions 0.203 à 0.205 ne sont toujours vérifiées que sur données simulées.
 
-### 18/12/2026 — v17.23 (0.207.1), le temps réel de PRIM et le premier départ visible (Claude)
+### 18/12/2026 — 0.208.0, note de frais du forfait mobile (Claude)
+
+- **Pourquoi** : sa demande, une note de frais de plus (le forfait mobile, déclaré en entier), faite par hermes-portail.
+- **Page** : seulement le lien d'une notification (`#voir-note-mobile-<mois>` reconnu, `essais/jarvis-os-maquette/index.html`) ; la carte « Forfait mobile » de Travail et la note à valider viennent du serveur (`travail.mjs`, `jours.mjs`), sans autre changement d'écran.
+- **Banc** : `jours.test.mjs` (note lue, notifiée avec son lien) et `travail.test.mjs` (sept cartes), vus rouges avant correction.
+- **Reste** : la première vraie note, après l'essai de connexion sur le serveur.
+
+### 18/12/2026 — v17.23 (0.208.1), le temps réel de PRIM et le premier départ visible (Claude)
 
 - **Temps réel** : le relevé brut de PRIM (deux passages, midi) montre une heure attendue pour toutes les courses à sa gare, avec des relevés souvent de plus de 10 minutes. Le serveur (`passages.mjs`) et la carte (`passage()`) ne les comptaient en temps réel qu'à moins de 2 minutes : retards cachés, « Prévu » affiché. Une heure attendue de moins d'une heure compte maintenant ; la position exige toujours un relevé frais.
 - **Mise en page** : la 0.207.0 avait poussé le premier compte à rebours sous la barre d'onglets d'un écran de 664 px (mesuré : 810 px pour une limite de 595). L'en-tête des alertes devient un bandeau d'une ligne (`.tr-bandeau`, il descend à `.tr-hero`, restée en bas) ; sans itinéraire, « + Itinéraire » se range au bout de `.tp-strip`. Les étiquettes de la rangée gardent deux lignes (choix de Codex : la direction n'est pas coupée).

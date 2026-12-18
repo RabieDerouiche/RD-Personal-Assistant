@@ -444,7 +444,7 @@ export function createJours({file, agenda, claude = null, push = async () => [],
   async function lireRetours() {
     let tous = []; try { tous = fs.readdirSync(retours); } catch { return; }
     await lireTeletravail(tous.filter((n) => /^teletravail-\d{4}-\d{2}\.json$/.test(n)));
-    await lireNotes(tous.filter((n) => /^ndf-(teletravail|box|claude|grok)-\d{4}-\d{2}\.json$/.test(n)));
+    await lireNotes(tous.filter((n) => /^ndf-(teletravail|box|claude|grok|mobile)-\d{4}-\d{2}\.json$/.test(n)));
     await lireSignes(tous.filter((n) => /^signe-\d{4}-\d{2}\.json$/.test(n)));   /* 0.97.0 : le CRA signé (à blanc, puis déposé) */
     const noms = tous.filter((n) => /^cra-\d{4}-\d{2}-\d{2}\.json$/.test(n));
     for (const n of noms.sort()) {
@@ -473,7 +473,7 @@ export function createJours({file, agenda, claude = null, push = async () => [],
      première de chaque sorte attend son oui ici (« Valider et créer ») ; son oui est gardé dans jours.json (notes[sorte:mois].oui, sur
      l'empreinte) et lu par root, qui la crée pour de vrai, une seule fois, puis pose le compte rendu (première exécution : « vérifie »). */
   if (!D.notes || typeof D.notes !== 'object' || Array.isArray(D.notes)) D.notes = {};
-  const NOTE_NOM = {teletravail: 'Note de télétravail', box: 'Note de la box', claude: 'Note de l’abonnement Claude', grok: 'Note de l’abonnement Grok Bot'};
+  const NOTE_NOM = {teletravail: 'Note de télétravail', box: 'Note de la box', claude: 'Note de l’abonnement Claude', grok: 'Note de l’abonnement Grok Bot', mobile: 'Note du forfait mobile'};
   const okSorte = (s) => Object.prototype.hasOwnProperty.call(NOTE_NOM, s);
   /* 0.119.0 (sa demande du 30/11/2026 : « que JARVIS résume les dépenses, le calcul, la formule, les documents joints ») : le détail qu'écrit le
      kit du portail, borné champ par champ (nombres finis, textes courts, 12 lignes et 8 pièces au plus) ; il ne fait pas partie de l'empreinte */

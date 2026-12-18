@@ -13272,7 +13272,7 @@ void main(){
     if (VIEWS.travail) { const VT_NDF = VIEWS.travail; VIEWS.travail = (el) => { VT_NDF(el); notesLoad(); }; }
     const VU_NDF = voirUrl;
     voirUrl = function (hash) {
-      const m = String(hash || '').match(/^#voir-note-(teletravail|box|claude|grok)-(\d{4}-\d{2})$/);
+      const m = String(hash || '').match(/^#voir-note-(teletravail|box|claude|grok|mobile)-(\d{4}-\d{2})$/);
       if (!m) return VU_NDF(hash);
       try { history.replaceState(null, '', '#demandes'); } catch (e) { /* rien */ }
       if (TAB !== 'demandes') go('demandes');
@@ -17240,7 +17240,7 @@ void main(){
       const cible = arret ? (arret.arrivee > t ? arret.arrivee : arret.heure) : p.montee > t ? p.montee : p.heure;
       const min = Math.ceil((cible - t) / 60000);
       const etat = p.annule ? 'Supprimé' : min <= 1 ? 'Imminent' : min + ' min';
-      // 0.207.1 : « temps réel » = heure attendue par PRIM (le serveur borne son âge) ; seule la position exige un relevé frais.
+      // 0.208.1 : « temps réel » = heure attendue par PRIM (le serveur borne son âge) ; seule la position exige un relevé frais.
       const direct = p.direct && !perime;
       const retard = !p.annule && !perime && p.retard > 0 && '+' + p.retard + ' min';
       const detail = [p.mission, p.quai && 'Quai ' + p.quai, retard].filter(Boolean).join(' · ');
@@ -17507,7 +17507,7 @@ void main(){
         h('div', {}, h('h2', {text: 'Prochains passages'}), h('small', {text: SRV_OS ? 'Île-de-France Mobilités · toutes les 30 s' : 'Données de démonstration'})),
         !edition && !brouillon && trAction('+ Ligne', () => choisirSuivi(null), 'tp-add', {'aria-label': 'Ajouter une ligne'}),
         !edition && !brouillon && trAction(h('span', {html: icon('refresh', 18)}), () => actualiserPassages(true), '', {id: 'tp-refresh', 'aria-label': 'Actualiser les passages', disabled: !lignes.length})),
-        // 0.207.1 : sans itinéraire, « + Itinéraire » se range au bout de la rangée des lignes (une rangée de moins
+        // 0.208.1 : sans itinéraire, « + Itinéraire » se range au bout de la rangée des lignes (une rangée de moins
         // avant le premier départ) ; avec des itinéraires, leur menu garde sa rangée.
         !edition && !brouillon && (itineraires.length || lignes.length <= 1) && menuItineraires(),
         brouillon && !edition && editeurItineraire(),
@@ -17722,7 +17722,7 @@ void main(){
       const modeLbl = d.dernierMode === 'manuel' ? ' · manuel' : d.dernierMode === 'auto' ? ' · automatique' : '';
       const ctrlTxt = d.dernierControle ? trQuand(d.dernierControle) + modeLbl : 'Aucun contrôle pour le moment';
       // 0.207.0 : l'état des alertes est annoncé en tête par un bandeau d'une ligne (il était sous les passages, à trois écrans) ;
-      // 0.207.1 : la carte complète reste en bas, pour que le premier départ se lise sans défiler sur un écran de 664 px.
+      // 0.208.1 : la carte complète reste en bas, pour que le premier départ se lise sans défiler sur un écran de 664 px.
       const plus = h('details', {class: 'tr-plus'}, h('summary', {text: 'Présence, créneaux et dernier contrôle'}),
         h('dl', {class: 'tr-dl'},
           h('div', {}, h('dt', {text: 'Présence'}), h('dd', {'data-tr': 'presence', text: jourLbl + creneauLbl})),

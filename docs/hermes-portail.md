@@ -842,6 +842,7 @@ Banc : section « CRA signé du client » de `portail.test.sh`.
 | Mails du mois (le 24 et le 26) | JARVIS prépare le brouillon, il l'envoie depuis JARVIS (0.85.0) | Modèles à poser sur le serveur (`travail.json`) |
 | CRA hebdomadaire (vendredi) | En pause chez Chronos ; Hermes, en réel dès son oui du 27/11 | Sa vérification après la première exécution |
 | Note de télétravail (fin de mois) | Hermes, en réel (Chronos arrêté le 26/11, ligne 101) : préparée le 30/11, posée « à valider » | Son « Valider et créer » dans JARVIS (première exécution), puis sa vérification |
+| Note du forfait mobile (dès le mail qui annonce la facture, vers le 12 ; 18/12/2026) | Hermes, sorte `mobile` (voir « Le forfait mobile ») | Réglages sur le serveur, son identifiant enregistré par lui, connexion à l'essai ; première note « à valider » |
 | Note de la box (le 15) | Hermes, en réel (Chronos arrêté ; novembre fait par Chronos le 15/11) | Première vraie note le 15/12, posée « à valider » |
 | Note de l'abonnement Claude (le 21 et « Facture reçue ») | Hermes, en réel (Chronos arrêté, « Facture reçue » aussi ; novembre fait par Chronos) | Première vraie note à la facture de décembre (vers le 21/12), « à valider » |
 | Note Grok Bot (le 4) | Hermes (Chronos arrêté, ligne 102 ; novembre fait par Chronos le 4/11) | Une éventuelle dernière facture de xAI après le 3/12, « à valider » ; ensuite retirer `note-grok.conf` |
@@ -878,6 +879,18 @@ venir ignorés, pour un rodage en cours de mois). Réglages sur le serveur seule
 empreinte refusé, création unique, box : période, montant inhabituel, comparatif, première validée, mois suivant seul, minuterie ;
 Grok Bot : contrôle de TVA qui arrête une facture fausse, puis posée à valider ; rodage du télétravail sur les jours de JARVIS),
 et `essais/hermes/note.test.sh` (10, la lecture des factures).
+
+**Le forfait mobile (18/12/2026, sa demande ; sorte `mobile`)** : la facture n'est **pas jointe** au mail mensuel de l'opérateur, qui
+l'annonce seulement (montant, date, lien vers l'espace client). Même circuit que la box (facture prise sur l'espace client, à blanc,
+posée « à valider » la première fois, puis seule), avec une pièce de plus : le réglage `signal_requete` (une recherche Gmail). Tant
+que ce mail n'est pas arrivé dans la fenêtre du mois, `note` s'arrête avant tout passage (« Résultat note : attente », code 6) et
+`notes-auto` réessaie le lendemain sans compter de tentative : **une seule connexion par mois**, le jour où la facture est annoncée.
+La recherche passe par `facture.mjs --existe` (JARVIS, lecture seule : seulement le nombre de fils).
+Réglages sur le serveur seulement (`note-mobile.conf`, root 600 : `signal_requete`, `facture_adresse`, `code_mail` si
+l'espace client envoie un code par mail, `precedent_montant`, `champs`) ; le nom de l'opérateur, ses adresses et ses hôtes ne vont pas
+dans le dépôt. Second facteur pas encore connu : un code par mail se lit (`--code-mail`) ; un code par SMS bloquerait Hermes. Banc :
+quatre vérifications (attente sans le mail, passage à l'espace client une fois le mail là, posée à valider, `notes-auto` sans tentative
+comptée) ; côté JARVIS : `jours.test.mjs` (note lue et notifiée), `travail.test.mjs` (carte « Forfait mobile »).
 
 **Le mois, au complet (ses précisions et QCM du 26/11/2026, nuit)** : la validation du 24 et le CRA du 26 de Chronos
 font aussi deux mails et un rattachement, pas encore chez Hermes ; ces deux routines de Chronos ne se mettent pas en

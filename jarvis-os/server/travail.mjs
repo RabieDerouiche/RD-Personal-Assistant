@@ -10,13 +10,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {MOIS} from './jours.mjs';
 
-const TITRES = {semaine: 'CRA de la semaine', mois: 'CRA du mois', jours: 'Jours du mois', claude: 'Abonnement Claude', box: 'Box internet', teletravail: 'Télétravail', grok: 'Grok Bot'};
+const TITRES = {semaine: 'CRA de la semaine', mois: 'CRA du mois', jours: 'Jours du mois', claude: 'Abonnement Claude', box: 'Box internet', teletravail: 'Télétravail', grok: 'Grok Bot', mobile: 'Forfait mobile'};
 /* l'avancement du remplacement de Chronos par Hermes, note par note (état du chantier au 26/11/2026 ; `travail.json` peut le remplacer) */
 const NOTES = [
   /* 0.86.0 (sa décision du 26/11/2026 : « tout arrêter ce soir » chez Chronos ; « valide avec moi la première fois, c'est tout ») : Hermes
      fait ces trois notes ; ses étapes viennent de la note posée par root (jours.mjs, notes[sorte:mois]) */
   {id: 'claude', jour: 21, qui: 'reel', quiDit: 'Hermes', journal: 'claude|anthropic', piece: 'Facture lue'},
   {id: 'box', jour: 15, qui: 'reel', quiDit: 'Hermes', journal: 'box|internet|fibre', piece: 'Facture téléchargée'},
+  /* 18/12/2026 (sa demande) : le forfait mobile ; facture prise sur l'espace client dès que le mail qui l'annonce est arrivé (vers le 12) */
+  {id: 'mobile', jour: 12, qui: 'reel', quiDit: 'Hermes', journal: 'forfait mobile', piece: 'Facture téléchargée'},
   {id: 'teletravail', jour: 'dernier', qui: 'reel', quiDit: 'Hermes', journal: 't[ée]l[ée]travail', piece: 'Pièces et calcul'},
   /* 0.111.0 (son choix au QCM du 28/11/2026, « La retirer maintenant » : Grok Bot s'arrête le 3/12, plus de facture à noter) : « fin » ;
      une note quitte la page et la frise dès que son prochain passage tombe après cette date. `travail.json` peut la vider (notes.grok.fin). */

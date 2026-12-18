@@ -214,7 +214,7 @@ export function passagesSiri(body, ligne, station, stations, now, selection) {
     if (parti && (annule || !trajet.length || trajet.at(-1).heure <= Math.max(t, now))) return;
     const troncons = segments(etapes).filter(s => s.sortie >= now - 120000);
     const live = !!(direct && (c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.VehicleAtStop || (parti && etapes.some(a => a.prevision))));
-    // 0.207.1 : PRIM ne renvoie une prévision qu'à son changement ; une heure attendue de moins d'une heure reste du temps réel
+    // 0.208.1 : PRIM ne renvoie une prévision qu'à son changement ; une heure attendue de moins d'une heure reste du temps réel
     // (relevé du 18/12/2026 : à sa gare, la plupart avaient plus de 10 minutes). La position, elle, exige toujours un relevé frais.
     const prevue = !!((c.ExpectedDepartureTime || c.ExpectedArrivalTime) && v.Monitored !== false && date && now - date < 3600000);
     const origine = point(v.OriginRef);
