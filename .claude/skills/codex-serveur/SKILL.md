@@ -28,6 +28,11 @@ root, jamais une clé d'API.
 - La connexion de root (`codex login --device-auth`) est à lui seul : ni partagée par `ia-partager`, ni copiée.
 - Le compte ChatGPT doit avoir la double authentification : sans elle, l'inscription du serveur est refusée (« HTTP 403
   Multi-factor authentication required », vu le 17/12 ; le journal de `codex-rc` ne dit que « connection is errored »).
+- **Mode du service (20/12/2026)** : `codex-rc` lance le démon (`codex remote-control start`, unité oneshot, arrêt par
+  `codex remote-control stop`). L'ancien `--no-daemon` ne crée pas la socket `/root/.codex/app-server-control/app-server-control.sock`,
+  et `pair` échoue (« failed to connect … No such file or directory », vu le 17 et le 20/12). Essayé ici en 0.178.0, sans compte : la
+  socket apparaît et `pair` atteint le démon (« unavailable until enrollment completes », attendu sans connexion). Le démon n'est
+  pas relancé s'il tombe (oneshot) : `install.sh etat` le montre.
 - **Liaison de l'iPhone** : le serveur ne propose pas de QR code ; Serveur JARVIS lance `codex remote-control pair` (code de courte
   durée, service en marche), puis, dans l'app ChatGPT (même compte et même espace de travail que `codex login status`), Codex,
   ajouter un ordinateur, appairer à la main au lieu du QR code. Chemin décrit par un guide tiers (exe.dev, 31/10/2026), pas par
