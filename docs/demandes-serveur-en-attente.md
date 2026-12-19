@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER (Claude, 19/12/2026, vers 22 h 45, Paris, à « Serveur JARVIS 5 ») : demande nᵒ 33, les mises à jour d'agents faites par le
+**ENVOYÉE (Claude, 19/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `7bbbb18`, PR #562) : demande nᵒ 33, les mises à jour d'agents faites par le
 serveur (`agents-maj`)** — sa décision du 19/12 : son clic « Demander la mise à jour » dans JARVIS suffit. Un seul oui : il pose le minuteur,
 ensuite plus rien à faire pour OpenBot et Nod (version seule ; sinon la demande s'arrête et JARVIS dit pourquoi).
 - *0. JARVIS à jour* (hors de l'heure avant une routine ; aucune mission ni routine en cours) : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`.
