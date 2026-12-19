@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ÉCRITE, PAS ENVOYÉE (Claude, 20/12/2026, Paris) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
+**ENVOYÉE (Claude, 20/12/2026, vers 0 h 30, Paris, à « Serveur JARVIS 5 » ; main après la PR #571) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
 
 - *Pourquoi* : Hermes v1.0.7 est sortie ; le kit (`jarvis-os/hermes/install.sh`) est épinglé dessus (`364f658`, installeur
   vérifié par son empreinte, plugin de l'abonnement `6e95f2c`, celui du catalogue de la 1.0.7). Relu : mêmes commandes, clés,
