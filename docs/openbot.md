@@ -349,6 +349,24 @@ Relevé dans le code et la doc de la 0.84.0 (libellés de menus à vérifier dan
 - Pose : il colle le texte dans le chat du bot et lui demande d'en faire une skill locale (`create_skill`, qui publie un dossier de
   l'espace de travail du bot ; l'outil reste ouvert à sa demande même avec l'apprentissage des skills sur « Demander d'abord »).
 
+## 19/12/2026 : passage à OpenBot 0.89.0 (kit ; demandée par lui dans JARVIS, Équipe, pour la 0.87.0)
+
+- Demandée le 9/12 pour la 0.87.0 ; pas traitée avant le 19/12 (réveils de la tâche quotidienne refusés). Prise sur la dernière : 0.89.0 (13/12).
+- AppImage téléchargée, SHA-512 recalculé = celui du manifeste `latest-linux.yml` (`OB_SHA512`). `resources/hosting` déplié sans lancer
+  l'AppImage (`unsquashfs -o 944632`) et comparé à la 0.86.1 dépliée de la même façon (`diff -r`) : **les 4 scripts root identiques**
+  (`RELUS` inchangé) ; changent seulement `openbot-container` (message d'erreur des espaces de noms, conteneur Docker), `move-from-boat.sh`
+  et, nouveau, `pool-move-user-state.sh` (déménagement de leurs serveurs hébergés) : appelés par aucun des 4 ni par `openbot.service`.
+- Code de la 0.89.0 (`app.asar`) : les tables et colonnes lues par le garde existent toujours ; seules migrations sur elles : des colonnes
+  ajoutées (`ALTER TABLE … ADD COLUMN`), aucune suppression ni renommage. `routineToolAgentId` toujours là (défaut « routine créée pour
+  un autre agent » à supposer toujours présent).
+- Notes de version (titres seulement, 0.87.0 à 0.89.0) : surtout leur service hébergé (bases, facturation, mails de compte, Signal) et
+  l'app iPhone. À noter : mémoire des agents possible dans Hindsight ou Mem0 (0.87.0, à ne pas activer : sa mémoire est celle de JARVIS) ;
+  CLI Bitwarden installable sur un serveur (0.87.0, réglage de l'app, pas le script d'installation) ; relais chiffré quand WebRTC ne passe
+  pas (0.89.0, liaison de l'app, sortant) ; appels aux apps Google d'OpenBot facturés en crédits (0.88.0 et 0.89.0 ; il passe par JARVIS,
+  pas par elles). Rien sur sudo, root, le service systemd ni les scripts lancés en root.
+- Bancs `openbot`, `skills`, `versions` verts. Passage : `install.sh installer` (demande nᵒ 32). Retour arrière : les deux lignes
+  `OB_VERSION`/`OB_SHA512` d'avant (notées dans le kit), puis `install.sh installer`.
+
 ## 8/12/2026 : passage à OpenBot 0.86.1 (kit ; demandée par lui dans JARVIS, Équipe)
 
 - 0.86.0 publiée le 7/12, 0.86.1 le 8/12 à 1 h 48 UTC, **en déploiement progressif** (`stagingPercentage: 10`). Raison : la mesure
