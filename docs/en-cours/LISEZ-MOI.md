@@ -19,7 +19,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`, branche `claude/amazing-davinci-sy2hdx`)** — sa décision :
 son clic dans JARVIS suffit. Minuteur root de 15 min : une demande « prête » d'OpenBot ou de Nod est installée si le kit n'a changé que
 sur ses lignes de version figée (valeur sans code) et des commentaires ; retour arrière seul ; résultat notifié par JARVIS. Bancs
-`agents-maj` 23 et `versions` 27 verts. Reste : la demande nᵒ 33 (pose du minuteur, `docs/demandes-serveur-en-attente.md`), son
+`agents-maj` 23 et `versions` 27 verts. Reste : la demande nᵒ 33 (pose du minuteur), envoyée le 19/12 à 23 h, son
 compte rendu, puis le premier passage réel (OpenBot 0.89.0, dès sa suite « prête »).
 
 **Tâche quotidienne « Mises à jour des agents » réparée (19/12/2026, branche `claude/amazing-davinci-sy2hdx`)** — Aucun passage
