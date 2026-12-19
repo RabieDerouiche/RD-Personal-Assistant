@@ -176,6 +176,16 @@ l'ancienne désactivée. Deux voies essayées le 8/12 et fermées : une tâche �
 quotidienne n'a pas l'outil `create_session`, elle ne peut pas créer sa remplaçante. Un passage sans demande ne coûte presque rien
 sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horaire.
 
+**Elle n'écrit jamais à la session du serveur (19/12/2026)**. Du 9 au 19/12, aucun réveil n'a tourné : la session « Mises à jour
+des agents 2 » avait envoyé sa demande nᵒ 15 au serveur le 8/12, donc accepté la carte « appareil de confiance » ; une session qui
+l'a acceptée n'est plus utilisable que depuis ses appareils, et chaque réveil planifié est refusé (`ACCESS_DENIED` ; message de
+« Exécuter maintenant » : « its session can only be used from your trusted devices now, so scheduled runs can't continue it »).
+Même cause que pour l'ouverture de 5 h (7/12). C'est une règle de la plateforme, pas un réglage : **une session réveillée par une
+tâche planifiée ne joint jamais une autre session** (ni `send_message`, ni `list_events` de la session du serveur) et
+n'appelle jamais `confirm_repository_trust`. Si un refus le lui propose : elle s'arrête là, sans la carte, et le dit. Une session
+déjà verrouillée ne se déverrouille pas : on la remplace (`create_session`, puis tâche neuve, l'ancienne désactivée). Contrôle d'un
+passage : `get_trigger` (`last_run.status`) ; `ACCESS_DENIED` = session verrouillée.
+
 1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
    le retard de chaque agent. **Aucune demande de mise à jour et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
    sa validation, c'est le bouton « Demander »).
@@ -191,8 +201,11 @@ sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horair
    n'est venu, rien n'a été fusionné ni dit) : pour une version épinglée, le banc du kit et les bancs `skills` et `versions` verts
    suffisent pour fusionner ; une tâche rouge de la CI sans rapport se dit dans la demande de fusion. Si elle doit vraiment attendre
    (construction longue), elle programme elle-même son réveil (`send_later`, 20 minutes) et écrit la suite `en_cours` avant.
-3. **Une seule** demande à la session du serveur (skill `serveur-jarvis`) : lancer le kit depuis `/root/rd`, contrôles, retour
-   arrière ; il y valide. Rien d'installé sans ce oui.
+3. **La demande au serveur est écrite, pas envoyée** (19/12/2026) : tout le plan (git pull de `/root/rd`, lancer le kit depuis
+   `/root/rd`, contrôles, retour arrière) en une entrée numérotée de `docs/demandes-serveur-en-attente.md`, fusionnée ; puis la
+   suite `prete` dans JARVIS, dont le texte lui dit quoi faire : « Ouvre la session Serveur JARVIS et écris : traite la demande
+   nᵒ N de docs/demandes-serveur-en-attente.md ». Il y valide. Rien d'installé sans ce oui. Un compte rendu se relit au passage
+   suivant dans `docs/demandes-serveur-en-attente.md` (la session du serveur l'y note), jamais par `list_events`.
 4. Note dans `docs/demandes-serveur-en-attente.md` et l'état dans `docs/en-cours/LISEZ-MOI.md`, poussés.
 5. Une version qui touche à la sécurité (nouvel hôte ouvert, nouveau droit, secret) ou qu'elle ne comprend pas : elle n'installe
    rien et le dit dans sa réponse ; la demande reste dans JARVIS.
@@ -204,7 +217,7 @@ sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horair
      trace ; rien de la liste ne va dans le dépôt) ;
    - elle vérifie d'abord que c'est bien sorti (la page officielle du lien, ouverte), puis lit la skill de l'outil ;
    - elle le met en place sur `claude/veille-<identifiant>` : contrôle du banc vu rouge puis vert, fusion (accord permanent, bancs
-     verts), puis **une seule** demande au serveur s'il en faut une (skill `serveur-jarvis`) ; il y valide ;
+     verts), puis, s'il en faut une, la demande au serveur écrite comme au point 3 (jamais envoyée) ; il y valide ;
    - elle ne met pas en place seule, et le dit dans sa réponse avec un QCM : un nouvel outil à installer, un abonnement, un nouvel
      hôte, un nouveau droit ou un secret, ce qui change le rôle d'un agent, ce qu'elle ne comprend pas, ou ce qui demande plus
      d'une session de travail ;

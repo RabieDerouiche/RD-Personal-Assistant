@@ -16,6 +16,14 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Tâche quotidienne « Mises à jour des agents » réparée (19/12/2026, branche `claude/amazing-davinci-sy2hdx`)** — Aucun passage
+du 9 au 19/12 : la session « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`) avait accepté la carte « appareil de
+confiance » le 8/12 en écrivant au serveur, ce qui refuse tout réveil planifié. Règle désormais : la session quotidienne n'écrit
+plus jamais au serveur ; elle écrit la demande dans `docs/demandes-serveur-en-attente.md` et lui dit quoi taper dans la session du
+serveur (`docs/jarvis-os-reprise.md`). Nouvelle session et nouvelle tâche : voir ci-dessous ; l'ancienne tâche
+(`trig_011pK7sqZVh9cgKwpKsBXQRF`) désactivée ; le rappel périmé « Compte rendu de la demande nᵒ 23 » (même refus chaque jour)
+désactivé. En attente dans JARVIS : OpenBot (demandée le 9/12) et Nod (8/12), reprises au prochain passage.
+
 **Note de frais du forfait mobile (0.208.0, 18/12/2026, Claude ; branche `claude/upbeat-hypatia-t566mk`)** — Sorte `mobile` de hermes-portail : rien n'est tenté avant le mail qui annonce la facture, puis la facture est prise sur l'espace client, comme celle de la box. Bancs `portail`, `jours` et `travail` verts (vus rouges avant). Reste : la demande nᵒ 31 au serveur, envoyée le 18/12 (`docs/demandes-serveur-en-attente.md`), son identifiant enregistré par lui dans Termius, l'essai de connexion (second facteur inconnu), puis la première note « à valider ».
 
 **Trafic (0.210.0, relecture de Claude du 18/12 sur les 0.203 à 0.205 de Codex)** — Incidents filtrés au jour et triés par gare ; bandeau d'état en tête, premier départ lisible sans défiler à 664 px ; le temps réel de PRIM (heures attendues, retards) enfin montré ; animations seulement visibles. 0.207.0 installée le 18/12 à 11 h 45, 0.208.1 à 13 h 25, 0.209.1 (les départs à venir en temps réel, confirmé sur le vrai PRIM) à 14 h 09. 0.210.0 (alertes sur les lignes de ses trajets, retard ou suppression de son prochain départ, carte compacte, « Pars dans X min ») installée à 15 h 03. Relevés réels : `docs/jarvis-os.md`, 0.208.1 et 0.209.1. Reste : le relevé de pointe course par course (`essai-reel.mjs`, lignes « écart », 2acf462 ; demandé au serveur le 18/12 à 18 h 15 : les retards affichés étaient à 0 alors que PRIM annonçait 2 départs à 2-5 min d'écart). Les rappels programmés de la session (`send_later`) ont échoué le 18/12 (accès refusé) : ne pas compter dessus, la localisation (aucun GPS, rien avant le départ à sa gare).

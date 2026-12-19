@@ -32,7 +32,10 @@ dans `jarvis-os/agents/claude-serveur.md` (pas de root, pas de `send_message`).
 ## Envoyer et lire
 
 1. `send_message` vers la session. Premier envoi de ta session : refus « appareil de confiance » →
-   `confirm_repository_trust` avec l'empreinte donnée par le refus (il accepte une fois).
+   `confirm_repository_trust` avec l'empreinte donnée par le refus (il accepte une fois). **Jamais depuis une session réveillée
+   par une tâche planifiée** (19/12/2026) : la carte verrouille la session sur ses appareils, et tous ses réveils sont ensuite
+   refusés (`ACCESS_DENIED`) ; une telle session écrit sa demande dans `docs/demandes-serveur-en-attente.md` et lui dit quoi
+   taper dans la session du serveur (`docs/jarvis-os-reprise.md`, « Mises à jour des agents »).
 2. N'envoie rien tant qu'un QCM de cette session-là l'attend : un message ferme le QCM.
 3. Elle ne peut pas te répondre par `send_message` : lis sa réponse par `list_events` (`kinds: ["assistant", "result"]`,
    `limit: 100`).
