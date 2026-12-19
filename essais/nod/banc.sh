@@ -103,7 +103,10 @@ nft delete table inet nod_ocp 2>/dev/null; nft -f "$OUT/nod-ocp.nft"
 c=$(curl -s -m 4 -o /dev/null -w '%{http_code}' http://172.31.250.1:3457/health)
 vu "depuis la machine elle-même (autres utilisateurs), le pont est fermé (code $c)" '[ "$c" = 000 ]'
 RESEAU=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$SH/.env")_ocp
-c=$(docker run --rm --network "$RESEAU" node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 \
+# même image à la même empreinte ; prise sur le miroir quand Docker Hub refuse (429 à la session : sortie vide, faux échec, 19/12/2026)
+SONDE=node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+docker image inspect "$SONDE" >/dev/null 2>&1 || docker pull -q "$SONDE" >/dev/null 2>&1 || SONDE=mirror.gcr.io/library/node@${SONDE#*@}
+c=$(docker run --rm --network "$RESEAU" "$SONDE" \
   node -e 'fetch("http://172.31.250.1:3457/health").then(r=>console.log(r.status)).catch(()=>console.log(0))' 2>/dev/null)
 vu "depuis le réseau de Nod (br-nod-ocp), le pont répond (code $c)" '[ "$c" = 200 ]'
 nft delete table inet nod_ocp

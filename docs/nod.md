@@ -118,7 +118,12 @@ vraie routine avec le navigateur.
   pour « les routines et ce que Nod lance seul » (deux réglages fondus en un : vérifier après l'installation que les routines restent
   sur Sonnet) ; des « helpers » (bots) avec leurs propres fils, mémoire et dossiers, rien de créé sans lui ; une skill apprise
   enregistrée seulement s'il le demande ; consommation de jetons annoncée en baisse (−32 %, mesure de l'éditeur, pas chez lui) ;
-  Claude par l'abonnement via Claude Code en local possible (pas utilisé : le pont OCP reste). Banc : voir plus bas (demande nᵒ 32).
+  Claude par l'abonnement via Claude Code en local possible (pas utilisé : le pont OCP reste). **Banc 24 sur 24** sur la 0.11.1.
+  Au banc seulement, le relais de la session refuse les archives de GitHub (`github.com/…/archive`, `codeload.github.com`) : rtk pris
+  précompilé (vérifié par son sha256, licence prise par git) et copie des voix locales sautée (`copySpeechSources`) ; images de base
+  par `mirror.gcr.io` à la même empreinte, autorité du relais et Debian en HTTPS. Le banc lui-même corrigé : sa sonde du pont prenait
+  l'image `node` sur Docker Hub (429 : sortie vide, faux échec), elle la prend désormais sur le miroir, même empreinte.
+  Sur le serveur : demande nᵒ 32.
 
 - 7/12/2026 : **Mise à jour 0.10.9** (0.10.6 → 0.10.9, demandée dans JARVIS le 6/12), relue par la tâche quotidienne.
   **Sur le serveur le 7/12 à 18 h 40** (`nod/install.sh`, code 0 en 305 s, commit `3f8fcd7`) : services en marche, les mêmes
