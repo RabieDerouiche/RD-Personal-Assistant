@@ -91,5 +91,25 @@ if (M) try {
       V2.suite('nod', {etat: 'prete', texte: 'Attend ton oui dans la session du serveur.'}); const n2 = notifs2.length; T2 += 30 * 3600e3; await V2.tick();
       ok('0.177 versions : « prête » (elle attend son oui au serveur) ne déclenche plus d’alerte ; annuler la demande efface sa suite', notifs2.slice(n2).filter((m) => /^version-demande-/.test(m.tag)).length === 0 && V2.demander('nod', {annuler: true}).ok && !V2.etat().agents.find((a) => a.id === 'nod').demande);
     } }
+  /* 19/12/2026 (sa décision : son clic dans JARVIS suffit) : le serveur installe lui-même (agents-maj, root) et écrit son résultat ;
+     JARVIS le lit, le lui notifie une fois, et une installation refusée ou ratée devient la suite « pas installée » avec la raison */
+  { const KITS3 = {'openbot/install.sh': 'OB_VERSION=0.86.1\n', 'nod/versions.conf': 'NOD_VERSION=0.10.9\n', 'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n'};
+    const REP3 = {'/repos/nightly-labs/openbot/releases?per_page=30': [{tag_name: 'v0.89.0', draft: false, prerelease: false, body: '-'}], '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.11.1'}]};
+    let T3 = Date.parse('2026-12-19T21:00:00Z'), sauve3 = null, auto = null; const notifs3 = [];
+    const V3 = createVersions({fetch: async (u) => new Response(JSON.stringify(REP3[u.replace('https://api.github.com', '')] || []), {status: 200}), now: () => T3,
+      lireKit: (k) => KITS3[k] || null, lire: () => sauve3, ecrire: (x) => { sauve3 = JSON.parse(JSON.stringify(x)); }, notifier: async (m) => { notifs3.push(m); }, lireAuto: () => auto});
+    await V3.verifier(); V3.demander('openbot'); V3.demander('nod'); V3.suite('openbot', {etat: 'prete', texte: 'x'}); V3.suite('nod', {etat: 'prete', texte: 'x'});
+    const n0 = notifs3.length;
+    auto = {openbot: {ok: true, version: '0.89.0', texte: 'OpenBot 0.89.0 installée par le serveur, service actif.', at: 1000},
+      nod: {ok: false, version: '0.11.1', texte: 'Nod 0.11.1 : pas installée seule : le kit a changé au-delà de la version (jarvis-os/nod/install.sh). <b>x</b>', at: 1001}};
+    await V3.tick(); await V3.tick(); const m = notifs3.slice(n0), nd = V3.etat().agents.find((a) => a.id === 'nod').demande;
+    ok('agents-maj : le résultat du serveur est notifié une seule fois par passage (installée ; pas installée)', m.length === 2 && m.some((x) => /OpenBot 0\.89\.0 installée/.test(x.title)) && m.some((x) => /Nod/.test(x.title) && /pas installée/.test(x.title) && /au-delà de la version/.test(x.body)), JSON.stringify(m));
+    ok('agents-maj : une installation refusée devient la suite « pas installée », avec la raison nettoyée', !!nd && nd.suite && nd.suite.etat === 'refusee' && /au-delà/.test(nd.suite.texte) && !/[<>]/.test(nd.suite.texte), JSON.stringify(nd));
+    const V4 = createVersions({fetch: async () => new Response('[]', {status: 200}), now: () => T3, lireKit: (k) => KITS3[k] || null, lire: () => sauve3, ecrire: (x) => { sauve3 = JSON.parse(JSON.stringify(x)); }, notifier: async (x) => { notifs3.push(x); }, lireAuto: () => auto});
+    const n1 = notifs3.length; await V4.tick();
+    ok('agents-maj : après un redémarrage de JARVIS, un résultat déjà dit ne l’est pas une seconde fois', notifs3.length === n1, JSON.stringify(notifs3.slice(n1)));
+    auto = {openbot: 'pas un objet', nod: {ok: true, version: '1.0.0;x', at: 'non'}}; const n2 = notifs3.length; await V4.tick();
+    ok('agents-maj : un fichier de résultat invalide est ignoré', notifs3.length === n2);
+  }
 } catch (e) { ok('exception', false, String((e && e.stack) || e).slice(0, 600)); }
 console.log(out.join('\n')); console.log(fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).'); process.exit(fails ? 1 : 0);

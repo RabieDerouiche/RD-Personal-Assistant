@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# JARVIS OS (19/12/2026) — les mises à jour d'OpenBot et de Nod installées par le serveur lui-même, sans personne.
+# Sa décision du 19/12/2026 : son clic « Demander la mise à jour » dans JARVIS (Équipe) suffit. Le chemin : Claude Code (tâche quotidienne)
+# relit la version, change le kit, passe les bancs, fusionne dans main et écrit la suite « prete » ; ce script (copie root :
+# /usr/local/sbin/agents-maj, lancé toutes les 15 minutes par agents-maj.timer) voit la demande prête et installe.
+# Garde-fous (liste fermée, rien d'autre) :
+#   - deux agents seulement : openbot, nod (Hermes : non, sa mise à jour reste à la main) ;
+#   - une demande « prete » dans le fichier de JARVIS (lu comme une DONNÉE : nom de la liste, version x.y.z, rien d'autre n'est lu) ;
+#   - le kit de l'agent (tout jarvis-os/<agent>/) n'a changé entre /root/rd et origin/main QUE sur ses lignes de version figée
+#     (OB_VERSION, OB_SHA512 ; NOD_VERSION, NOD_COMMIT ; valeur faite de lettres, chiffres et « +/=._- » seulement, puis un commentaire :
+#     « $(…) », « ; », « ` » refusés) et sur des lignes de commentaire (« # » suivi d'une espace : « #include » n'en est pas une) :
+#     sinon rien n'est touché, et le résultat le dit ;
+#   - la version du kit est au moins celle demandée ; /root/rd sans modification locale ; avance seulement par fast-forward ;
+#   - jamais pendant l'heure de la Veille (6 h 40 - 7 h 50) ni le vendredi de 11 h à 12 h 15 (CRA de midi) ;
+#   - échec de l'installation ou du contrôle : la version d'avant réinstallée depuis le commit d'avant, /root/rd remis, pas de nouvel
+#     essai sur le même commit ;
+#   - réussite : /opt/rd mis à jour en tant que jarvis (git pull --ff-only, sans redémarrer JARVIS) pour que JARVIS voie la version.
+# Le résultat (sans secret) : /var/lib/jarvis-agents-maj/resultats.json (0644), lu par JARVIS qui le notifie.
+# Banc : essais/agents/agents-maj.test.sh. MAJ_RACINE : racine simulée ; MAJ_SIMULER=1 : systemctl et runuser écrits au lieu d'être lancés ;
+# MAJ_HORLOGE="<jour 1-7> <HHMM>" : l'heure de Paris simulée.
+set -uo pipefail
+R="${MAJ_RACINE:-}"; SIMU="${MAJ_SIMULER:-}"
+DEPOT="$R/root/rd"; DIR="$R/var/lib/jarvis-agents-maj"; RES="$DIR/resultats.json"
+JV="${MAJ_VERSIONS:-$R/home/jarvis/.jarvis/versions.json}"
+journal() { printf '[agents-maj] %s\n' "$*"; }
+faire() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$DIR/simule.log"; else "$@"; fi; }
+[ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { journal "à lancer par root."; exit 1; }
+mkdir -p "$DIR"
+if [ -z "$SIMU" ]; then exec 9>/run/agents-maj.lock; flock -n 9 || { journal "un autre passage tourne."; exit 0; }; fi
+
+# l'heure de Paris : rien pendant la Veille ni avant le CRA du vendredi
+read -r JOUR HM <<< "${MAJ_HORLOGE:-$(TZ=Europe/Paris date '+%u %H%M')}"
+HM=$((10#$HM))
+if [ "$HM" -ge 640 ] && [ "$HM" -lt 750 ]; then exit 0; fi
+if [ "$JOUR" = 5 ] && [ "$HM" -ge 1100 ] && [ "$HM" -lt 1215 ]; then exit 0; fi
+
+# les demandes prêtes, lues et VÉRIFIÉES par python (isolé) : « agent version » par ligne, seulement la liste fermée
+[ -f "$JV" ] && [ ! -L "$JV" ] || exit 0
+pretes="$(python3 -I - "$JV" <<'PY' 2>/dev/null
+import json, re, sys
+try: j = json.load(open(sys.argv[1], encoding='utf-8'))
+except Exception: sys.exit(0)
+d = j.get('demandes') if isinstance(j, dict) else None
+for a in ('openbot', 'nod'):
+    x = d.get(a) if isinstance(d, dict) else None
+    if not isinstance(x, dict): continue
+    s = x.get('suite') if isinstance(x.get('suite'), dict) else {}
+    v = x.get('version')
+    if s.get('etat') == 'prete' and isinstance(v, str) and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', v): print(a, v)
+PY
+)" || true
+[ -n "$pretes" ] || exit 0
+
+ecrire() { # agent ok(1/0) version texte commit
+  python3 -I - "$RES" "$@" <<'PY'
+import json, os, sys, time
+f, a, ok, v, txt, c = sys.argv[1:7]
+try: j = json.load(open(f, encoding='utf-8'))
+except Exception: j = {}
+if not isinstance(j, dict): j = {}
+j[a] = {'ok': ok == '1', 'version': v, 'texte': txt[:300], 'commit': c, 'at': int(time.time() * 1000)}
+t = f + '.tmp'
+with open(t, 'w', encoding='utf-8') as o: json.dump(j, o, ensure_ascii=False)
+os.chmod(t, 0o644); os.replace(t, f)
+PY
+}
+cmpv() { python3 -I -c 'import sys; a, b = ([int(x) for x in s.split(".")] for s in sys.argv[1:3]); print((a > b) - (a < b))' "$1" "$2"; }
+
+git -C "$DEPOT" fetch -q origin main 2>/dev/null || { journal "fetch impossible."; exit 1; }
+NEUF="$(git -C "$DEPOT" rev-parse origin/main)"
+
+while read -r AG VD; do
+  [ -n "${AG:-}" ] || continue
+  case "$AG" in
+    openbot) KIT=jarvis-os/openbot/install.sh; CLES='OB_VERSION|OB_SHA512'; VCLE=OB_VERSION; INST=(install.sh installer); SERVICE=openbot.service; NOM=OpenBot ;;
+    nod) KIT=jarvis-os/nod/versions.conf; CLES='NOD_VERSION|NOD_COMMIT'; VCLE=NOD_VERSION; INST=(install.sh); SERVICE=nod-ocp.service; NOM=Nod ;;
+    *) continue ;;
+  esac
+  [ "$(cat "$DIR/$AG.echec" 2>/dev/null)" != "$NEUF" ] || continue          # déjà essayé et raté sur ce commit
+  if [ -n "$(git -C "$DEPOT" status --porcelain)" ]; then journal "/root/rd modifié à la main : rien."; continue; fi
+  AVANT="$(git -C "$DEPOT" rev-parse HEAD)"
+  git -C "$DEPOT" merge-base --is-ancestor "$AVANT" "$NEUF" || { ecrire "$AG" 0 "$VD" "$NOM : pas installée : /root/rd n'est pas un ancêtre de main (à voir par la session du serveur)." "$NEUF"; continue; }
+  VK="$(git -C "$DEPOT" show "$NEUF:$KIT" 2>/dev/null | sed -n "s/^$VCLE=v\{0,1\}\([0-9][0-9.]*\).*/\1/p" | head -1)"
+  [ -n "$VK" ] && [ "$(cmpv "$VK" "$VD")" -ge 0 ] || continue                # Claude n'a pas encore fusionné cette version : on attendra
+  DIR_KIT="jarvis-os/$AG/"
+  # le garde-fou : dans tout le kit, seules les lignes de version figée changent (et aucun fichier binaire)
+  if git -C "$DEPOT" diff --numstat "$AVANT" "$NEUF" -- "$DIR_KIT" | grep -q '^-'; then hors="un fichier binaire"; else
+    hors="$(git -C "$DEPOT" diff --unified=0 --no-color "$AVANT" "$NEUF" -- "$DIR_KIT" | awk -v cles="^[+-]($CLES)=v?[A-Za-z0-9+/=._-]+([ \t]+#.*)?$" '
+      /^diff --git/ {f=$4; sub(/^b\//, "", f); next}
+      /^(\+\+\+|---) / || /^@@/ || /^index / || /^(new|deleted) file mode/ || /^(old|new) mode/ || /^similarity/ || /^rename/ {next}
+      /^[+-]#( |$)/ {next}
+      /^[+-]/ && $0 !~ cles {print f; exit}')"
+  fi
+  if [ -n "$hors" ]; then
+    ecrire "$AG" 0 "$VK" "$NOM $VK : pas installée seule : le kit a changé au-delà de la version ($hors). Une relecture et ton oui dans la session du serveur sont nécessaires." "$NEUF"
+    echo "$NEUF" > "$DIR/$AG.echec"; journal "$AG : kit changé au-delà de la version ($hors) : rien."; continue
+  fi
+  git -C "$DEPOT" merge -q --ff-only "$NEUF" || { ecrire "$AG" 0 "$VK" "$NOM : pas installée : /root/rd n'a pas pu avancer." "$NEUF"; continue; }
+  journal "$AG : installation de $VK."
+  if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) > "$DIR/$AG.log" 2>&1 && faire systemctl is-active --quiet "$SERVICE"; then
+    faire runuser -u jarvis -- git -C /opt/rd pull --ff-only -q || journal "/opt/rd pas mis à jour (JARVIS montrera l'ancienne version)."
+    rm -f "$DIR/$AG.echec"
+    ecrire "$AG" 1 "$VK" "$NOM $VK installée par le serveur, service actif." "$NEUF"; journal "$AG : $VK installée."
+  else
+    journal "$AG : échec de l'installation de $VK : retour au commit d'avant."
+    git -C "$DEPOT" reset -q --hard "$AVANT"
+    VA="$(git -C "$DEPOT" show "$AVANT:$KIT" | sed -n "s/^$VCLE=v\{0,1\}\([0-9][0-9.]*\).*/\1/p" | head -1)"
+    if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) >> "$DIR/$AG.log" 2>&1; then retour="revenu à $VA"; else retour="le retour à $VA a aussi échoué : à voir par la session du serveur"; fi
+    echo "$NEUF" > "$DIR/$AG.echec"
+    ecrire "$AG" 0 "$VK" "$NOM $VK : l'installation a échoué ; $retour (journal : $DIR/$AG.log)." "$NEUF"
+  fi
+done <<< "$pretes"
+exit 0

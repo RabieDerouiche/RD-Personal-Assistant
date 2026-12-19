@@ -74,7 +74,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
    `server/relier.mjs`. Routine : le texte dans le dépôt, puis il la recolle (libellés dans `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
 2. Nouvelle version d'OpenBot : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
    version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
-3. Sur le serveur : skill `serveur-jarvis`.
+3. Sur le serveur : skill `serveur-jarvis`. **Depuis le 19/12/2026, installée par le serveur lui-même** quand la demande est « prête » dans JARVIS et que le kit n'a changé que sur les lignes de version figée (`jarvis-os/agents/agents-maj`, minuteur de 15 min ; banc `agents-maj`) ; sinon, demande au serveur écrite et son oui. Changer le kit au-delà de `OB_VERSION`/`OB_SHA512` (notes, commentaires) bloque l'installation seule : les notes vont dans `docs/openbot.md`.
 
 ## Garde-fous (ne pas défaire sans son QCM)
 
