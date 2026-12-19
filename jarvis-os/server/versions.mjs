@@ -41,7 +41,7 @@ export function notesDe(corps) {
 }
 
 export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lireKit = () => null, lire = () => null, ecrire = () => {}, notifier = async () => {},
-  pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES} = {}) {
+  pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES, lireAuto = () => null} = {}) {
   const st = Object.assign({vu: {}, agents: {}, verifieLe: 0, erreur: '', demandes: {}}, (() => { try { return lire() || {}; } catch { return {}; } })());
   if (!st.demandes || typeof st.demandes !== 'object' || Array.isArray(st.demandes)) st.demandes = {};
   if (Object.values(st.agents || {}).some((a) => a && datee(a.derniere))) st.verifieLe = 0;   /* 0.177.0 : un état gardé avec une étiquette datée se relit au premier tour */
@@ -107,7 +107,27 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
     return {ok: true, etat: etat()};
   }
   /* une demande restée sans suite, ou « en cours » sans nouvelle : il est prévenu, une fois par cas */
+  /* 19/12/2026 (sa décision : son clic dans JARVIS suffit) : le serveur installe lui-même une demande « prête » (agents-maj, root) et
+     écrit son résultat (/var/lib/jarvis-agents-maj/resultats.json, une DONNÉE) ; il est notifié une fois ; refusée ou ratée : la suite
+     « pas installée », avec la raison. Réussie : la demande tombe d'elle-même (la version du kit dans /opt/rd, mise à jour par agents-maj). */
+  async function resultatsAuto() {
+    let r = null; try { r = lireAuto(); } catch { r = null; }
+    if (!r || typeof r !== 'object') return;
+    if (!st.autoVu || typeof st.autoVu !== 'object') st.autoVu = {};
+    for (const s of sources) {
+      const x = r[s.id]; if (!x || typeof x !== 'object' || typeof x.at !== 'number' || typeof x.ok !== 'boolean' || st.autoVu[s.id] === x.at) continue;
+      const v = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(String(x.version)) ? String(x.version) : '', texte = TXT(String(x.texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300);
+      st.autoVu[s.id] = x.at;
+      const d = demandeVive(s);
+      if (!x.ok && d) { st.demandes[s.id].suite = {etat: 'refusee', texte: texte || 'Pas installée par le serveur.', at: now()}; delete st.demandes[s.id].alerte; }
+      try { ecrire(st); } catch { /* rien */ }
+      await notifier(x.ok ? {title: s.nom + (v ? ' ' + v : '') + ' installée', body: texte || 'Installée par le serveur.', url: '/#voir-versions', tag: 'version-auto-' + s.id}
+        : {title: 'Mise à jour de ' + s.nom + (v ? ' ' + v : '') + ' : pas installée', body: texte || 'Le serveur ne l’a pas installée.', url: '/#voir-versions', tag: 'version-auto-' + s.id})
+        .catch((e) => log('versions : notification non partie (' + TXT(e && e.message, 120) + ')'));
+    }
+  }
   async function relancer() {
+    await resultatsAuto().catch((e) => log('versions : résultat du serveur non lu (' + TXT(e && e.message, 120) + ')'));
     if (pause()) return;
     for (const s of sources) { if (!demandeVive(s)) continue; const d = st.demandes[s.id], su = suiteDe(d), t = now();
       const cas = !su && t - (d.at || t) >= DEMANDE_SANS_SUITE_MS ? 'sans' : su && su.etat === 'en_cours' && t - su.at >= DEMANDE_EN_COURS_MS ? 'en_cours' : '';

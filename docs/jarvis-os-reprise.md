@@ -205,7 +205,14 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    n'est venu, rien n'a été fusionné ni dit) : pour une version épinglée, le banc du kit et les bancs `skills` et `versions` verts
    suffisent pour fusionner ; une tâche rouge de la CI sans rapport se dit dans la demande de fusion. Si elle doit vraiment attendre
    (construction longue), elle programme elle-même son réveil (`send_later`, 20 minutes) et écrit la suite `en_cours` avant.
-3. **La demande au serveur est écrite, pas envoyée** (19/12/2026) : tout le plan (git pull de `/root/rd`, lancer le kit depuis
+3. **Le serveur installe lui-même (19/12/2026, sa décision : son clic dans JARVIS suffit)**. Pour OpenBot et Nod, quand le changement
+   du kit se limite aux lignes de version figée (OpenBot : `OB_VERSION`, `OB_SHA512` ; Nod : `NOD_VERSION`, `NOD_COMMIT` ; aucune autre
+   ligne de `jarvis-os/<agent>/`, même un commentaire : les notes vont dans `docs/`), elle fusionne puis écrit la suite `prete` (« Le
+   serveur l'installe seul dans le quart d'heure ») : le minuteur root `agents-maj` (toutes les 15 min, jamais de 6 h 40 à 7 h 50 ni le
+   vendredi de 11 h à 12 h 15) avance `/root/rd`, lance l'installation, contrôle le service, revient à la version d'avant si ça échoue, met
+   `/opt/rd` à jour et écrit son résultat ; JARVIS le notifie et, en cas de refus ou d'échec, passe la suite à « pas installée » avec la
+   raison. Garde-fous et banc : en-tête de `jarvis-os/agents/agents-maj`, banc `agents-maj`. Elle n'a rien d'autre à faire au serveur.
+   **Sinon** (script du kit changé, Hermes, OCP, Claude Code) : la demande au serveur est écrite, pas envoyée : tout le plan (git pull de `/root/rd`, lancer le kit depuis
    `/root/rd`, contrôles, retour arrière) en une entrée numérotée de `docs/demandes-serveur-en-attente.md`, fusionnée ; puis la
    suite `prete` dans JARVIS, dont le texte lui dit quoi faire : « Ouvre la session Serveur JARVIS et écris : traite la demande
    nᵒ N de docs/demandes-serveur-en-attente.md ». Il y valide. Rien d'installé sans ce oui. Un compte rendu se relit au passage

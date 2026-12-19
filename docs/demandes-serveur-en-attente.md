@@ -1,6 +1,17 @@
 # Demandes au serveur en attente
 
-**ÉCRITE, PAS ENVOYÉE (tâche quotidienne « Mises à jour des agents », 19/12/2026, Paris ; PR #560 pour OpenBot, PR Nod juste après) : demande groupée nᵒ 32, OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1.** Il la lance lui-même dans la session « Serveur JARVIS » : « traite la demande nᵒ 32 de docs/demandes-serveur-en-attente.md ». Une seule question pour tout le plan.
+**À ENVOYER (Claude, 19/12/2026, vers 22 h 45, Paris, à « Serveur JARVIS 5 ») : demande nᵒ 33, les mises à jour d'agents faites par le
+serveur (`agents-maj`)** — sa décision du 19/12 : son clic « Demander la mise à jour » dans JARVIS suffit. Un seul oui : il pose le minuteur,
+ensuite plus rien à faire pour OpenBot et Nod (version seule ; sinon la demande s'arrête et JARVIS dit pourquoi).
+- *0. JARVIS à jour* (hors de l'heure avant une routine ; aucune mission ni routine en cours) : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`.
+- *1. Le minuteur* : `git -C /root/rd pull --ff-only`, puis `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh`.
+- *Contrôles* : `systemctl list-timers agents-maj.timer` (un prochain passage) ; `/root/rd` propre (`git -C /root/rd status --porcelain` vide) ;
+  `sudo -u jarvis test -r /var/lib/jarvis-agents-maj && echo lisible` ; un passage tout de suite : `systemctl start agents-maj.service`, puis
+  `journalctl -u agents-maj.service -n 20 --no-pager` et `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh etat` (si la demande
+  d'OpenBot est déjà « prête » dans JARVIS : OpenBot 0.89.0 installée, `systemctl is-active openbot`) ; sinon « rien à faire ».
+- *Retour arrière* : `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh retirer` (une installation ratée revient seule à la version d'avant).
+- *Attendu en retour* : la sortie de chaque contrôle.
+**ÉCRITE, PAS ENVOYÉE (tâche quotidienne « Mises à jour des agents », 19/12/2026, Paris ; PR #560 pour OpenBot, PR Nod juste après) : demande groupée nᵒ 32, OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1.** **Remplacée le 19/12 au soir par l'installation faite par le serveur (nᵒ 33, `agents-maj`)** : il n'a rien à taper ; garder ce plan pour un retour à la main.
 - Quand : hors de l'heure qui précède une routine (OpenBot : Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, Bilan lundi 8 h 50 ; Nod : Prix suivis dimanche 9 h, Veille IA 9 h 10 certains jours, Jeux ailleurs 18 h 20, Sorties jeudi 19 h) ; aucun passage d'OpenBot ni de Nod en cours.
 - Étape 0 : `git -C /root/rd pull --ff-only` (si `/root/rd` est détaché : `fetch` puis `checkout main`) ; `/opt/rd` et redémarrage de JARVIS seulement s'il est en retard sur main (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`). Tout se lance depuis `/root/rd`, jamais depuis `/opt/rd`.
 - Lectures d'avant : commit de `/root/rd` ; `bash jarvis-os/openbot/install.sh etat` (version, plafond 2500M, droits) et `bash jarvis-os/openbot/garde.sh etat` ; mémoire d'OpenBot (actuelle et pointe) ; `bash jarvis-os/nod/install.sh --etat` ; `bash jarvis-os/nod/routines.sh --liste` (4 routines, horaires, pauses).

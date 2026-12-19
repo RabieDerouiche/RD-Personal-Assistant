@@ -1,0 +1,11 @@
+# JARVIS OS (19/12/2026) — un passage des mises à jour d'OpenBot et de Nod faites par le serveur (lancé par agents-maj.timer ;
+# posé par agents-maj-installer.sh). Exécute la copie root (/usr/local/sbin/agents-maj), jamais un fichier du dépôt.
+[Unit]
+Description=Mises à jour d'agents demandées dans JARVIS (OpenBot, Nod ; garde-fou : version seule)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/agents-maj
+TimeoutStartSec=4000

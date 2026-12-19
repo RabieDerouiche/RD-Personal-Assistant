@@ -2474,6 +2474,7 @@ const VERSIONS_FICHIER = path.join(DATA, 'versions.json');
 const VERSIONS = createVersions({now, api: process.env.JARVIS_GITHUB_API || undefined,
   lireKit: (k) => { try { return fs.readFileSync(path.join(HERE, '..', k), 'utf8'); } catch { return null; } },
   lire: () => { try { return JSON.parse(fs.readFileSync(VERSIONS_FICHIER, 'utf8')); } catch { return null; } },
+  lireAuto: () => { try { return JSON.parse(fs.readFileSync(process.env.JARVIS_AGENTS_MAJ || '/var/lib/jarvis-agents-maj/resultats.json', 'utf8')); } catch { return null; } },   /* 19/12/2026 : le résultat des mises à jour faites par le serveur (agents-maj) */
   ecrire: (o) => { fs.writeFileSync(VERSIONS_FICHIER + '.tmp', JSON.stringify(o), {mode: 0o600}); fs.renameSync(VERSIONS_FICHIER + '.tmp', VERSIONS_FICHIER); },
   notifier: (msg) => (S.push && S.push.subs.length ? PUSH.send(msg, {urgency: 'normal'}) : Promise.resolve([])),
   pause: () => { const m = minutesParis(now()); return m >= 400 && m < 470; }, log: (t) => console.log(t)});
