@@ -1,5 +1,11 @@
 # Demandes au serveur en attente
 
+**FAITE (20/12/2026, 0 h 17, Paris, par « Serveur JARVIS 5 ») : demande nᵒ 35, JARVIS 0.211.0** (PR #566 : le mail rangé dans un sujet
+notifié tout de suite, sans IA ; la revue lit les brouillons de l'Assistant). `/opt/rd` de `ea57cbe` à `72a8596`, redémarrage à
+23:17 UTC, 0.211.0 servie, service actif, journal sans exception, `JARVIS_SUJETS_ALERTE_MAIL` absent (notification active). Écart :
+`/opt/rd` avait été avancé à 22:08 et 22:37 UTC sans redémarrage (minuteur agents-maj ou bouton de JARVIS, pas vérifié lequel).
+Retour arrière : `sudo -u jarvis git -C /opt/rd reset --hard ea57cbe` puis redémarrage ; ou `JARVIS_SUJETS_ALERTE_MAIL=0` dans l'unité.
+
 **FAITE (19/12/2026, 23 h 03, Paris, par « Serveur JARVIS 5 », lecture seule) : demande nᵒ 34, MESURE en lecture seule : le délai d'un mail jusqu'à sa notification** — sa
 remarque du 19/12 : « la notification qui m'indique les emails reçus, surtout le fait de les classer en sujet, arrive tardivement » ; son
 choix par QCM : mesurer avant de toucher au code. Délais prévus par le code : relevé 5 min (`guetteur.mjs`), lot d'OpenBot 15 min
