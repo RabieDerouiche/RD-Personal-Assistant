@@ -16,6 +16,12 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`, branche `claude/amazing-davinci-sy2hdx`)** — sa décision :
+son clic dans JARVIS suffit. Minuteur root de 15 min : une demande « prête » d'OpenBot ou de Nod est installée si le kit n'a changé que
+sur ses lignes de version figée (valeur sans code) et des commentaires ; retour arrière seul ; résultat notifié par JARVIS. Bancs
+`agents-maj` 23 et `versions` 27 verts. Reste : la demande nᵒ 33 (pose du minuteur, `docs/demandes-serveur-en-attente.md`), son
+compte rendu, puis le premier passage réel (OpenBot 0.89.0, dès sa suite « prête »).
+
 **Tâche quotidienne « Mises à jour des agents » réparée (19/12/2026, branche `claude/amazing-davinci-sy2hdx`)** — Aucun passage
 du 9 au 19/12 : la session « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`) avait accepté la carte « appareil de
 confiance » le 8/12 en écrivant au serveur, ce qui refuse tout réveil planifié. Règle désormais : la session quotidienne n'écrit

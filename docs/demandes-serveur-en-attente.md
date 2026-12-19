@@ -1,5 +1,17 @@
 # Demandes au serveur en attente
 
+**À ENVOYER (Claude, 19/12/2026, vers 22 h 45, Paris, à « Serveur JARVIS 5 ») : demande nᵒ 33, les mises à jour d'agents faites par le
+serveur (`agents-maj`)** — sa décision du 19/12 : son clic « Demander la mise à jour » dans JARVIS suffit. Un seul oui : il pose le minuteur,
+ensuite plus rien à faire pour OpenBot et Nod (version seule ; sinon la demande s'arrête et JARVIS dit pourquoi).
+- *0. JARVIS à jour* (hors de l'heure avant une routine ; aucune mission ni routine en cours) : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`.
+- *1. Le minuteur* : `git -C /root/rd pull --ff-only`, puis `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh`.
+- *Contrôles* : `systemctl list-timers agents-maj.timer` (un prochain passage) ; `/root/rd` propre (`git -C /root/rd status --porcelain` vide) ;
+  `sudo -u jarvis test -r /var/lib/jarvis-agents-maj && echo lisible` ; un passage tout de suite : `systemctl start agents-maj.service`, puis
+  `journalctl -u agents-maj.service -n 20 --no-pager` et `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh etat` (si la demande
+  d'OpenBot est déjà « prête » dans JARVIS : OpenBot 0.89.0 installée, `systemctl is-active openbot`) ; sinon « rien à faire ».
+- *Retour arrière* : `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh retirer` (une installation ratée revient seule à la version d'avant).
+- *Attendu en retour* : la sortie de chaque contrôle.
+
 **ENVOYÉE (Claude, 18/12/2026, 12 h 32, Paris, à « Serveur JARVIS 5 » ; main au commit `bceb5a2`, PR #548) : demande groupée nᵒ 31, JARVIS 0.208.0 et la note du forfait mobile (sorte `mobile` de hermes-portail ; `docs/hermes-portail.md`, « Le forfait mobile »).** Le texte complet (opérateur, adresses, réglages) part seulement dans la session du serveur, pas ici.
 - Étape 0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis` ; `git -C /root/rd pull --ff-only` ; `install.sh` du portail depuis `/root/rd`. Contrôle : 0.208.0 servie, sorte `mobile` reconnue.
 - Étape 1 : `note-mobile.conf` et son modèle de champs (root 600), copiés de ceux de la box ; contrôle : le mail qui annonce la facture de décembre est trouvé.
