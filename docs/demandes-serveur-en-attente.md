@@ -1,8 +1,8 @@
 # Demandes au serveur en attente
 
-**FAITE, échec (compte rendu de « Serveur JARVIS 5 », 20/12/2026, 0 h 42, Paris) : demande nᵒ 36.** Codex 0.178.0, « Logged in using ChatGPT », `codex-rc` actif sans redémarrage ; `codex remote-control pair` : « failed to connect to /root/.codex/app-server-control/app-server-control.sock (No such file or directory) » (service en `--no-daemon`, sans démon). Arrêt, rien changé ; `/root/rd` non tiré (docs seulement). Verrou pris et rendu, ligne au journal commun. Côté iPhone : l'onglet Codex montre « Configurer Codex » (connexion à l'app de bureau), le serveur n'y est pas listé. Suite : kit en mode démon, demande nᵒ 37.
+**FAITE, échec (compte rendu de « Serveur JARVIS 5 », 20/12/2026, 0 h 42, Paris) : demande nᵒ 36.** Codex 0.178.0, « Logged in using ChatGPT », `codex-rc` actif sans redémarrage ; `codex remote-control pair` : « failed to connect to /root/.codex/app-server-control/app-server-control.sock (No such file or directory) » (service en `--no-daemon`, sans démon). Arrêt, rien changé ; `/root/rd` non tiré (docs seulement). Verrou pris et rendu, ligne au journal commun. Côté iPhone : l'onglet Codex montre « Configurer Codex » (connexion à l'app de bureau), le serveur n'y est pas listé. Suite : kit en mode démon, demande nᵒ 38.
 
-**ÉCRITE, PAS ENVOYÉE (Claude, 20/12/2026, Paris) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
+**ENVOYÉE (Claude, 20/12/2026, vers 0 h 30, Paris, à « Serveur JARVIS 5 » ; main après la PR #571) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
 
 - *Pourquoi* : Hermes v1.0.7 est sortie ; le kit (`jarvis-os/hermes/install.sh`) est épinglé dessus (`364f658`, installeur
   vérifié par son empreinte, plugin de l'abonnement `6e95f2c`, celui du catalogue de la 1.0.7). Relu : mêmes commandes, clés,
