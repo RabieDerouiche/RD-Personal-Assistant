@@ -79,6 +79,7 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 | `JARVIS_SUJETS_MODELE`, `JARVIS_SUJETS_EFFORT` | modèle et effort de la revue | opus, high |
 | `JARVIS_SUJETS_TRI_MODELE` | modèle du tri | sonnet |
 | `JARVIS_SUJETS_JOUR` | revues par jour | 12 |
+| `JARVIS_SUJETS_ALERTE_MAIL=0` | coupe la notification immédiate d'un mail rangé dans un sujet (0.211.0) | active |
 
 ## Ce qui reste
 
@@ -89,6 +90,8 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 - Liens (0.191.0) : seuls Commandes, Dépenses, l'agenda et les mails sont reliés ; Papiers, les missions et les prix suivis ne le sont
   pas encore ; la feuille d'une commande ne nomme pas le sujet (sa carte, oui) ; la jointure dans `server.mjs` n'a pas de banc à elle.
 - Le délai d'un mail : relevé toutes les 5 minutes, réveil d'OpenBot groupé sur 15 minutes, revue du sujet 20 minutes après.
+  Mesuré le 19/12 (nᵒ 34) : la revue suit le mail de 3 h 10 en médiane (règle des 6 h) ; depuis la 0.211.0, le mail rangé est
+  notifié tout de suite, sans IA (« Mail de X : « objet » » sous le titre du sujet), et la revue lit les brouillons de l'Assistant.
 - L'onglet Échéances reste à part (dates posées par OpenBot) ; la revue lit ses lignes liées.
 - Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a
   sa propre notification, et les Réveils de 13 h 15 et 18 h 15 lisent `sujets_lire`.
