@@ -20,7 +20,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 du 9 au 19/12 : la session « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`) avait accepté la carte « appareil de
 confiance » le 8/12 en écrivant au serveur, ce qui refuse tout réveil planifié. Règle désormais : la session quotidienne n'écrit
 plus jamais au serveur ; elle écrit la demande dans `docs/demandes-serveur-en-attente.md` et lui dit quoi taper dans la session du
-serveur (`docs/jarvis-os-reprise.md`). Nouvelle session et nouvelle tâche : voir ci-dessous ; l'ancienne tâche
+serveur (`docs/jarvis-os-reprise.md`). Nouvelle session « Mises à jour des agents 3 » (`session_01JvDfwzXB77WnFcYDqQrx8q`), tâche
+`trig_01TtXC3Q1DVKaEbSBdhiS8ER` (9 h 40, Paris) ; réveil planifié prouvé le 19/12 à 21 h 34 (« ok réveil », SUCCEEDED) ; pas encore vu :
+un passage réel avec `jarvis_versions` (premier : 20/12 9 h 40) ; l'ancienne tâche
 (`trig_011pK7sqZVh9cgKwpKsBXQRF`) désactivée ; le rappel périmé « Compte rendu de la demande nᵒ 23 » (même refus chaque jour)
 désactivé. En attente dans JARVIS : OpenBot (demandée le 9/12) et Nod (8/12), reprises au prochain passage.
 
