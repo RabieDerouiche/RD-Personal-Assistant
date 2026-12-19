@@ -1,3 +1,5 @@
+# Demandes au serveur en attente
+
 **ÉCRITE, PAS ENVOYÉE (Claude, 20/12/2026, Paris) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
 
 - *Pourquoi* : Hermes v1.0.7 est sortie ; le kit (`jarvis-os/hermes/install.sh`) est épinglé dessus (`364f658`, installeur
@@ -9,18 +11,18 @@
 - *Avant* : `hermes-portail etat` ; version installée ; copie :
   `tar -C /home/hermes-portail -czf /root/hermes-portail-avant-1.0.7.tgz --exclude=hermes/tools --exclude=hermes/hermes-agent hermes .claude`
   et `cp -a /etc/hermes-portail /root/etc-hermes-portail-avant-1.0.7`.
-- *Faire* (root, depuis `/root/rd`) : `git -C /root/rd pull --ff-only` puis `bash /root/rd/jarvis-os/hermes/portail/install.sh`.
+- *Faire* (root) : **sans avancer `/root/rd`** (son `HEAD` sert de base au garde-fou d'`agents-maj`), le kit Hermes de main extrait à part :
+  `git -C /root/rd fetch -q origin main && rm -rf /root/kit-hermes-1.0.7 && mkdir /root/kit-hermes-1.0.7 && git -C /root/rd archive origin/main jarvis-os/hermes | tar -x -C /root/kit-hermes-1.0.7`,
+  vérifier `grep -E '^(HERMES_COMMIT|PLUGIN_COMMIT)=' /root/kit-hermes-1.0.7/jarvis-os/hermes/install.sh` (`364f658…`, `6e95f2c…`), puis
+  `bash /root/kit-hermes-1.0.7/jarvis-os/hermes/portail/install.sh`.
 - *Contrôle* : la version montre `364f658` ; `hermes config check` (en hermes-portail) ; plugin `6e95f2c` (« remis au commit
   épinglé » attendu dans la sortie : le serveur a `72eb3b8`) et activé ; `hermes plugins auto-update` dit `off` ;
   `hermes-portail etat` ; un essai en lecture seule sur la feuille de temps, adresse lue sur place
   (`hermes-portail essai "$(sed -n 's/^adresse=//p' /etc/hermes-portail/cra.conf)"`), rien de saisi ni soumis.
-- *Retour arrière* (si un contrôle échoue) : `git -C /root/rd checkout 7bbbb18 -- jarvis-os/hermes` (le kit d'avant, entier),
-  `bash /root/rd/jarvis-os/hermes/portail/install.sh`, remettre la copie (tar et `/etc/hermes-portail`), puis
-  `git -C /root/rd checkout HEAD -- jarvis-os/hermes`. Les réglages passés en version 59 ne relisent pas en 0.23.3 :
+- *Retour arrière* (si un contrôle échoue) : le kit d'avant, tel que `/root/rd` l'a encore : `bash /root/rd/jarvis-os/hermes/portail/install.sh`
+  (v0.23.3, plugin `72eb3b8`), puis remettre la copie (tar et `/etc/hermes-portail`). Les réglages passés en version 59 ne relisent pas en 0.23.3 :
   c'est la copie qui les remet.
 - *Attendu en retour* : la sortie de chaque contrôle, et la fin de l'essai (« Résultat : … »).
-
-# Demandes au serveur en attente
 
 **ENVOYÉE (Claude, 20/12/2026, Paris, à « Serveur JARVIS 5 » ; main après la PR #568) : demande nᵒ 36, Serveur Codex, appairage de l'iPhone par code** (voie retenue plutôt qu'une connexion SSH depuis l'app ChatGPT ; raisons : skill `codex-serveur`). Étape 0 : `git -C /root/rd pull --ff-only`. Lectures : état et journal de `codex-rc`, `codex --version`, `codex login status`, aide de `codex remote-control pair`. Modification, sous le verrou commun : `codex-rc` relancé s'il est inactif ou « errored » ; `codex remote-control pair` en root, code montré au propriétaire, tapé dans l'app ChatGPT (Codex, ajouter un ordinateur, appairer à la main) ; si `pair` refuse (mode `--no-daemon` ou autre), erreur rendue et arrêt, sans toucher à l'unité ni au kit. Contrôle : ligne d'appairage au journal, serveur visible sur l'iPhone. Retour arrière : appareil retiré dans l'app ChatGPT ; `systemctl stop codex-rc`.
 

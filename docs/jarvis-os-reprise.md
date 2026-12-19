@@ -212,6 +212,10 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    vendredi de 11 h à 12 h 15) avance `/root/rd`, lance l'installation, contrôle le service, revient à la version d'avant si ça échoue, met
    `/opt/rd` à jour et écrit son résultat ; JARVIS le notifie et, en cas de refus ou d'échec, passe la suite à « pas installée » avec la
    raison. Garde-fous et banc : en-tête de `jarvis-os/agents/agents-maj`, banc `agents-maj`. Elle n'a rien d'autre à faire au serveur.
+   **`/root/rd` n'avance que par `agents-maj` (20/12/2026)** : son `HEAD` est la base du garde-fou ; un `pull` à la main y ferait entrer, sans
+   contrôle, un changement d'OpenBot ou de Nod pas encore installé. Une demande à la main ne fait un `pull` que si
+   `git -C /root/rd diff --quiet HEAD origin/main -- jarvis-os/openbot jarvis-os/nod` (après un `fetch`) ; sinon, et toujours pour un kit hors
+   d'`agents-maj` (Hermes), elle extrait le kit de main à part (`git -C /root/rd archive origin/main jarvis-os/<kit> | tar -x -C /root/kit-…`).
    **Sinon** (script du kit changé, Hermes, OCP, Claude Code) : la demande au serveur est écrite, pas envoyée : tout le plan (git pull de `/root/rd`, lancer le kit depuis
    `/root/rd`, contrôles, retour arrière) en une entrée numérotée de `docs/demandes-serveur-en-attente.md`, fusionnée ; puis la
    suite `prete` dans JARVIS, dont le texte lui dit quoi faire : « Ouvre la session Serveur JARVIS et écris : traite la demande
