@@ -337,6 +337,28 @@ try {
     const b = banc({opts: {claude: {ranger: faux, inventorier: faux, revoir: async () => ({ok: true, text: REVUE({})}), completer: async (a) => { appels.push(a); return {ok: true, text: '{"reponses": {}}'}; }}}});
     b.Sj.ajouter({titre: 'Sujet d’avant'}); await b.Sj.tic(); await b.Sj.attendre(); b.avance(10 * MIN); await b.Sj.tic(); await b.Sj.attendre();
     ok('0.191 le tour d’horloge demande les réponses des sujets d’avant par son propre appel, une seule fois', appels.length === 1 && /Sujet d’avant/.test(appels[0].prompt), String(appels.length)); }
+  /* ---------- 0.211.0 : le mail rangé le dit tout de suite (sans IA) ; la revue ne double pas le brouillon de l'Assistant ---------- */
+  { const alertes = [], BR = [], b = banc({opts: {pushMail: async (m) => { alertes.push(m); }, brouillonsAssistant: () => BR}}), tour = () => new Promise((r) => setImmediate(r));
+    b.Sj.brut().depuis = b.t() - H;
+    b.prets.ranger.push(NOUVEAU('Inscription à la cantine'));
+    const s1 = await b.Sj.rattacher(b.mail('a1', 'abababababab0101', 'Mairie <cantine@mairie-exemple.fr>', 'Inscription de janvier')); await tour();
+    ok('0.211 un mail qui ouvre un sujet : une alerte tout de suite, « Nouveau sujet », titre du sujet, expéditeur sans son adresse, objet, lien vers le sujet', alertes.length === 1 && alertes[0].title === 'Inscription à la cantine' && /^Nouveau sujet · Mail de Mairie : « Inscription de janvier »$/.test(alertes[0].body) && alertes[0].url === '/#voir-sujet-' + s1.id && alertes[0].tag === 'mail-a1', JSON.stringify(alertes));
+    const n = b.vus.ranger.length; await b.Sj.rattacher(b.mail('a2', 'abababababab0101', 'cantine@mairie-exemple.fr', 'Re: Inscription de janvier')); await tour();
+    ok('0.211 un mail d’un fil déjà suivi : l’alerte part sans aucun appel à Claude, et la revue reste prévue 20 minutes après', alertes.length === 2 && b.vus.ranger.length === n && /^Mail de cantine@mairie-exemple\.fr : « Re: Inscription de janvier »$/.test(alertes[1].body) && s1.revue.prochaine === b.t() + REVUE_APRES_MAIL_MS, JSON.stringify([alertes[1], b.vus.ranger.length]));
+    const x3 = b.mail('a3', 'abababababab0101', 'noreply@mairie-exemple.fr', 'Accusé de réception'); x3.auto = true; await b.Sj.rattacher(x3); await tour();
+    ok('0.211 un mail automatique est rangé, sans alerte', alertes.length === 2 && s1.journal.filter((e) => e.g === 'mail').length === 3, String(alertes.length));
+    await b.Sj.rattacher(b.mail('a2', 'abababababab0101', 'cantine@mairie-exemple.fr', 'Re: Inscription de janvier')); await tour();
+    ok('0.211 un mail déjà rangé ne réalerte pas', alertes.length === 2);
+    const x4 = b.mail('a4', 'cdcdcdcdcdcd0202', 'promo@boutique-exemple.fr', 'Soldes'); await b.Sj.rattacher(x4); await tour();
+    ok('0.211 un mail que le tri ignore : aucune alerte', alertes.length === 2);
+    BR.push({id: 'r-ob1', fil: 'abababababab0101', at: b.t() - 10 * MIN, objet: 'Re: Inscription de janvier', envoye: 0}, {id: 'r-vieux', fil: 'abababababab0101', at: b.t() - 3 * JOUR, objet: 'Ancien'}, {id: 'r-autre', fil: 'efefefefefef0303', at: b.t(), objet: 'Autre fil'});
+    b.avance(21 * MIN); b.prets.revoir.push(REVUE({})); await b.Sj.tic(); const p = (b.vus.revoir[0] || {}).prompt || '';
+    ok('0.211 la revue reçoit le brouillon récent de l’Assistant dans le fil du sujet, avec la consigne de ne pas en écrire d’autre ; ni le vieux ni celui d’un autre fil', /Brouillons déjà préparés par son Assistant \(OpenBot\) dans ces fils : n’écris AUCUN autre brouillon/.test(p) && /fil abababababab0101, le .* : « Re: Inscription de janvier » \(brouillon r-ob1\)/.test(p) && !/r-vieux|r-autre/.test(p), p.slice(0, 3000));
+  }
+  { const b = banc(); b.prets.ranger.push(NOUVEAU('Sans alerte'));
+    await b.Sj.rattacher(b.mail('z1', 'fafafafafafa0404', 'x@exemple.fr', 'Objet')); await new Promise((r) => setImmediate(r));
+    ok('0.211 sans pushMail (JARVIS_SUJETS_ALERTE_MAIL=0) : aucune alerte, et la notification de revue ne sert pas pour un mail', b.pushs.length === 0);
+  }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 try { fs.rmSync(dir, {recursive: true, force: true}); } catch { /* rien */ }
 process.stdout.write(out.join('\n') + '\n' + (fails ? fails + ' échec(s)' : 'Tout passe (' + out.length + ' vérifications).') + '\n');

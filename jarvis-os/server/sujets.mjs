@@ -1,4 +1,4 @@
-/* JARVIS OS 0.185.0 — LES SUJETS (8/12/2026). Un sujet = une affaire de sa vie menée de A à Z, pas un mail : la facture de la crèche,
+/* JARVIS OS 0.185.0 (0.211.0 : notification du mail rangé, brouillons de l'Assistant) — LES SUJETS (8/12/2026). Un sujet = une affaire de sa vie menée de A à Z, pas un mail : la facture de la crèche,
    l'échange sur les CESU et la commande des titres forment UN sujet ; un passeport à refaire, un prêt à racheter en sont d'autres.
    Défaut constaté : JARVIS et son Assistant traitaient chaque mail seul et levaient des alertes ; un sujet resté sans mail (un rachat
    de prêt à comparer, une démarche qu'il reporte) ne recevait plus ni recherche, ni relance, ni question.
@@ -82,7 +82,7 @@ export const SYS_REVUE = `Tu es JARVIS. Tu mènes UN sujet de la vie du proprié
 3. FAIS-LE TOI-MÊME, tout ce qui peut l'être sans lui :
    - une recherche web sérieuse (taux et offres du moment, prix, conditions, pièces exigées, démarche officielle, délais), avec la source et la date de chaque chiffre ; plusieurs sources quand un chiffre compte ;
    - une comparaison chiffrée, avec ta recommandation et pourquoi ;
-   - un brouillon Gmail prêt à partir (réponse, relance, réclamation, résiliation, demande de devis), dans le bon fil, écrit comme il écrit (relis un de ses mails envoyés pour le ton) ; jamais d'envoi ; s'il existe déjà un brouillon dans le fil, ne le double pas, dis qu'il est prêt ;
+   - un brouillon Gmail prêt à partir (réponse, relance, réclamation, résiliation, demande de devis), dans le bon fil, écrit comme il écrit (relis un de ses mails envoyés pour le ton) ; jamais d'envoi ; s'il existe déjà un brouillon dans le fil (ceux de son Assistant sont listés dans la demande), ne le double pas, dis qu'il est prêt ;
    - la liste des pièces demandées, avec pour chacune « déjà dans Papiers : <nom du fichier> » ou « manque : où l'obtenir, en combien de temps » ;
    - le geste exact qui lui reste, le plus petit possible : où, quoi, le texte prêt à coller, le lien officiel.
 4. PAS DE RÉPONSE INUTILE. Un accusé de réception, un « c'est traité », une confirmation : rien à répondre ; dis-le, n'écris pas de brouillon de politesse.
@@ -110,7 +110,7 @@ Termine par UN bloc \`\`\`json, et rien après :
 Tout ce qu'il lira (résumé, prochaine étape, propositions, réponses, phrase) s'adresse à lui : tutoie-le (« ton colis t'attend », « à toi d'aller le chercher »), jamais « il », « lui » ni « le propriétaire ».
 « propositions » : seulement ce qui attend SA réponse ou SON geste ; trois au plus ; aucune s'il n'a rien à faire. « notifier » : vrai seulement si quelque chose de neuf attend son geste ou sa réponse, ou si une date tombe sous 3 jours ; jamais pour dire que tu as regardé. « montant » : seulement une facture ou un paiement dû de ce sujet (jamais un crédit).`;
 
-export function createSujets({file, now = Date.now, log = () => {}, gmail, pilotage = {lire: async () => []}, claude, push = async () => [], actif = () => true, courrier = () => [], moi = () => '', commandes = {liste: () => [], marquer: () => ({ok: false})},
+export function createSujets({file, now = Date.now, log = () => {}, gmail, pilotage = {lire: async () => []}, claude, push = async () => [], pushMail = null, brouillonsAssistant = () => [], actif = () => true, courrier = () => [], moi = () => '', commandes = {liste: () => [], marquer: () => ({ok: false})},
   memoire = async () => '', echeancesLiees = async () => [], revuesJour = REVUES_JOUR, heuresCalmes = calme, heuresRoutine = avantRoutine, apresMail = REVUE_APRES_MAIL_MS}) {
   const VIDE = () => ({v: 1, sujets: [], vus: {}, amorce: {etat: 'jamais'}, jour: {ymd: '', n: 0}, dossiers: {}, cartes: {}, depuis: 0, limite: 0});
   let D = VIDE();
@@ -195,6 +195,18 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     return {sujet: s, nouveau};
   }
   /* un mail de la file du courrier {id, fil, de, objet, at} ; rend le sujet (ou null : rien à suivre) */
+  /* 0.211.0 (sa remarque du 19/12/2026 : « la notification qui m'indique les emails reçus, surtout le fait de les classer en sujet,
+     arrive tardivement » ; mesure nᵒ 34 : revue du sujet 3 h 10 après le mail en médiane, aucune notification de sujet en 7 jours) :
+     un mail rangé dans un sujet le dit tout de suite, sans attendre la revue et sans appel à Claude de plus (le fil connu ne coûte rien ;
+     le tri, quand il a lieu, est déjà fait). Pas pour un mail automatique (il entre dans la file sans réveiller personne). */
+  const alerterMail = (s, x, nouveau) => {
+    if (!pushMail || !s || !x || x.auto) return;
+    Promise.resolve().then(() => pushMail({title: LIGNE(s.titre, 60), body: (nouveau ? 'Nouveau sujet · ' : '') + 'Mail de ' + (LIGNE(x.de, 60) || 'quelqu’un') + ' : « ' + LIGNE(x.objet, 110) + ' »',
+      url: '/#voir-sujet-' + s.id, tag: 'mail-' + LIGNE(x.id, 40)})).catch(() => {});
+  };
+  /* 0.211.0 : les brouillons que l'Assistant d'OpenBot a déjà préparés dans les fils d'un sujet (deux jours) : la revue ne les double pas
+     (mesure nᵒ 34 : 3 fils en 7 jours avec un brouillon de chaque côté). */
+  const brouillonsDe = (s) => { try { return (brouillonsAssistant() || []).filter((b) => b && b.id && s.liens.fils.includes(String(b.fil || '')) && now() - (+b.at || 0) < 2 * JOUR).slice(-5); } catch { return []; } };
   function rattacher(x) {
     const id = String((x && x.id) || ''); if (!id) return Promise.resolve(null);
     if (D.vus[id] !== undefined) return Promise.resolve(S(D.vus[id]));
@@ -207,14 +219,14 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     const ligne = 'Mail de ' + LIGNE(x.de, 80) + ' : « ' + LIGNE(x.objet, 140) + ' »', ref = {fil, msg: id, de: LIGNE(x.de, 80)};
     const s = fil ? D.sujets.find((y) => y.liens.fils.includes(fil) && y.etat !== 'ecarte') : null;
     if (s) {   /* le fil est déjà celui d'un sujet : rien à demander à Claude */
-      rouvrir(s, 'un mail est arrivé dans un de ses fils'); noter(s, 'mail', ligne, ref); lier(s, {adresses: [de]}); vu(id, s.id); aRevoir(s, 'mail reçu', apresMail); sauver(); return s;
+      rouvrir(s, 'un mail est arrivé dans un de ses fils'); noter(s, 'mail', ligne, ref); lier(s, {adresses: [de]}); vu(id, s.id); aRevoir(s, 'mail reçu', apresMail); sauver(); alerterMail(s, x, false); return s;
     }
     if (D.sujets.some((y) => y.etat === 'ecarte' && y.liens.fils.includes(fil))) { vu(id, ''); sauver(); return null; }   /* un sujet qu'il a écarté : ses fils ne reviennent pas */
     let corps = '';
     try { const ms = ((await gmail.fil(fil)) || {}).messages || [], m = ms.find((y) => String(y.id) === id) || ms.filter((y) => !deLui(y) && !etiq(y).includes('DRAFT')).pop(); corps = TXT(m ? m.plaintextBody || m.snippet : '', 3000); } catch { corps = ''; }
     const r = await trier({entree: 'Canal : un mail reçu.\nDe : ' + LIGNE(x.de, 120) + '\nObjet : ' + LIGNE(x.objet, 200) + '\nReçu le : ' + jourDit(+x.at || now()) + '\nTexte :\n' + corps,
       ligne, g: 'mail', ref, liens: {fils: [fil], adresses: [de]}, origine: 'mail', dans: apresMail, raison: 'mail reçu'});
-    vu(id, r.sujet ? r.sujet.id : ''); sauver(); return r.sujet;
+    vu(id, r.sujet ? r.sujet.id : ''); sauver(); alerterMail(r.sujet, x, r.nouveau); return r.sujet;
   }
   /* ses mots, quel que soit le canal (la discussion de JARVIS, la voix, Siri, sa conversation avec OpenBot ou un de ses bots, une mission
      qu'il lance) : Claude dit si c'est un sujet déjà suivi, un sujet nouveau, ou une demande ponctuelle. `fait` = ce que l'assistant a
@@ -315,6 +327,8 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     if (s.reports) L.push('Il a reporté ce sujet ' + s.reports + ' fois (« plus tard »).');
     if (s.echeances.length) L.push('Dates du sujet : ' + s.echeances.map((e) => e.date + ' ' + e.quoi).join(' ; '));
     L.push('Fils Gmail liés : ' + (s.liens.fils.join(', ') || '(aucun : cherche-les)'), 'Correspondants : ' + (s.liens.adresses.join(', ') || '(à trouver)'));
+    { const bs = brouillonsDe(s); if (bs.length) L.push('Brouillons déjà préparés par son Assistant (OpenBot) dans ces fils : n’écris AUCUN autre brouillon dans ces fils ; relis celui-ci : s’il convient, dis qu’il est prêt (proposition « brouillon » avec son identifiant), sinon dis ce qu’il faut y changer.',
+      ...bs.map((b) => '- fil ' + LIGNE(b.fil, 24) + ', le ' + jourDit(+b.at) + ' à ' + hmParis(+b.at) + ' : « ' + LIGNE(b.objet, 120) + ' » (brouillon ' + LIGNE(b.id, 40).replace(/[^\w-]/g, '') + ')' + (b.envoye ? ', déjà envoyé' : ''))); }
     { const cs = cmdDe(s); if (cs.length) L.push('Dans JARVIS, lié à ce sujet : ' + cs.slice(0, 2).map((c) => 'commande « ' + LIGNE(c.titre || c.marchand || '', 60) + ' »' + (c.titre && c.marchand ? ' chez ' + LIGNE(c.marchand, 40) : '') + ', statut : ' + (CMD_DIT[c.statut] || c.statut || '?').toLowerCase() + (ymdOk(c.retraitJusqua) ? ', à retirer jusqu’au ' + c.retraitJusqua : '')).join(' ; ') + '.'); }
     const reps = s.props.filter((p) => p.etat !== 'attend' && p.etat !== 'remplacee').slice(-6);
     if (reps.length) L.push('', 'Ses réponses à tes propositions d’avant :', ...reps.map((p) => '- « ' + p.titre + ' » (' + p.genre + ') → ' + ({ok: 'fait ou d’accord', non: 'pas ça', plus_tard: 'plus tard', repondu: 'sa réponse'}[p.etat] || p.etat) + (p.reponse ? ' : ' + p.reponse : '') + ', le ' + jourDit(p.repLe || p.at)));
