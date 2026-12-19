@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ENVOYÉE (Claude, 19/12/2026, nuit, Paris, à « Serveur JARVIS 5 ») : demande nᵒ 34, MESURE en lecture seule : le délai d'un mail jusqu'à sa notification** — sa
+**FAITE (19/12/2026, 23 h 03, Paris, par « Serveur JARVIS 5 », lecture seule) : demande nᵒ 34, MESURE en lecture seule : le délai d'un mail jusqu'à sa notification** — sa
 remarque du 19/12 : « la notification qui m'indique les emails reçus, surtout le fait de les classer en sujet, arrive tardivement » ; son
 choix par QCM : mesurer avant de toucher au code. Délais prévus par le code : relevé 5 min (`guetteur.mjs`), lot d'OpenBot 15 min
 (`courrier.mjs`), revue du sujet 20 min après le mail (`sujets.mjs`), une notification de sujet au plus toutes les 20 h (`PUSH_SUJET_MS`).
@@ -24,6 +24,16 @@ OpenBot et la revue préparent-ils deux fois la réponse au même mail ; OpenBot
 - 7. Doublon de notification : notifications de JARVIS envoyées à la demande d'OpenBot par jour (nombre) ; réglage des notifications de
   fin de tour d'OpenBot (activé ou non).
 - Attendu en retour : un tableau par point (nombres, heures, durées), ce qui n'a pas pu être lu et pourquoi ; aucun changement.
+- **Résultat (7 jours, 0.210.0, `/opt/rd` à `17dac39`)** : relevé (recu − at) 15 mails, médiane 2,6 min, max 4,7 ; traitement par
+  OpenBot des mails écrits par quelqu'un : 12, médiane 15,7 min, max 19,3 (les automatiques, sans réveil depuis la 0.186.0 : jusqu'à
+  11 h 30) ; 0 jamais traité. Réveils `courrier-lot` 7 et `courrier` 4 en 7 jours (le courrier réveille bien OpenBot désormais).
+  **Mail rangé dans un sujet → revue suivante : 10, médiane 189 min, max 359 min** ; cause lue dans le code : un sujet revu il y a
+  moins de 6 h n'est pas revu pour un mail (`REVUE_MEME_SUJET_MS`, raison « mail reçu » hors de `reponse|bloque|demande`). Les 10 mails
+  rangés par un fil déjà connu (aucun par le tri, donc sans IA). Revues par jour : 2 à 11 (plafond 12 jamais atteint). **Aucune
+  notification de sujet (`pushLe`) en 7 jours.** Double travail : 3 fils avec un brouillon d'OpenBot et un de la revue à moins de 2 h.
+  Notifications de JARVIS demandées par OpenBot : 2 en 7 jours ; toutes notifications : 6 à 29 par jour. Quota de Gmail dépassé 2 fois
+  le 17/12 (« Units per minute per user ») ; 20 redémarrages de JARVIS en 7 jours. Pas lisibles : l'état du guetteur (en mémoire), le
+  détail des revues repoussées, le réglage des notifications de fin de tour d'OpenBot (dans sa base), la durée réelle de ses tours.
 
 **ENVOYÉE (Claude, 19/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `7bbbb18`, PR #562) : demande nᵒ 33, les mises à jour d'agents faites par le
 serveur (`agents-maj`)** — sa décision du 19/12 : son clic « Demander la mise à jour » dans JARVIS suffit. Un seul oui : il pose le minuteur,
