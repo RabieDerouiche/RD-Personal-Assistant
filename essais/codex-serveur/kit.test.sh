@@ -37,7 +37,7 @@ verif "Codex sans « remote-control » : refus, rien de posé" bash -c "[ \$(cat
 neuf; mkdir -p "$D"; printf '# Serveur JARVIS OS\n- règles de Claude\n' > "$D/CLAUDE.md"
 lancer installer
 verif "installation : réussie" code 0
-verif "unité : root, /root/serveur, « codex remote-control --no-daemon », CODEX_HOME de root, clés d'API retirées" bash -c "grep -qx 'User=root' '$U' && grep -qx 'WorkingDirectory=/root/serveur' '$U' && grep -qx 'ExecStart=/usr/bin/codex remote-control --no-daemon' '$U' && grep -qx 'Environment=CODEX_HOME=/root/.codex' '$U' && grep -q '^UnsetEnvironment=.*OPENAI_API_KEY.*CODEX_API_KEY' '$U'"
+verif "unité : root, /root/serveur, démon « codex remote-control start/stop » (socket de contrôle pour « pair »), CODEX_HOME de root, clés d'API retirées" bash -c "grep -qx 'User=root' '$U' && grep -qx 'WorkingDirectory=/root/serveur' '$U' && grep -qx 'Type=oneshot' '$U' && grep -qx 'RemainAfterExit=yes' '$U' && grep -qx 'ExecStart=/usr/bin/codex remote-control start' '$U' && grep -qx 'ExecStop=/usr/bin/codex remote-control stop' '$U' && ! grep -q 'no-daemon' '$U' && grep -qx 'Environment=CODEX_HOME=/root/.codex' '$U' && grep -q '^UnsetEnvironment=.*OPENAI_API_KEY.*CODEX_API_KEY' '$U'"
 verif "service activé par systemd, bubblewrap demandé" bash -c "grep -qx 'systemctl enable --now codex-rc' '$T/r/lance.log' && grep -qx 'apt-get install -y bubblewrap' '$T/r/lance.log'"
 verif "Codex n'a jamais vu la clé d'API de l'environnement" bash -c "! grep -q 'sk-fuite' '$T/cx.log' && grep -q 'CODEX_HOME=$T/r/root/.codex' '$T/cx.log'"
 verif "dossier partagé 700, AGENTS.md (600) et journal posés" bash -c "[ \$(stat -c %a '$D') = 700 ] && [ \$(stat -c %a '$D/AGENTS.md') = 600 ] && grep -q VERROU '$D/AGENTS.md' && [ -f '$D/journal-admin.md' ]"

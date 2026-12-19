@@ -39,7 +39,10 @@ etat() {
   dire "Connexion de root"; cx login status 2>&1 | grep -v WARNING | sed -E 's/(sk-|ey)[A-Za-z0-9._-]{8,}/[masqué]/g' || true
   dire "Service codex-rc"
   if [ -n "$SIMU" ]; then [ -f "$UNITE" ] && echo "unité posée" || echo "pas d'unité"
-  else systemctl is-active codex-rc 2>/dev/null || true; journalctl -u codex-rc -n 8 --no-pager 2>/dev/null | sed -E 's/(sk-|ey)[A-Za-z0-9._-]{8,}/[masqué]/g' || true; fi
+  else systemctl is-active codex-rc 2>/dev/null || true
+    cx app-server daemon version 2>/dev/null | grep -o '"status":"[a-z]*"' || echo "démon de Codex : pas de réponse"
+    [ -S "$(readlink -f /root/.codex/app-server-control/app-server-control.sock 2>/dev/null)" ] && echo "socket de contrôle : présente" || echo "socket de contrôle : absente (« pair » échouera)"
+    journalctl -u codex-rc -n 8 --no-pager 2>/dev/null | sed -E 's/(sk-|ey)[A-Za-z0-9._-]{8,}/[masqué]/g' || true; fi
   dire "Deux administrateurs"
   [ -f "$DOS/AGENTS.md" ] && echo "AGENTS.md : présent" || echo "AGENTS.md : absent"
   [ -f "$DOS/VERROU" ] && echo "verrou : PRIS ($(head -c 200 "$DOS/VERROU"))" || echo "verrou : libre"
@@ -80,19 +83,25 @@ User=root
 WorkingDirectory=/root/serveur
 Environment=CODEX_HOME=/root/.codex
 UnsetEnvironment=OPENAI_API_KEY CODEX_API_KEY OPENAI_BASE_URL
-ExecStart=/usr/bin/codex remote-control --no-daemon
-Restart=on-failure
-RestartSec=15
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/codex remote-control start
+ExecStop=/usr/bin/codex remote-control stop
+KillMode=control-group
+TimeoutStartSec=120
 [Install]
 WantedBy=multi-user.target
 UNIT
   lancer systemctl daemon-reload
+  # Le service peut tourner encore dans l'ancien mode (--no-daemon, sans socket de contrôle, où « pair » échoue) : on le relance.
+  if [ -z "$SIMU" ] && systemctl is-active -q codex-rc 2>/dev/null; then lancer systemctl stop codex-rc; fi
   lancer systemctl enable --now codex-rc
   [ -n "$SIMU" ] || sleep 8
   etat
   echo
   echo "Si le service est « active » et que le journal ne dit pas « connection is errored », le serveur doit apparaître dans"
-  echo "l'app ChatGPT, espace Codex. Sinon : « codex remote-control pair » (en root) affiche un code de liaison à courte durée."
+  echo "l'app ChatGPT, espace Codex. Pour relier l'iPhone : « codex remote-control pair » (en root) affiche un code de liaison à"
+  echo "courte durée, à taper dans l'app ChatGPT (Codex, appairer à la main au lieu du QR code)."
 }
 
 retirer() {
