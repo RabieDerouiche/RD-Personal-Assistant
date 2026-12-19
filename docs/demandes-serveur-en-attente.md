@@ -1,5 +1,30 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 19/12/2026, nuit, Paris, à « Serveur JARVIS 5 ») : demande nᵒ 34, MESURE en lecture seule : le délai d'un mail jusqu'à sa notification** — sa
+remarque du 19/12 : « la notification qui m'indique les emails reçus, surtout le fait de les classer en sujet, arrive tardivement » ; son
+choix par QCM : mesurer avant de toucher au code. Délais prévus par le code : relevé 5 min (`guetteur.mjs`), lot d'OpenBot 15 min
+(`courrier.mjs`), revue du sujet 20 min après le mail (`sujets.mjs`), une notification de sujet au plus toutes les 20 h (`PUSH_SUJET_MS`).
+Questions ouvertes : où le temps se perd en réel ; OpenBot est-il réveillé par le courrier (la nᵒ 12 du 8/12 n'en comptait aucun) ;
+OpenBot et la revue préparent-ils deux fois la réponse au même mail ; OpenBot passe-t-il aussi par la notification de JARVIS (doublon).
+- Règles : lecture seule, rien écrit hors de `/tmp/mesure` (effacé à la fin) ; base d'OpenBot en lecture seule ; jamais un objet, un
+  expéditeur ni un contenu de mail : des heures (Paris), des durées et des nombres seulement. Fenêtre : les 7 derniers jours.
+- 1. Repères : commit de `/opt/rd`, version servie.
+- 2. File du courrier (état `courrier` de JARVIS) : par entrée, `at` (mail), `recu` (entrée en file), `traiteLe`, `etat`, `auto`,
+  `importance` ; délais relevé (`recu − at`) et traitement (`traiteLe − recu`) : nombre, médiane, maximum ; entrées jamais traitées ;
+  `depuis`, `erreur`, `lotReveil`.
+- 3. Guetteur : son état (`tours`, `reveils`, `erreur`, `dernierTour`, `periode`) et, au journal de `jarvis`, les lignes « guetteur : »
+  et « courrier : » par jour (nombres ; erreurs et quota de Gmail).
+- 4. Routines d'OpenBot (mêmes sources que la nᵒ 12) : passages par raison (`horaire`, `canal`, `courrier`, `courrier-lot`, `jarvis`)
+  et par jour ; heure et durée de chaque `courrier-lot`.
+- 5. `sujets.json` : pour chaque entrée « mail » de l'histoire d'un sujet, l'heure de la revue suivante du même sujet (délai : nombre,
+  médiane, maximum) ; revues par jour face au plafond de 12 ; revues repoussées (heures calmes, heure avant une routine, plafond,
+  limite du forfait) si c'est lisible ; notifications de sujet par jour (`pushLe`) ; mails rangés par fil connu (sans IA) ou par le tri.
+- 6. Double travail : fils qui ont reçu un brouillon d'OpenBot (registre des brouillons du profil `courrier`) ET un brouillon de la revue
+  du sujet à moins de 2 h d'écart (nombre) ; si ce n'est pas lisible, le dire.
+- 7. Doublon de notification : notifications de JARVIS envoyées à la demande d'OpenBot par jour (nombre) ; réglage des notifications de
+  fin de tour d'OpenBot (activé ou non).
+- Attendu en retour : un tableau par point (nombres, heures, durées), ce qui n'a pas pu être lu et pourquoi ; aucun changement.
+
 **ENVOYÉE (Claude, 19/12/2026, 23 h, Paris, à « Serveur JARVIS 5 » ; main au commit `7bbbb18`, PR #562) : demande nᵒ 33, les mises à jour d'agents faites par le
 serveur (`agents-maj`)** — sa décision du 19/12 : son clic « Demander la mise à jour » dans JARVIS suffit. Un seul oui : il pose le minuteur,
 ensuite plus rien à faire pour OpenBot et Nod (version seule ; sinon la demande s'arrête et JARVIS dit pourquoi).
