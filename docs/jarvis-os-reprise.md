@@ -185,6 +185,10 @@ tâche planifiée ne joint jamais une autre session** (ni `send_message`, ni `li
 n'appelle jamais `confirm_repository_trust`. Si un refus le lui propose : elle s'arrête là, sans la carte, et le dit. Une session
 déjà verrouillée ne se déverrouille pas : on la remplace (`create_session`, puis tâche neuve, l'ancienne désactivée). Contrôle d'un
 passage : `get_trigger` (`last_run.status`) ; `ACCESS_DENIED` = session verrouillée.
+**Lancer un passage hors horaire** (19/12/2026) : `fire_trigger` **sans** `text` (avec `text`, la plateforme ouvre une session neuve,
+sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; pour une consigne du jour, une tâche ponctuelle
+(`create_trigger`, `run_once_at` à +5 min, `persistent_session_id` de la session quotidienne). Et ne pas écrire de suite
+« reportée à demain » avant de lancer : la session la respecte et s'arrête.
 
 1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
    le retard de chaque agent. **Aucune demande de mise à jour et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
