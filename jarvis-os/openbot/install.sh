@@ -22,13 +22,15 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.86.1
-OB_SHA512=pobUoofoz03+iNv9/TKziZqHxt1/+S7n/1PAbc72kt2HC55hYIPT4XvzDpJgG/DBuG/b3/fv1jK2bq46x0tCJQ==   # manifeste du 8/12/2026, vérifié le 8/12 (téléchargé, SHA-512 recalculé)
-# avant : 0.85.0, YvlvJPOLPQ3P5G1y0yS3K1RoOr+NEHNGkPxHVvudLTwCygh58cEeyEeUgJIz18c+MPxuJXcTXXUBKah5jIR9OA== (retour arrière : ces deux lignes)
+OB_VERSION=0.89.0
+OB_SHA512=0Zq4PwVrKevt3gy+hkHzy/cvQEBAlGxeYmRXXJuisE857KpkVOOIeopI/gNsUwsySYZC61eR1HTeCqmtPTCFkQ==   # manifeste du 13/12/2026, vérifié le 19/12 (téléchargé, SHA-512 recalculé)
+# avant : 0.86.1, pobUoofoz03+iNv9/TKziZqHxt1/+S7n/1PAbc72kt2HC55hYIPT4XvzDpJgG/DBuG/b3/fv1jK2bq46x0tCJQ== (retour arrière : ces deux lignes)
 # les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change ;
 # 0.85.0 comparée le 5/12 (dossier resources/hosting déplié sans lancer l'AppImage) : les 4 identiques à la 0.83.0 ; changent seulement
 # openbot.service (TimeoutStopSec 60 → 120), packages.txt (+ fonts-liberation) et leaseweb-bootstrap.sh (leurs serveurs, jamais lancé ici)
 # 0.86.1 comparée le 8/12 : tout le dossier resources/hosting identique à la 0.85.0 (diff -r)
+# 0.89.0 comparée le 19/12 : les 4 identiques ; changent seulement openbot-container et move-from-boat.sh, + pool-move-user-state.sh
+# (conteneur Docker et serveurs hébergés chez eux : appelés par aucun des 4 ni par openbot.service)
 RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc290cdf974016
 openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
 openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
