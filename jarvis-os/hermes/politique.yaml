@@ -122,6 +122,7 @@ auxiliary:
     enabled: false               # pas de relecture en tâche de fond sur le forfait
 
 plugins:
+  auto_apply: false  # Hermes 1.0.7 : la passerelle appliquait seule les mises à jour du catalogue ; le kit épingle
   entries:
     claude-subscription-directsdk-experimental:
       settings:

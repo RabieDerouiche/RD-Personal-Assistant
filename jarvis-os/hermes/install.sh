@@ -12,11 +12,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 # ---- versions figées (relues avant chaque changement : journal des versions d'Hermes, du plugin, de Claude Code)
-HERMES_VERSION=v0.23.3
-HERMES_COMMIT=caafe5389ae585ef77387a962aee05b1bcf17029            # tag v0.23.3 (19/11/2026)
-HERMES_INSTALLEUR_SHA256=c73dad4dcf7c9ecadb98578e28cc763d23d7be3fa1b513545319038795493214   # scripts/install.sh à ce commit
-PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v0.23.3 : commit 72eb3b8, v0.4.0
-PLUGIN_COMMIT=72eb3b87215e98d11cecfb26ca95b86be73b32de           # imposé à l'installation : le catalogue a avancé le 24/11/2026 (610da68), une installation neuve le suivait
+HERMES_VERSION=v1.0.7
+HERMES_COMMIT=364f6582025d4c9c85690e1030924699f175b02d            # tag v1.0.7 (relu le 19/12/2026 ; son pyproject dit 1.0.6)
+HERMES_INSTALLEUR_SHA256=4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c   # scripts/install.sh à ce commit
+# avant : v0.23.3, caafe5389ae585ef77387a962aee05b1bcf17029, c73dad4dcf7c9ecadb98578e28cc763d23d7be3fa1b513545319038795493214 (retour arrière : ces trois lignes)
+PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.0.7 : commit 6e95f2c, v0.5.5 (avant : 72eb3b8, v0.4.0)
+PLUGIN_COMMIT=6e95f2cbbd02617fecf21ffdd85e635cf18b7887           # celui du catalogue de la 1.0.7 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; un plugin déjà posé n'est pas réinstallé
 PLUGIN_ID=claude-subscription-directsdk-experimental
 CLAUDE_CODE_VERSION=2.1.330
 SEUIL_FORFAIT=85                                                   # garde du forfait partagé (son choix du 23/11/2026)
@@ -84,7 +85,12 @@ dire "Telegram (installé maintenant : rien ne s'installe ensuite pendant que le
 comme_hermes hermes pm install --extra messaging | tail -1
 
 dire "Plugin de l'abonnement Claude ($PLUGIN_CATALOGUE, épinglé par le catalogue d'Hermes)"
-[ -d "$HH/plugins/$PLUGIN_ID" ] || comme_hermes hermes plugins install "$PLUGIN_CATALOGUE" --ref "$PLUGIN_COMMIT" | tail -2
+plugin_rev=$(python3 -I -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get(sys.argv[2],{}).get("revision",""))
+except Exception: print("")' "$HH/plugins/.install-metadata.json" "$PLUGIN_ID")
+if [ ! -d "$HH/plugins/$PLUGIN_ID" ]; then comme_hermes hermes plugins install "$PLUGIN_CATALOGUE" --ref "$PLUGIN_COMMIT" | tail -2
+elif [ "$plugin_rev" != "$PLUGIN_COMMIT" ]; then echo "Plugin à ${plugin_rev:-?} : remis au commit épinglé $PLUGIN_COMMIT"
+  comme_hermes hermes plugins install "$PLUGIN_CATALOGUE" --force --ref "$PLUGIN_COMMIT" | tail -2; fi
 comme_hermes hermes plugins enable "$PLUGIN_ID" | tail -1
 
 dire "Claude Code $CLAUDE_CODE_VERSION pour $U (séparé de celui de JARVIS)"

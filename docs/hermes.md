@@ -24,7 +24,7 @@ nouveau n'était noté dans Pilotage ; c'est sa décision de faire l'essai quand
 ## L'abonnement Claude dans Hermes : ce qui est permis (vérifié le 23/11/2026)
 
 - (certain) Le plugin « Claude Subscription DirectSDK (Experimental) » est publié par Nous Research
-  (catalogue officiel d'Hermes, v0.4.0, commit `72eb3b8`). Il lance le vrai Claude Code (`claude -p`), un
+  (catalogue officiel d'Hermes, v0.4.0, commit `72eb3b8` ; épinglé à `6e95f2c`, v0.5.5, par le catalogue d'Hermes 1.0.7, depuis le 19/12/2026 ; la 1.0.7 met à jour seule les plugins par défaut : `plugins.auto_apply: false` dans les politiques, et `install.sh` remet au commit épinglé un plugin qui en diffère). Il lance le vrai Claude Code (`claude -p`), un
   processus par requête (environ 250 Mo chacun), sans aucun de ses outils (`--tools ''`), et se présente
   sous son vrai nom (`hermes-agent`). Sa doc dit : « review build, not a full-parity or
   production-readiness claim ».
@@ -54,7 +54,7 @@ nouveau n'était noté dans Pilotage ; c'est sa décision de faire l'essai quand
 | Quoi | Où |
 |---|---|
 | Utilisateur | `hermes` (système, sans shell, sans sudo, `/home/hermes` en 0700) |
-| Hermes v0.23.3 | `/home/hermes/.hermes/hermes-agent` (commit `caafe53`), outils de son gestionnaire (Python 3.14, Node, ffmpeg) dans `/home/hermes/.hermes/tools` ; environ 3 Go en tout |
+| Hermes v1.0.7 au kit depuis le 19/12/2026 (v0.23.3, `caafe53`, avant ; le serveur suit la demande nᵒ 37) | `/home/hermes/.hermes/hermes-agent` (commit `364f658`), outils de son gestionnaire (Python 3.14, Node, ffmpeg) dans `/home/hermes/.hermes/tools` ; environ 3 Go en tout |
 | Données d'Hermes | `/home/hermes/.hermes` : `config.yaml` (le sien), `.env` (0600 : jeton du bot), `memories/`, `sessions/`, `logs/` |
 | Claude Code d'Hermes | `/home/hermes/.local/lib/claude-code` (2.1.330, séparé de celui de JARVIS) ; connexion dans `/home/hermes/.claude` |
 | Politique (root) | `/etc/hermes/config.yaml` (copie de `politique.yaml`), `/etc/hermes/.env` (identifiant Telegram autorisé, interdictions) |

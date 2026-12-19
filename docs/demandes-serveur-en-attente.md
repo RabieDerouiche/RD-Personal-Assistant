@@ -1,3 +1,25 @@
+**ÉCRITE, PAS ENVOYÉE (Claude, 20/12/2026, Paris) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
+
+- *Pourquoi* : Hermes v1.0.7 est sortie ; le kit (`jarvis-os/hermes/install.sh`) est épinglé dessus (`364f658`, installeur
+  vérifié par son empreinte, plugin de l'abonnement `6e95f2c`, celui du catalogue de la 1.0.7). Relu : mêmes commandes, clés,
+  `jobs.json` ; l'installeur n'ouvre aucun hôte ni sudo nouveau. Banc `portail` en installation réelle. Hermes principal est
+  arrêté : ne pas le relancer.
+- *Quand* : pas pendant un passage de `hermes-portail` (`systemctl list-timers 'hermes-portail*'`, aucune unité
+  `hermes-portail*` active), pas dans l'heure d'une routine.
+- *Avant* : `hermes-portail etat` ; version installée ; copie :
+  `tar -C /home/hermes-portail -czf /root/hermes-portail-avant-1.0.7.tgz --exclude=hermes/tools --exclude=hermes/hermes-agent hermes .claude`
+  et `cp -a /etc/hermes-portail /root/etc-hermes-portail-avant-1.0.7`.
+- *Faire* (root, depuis `/root/rd`) : `git -C /root/rd pull --ff-only` puis `bash /root/rd/jarvis-os/hermes/portail/install.sh`.
+- *Contrôle* : la version montre `364f658` ; `hermes config check` (en hermes-portail) ; plugin `6e95f2c` (« remis au commit
+  épinglé » attendu dans la sortie : le serveur a `72eb3b8`) et activé ; `hermes plugins auto-update` dit `off` ;
+  `hermes-portail etat` ; un essai en lecture seule sur la feuille de temps, adresse lue sur place
+  (`hermes-portail essai "$(sed -n 's/^adresse=//p' /etc/hermes-portail/cra.conf)"`), rien de saisi ni soumis.
+- *Retour arrière* (si un contrôle échoue) : `git -C /root/rd checkout 7bbbb18 -- jarvis-os/hermes` (le kit d'avant, entier),
+  `bash /root/rd/jarvis-os/hermes/portail/install.sh`, remettre la copie (tar et `/etc/hermes-portail`), puis
+  `git -C /root/rd checkout HEAD -- jarvis-os/hermes`. Les réglages passés en version 59 ne relisent pas en 0.23.3 :
+  c'est la copie qui les remet.
+- *Attendu en retour* : la sortie de chaque contrôle, et la fin de l'essai (« Résultat : … »).
+
 # Demandes au serveur en attente
 
 **ENVOYÉE (Claude, 20/12/2026, Paris, à « Serveur JARVIS 5 » ; main après la PR #568) : demande nᵒ 36, Serveur Codex, appairage de l'iPhone par code** (voie retenue plutôt qu'une connexion SSH depuis l'app ChatGPT ; raisons : skill `codex-serveur`). Étape 0 : `git -C /root/rd pull --ff-only`. Lectures : état et journal de `codex-rc`, `codex --version`, `codex login status`, aide de `codex remote-control pair`. Modification, sous le verrou commun : `codex-rc` relancé s'il est inactif ou « errored » ; `codex remote-control pair` en root, code montré au propriétaire, tapé dans l'app ChatGPT (Codex, ajouter un ordinateur, appairer à la main) ; si `pair` refuse (mode `--no-daemon` ou autre), erreur rendue et arrêt, sans toucher à l'unité ni au kit. Contrôle : ligne d'appairage au journal, serveur visible sur l'iPhone. Retour arrière : appareil retiré dans l'app ChatGPT ; `systemctl stop codex-rc`.
@@ -54,6 +76,13 @@ ensuite plus rien à faire pour OpenBot et Nod (version seule ; sinon la demande
   d'OpenBot est déjà « prête » dans JARVIS : OpenBot 0.89.0 installée, `systemctl is-active openbot`) ; sinon « rien à faire ».
 - *Retour arrière* : `bash /root/rd/jarvis-os/agents/agents-maj-installer.sh retirer` (une installation ratée revient seule à la version d'avant).
 - *Attendu en retour* : la sortie de chaque contrôle.
+- **FAITE le 19/12/2026, 22 h 46 → 22 h 55 (Paris), avec son oui** (compte rendu lu par `list_events`) : JARVIS `b5a86d3` → `17dac39`
+  (redémarré, 0 erreur), `agents-maj` posé, minuteur actif, `/root/rd` propre, dossier lisible par jarvis. **Premier passage : OpenBot
+  0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul** (`ok: true` pour les deux). Contrôles d'après : OpenBot actif,
+  plafond 2500M, droits ✓, garde `success`, 7 consignes à jour ; Nod : `nod-ocp` actif, 6 conteneurs sains (`nod-server:0.11.1`), les
+  mêmes 4 routines. Écarts : aucune ligne de notification au journal juste après (le premier tour de `versions` vient 30 min après le
+  démarrage : à revoir) ; « versions : OpenBot : fetch failed » au journal (déjà vu avant : le regard sur les sorties d'OpenBot échoue
+  depuis le serveur) ; OpenBot 0.92.0 déjà sortie. Le serveur n'écrit rien dans le dépôt : ses comptes rendus se lisent par `list_events`.
 **ÉCRITE, PAS ENVOYÉE (tâche quotidienne « Mises à jour des agents », 19/12/2026, Paris ; PR #560 pour OpenBot, PR Nod juste après) : demande groupée nᵒ 32, OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1.** **Remplacée le 19/12 au soir par l'installation faite par le serveur (nᵒ 33, `agents-maj`)** : il n'a rien à taper ; garder ce plan pour un retour à la main.
 - Quand : hors de l'heure qui précède une routine (OpenBot : Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, Bilan lundi 8 h 50 ; Nod : Prix suivis dimanche 9 h, Veille IA 9 h 10 certains jours, Jeux ailleurs 18 h 20, Sorties jeudi 19 h) ; aucun passage d'OpenBot ni de Nod en cours.
 - Étape 0 : `git -C /root/rd pull --ff-only` (si `/root/rd` est détaché : `fetch` puis `checkout main`) ; `/opt/rd` et redémarrage de JARVIS seulement s'il est en retard sur main (`sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`). Tout se lance depuis `/root/rd`, jamais depuis `/opt/rd`.

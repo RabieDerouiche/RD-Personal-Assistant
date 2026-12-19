@@ -101,7 +101,12 @@ if [ -z "$manque" ]; then echo "Navigateur : toutes ses bibliothèques sont là.
 else echo "Navigateur : bibliothèques encore absentes : $manque"; echo "Il ne démarrerait pas : arrêt."; exit 1; fi
 
 dire "Plugin de l'abonnement Claude et Claude Code $CLAUDE_CODE_VERSION (les siens, séparés des autres)"
-[ -d "$HH/plugins/$PLUGIN_ID" ] || comme hermes plugins install "$PLUGIN_CATALOGUE" --ref "$PLUGIN_COMMIT" | tail -2
+plugin_rev=$(python3 -I -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get(sys.argv[2],{}).get("revision",""))
+except Exception: print("")' "$HH/plugins/.install-metadata.json" "$PLUGIN_ID")
+if [ ! -d "$HH/plugins/$PLUGIN_ID" ]; then comme hermes plugins install "$PLUGIN_CATALOGUE" --ref "$PLUGIN_COMMIT" | tail -2
+elif [ "$plugin_rev" != "$PLUGIN_COMMIT" ]; then echo "Plugin à ${plugin_rev:-?} : remis au commit épinglé $PLUGIN_COMMIT"
+  comme hermes plugins install "$PLUGIN_CATALOGUE" --force --ref "$PLUGIN_COMMIT" | tail -2; fi
 comme hermes plugins enable "$PLUGIN_ID" | tail -1
 if [ "$(comme "$CC/node_modules/.bin/claude" --version 2>/dev/null | cut -d' ' -f1)" != "$CLAUDE_CODE_VERSION" ]; then
   comme mkdir -p "$CC"
