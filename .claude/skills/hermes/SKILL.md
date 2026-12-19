@@ -40,6 +40,8 @@ Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail,
 
 JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0). On ne l'installe qu'après relecture : version et empreinte de l'installeur figées dans `jarvis-os/hermes/install.sh`, banc, puis la skill `serveur-jarvis`.
 
+**Kit au 19/12/2026 : Hermes v1.0.7** (`364f658`, plugin `6e95f2c`), au lieu de v0.23.3 ; relu (commandes, clés, `jobs.json`, installeur sans hôte ni sudo nouveaux), banc `portail` en installation réelle. Les réglages passent de la version 54 à 59 au premier lancement : un retour à la 0.23.3 reprend la copie faite avant (demande nᵒ 37, `docs/demandes-serveur-en-attente.md`). Deux pièges de la 1.0.7 tenus par le kit : la passerelle met à jour seule les plugins (`plugins.auto_apply`, actif par défaut ; coupé dans les deux politiques, contrôlé au banc) ; un plugin déjà posé n'était pas remis au commit épinglé (`install.sh` le réinstalle avec `--force --ref` quand sa révision diffère). Pas installée par `agents-maj` (liste fermée : OpenBot et Nod).
+
 ## Garde-fous
 
 - La clé du coffre ne vit qu'en mémoire (jarvis-coffre) ; il la saisit dans Termius. Jamais d'identifiant du portail par une session.

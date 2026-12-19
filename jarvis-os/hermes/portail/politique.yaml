@@ -109,6 +109,7 @@ auxiliary:
     enabled: false
 
 plugins:
+  auto_apply: false
   entries:
     claude-subscription-directsdk-experimental:
       settings:

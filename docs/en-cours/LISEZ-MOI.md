@@ -16,11 +16,15 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`, branche `claude/amazing-davinci-sy2hdx`)** — sa décision :
-son clic dans JARVIS suffit. Minuteur root de 15 min : une demande « prête » d'OpenBot ou de Nod est installée si le kit n'a changé que
-sur ses lignes de version figée (valeur sans code) et des commentaires ; retour arrière seul ; résultat notifié par JARVIS. Bancs
-`agents-maj` 23 et `versions` 27 verts. Reste : la demande nᵒ 33 (pose du minuteur), envoyée le 19/12 à 23 h, son
-compte rendu, puis le premier passage réel (OpenBot 0.89.0, dès sa suite « prête »).
+**Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
+premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :
+voir une notification de résultat dans JARVIS (pas encore vue au journal) ; le regard sur les sorties d'OpenBot (« fetch failed ») ;
+OpenBot 0.92.0 sortie.
+
+**Hermes du portail v0.23.3 → v1.0.7 (20/12/2026)** — kit épinglé (`364f658`, plugin `6e95f2c`), deux pièges de la 1.0.7 tenus
+(mise à jour auto des plugins coupée ; plugin déjà posé remis au commit épinglé), banc `portail` 221 vert (à la reprise). Reste :
+envoyer la demande nᵒ 37 à « Serveur JARVIS 5 » (copie, installation, essai en lecture seule, retour arrière), puis la suite
+`hermes` dans JARVIS.
 
 **Tâche quotidienne « Mises à jour des agents » réparée (19/12/2026, branche `claude/amazing-davinci-sy2hdx`)** — Aucun passage
 du 9 au 19/12 : la session « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`) avait accepté la carte « appareil de
