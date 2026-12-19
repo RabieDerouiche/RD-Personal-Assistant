@@ -105,6 +105,26 @@ vraie routine avec le navigateur.
 - 2/12/2026, 17 h 37 : cache du pont passé à `1h` sur le serveur (`install.sh` 44 s, contrôles bons). Le pont reçoit
   `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
 
+- 19/12/2026 : **Mise à jour 0.11.1** (0.10.9 → 0.11.1, demandée dans JARVIS le 8/12 pour la 0.10.10 ; pas traitée avant le 19/12,
+  réveils de la tâche quotidienne refusés), relue par la tâche quotidienne. 204 commits (`nod-v0.10.9..nod-v0.11.1`, commit `ce67fab`).
+  Installation auto-hébergée : `deployment/self-host` change peu (Dockerfile en trois étapes, dépendances copiées par
+  `engine-dependencies.mjs` ; `check.mjs` ; `install.sh` affiche l'origine seule) ; `compose.yaml` inchangé ; le relais Docker
+  (`docker-proxy.mjs`) **resserre** les règles (variables d'environnement vides exigées partout) et admet un genre de conteneur de plus,
+  les « bots » (utilisateur `uid:1003`, cinq variables imposées, dossier de travail du fil) ; rien de privilégié. Réglages posés par le
+  kit toujours lus (`NOD_ANALYTICS_ENABLED`, `NOD_FEEDBACK_ENABLED`, `NOD_TRACES_URL`, `NOD_ONBOARDING_EMAIL_URL`, mémoires,
+  `NOD_IMAGE_TAG`, `LLM_PROVIDER compatible`, `LLM_MODEL`, `OPENAI_COMPATIBLE_BASE_URL`) ; les nouveaux événements de statistiques
+  (`$ai_generation`…) passent par le même interrupteur (`analyticsEnabled`, coupé). Hôtes nouveaux dans le code : ceux des
+  fournisseurs déjà connus et `raw.githubusercontent.com` (import d'une skill depuis un lien qu'il envoie). À savoir : un seul modèle
+  pour « les routines et ce que Nod lance seul » (deux réglages fondus en un : vérifier après l'installation que les routines restent
+  sur Sonnet) ; des « helpers » (bots) avec leurs propres fils, mémoire et dossiers, rien de créé sans lui ; une skill apprise
+  enregistrée seulement s'il le demande ; consommation de jetons annoncée en baisse (−32 %, mesure de l'éditeur, pas chez lui) ;
+  Claude par l'abonnement via Claude Code en local possible (pas utilisé : le pont OCP reste). **Banc 24 sur 24** sur la 0.11.1.
+  Au banc seulement, le relais de la session refuse les archives de GitHub (`github.com/…/archive`, `codeload.github.com`) : rtk pris
+  précompilé (vérifié par son sha256, licence prise par git) et copie des voix locales sautée (`copySpeechSources`) ; images de base
+  par `mirror.gcr.io` à la même empreinte, autorité du relais et Debian en HTTPS. Le banc lui-même corrigé : sa sonde du pont prenait
+  l'image `node` sur Docker Hub (429 : sortie vide, faux échec), elle la prend désormais sur le miroir, même empreinte.
+  Sur le serveur : demande nᵒ 32.
+
 - 7/12/2026 : **Mise à jour 0.10.9** (0.10.6 → 0.10.9, demandée dans JARVIS le 6/12), relue par la tâche quotidienne.
   **Sur le serveur le 7/12 à 18 h 40** (`nod/install.sh`, code 0 en 305 s, commit `3f8fcd7`) : services en marche, les mêmes
   4 routines aux mêmes horaires (Prix suivis toujours en pause), jeton de JARVIS accepté à 18 h 40 ; la routine « Veille IA »

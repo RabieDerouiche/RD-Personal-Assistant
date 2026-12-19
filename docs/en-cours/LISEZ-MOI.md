@@ -24,7 +24,9 @@ serveur (`docs/jarvis-os-reprise.md`). Nouvelle session « Mises à jour des age
 `trig_01TtXC3Q1DVKaEbSBdhiS8ER` (9 h 40, Paris) ; réveil planifié prouvé le 19/12 à 21 h 34 (« ok réveil », SUCCEEDED) ; pas encore vu :
 un passage réel avec `jarvis_versions` (premier : 20/12 9 h 40) ; l'ancienne tâche
 (`trig_011pK7sqZVh9cgKwpKsBXQRF`) désactivée ; le rappel périmé « Compte rendu de la demande nᵒ 23 » (même refus chaque jour)
-désactivé. En attente dans JARVIS : OpenBot (demandée le 9/12) et Nod (8/12), reprises au prochain passage.
+désactivé. Premier passage réel le 19/12 au soir (lancé hors horaire) : **OpenBot 0.89.0** (PR #560) et **Nod 0.11.1** (banc 24 sur 24)
+relus et fusionnés dans les kits ; **demande nᵒ 32 écrite** (`docs/demandes-serveur-en-attente.md`), à lancer par lui dans « Serveur
+JARVIS » ; suites `prete` dans JARVIS. Hermes reste reporté (janvier). Veille IA : aucun point pris ce soir ; le prochain, le plus ancien.
 
 **Note de frais du forfait mobile (0.208.0, 18/12/2026, Claude ; branche `claude/upbeat-hypatia-t566mk`)** — Sorte `mobile` de hermes-portail : rien n'est tenté avant le mail qui annonce la facture, puis la facture est prise sur l'espace client, comme celle de la box. Bancs `portail`, `jours` et `travail` verts (vus rouges avant). Reste : la demande nᵒ 31 au serveur, envoyée le 18/12 (`docs/demandes-serveur-en-attente.md`), son identifiant enregistré par lui dans Termius, l'essai de connexion (second facteur inconnu), puis la première note « à valider ».
 
