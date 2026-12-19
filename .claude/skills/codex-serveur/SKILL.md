@@ -5,9 +5,10 @@ description: Tenir « Serveur Codex » (depuis le 17/12/2026) — Codex (ChatGPT
 
 # Serveur Codex
 
-**Rôle (au 17/12/2026 ; pas encore en service)** : le pendant de « Serveur JARVIS » pour Codex. Codex tourne sur le serveur, en
-root, dans `/root/serveur` ; `codex remote-control` (CLI 0.178.0, expérimental) le signale au compte ChatGPT de root, et le serveur
-doit apparaître dans l'espace Codex de l'app ChatGPT. Sur l'abonnement ChatGPT de root, jamais une clé d'API.
+**Rôle (installé le 17/12/2026 à 22 h 38 ; liaison de l'iPhone pas encore vérifiée au 19/12)** : le pendant de « Serveur JARVIS »
+pour Codex. Codex tourne sur le serveur, en root, dans `/root/serveur` ; `codex remote-control` (CLI 0.178.0, expérimental) le
+signale au compte ChatGPT de root, et le serveur doit apparaître dans l'espace Codex de l'app ChatGPT. Sur l'abonnement ChatGPT de
+root, jamais une clé d'API.
 
 ## Où sont les pièces
 
@@ -25,14 +26,24 @@ doit apparaître dans l'espace Codex de l'app ChatGPT. Sur l'abonnement ChatGPT 
 - Mes sessions ne peuvent pas lui écrire (les messages entre sessions sont propres à Claude) : une demande pour lui s'écrit dans
   `docs/demandes-serveur-en-attente.md` (« à Serveur Codex »), il la lit dans `/root/rd` quand le propriétaire la lui nomme.
 - La connexion de root (`codex login --device-auth`) est à lui seul : ni partagée par `ia-partager`, ni copiée.
+- Le compte ChatGPT doit avoir la double authentification : sans elle, l'inscription du serveur est refusée (« HTTP 403
+  Multi-factor authentication required », vu le 17/12 ; le journal de `codex-rc` ne dit que « connection is errored »).
+- **Liaison de l'iPhone** : le serveur ne propose pas de QR code ; Serveur JARVIS lance `codex remote-control pair` (code de courte
+  durée, service en marche), puis, dans l'app ChatGPT (même compte et même espace de travail que `codex login status`), Codex,
+  ajouter un ordinateur, appairer à la main au lieu du QR code. Chemin décrit par un guide tiers (exe.dev, 31/10/2026), pas par
+  OpenAI : à confirmer au premier essai. Après une mise à jour de l'app, l'appairage peut sauter : on le refait.
+- **Pas de connexion SSH depuis l'app** (relu le 19/12/2026) : la doc d'OpenAI (« Remote connections ») fait ajouter un hôte SSH
+  depuis l'app de bureau (macOS, Windows), le téléphone passant par cette machine, qui doit rester allumée ; l'ajout SSH de l'app
+  iPhone existe mais des tickets ouverts le disent instable vers Linux (« The network connection was lost », amorçage fragile).
+  Il ouvrirait en plus un second accès root (une clé dans l'app, SSH à exposer), à côté de `codex-rc` qui n'ouvre aucun port.
 
 ## Ce qui n'est pas vérifié (à lire sur le serveur avant d'y croire)
 
-- Que l'app ChatGPT montre un hôte Linux lancé par la CLI : la doc d'OpenAI (« Remote connections », lue le 17/12/2026) ne cite que
-  l'app de bureau sur macOS et Windows ; la CLI a pourtant `remote-control start | stop | pair` (code de liaison manuel).
-  Essayé sans compte le 17/12 : le service démarre et cherche le relais (« connection is errored » sans connexion).
+- Que l'app ChatGPT montre le serveur : depuis le 17/12 à 22 h 38, le journal de `codex-rc` dit « This machine is available for
+  remote control as <nom de la machine> » ; la doc d'OpenAI (relue le 19/12) ne cite toujours que l'app de bureau sur macOS et
+  Windows. Ni la liste ni l'appairage par code n'ont encore été vus sur l'iPhone.
 - Le mode d'accord des commandes (chaque commande demandée sur le téléphone ?) et le bac à sable choisi pour root.
-- Le texte exact de `codex login status` (le kit attend « Logged in using ChatGPT »).
+- Vérifié le 17/12 : `codex login status` répond « Logged in using ChatGPT » (connexion de root en 600).
 
 ## Garde-fous
 
