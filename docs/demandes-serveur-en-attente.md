@@ -4,7 +4,7 @@
 
 **FAITE, échec (compte rendu de « Serveur JARVIS 5 », 20/12/2026, 0 h 42, Paris) : demande nᵒ 36.** Codex 0.178.0, « Logged in using ChatGPT », `codex-rc` actif sans redémarrage ; `codex remote-control pair` : « failed to connect to /root/.codex/app-server-control/app-server-control.sock (No such file or directory) » (service en `--no-daemon`, sans démon). Arrêt, rien changé ; `/root/rd` non tiré (docs seulement). Verrou pris et rendu, ligne au journal commun. Côté iPhone : l'onglet Codex montre « Configurer Codex » (connexion à l'app de bureau), le serveur n'y est pas listé. Suite : kit en mode démon, demande nᵒ 38.
 
-**ENVOYÉE (Claude, 20/12/2026, vers 0 h 30, Paris, à « Serveur JARVIS 5 » ; main après la PR #571) : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
+**FAITE (20/12/2026, 0 h 51, Paris, par « Serveur JARVIS 5 ») : demande nᵒ 37, Hermes du portail v0.23.3 → v1.0.7** (kit fusionné ; à envoyer à « Serveur JARVIS 5 » quand aucune de ses questions n'attend).
 
 - *Pourquoi* : Hermes v1.0.7 est sortie ; le kit (`jarvis-os/hermes/install.sh`) est épinglé dessus (`364f658`, installeur
   vérifié par son empreinte, plugin de l'abonnement `6e95f2c`, celui du catalogue de la 1.0.7). Relu : mêmes commandes, clés,
@@ -27,6 +27,13 @@
   (v0.23.3, plugin `72eb3b8`), puis remettre la copie (tar et `/etc/hermes-portail`). Les réglages passés en version 59 ne relisent pas en 0.23.3 :
   c'est la copie qui les remet.
 - *Attendu en retour* : la sortie de chaque contrôle, et la fin de l'essai (« Résultat : … »).
+- **FAITE le 20/12/2026, 0 h 43 → 0 h 51 (Paris), avec son oui** : `/root/rd` inchangé (`1d3a1fe`), kit extrait dans `/root/kit-hermes-1.0.7`,
+  copies `/root/hermes-portail-avant-1.0.7.tgz` (313 Mo) et `/root/etc-hermes-portail-avant-1.0.7`. `install.sh` code 0, « Plugin à 72eb3b8… :
+  remis au commit épinglé 6e95f2c… ». Contrôles : « Hermes Agent v1.0.7 · local 364f6582025d » ; `config check` « Config version: 59 ✓ » ;
+  plugin 0.5.5 activé, révision `6e95f2c` ; « Plugin auto-update: off » ; `hermes-portail etat` bon (coffre ouvert, clé en mémoire, Claude
+  relié, relais et règles réseau actifs) ; Hermes principal toujours arrêté. Essai en lecture seule sur la feuille de temps : 102 s, code 0,
+  connexion par le coffre du premier coup, rien créé, modifié ni soumis. Écart sans gravité : ce format d'essai n'écrit pas de ligne
+  « Résultat : … » (seulement Connexion, Page d'arrivée, « rien créé », Appris).
 
 **ENVOYÉE (Claude, 20/12/2026, Paris, à « Serveur JARVIS 5 » ; main après la PR #568) : demande nᵒ 36, Serveur Codex, appairage de l'iPhone par code** (voie retenue plutôt qu'une connexion SSH depuis l'app ChatGPT ; raisons : skill `codex-serveur`). Étape 0 : `git -C /root/rd pull --ff-only`. Lectures : état et journal de `codex-rc`, `codex --version`, `codex login status`, aide de `codex remote-control pair`. Modification, sous le verrou commun : `codex-rc` relancé s'il est inactif ou « errored » ; `codex remote-control pair` en root, code montré au propriétaire, tapé dans l'app ChatGPT (Codex, ajouter un ordinateur, appairer à la main) ; si `pair` refuse (mode `--no-daemon` ou autre), erreur rendue et arrêt, sans toucher à l'unité ni au kit. Contrôle : ligne d'appairage au journal, serveur visible sur l'iPhone. Retour arrière : appareil retiré dans l'app ChatGPT ; `systemctl stop codex-rc`.
 

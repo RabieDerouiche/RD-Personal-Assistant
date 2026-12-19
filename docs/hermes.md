@@ -54,7 +54,7 @@ nouveau n'était noté dans Pilotage ; c'est sa décision de faire l'essai quand
 | Quoi | Où |
 |---|---|
 | Utilisateur | `hermes` (système, sans shell, sans sudo, `/home/hermes` en 0700) |
-| Hermes v1.0.7 au kit depuis le 19/12/2026 (v0.23.3, `caafe53`, avant ; le serveur suit la demande nᵒ 37) | `/home/hermes/.hermes/hermes-agent` (commit `364f658`), outils de son gestionnaire (Python 3.14, Node, ffmpeg) dans `/home/hermes/.hermes/tools` ; environ 3 Go en tout |
+| Hermes v1.0.7 au kit depuis le 19/12/2026, installée pour hermes-portail le 20/12 (demande nᵒ 37 ; v0.23.3, `caafe53`, avant) | `/home/hermes/.hermes/hermes-agent` (commit `364f658`), outils de son gestionnaire (Python 3.14, Node, ffmpeg) dans `/home/hermes/.hermes/tools` ; environ 3 Go en tout |
 | Données d'Hermes | `/home/hermes/.hermes` : `config.yaml` (le sien), `.env` (0600 : jeton du bot), `memories/`, `sessions/`, `logs/` |
 | Claude Code d'Hermes | `/home/hermes/.local/lib/claude-code` (2.1.330, séparé de celui de JARVIS) ; connexion dans `/home/hermes/.claude` |
 | Politique (root) | `/etc/hermes/config.yaml` (copie de `politique.yaml`), `/etc/hermes/.env` (identifiant Telegram autorisé, interdictions) |

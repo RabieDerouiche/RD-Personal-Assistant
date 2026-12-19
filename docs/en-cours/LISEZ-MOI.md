@@ -21,10 +21,9 @@ premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 insta
 voir une notification de résultat dans JARVIS (pas encore vue au journal) ; le regard sur les sorties d'OpenBot (« fetch failed ») ;
 OpenBot 0.92.0 sortie.
 
-**Hermes du portail v0.23.3 → v1.0.7 (20/12/2026)** — kit épinglé (`364f658`, plugin `6e95f2c`), deux pièges de la 1.0.7 tenus
-(mise à jour auto des plugins coupée ; plugin déjà posé remis au commit épinglé), banc `portail` 221 vert (à la reprise). Reste :
-envoyer la demande nᵒ 37 à « Serveur JARVIS 5 » (copie, installation, essai en lecture seule, retour arrière), puis la suite
-`hermes` dans JARVIS.
+**Hermes du portail v1.0.7 installée (20/12/2026, demande nᵒ 37 faite)** — plugin `6e95f2c`, mise à jour auto des plugins coupée,
+essai en lecture seule sur la feuille de temps réussi. Copies de la 0.23.3 gardées dans `/root` (retour arrière : nᵒ 37). Reste : le
+prochain CRA réel (vendredi midi) en 1.0.7 ; `/root/rd` n'avance que par `agents-maj` (règle dans la reprise).
 
 **Tâche quotidienne « Mises à jour des agents » réparée (19/12/2026, branche `claude/amazing-davinci-sy2hdx`)** — Aucun passage
 du 9 au 19/12 : la session « Mises à jour des agents 2 » (`session_01JvDfx11nZMYCyZ2hs1FpMd`) avait accepté la carte « appareil de
