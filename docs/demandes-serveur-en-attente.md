@@ -1,5 +1,7 @@
 # Demandes au serveur en attente
 
+**ENVOYÉE (Claude, 20/12/2026, Paris, à « Serveur JARVIS 5 » ; main après la PR #568) : demande nᵒ 36, Serveur Codex, appairage de l'iPhone par code** (voie retenue plutôt qu'une connexion SSH depuis l'app ChatGPT ; raisons : skill `codex-serveur`). Étape 0 : `git -C /root/rd pull --ff-only`. Lectures : état et journal de `codex-rc`, `codex --version`, `codex login status`, aide de `codex remote-control pair`. Modification, sous le verrou commun : `codex-rc` relancé s'il est inactif ou « errored » ; `codex remote-control pair` en root, code montré au propriétaire, tapé dans l'app ChatGPT (Codex, ajouter un ordinateur, appairer à la main) ; si `pair` refuse (mode `--no-daemon` ou autre), erreur rendue et arrêt, sans toucher à l'unité ni au kit. Contrôle : ligne d'appairage au journal, serveur visible sur l'iPhone. Retour arrière : appareil retiré dans l'app ChatGPT ; `systemctl stop codex-rc`.
+
 **FAITE (20/12/2026, 0 h 17, Paris, par « Serveur JARVIS 5 ») : demande nᵒ 35, JARVIS 0.211.0** (PR #566 : le mail rangé dans un sujet
 notifié tout de suite, sans IA ; la revue lit les brouillons de l'Assistant). `/opt/rd` de `ea57cbe` à `72a8596`, redémarrage à
 23:17 UTC, 0.211.0 servie, service actif, journal sans exception, `JARVIS_SUJETS_ALERTE_MAIL` absent (notification active). Écart :
