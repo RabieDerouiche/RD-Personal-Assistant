@@ -74,6 +74,8 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
    `server/relier.mjs`. Routine : le texte dans le dépôt, puis il la recolle (libellés dans `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
 2. Nouvelle version d'OpenBot : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
    version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
+   Kit à la **0.89.0** depuis le 19/12/2026 (en service : 0.86.1 tant que la demande nᵒ 32 n'est pas faite) ; méthode sans lancer
+   l'AppImage (`unsquashfs`, tables du garde dans `app.asar`) : `docs/openbot.md`, « 19/12/2026 ».
 3. Sur le serveur : skill `serveur-jarvis`.
 
 ## Garde-fous (ne pas défaire sans son QCM)
@@ -91,7 +93,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 - Plusieurs agents dans la même app : possible, et depuis OpenBot 0.69.0 le connecteur JARVIS se donne agent par agent
   (Marketplace › JARVIS › Agents) ; **pas un mur** (même compte Unix, lecture partout, jeton lisible dans `openbot.db`) :
   `docs/openbot.md`, « Relecture d'OpenBot 0.84.0 ». Rien dans le Coffre (Vault) d'OpenBot : ni carte, ni identifiant.
-- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours en 0.86.1 ; en service sur le serveur depuis le 8/12 à 9 h 46, plafond relevé à 2500M le 8/12 (demande nᵒ 15) : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
+- **Tout agent crée une routine active pour un autre agent, sans carte** (OpenBot 0.84.0, toujours dans le code de la 0.89.0 ; en service sur le serveur depuis le 8/12 à 9 h 46, plafond relevé à 2500M le 8/12 (demande nᵒ 15) : `docs/openbot.md`, fin ; `create_routine` avec `agentId`) : les
   consignes l'interdisent, le garde des routines le signale. Jamais le jeton `courrier` à un bot qui lit le web ; l'Atelier reste
   en lecture seule, sans connecteur (`docs/openbot.md`, « Les bots spécialisés »).
 - **Ses webhooks passent par un hôte public qui coupe parfois la poignée de main TLS** (8/12/2026, un Réveil pas parti) : JARVIS
