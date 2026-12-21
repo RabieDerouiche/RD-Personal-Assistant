@@ -5,7 +5,7 @@ description: Tenir « Serveur Codex » (depuis le 17/12/2026) — Codex (ChatGPT
 
 # Serveur Codex
 
-**Rôle (installé le 17/12/2026 à 22 h 38 ; liaison de l'iPhone pas encore vérifiée au 19/12)** : le pendant de « Serveur JARVIS »
+**Rôle (installé le 17/12/2026 à 22 h 38 ; iPhone relié par code le 19/12, demande nᵒ 38, constaté le 21/12/2026)** : le pendant de « Serveur JARVIS »
 pour Codex. Codex tourne sur le serveur, en root, dans `/root/serveur` ; `codex remote-control` (CLI 0.178.0, expérimental) le
 signale au compte ChatGPT de root, et le serveur doit apparaître dans l'espace Codex de l'app ChatGPT. Sur l'abonnement ChatGPT de
 root, jamais une clé d'API.
@@ -36,7 +36,8 @@ root, jamais une clé d'API.
 - **Liaison de l'iPhone** : le serveur ne propose pas de QR code ; Serveur JARVIS lance `codex remote-control pair` (code de courte
   durée, service en marche), puis, dans l'app ChatGPT (même compte et même espace de travail que `codex login status`), Codex,
   ajouter un ordinateur, appairer à la main au lieu du QR code. Chemin décrit par un guide tiers (exe.dev, 31/10/2026), pas par
-  OpenAI : à confirmer au premier essai. Après une mise à jour de l'app, l'appairage peut sauter : on le refait.
+  OpenAI ; fait ainsi le 19/12/2026 (demande nᵒ 38, démon en 0.178.0) et constaté le 21/12 : l'iPhone est relié, le serveur
+  apparaît dans l'espace Codex. Après une mise à jour de l'app, l'appairage peut sauter : on le refait.
 - **Pas de connexion SSH depuis l'app** (relu le 19/12/2026) : la doc d'OpenAI (« Remote connections ») fait ajouter un hôte SSH
   depuis l'app de bureau (macOS, Windows), le téléphone passant par cette machine, qui doit rester allumée ; l'ajout SSH de l'app
   iPhone existe mais des tickets ouverts le disent instable vers Linux (« The network connection was lost », amorçage fragile).
@@ -44,9 +45,8 @@ root, jamais une clé d'API.
 
 ## Ce qui n'est pas vérifié (à lire sur le serveur avant d'y croire)
 
-- Que l'app ChatGPT montre le serveur : depuis le 17/12 à 22 h 38, le journal de `codex-rc` dit « This machine is available for
-  remote control as <nom de la machine> » ; la doc d'OpenAI (relue le 19/12) ne cite toujours que l'app de bureau sur macOS et
-  Windows. Ni la liste ni l'appairage par code n'ont encore été vus sur l'iPhone.
+- Qu'une commande lancée depuis l'iPhone aboutisse sur le serveur : l'appairage par code est fait et le serveur apparaît dans
+  l'app (21/12/2026), mais aucun travail n'y a encore été mené de bout en bout.
 - Le mode d'accord des commandes (chaque commande demandée sur le téléphone ?) et le bac à sable choisi pour root.
 - Vérifié le 17/12 : `codex login status` répond « Logged in using ChatGPT » (connexion de root en 600).
 
