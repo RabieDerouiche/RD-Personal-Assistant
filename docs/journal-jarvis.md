@@ -869,9 +869,32 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Banc** : `seg(213)` (scénario `veilleIA: 'versions'` de `donnees-fictives.js` : pile de 5 et non 8, carte groupée en tête, OpenBot dépassé dit en bas, veille d'avant, « Je le veux » et « C'est fait » sur le groupe, « Retenu » à 3 lignes, tuile ; mise en page mesurée à 430 et 375 px, « Comprend aussi » ouvert) ; vu rouge sur la page d'avant (« 8 à trancher », trois cartes Claude Code). `veille-ia.test.mjs` (8 contrôles), vus rouges avant correction.
 - **Reste** : une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille ; la version de Claude Code installée sur le serveur n'est pas connue de JARVIS.
 
-### 21/12/2026 — v17.27 (0.214.0), Veille IA : une version déjà installée ne se propose plus (Claude)
+### 21/12/2026 — v17.27 (0.214.0), Sujets : sujets réunis ou en groupe, fiche « Parcours », retour à la liste (Claude)
+
+- **Retour à la liste** : un geste qui règle le sujet ramène à la liste de tous les sujets, à l'endroit où il l'avait quittée (`versListe`, `SJ.listeY`). Ces gestes : un état, un rappel, sa réponse à la dernière proposition, « Oui, range-le », une réponse propre au sujet. S'il reste une autre proposition en attente sur un sujet encore ouvert, la fiche reste affichée (`ramene`). « ‹ Tous les sujets » revient aussi à cet endroit.
+- **Couleur et icône** : chaque sujet porte une couleur selon son urgence (`urg` : rouge pour bloqué, en retard ou date à deux jours ; ambre pour « à lui » ; violet pour « on attend quelqu'un » ; cyan pour « JARVIS s'en occupe » ; gris pour rangé ou « plus tard »). Il porte aussi une icône selon son thème : celui posé par le serveur, sinon deviné du titre et de l'objectif (`themeDe`, `THEME_RE`). Quatre icônes nouvelles : santé, travail, banque, assurance.
+- **Liste** :
+  - Les sujets d'un même groupe sont réunis dans un bloc à leur nom (`.sj-famille`), placé dans la rubrique du plus pressé d'entre eux.
+  - Ce que JARVIS a réuni seul est annoncé en tête, avec « Séparer » et « OK » (`.sj-reunion`).
+  - « Même affaire ? » montre les deux sujets, avec « Non, à part » et « Oui, réunir » (`.sj-doute`).
+  - Sous la pile « À statuer », « Tout accepter comme je le propose (n) » dit d'abord ce qui sera fait, puis statue tout en un geste (`#sj-lot`, `statuer-lot`).
+  - Les sujets avec un rappel à venir passent dans « Plus tard », replié.
+  - La tuile d'Espaces, la ligne de « Pour moi » et le signal comptent aussi les « même affaire ? ».
+- **Fiche « Parcours »** :
+  - En-tête à la couleur de l'urgence : grande icône du thème, état, titre, résumé, « Réglé quand ».
+  - Avancement en quatre étapes : Ouvert, Revu, l'étape du jour, Réglé (`.sj-parcours`, l'étape du jour pulse, sauf réduction des animations).
+  - Pastilles pour les dates, le montant, le rappel, le rythme, le groupe et le retard (`.sj-fait`).
+  - « Ce qui t'attend » regroupe la prochaine étape, les réponses propres au sujet, les propositions et tous les états en pastilles : En cours, J'attends une réponse, C'est à moi, Bloqué, Traité, Écarté, Rappelle-moi le… (demain, une semaine, un mois, ou un jour choisi).
+  - « Lié à ce sujet » ajoute les autres sujets du groupe et ce qui a été réuni (avec « Séparer »).
+  - « Réunir ou ranger avec… » cherche parmi ses sujets : « Même affaire » (`fusionner`) ou « Liés » (`grouper`, nom proposé : le groupe ou le thème).
+  - L'histoire devient une frise avec une icône par source ; les 8 dernières lignes, puis « Toute son histoire ».
+- **Maquette** : `MQS` tient les nouvelles routes comme le serveur (réunir, séparer, doute, grouper, rappel, statuer en lot, états `attend_lui` et `attend_tiers`). Nouveau scénario `__SCEN.registre = 'ensemble'` (`donnees-fictives.js`) : un groupe, une réunion faite seule, un « même affaire ? ».
+- **Banc** : `seg(214)` (8 contrôles, vus rouges sur la page d'avant : 10 échecs). Il couvre les couleurs et thèmes de la liste, le lot, la fiche « Parcours », le retour à la liste (dernière proposition, réponse à une question, « Traité »), le rappel et « Plus tard », le groupe, la réunion et « Séparer », « même affaire ? », « Réunir ou ranger avec… ». Mesures : rien ne dépasse, aucun bouton sous 44 px, aucun libellé coupé. Le segment 185 suit la nouvelle fiche : « Réglé quand », étape, pastilles, suivi, états en pastilles ; sa réponse à la question ramène à la liste, puis on rouvre le sujet. Captures relues : les pastilles de choix n'avaient pas de contour (le thème `theme-holo` l'effaçait), corrigé (`#view …`).
+- **Reste** : voir l'écran sur ses vrais sujets après la mise à jour du serveur ; l'affichage pour l'iPad n'est pas touché.
+
+### 21/12/2026 — v17.28 (0.215.0), Veille IA : une version déjà installée ne se propose plus (Claude)
 
 - **Pourquoi** : sa réponse au QCM de la 0.213.0 : qu'une version déjà installée ne soit plus proposée et que ce qu'elle couvre passe seul à « fait ».
-- **Page** (bloc Veille IA, « 0.214.0 ») : `instV` (la version installée servie dans `outils`) ; `piler` retire de la pile une ligne qu'elle couvre et la dit en bas (« déjà installée : … ») ; `lignesDe` ne la compte pas ; la fiche d'un point fermé d'office dit « Fait d'office · version … installée ».
+- **Page** (bloc Veille IA, « 0.215.0 ») : `instV` (la version installée servie dans `outils`) ; `piler` retire de la pile une ligne qu'elle couvre et la dit en bas (« déjà installée : … ») ; `lignesDe` ne la compte pas ; la fiche d'un point fermé d'office dit « Fait d'office · version … installée ».
 - **Banc** : `seg(213)`, scénario `veilleIA: 'installee'` (Nod 0.99 installée : 4 à trancher et non 5, dit en bas ; la 0.98 retenue dans « Déjà fait » avec sa raison) ; vu rouge sur la page d'avant.
 - **Reste** : Claude Code n'a pas de version connue de JARVIS : à cocher à la main.

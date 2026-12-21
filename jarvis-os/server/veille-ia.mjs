@@ -26,7 +26,7 @@
    pas). Ce qu'il veut est rendu à Claude Code par ligne (`voulues()` : la plus haute version, les autres dans `inclus`) ; un geste de l'app
    sur un groupe porte tous ses identifiants (`ids`) ; la notification compte une nouveauté par ligne ; Nod est prié de n'en rendre qu'un
    point (`contexte()`). L'écran regroupe de la même façon (index.html, « 0.213.0 »). Rien de plus n'est gardé sur le disque.
-   0.214.0 (sa réponse du 21/12/2026) : une version DÉJÀ INSTALLÉE (OpenBot, Nod, Hermes : la version du kit, `versions()`) ne se propose
+   0.215.0 (sa réponse du 21/12/2026) : une version DÉJÀ INSTALLÉE (OpenBot, Nod, Hermes : la version du kit, `versions()`) ne se propose
    plus : la notification ne la compte pas, l'état sert `installee` pour chaque outil (l'app la retire de la pile), Nod est prié de ne pas
    la rendre. Ce qu'il a retenu et qu'elle couvre passe seul à « fait » (`clore()`, à la lecture ; la raison dans `auto`), et Claude Code en
    garde la trace 14 jours (`fermees()` : les réglages propres d'une version ne s'installent pas avec elle). Un point qu'il remet à faire
@@ -80,7 +80,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
       if (m) { const vs = m[1].split(' ').filter((x) => /\d/.test(x)).map((x) => x.replace(/^v/, '')).sort(cmpV); return {cle: o.id + ':' + a, version: vs[vs.length - 1]}; }
     }
     return null; };
-  /* 0.214.0 : la version installée d'un de ses outils (« 0.11.1 »), quand JARVIS la connaît ; une ligne qu'elle couvre (version ≤) */
+  /* 0.215.0 : la version installée d'un de ses outils (« 0.11.1 »), quand JARVIS la connaît ; une ligne qu'elle couvre (version ≤) */
   const instDe = (outilId) => { let vs = []; try { vs = versions() || []; } catch { vs = []; }
     const v = vs.find((x) => x && x.id === outilId), i = v && typeof v.installee === 'string' ? v.installee.trim().replace(/^v/, '') : ''; return /^\d+(?:\.\d+)*$/.test(i) ? i : ''; };
   const couvertePar = (l, outilId) => { const i = l ? instDe(outilId) : ''; return i && cmpV(i, l.version) >= 0 ? i : ''; };
@@ -130,7 +130,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     V.passages = [passage, ...V.passages].slice(0, MAX_PASSAGES); V.demande = null; sauver();
     if (points.length) {
       /* 0.213.0 : une nouveauté par ligne de versions (Claude Code 2.1.335 et 2.1.337 : une seule) */
-      /* 0.214.0 : une version déjà installée ne compte pas (et un passage qui n'a qu'elles ne notifie pas) */
+      /* 0.215.0 : une version déjà installée ne compte pas (et un passage qui n'a qu'elles ne notifie pas) */
       const neufs = points.filter((p) => !installeePt(p)), ae0 = passage.aEssayer != null ? points[passage.aEssayer] : null;
       const top = (ae0 && neufs.includes(ae0) ? ae0 : neufs[0] || {}).titre, sm = neufs.filter((p) => p.majeure), nv = neufs.filter((p) => p.genre === 'nouveau' && !p.majeure).length;
       const mj = new Set(neufs.filter((p) => p.genre !== 'nouveau').map((p) => { const l = ligneDe(p.titre, p.outil, p.genre); return l ? l.cle : p.id; })).size;
@@ -160,7 +160,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
       const b = q || deja;
       V.decisions[k] = {choix, at: choix === 'fait' && deja ? deja.at : now(), faitLe: choix === 'fait' ? now() : undefined, titre: b.titre, outil: b.outil || '', outilNom: b.outilNom || '', genre: b.genre || 'maj', lien: b.lien || '',
         chezToi: b.chezToi || '', scenario: b.scenario || '', cout: b.cout || '', risque: b.risque || '', gain: b.gain || '', majeure: b.majeure ? true : undefined,
-        garde: choix === 'voulu' && deja && deja.choix === 'fait' ? true : undefined}; };   /* 0.214.0 : remis à faire par lui : plus fermé d'office */
+        garde: choix === 'voulu' && deja && deja.choix === 'fait' ? true : undefined}; };   /* 0.215.0 : remis à faire par lui : plus fermé d'office */
     poser(id, p);
     /* 0.213.0 : un geste sur un groupe de versions porte les identifiants des autres (`ids`) : chacun reçoit le même choix ; un identifiant
        inconnu ou illisible est ignoré */
@@ -171,7 +171,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   }
   const parChoix = (c) => Object.entries(V.decisions).filter(([, d]) => d && d.choix === c).sort((a, b) => b[1].at - a[1].at);
   /* pour Claude Code : ce qu'il veut et qui n'est pas fait */
-  /* 0.214.0 : ce qu'il veut et que la version installée couvre passe seul à « fait » (à la lecture : la version installée suit le kit) */
+  /* 0.215.0 : ce qu'il veut et que la version installée couvre passe seul à « fait » (à la lecture : la version installée suit le kit) */
   function clore() {
     let n = 0;
     for (const d of Object.values(V.decisions)) { if (!d || d.choix !== 'voulu' || d.garde) continue;

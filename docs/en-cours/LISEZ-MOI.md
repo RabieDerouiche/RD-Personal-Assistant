@@ -19,9 +19,22 @@ la semaine n'y est plus que s'il l'attend ; ordre unique (filtres en haut, éch�
 tous les blocs ; « X t'a répondu » en bas. Segments 211 et 212 vus rouges puis verts ; les 71 segments de « Pour moi » verts (563).
 Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après la fusion. Reste : son avis sur l'iPhone.
 
-## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
+**Veille IA : une carte par outil pour ses versions, rien sur une version déjà installée (0.213.0 fusionnée, 0.215.0, page v17.28, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil font une carte, une ligne de « Retenu » et une demande pour Claude Code ; une version déjà installée (OpenBot, Nod, Hermes) ne se propose plus et ce qu'elle couvre passe seul à « fait » (trace 14 jours pour Claude Code). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; ses demandes retenues de la Veille IA restent à la tâche quotidienne des mises à jour.
 
-**Veille IA : une carte par outil pour ses versions, rien sur une version déjà installée (0.213.0 fusionnée, 0.214.0, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil font une carte, une ligne de « Retenu » et une demande pour Claude Code ; une version déjà installée (OpenBot, Nod, Hermes) ne se propose plus et ce qu'elle couvre passe seul à « fait » (trace 14 jours pour Claude Code). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; ses demandes retenues de la Veille IA restent à la tâche quotidienne des mises à jour.
+**Sujets 0.214.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(214)` ; les nouveaux contrôles ont été vus rouges d'abord.
+- *Serveur* :
+  - rapprochement (`rapprocher`) : il réunit seul la même affaire quand c'est sûr, pose « même affaire ? » sinon, range les affaires liées en groupes et pose les thèmes ;
+  - réunion réversible (`separer`) ;
+  - `grouper`, `rappel` (levé par un mail du sujet), `statuer-lot` ;
+  - le tri voit tous les sujets ouverts.
+- *Page v17.27* :
+  - couleur d'urgence et icône de thème ;
+  - groupes, réunions, « même affaire ? », « Tout accepter », « Plus tard » ;
+  - fiche « Parcours » ;
+  - retour à la liste après un geste qui règle le sujet.
+- *Reste* : la mise à jour du serveur (demande groupée à « Serveur JARVIS 5 ») ; puis voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
+
+## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
 premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :

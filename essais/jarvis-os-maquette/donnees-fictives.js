@@ -894,7 +894,7 @@
         P({id: 'v11', titre: 'OpenBot 0.100 : les routines en parallèle', outil: 'openbot', outilNom: 'OpenBot', genre: 'maj', categorie: 'agent', sortie: ci(-5), quoi: 'Deux routines peuvent tourner en même temps.', chezToi: 'La Veille et le Bilan le même matin.', scenario: 'Mettre OpenBot à jour.'}));
       const dv = (p, choix, j) => Object.assign({}, p, {choix, at: Date.now() - j * 864e5});
       VV.decisions = {v10: dv(pA.points[2], 'voulu', 3), v11: dv(pA.points[3], 'voulu', 3)};
-      /* 0.214.0 : `veilleIA: 'installee'` : Nod 0.99 est la version installée (le serveur la sert dans `outils`) ; la 0.98 retenue est passée
+      /* 0.215.0 : `veilleIA: 'installee'` : Nod 0.99 est la version installée (le serveur la sert dans `outils`) ; la 0.98 retenue est passée
          seule à « fait » (le serveur le fait à la lecture) ; la 0.99 de la dernière veille ne se propose plus */
       if (SCEN.veilleIA === 'installee') { VV.outils.find((o) => o.id === 'nod').installee = '0.99'; Object.assign(VV.decisions.v10, {choix: 'fait', faitLe: Date.now() - 3600e3, auto: 'version 0.99 installée'}); } }
     if (SCEN.veilleIA === 'majeure') Object.assign(window.__VEILLE_IA.passages[0].points[5], {majeure: true, titre: 'Agent Exemple : disponible en France', outilNom: 'Agent Exemple', gain: 'Des enseignes partenaires que ton bot Achats ne peut pas ouvrir.', remplace: 'Concurrent d’OpenBot : à essayer à part, sans tes mails.'});
@@ -1314,7 +1314,21 @@
         props: [{id: 'p-01', at: t - J, genre: 'geste', titre: 'Le point de retrait, ses horaires, ce qu’il faut apporter', texte: 'Ouvert jusqu’à 19 h, samedi compris. Apporte une pièce d’identité et le code reçu par mail.', etat: 'attend'}]}));
       const c1 = window.__COMMANDES && window.__COMMANDES.commandes.find((c) => c.id === 'c1'); if (c1) { c1.statut = 'a_retirer'; c1.sujet = {id: 's-0a1b2c3d', titre: 'Colis du lecteur audio à retirer'}; }
     }
-    window.__SUJETS = SCEN.registre === 'jamais' ? {sujets: [], inventaire: {etat: 'jamais'}} : {sujets, inventaire: {etat: 'fini', phase: 'revues', crees: 9, revues: 7, fin: t - J}};
+    /* 0.214.0 : le scénario « ensemble » : deux affaires liées rangées dans un groupe (« Maison »), une question « même affaire ? » (deux sujets
+       de la régie des eaux), une réunion faite seule par JARVIS (le colis et le retour du même casque), avec de quoi la défaire */
+    let ensemble = null;
+    if (SCEN.registre === 'ensemble') {
+      for (const s of sujets) if (s.id === 's-b2c3d4e5' || s.id === 's-d4e5f6a7') s.groupe = 'Maison';
+      const casque = S0('s-1c1c1c1c', 'Casque audio : colis', 'unique', 'en_cours', {resume: 'Colis expédié, livraison prévue jeudi.', maj: t - 2 * J, journal: [{at: t - 4 * J, g: 'mail', t: 'Mail du vendeur : « Votre commande est expédiée »'}]});
+      sujets.push(S0('s-2d2d2d2d', 'Retour du casque audio', 'unique', 'en_cours', {resume: 'Le casque grésille : retour à faire avant la fin du mois.', maj: t - 3600e3, theme: 'achat',
+          journal: [{at: t - 4 * J, g: 'mail', t: '[Casque audio : colis] Mail du vendeur : « Votre commande est expédiée »', de: 's-1c1c1c1c'}, {at: t - 2 * J, g: 'lui', t: 'Il a dit à JARVIS : « le casque grésille, je veux le renvoyer »'}, {at: t - 3600e3, g: 'etat', t: 'Réuni seul : « Casque audio : colis » (la même affaire)'}],
+          reunis: [{id: 's-1c1c1c1c', titre: 'Casque audio : colis', at: t - 3600e3, auto: true, copie: casque}]}),
+        S0('s-3e3e3e3e', 'Facture d’eau de décembre', 'unique', 'attend_lui', {resume: 'Facture reçue, à payer avant la fin du mois.', theme: 'maison', maj: t - 2 * J, journal: [{at: t - 2 * J, g: 'mail', t: 'Mail de la régie des eaux : « Votre facture »'}]}),
+        S0('s-4f4f4f4f', 'Régie des eaux : relance', 'unique', 'en_cours', {resume: 'Relance pour un relevé du compteur.', maj: t - J, journal: [{at: t - J, g: 'mail', t: 'Mail de la régie des eaux : « Relevé de votre compteur »'}]}));
+      ensemble = {doutes: [{id: 'd-1', at: t - J, garder: 's-3e3e3e3e', pourquoi: 'Les deux viennent de la régie des eaux : sans doute la même affaire.', sujets: ['s-3e3e3e3e', 's-4f4f4f4f']}],
+        reunions: [{id: 'u-1', at: t - 3600e3, auto: true, dans: 's-2d2d2d2d', de: [{id: 's-1c1c1c1c', titre: 'Casque audio : colis'}], pourquoi: 'Le colis et le retour concernent le même casque.'}]};
+    }
+    window.__SUJETS = SCEN.registre === 'jamais' ? {sujets: [], inventaire: {etat: 'jamais'}} : Object.assign({sujets, inventaire: {etat: 'fini', phase: 'revues', crees: 9, revues: 7, fin: t - J}}, ensemble || {});
     if (SCEN.registre === 'panne') window.__SUJETS.panne = true;
     window.__SUJETS_MONTRE = !!SCEN.registre; }
   /* 0.179.0 : une carte mise de côté deux fois, préparée par l'assistant (banc : __SCEN.cotePrep) : sa phrase sur la carte « Passeport » */

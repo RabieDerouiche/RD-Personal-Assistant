@@ -268,7 +268,7 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
     /UNE CARTE PAR OUTIL/.test(G.contexte()) && /versions intermédiaires/.test(G.contexte()), G.contexte().split('\n').slice(0, 3).join('\n'));
   const NOD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'nod'), txt = fs.readFileSync(path.join(NOD, 'routines', 'digest-ia.md'), 'utf8');
   ok('0.213 routine : la consigne de Nod dit aussi un seul point par outil qui change de version, pour la dernière sortie', /un seul point par outil/.test(txt) && /versions intermédiaires/.test(txt), ''); }
-/* 0.214.0 (sa réponse du 21/12/2026) : une version déjà installée (OpenBot, Nod, Hermes : la version du kit, versions.mjs) ne se propose
+/* 0.215.0 (sa réponse du 21/12/2026) : une version déjà installée (OpenBot, Nod, Hermes : la version du kit, versions.mjs) ne se propose
    plus ; ce qu'il a retenu et qu'elle couvre passe seul à « fait », la trace gardée pour Claude Code (ses réglages propres) ; un point qu'il
    remet à faire lui-même reste à faire. */
 { const outils = lireOutils('nod | Nod | nod | Les routines du web |\nopenbot | OpenBot | openbot | Son assistant |\nclaude-code | Claude Code | claude code | Le moteur |\n');
@@ -277,24 +277,24 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   const I = mk();
   I.recevoir({points: [point(1, {titre: 'Nod 0.10.9 : mémoire automatique', scenario: 'Relire la mémoire de Nod après quelques routines'}), point(2, {titre: 'Claude Code 2.1.348 : MCP HTTP'})]}, 'Nod Web');
   const idN = I.etat().dernier.points.find((p) => /^Nod/.test(p.titre)).id;
-  ok('0.214 : l’état donne la version installée de ses outils quand JARVIS la connaît (Nod 0.11.1 ; rien pour OpenBot ni Claude Code)',
+  ok('0.215 : l’état donne la version installée de ses outils quand JARVIS la connaît (Nod 0.11.1 ; rien pour OpenBot ni Claude Code)',
     I.etat().outils.find((o) => o.id === 'nod').installee === '0.11.1' && !I.etat().outils.find((o) => o.id === 'openbot').installee && !I.etat().outils.find((o) => o.id === 'claude-code').installee, J_(I.etat().outils));
-  ok('0.214 : la notification ne compte pas une version déjà installée (Nod 0.10.9, installée 0.11.1) ; elle ne la nomme pas « à regarder d’abord »',
+  ok('0.215 : la notification ne compte pas une version déjà installée (Nod 0.10.9, installée 0.11.1) ; elle ne la nomme pas « à regarder d’abord »',
     pushs.length === 1 && /1 nouveauté pour tes outils/.test(pushs[0].body) && /Claude Code 2\.1\.348/.test(pushs[0].body) && !/Nod/.test(pushs[0].body), J_(pushs));
   pushs = []; tt += 3600e3; I.recevoir({points: [point(3, {titre: 'Nod 0.10.17 : réponses plus rapides'})]}, 'Nod Web');
-  ok('0.214 : un passage qui ne rend que des versions déjà installées est gardé, sans notification', pushs.length === 0 && I.etat().dernier.points.length === 1, J_(pushs));
+  ok('0.215 : un passage qui ne rend que des versions déjà installées est gardé, sans notification', pushs.length === 0 && I.etat().dernier.points.length === 1, J_(pushs));
   inst = '0.10.6'; await I.traiter('POST', '/api/veille-ia/decision', {id: idN, choix: 'voulu'});
-  ok('0.214 : tant que la version installée est plus ancienne, ce qu’il veut reste à faire', I.voulues().some((x) => x.id === idN) && I.etat().decisions[idN].choix === 'voulu', J_(I.etat().decisions[idN]));
+  ok('0.215 : tant que la version installée est plus ancienne, ce qu’il veut reste à faire', I.voulues().some((x) => x.id === idN) && I.etat().decisions[idN].choix === 'voulu', J_(I.etat().decisions[idN]));
   inst = '0.11.1'; tt += 3600e3;
   const e = I.etat(), d = e.decisions[idN], v = I.voulues(), fe = I.fermees();
-  ok('0.214 : la version installée (0.11.1) couvre ce qu’il a retenu (0.10.9) : passé seul à « fait », la raison gardée ; il sort de la liste de Claude Code',
+  ok('0.215 : la version installée (0.11.1) couvre ce qu’il a retenu (0.10.9) : passé seul à « fait », la raison gardée ; il sort de la liste de Claude Code',
     d.choix === 'fait' && d.faitLe === tt && /0\.11\.1 installée/.test(d.auto) && !v.some((x) => x.id === idN) && JSON.parse(fs.readFileSync(F, 'utf8')).decisions[idN].choix === 'fait', J_([d, v]));
-  ok('0.214 : Claude Code garde la trace de ce qui est passé seul à « fait » (titre, raison, scénario : ses réglages propres restent à vérifier)',
+  ok('0.215 : Claude Code garde la trace de ce qui est passé seul à « fait » (titre, raison, scénario : ses réglages propres restent à vérifier)',
     fe.length === 1 && fe[0].id === idN && /0\.11\.1 installée/.test(fe[0].auto) && /Relire la mémoire/.test(fe[0].scenario), J_(fe));
   const r = await I.traiter('POST', '/api/veille-ia/decision', {id: idN, choix: 'voulu'});
-  ok('0.214 : « Le remettre à faire » sur un point fermé d’office le garde à faire (son geste l’emporte), même relu ensuite',
+  ok('0.215 : « Le remettre à faire » sur un point fermé d’office le garde à faire (son geste l’emporte), même relu ensuite',
     r.status === 200 && r.body.decisions[idN].choix === 'voulu' && I.etat().decisions[idN].choix === 'voulu' && mk().etat().decisions[idN].choix === 'voulu', J_(I.etat().decisions[idN]));
-  ok('0.214 : le contexte rendu à Nod dit de ne plus proposer une version déjà installée', /déjà installée/.test(I.contexte()), ''); }
+  ok('0.215 : le contexte rendu à Nod dit de ne plus proposer une version déjà installée', /déjà installée/.test(I.contexte()), ''); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);
