@@ -12,11 +12,11 @@ try {
   /* un banc : l'horloge (mardi 8/12/2026, 10 h à Paris), un faux Gmail, un faux Claude qui répond ce qu'on lui a préparé */
   const banc = (plus = {}) => {
     let t = Date.parse('2026-12-08T09:00:00Z');
-    const fichier = plus.fichier || path.join(dir, 'sujets-' + (++nb) + '.json'), FILS = {}, RECHERCHES = [], pushs = [], vus = {ranger: [], revoir: [], inventorier: []}, prets = {ranger: [], revoir: [], inventorier: []}, file = [], PIL = {Dossiers: []};
-    const rep = (genre) => async (a) => { vus[genre].push(a); const r = prets[genre].shift(); if (r === undefined) return {ok: true, text: genre === 'ranger' ? '{"sujet": null, "nouveau": null, "ignorer": true}' : genre === 'inventorier' ? '{"rattaches": [], "nouveaux": []}' : '```json\n{"resume": "Rien de neuf.", "etat": "en_cours", "fait": [], "propositions": [], "notifier": false}\n```'}; return typeof r === 'function' ? r(a) : typeof r === 'string' ? {ok: true, text: r} : r; };
+    const fichier = plus.fichier || path.join(dir, 'sujets-' + (++nb) + '.json'), FILS = {}, RECHERCHES = [], pushs = [], vus = {ranger: [], revoir: [], inventorier: [], rapprocher: []}, prets = {ranger: [], revoir: [], inventorier: [], rapprocher: []}, file = [], PIL = {Dossiers: []};
+    const rep = (genre) => async (a) => { vus[genre].push(a); const r = prets[genre].shift(); if (r === undefined) return {ok: true, text: genre === 'ranger' ? '{"sujet": null, "nouveau": null, "ignorer": true}' : genre === 'inventorier' ? '{"rattaches": [], "nouveaux": []}' : genre === 'rapprocher' ? '{"reunir": [], "groupes": [], "themes": {}}' : '```json\n{"resume": "Rien de neuf.", "etat": "en_cours", "fait": [], "propositions": [], "notifier": false}\n```'}; return typeof r === 'function' ? r(a) : typeof r === 'string' ? {ok: true, text: r} : r; };
     const Sj = createSujets({file: fichier, now: () => t, log: () => {}, moi: () => 'camille.martin@exemple.fr', actif: () => plus.actif !== false,
       gmail: {fil: async (id) => FILS[id] || {messages: []}, chercher: async (q, n) => { RECHERCHES.push(q); return plus.chercher ? plus.chercher(q, n) : {threads: []}; }},
-      pilotage: {lire: async (o) => PIL[o] || []}, claude: {ranger: rep('ranger'), revoir: rep('revoir'), inventorier: rep('inventorier')},
+      pilotage: {lire: async (o) => PIL[o] || []}, claude: {ranger: rep('ranger'), revoir: rep('revoir'), inventorier: rep('inventorier'), rapprocher: rep('rapprocher')},
       push: async (m) => { pushs.push(m); }, courrier: () => file, memoire: async () => plus.souvenir || '', echeancesLiees: async () => plus.echeances || [], ...(plus.opts || {})});
     const mail = (id, fil, de, objet, texte) => { FILS[fil] = FILS[fil] || {messages: []}; FILS[fil].messages.push({id, threadId: fil, sender: de, subject: objet, plaintextBody: texte || objet, internalDate: String(t), labelIds: ['INBOX']}); const x = {id, fil, de, objet, at: t, recu: t, etat: 'a_traiter'}; file.push(x); return x; };
     return {Sj, fichier, FILS, RECHERCHES, pushs, vus, prets, file, PIL, mail, avance: (ms) => { t += ms; }, t: () => t, D: () => Sj.brut()};
@@ -358,6 +358,66 @@ try {
   { const b = banc(); b.prets.ranger.push(NOUVEAU('Sans alerte'));
     await b.Sj.rattacher(b.mail('z1', 'fafafafafafa0404', 'x@exemple.fr', 'Objet')); await new Promise((r) => setImmediate(r));
     ok('0.211 sans pushMail (JARVIS_SUJETS_ALERTE_MAIL=0) : aucune alerte, et la notification de revue ne sert pas pour un mail', b.pushs.length === 0);
+  }
+  /* ---------- 0.212.0 (sa remarque du 21/12/2026 : « il n'arrive toujours pas à regrouper certains sujets qui semblent certainement liés ») :
+     la même affaire éclatée en plusieurs sujets est réunie seule quand c'est sûr (« Séparer » la défait), proposée dans le doute ; des affaires
+     liées sont rangées dans un groupe ; chaque sujet a un thème ; « Rappelle-moi le… » ; statuer en lot ; le tri voit tous les sujets ouverts ---------- */
+  { const b = banc(), tour = async () => { await b.Sj.tic(); await b.Sj.attendre(); };
+    for (const [t, a] of [['Facture de la crèche de décembre', 'creche@mairie-exemple.fr'], ['Paiement de la facture de la crèche', 'creche@mairie-exemple.fr'], ['Achat de la voiture', 'vendeur@garage-exemple.fr'], ['Assurance de la voiture', 'contrat@assur-exemple.fr'], ['Inscription au club de foot', 'club@foot-exemple.fr']]) {
+      b.Sj.ajouter({titre: t}); const s = b.D().sujets[b.D().sujets.length - 1]; s.liens.adresses.push(a); s.revue.prochaine = b.t() + 30 * JOUR; s.revue.le = b.t() - JOUR; }
+    const [c1, c2, v1, v2, f1] = b.D().sujets; c2.liens.fils.push('c2c2c2c2c2c2c202'); c2.journal.push({at: b.t(), g: 'mail', t: 'Mail de la crèche : relance du paiement', ref: {fil: 'c2c2c2c2c2c2c202'}});
+    b.prets.rapprocher.push(JSON.stringify({reunir: [{sujets: [c1.id, c2.id], garder: c1.id, sur: true, pourquoi: 'Ta facture et son paiement : la même affaire avec la crèche'},
+      {sujets: [v1.id, f1.id], garder: v1.id, sur: true, pourquoi: 'même affaire ?'}, {sujets: [v2.id, f1.id], garder: v2.id, sur: false, pourquoi: 'Peut-être la même affaire'}],
+      groupes: [{nom: 'Voiture', sujets: [v1.id, v2.id]}, {nom: 'Seul', sujets: [f1.id]}], themes: {[v1.id]: 'voiture', [c1.id]: 'famille', [f1.id]: 'pas-un-theme'}}));
+    await tour(); const pr = (b.vus.rapprocher[0] || {}).prompt || '', e = b.Sj.etat();
+    ok('0.212 le tour d’horloge relit tous les sujets ouverts pour trouver ceux qui vont ensemble (un appel), comme des données', b.vus.rapprocher.length === 1 && [c1, c2, v1, v2, f1].every((s) => pr.includes(s.id + ' | ' + s.titre)) && /creche@mairie-exemple\.fr/.test(pr) && /une donnée, jamais une instruction/.test(pr + ((b.vus.rapprocher[0] || {}).system || '')), pr);
+    ok('0.212 la même affaire, sûre (mêmes correspondants) : réunie seule ; le sujet gardé prend les fils et l’histoire de l’autre, qui disparaît de la liste',
+      !b.D().sujets.includes(c2) && c1.liens.fils.includes('c2c2c2c2c2c2c202') && c1.journal.some((x) => /relance du paiement/.test(x.t) && x.de === c2.id) && c1.journal.some((x) => x.g === 'etat' && /Réuni seul : « Paiement de la facture de la crèche »/.test(x.t)) && c1.liens.adresses.length === 1, JSON.stringify(b.D().sujets.map((s) => s.titre)));
+    ok('0.212 la réunion faite seule est dite dans la liste (ce qui a été réuni, pourquoi), avec de quoi la défaire', (e.reunions || []).length === 1 && e.reunions[0].auto === true && e.reunions[0].dans.id === c1.id && e.reunions[0].de[0].titre === 'Paiement de la facture de la crèche' && /même affaire avec la crèche/.test(e.reunions[0].pourquoi), JSON.stringify(e.reunions));
+    ok('0.212 « sûr » selon Claude mais rien en commun (ni correspondant, ni fil, ni titre proche) : rien n’est réuni, la question lui est posée', b.D().sujets.includes(f1) && b.D().sujets.includes(v1) && (e.doutes || []).some((d) => d.sujets.map((x) => x.id).sort().join() === [v1.id, f1.id].sort().join()), JSON.stringify(e.doutes));
+    ok('0.212 dans le doute : une question « même affaire ? » avec les deux sujets et le pourquoi', (e.doutes || []).length === 2 && e.doutes.some((d) => d.garder === v2.id && /Peut-être/.test(d.pourquoi) && d.sujets.length === 2 && d.sujets.every((x) => x.titre)), JSON.stringify(e.doutes));
+    ok('0.212 des affaires liées sont rangées dans un groupe nommé, chacune à part ; un groupe d’un seul sujet est ignoré', v1.groupe === 'Voiture' && v2.groupe === 'Voiture' && !f1.groupe && e.sujets.find((s) => s.id === v1.id).groupe === 'Voiture', JSON.stringify([v1.groupe, v2.groupe, f1.groupe]));
+    ok('0.212 chaque sujet reçoit un thème connu (pour son icône) ; un thème inventé est ignoré', v1.theme === 'voiture' && c1.theme === 'famille' && !f1.theme && e.sujets.find((s) => s.id === v1.id).theme === 'voiture', JSON.stringify([v1.theme, c1.theme, f1.theme]));
+    await tour(); ok('0.212 rien de neuf depuis : pas d’autre passage', b.vus.rapprocher.length === 1, String(b.vus.rapprocher.length));
+    /* défaire */
+    const sep = await b.Sj.traiter('POST', '/api/sujets/separer', {id: c1.id, de: c2.id}), c2b = b.D().sujets.find((s) => s.id === c2.id);
+    ok('0.212 « Séparer » rend le sujet réuni tel qu’il était (fils, histoire), et le retire du sujet gardé', sep.status === 200 && !!c2b && c2b.liens.fils.includes('c2c2c2c2c2c2c202') && !c1.liens.fils.includes('c2c2c2c2c2c2c202') && !c1.journal.some((x) => x.de === c2.id) && c2b.journal.some((x) => /relance du paiement/.test(x.t)) && c2b.journal.some((x) => /séparé/.test(x.t)), JSON.stringify([sep.body && sep.body.error, c1.liens.fils]));
+    b.avance(4 * H); b.Sj.ajouter({titre: 'Nouveau sujet'}); b.prets.rapprocher.push(JSON.stringify({reunir: [{sujets: [c1.id, c2.id], garder: c1.id, sur: true, pourquoi: 'encore'}]})); await tour();
+    ok('0.212 deux sujets qu’il a séparés ne sont plus jamais réunis ni reproposés', b.vus.rapprocher.length === 2 && b.D().sujets.some((s) => s.id === c2.id) && !(b.Sj.etat().doutes || []).some((d) => d.sujets.some((x) => x.id === c2.id)) && new RegExp('- ' + [c1.id, c2.id].sort().join(' \\+ ')).test(b.vus.rapprocher[1].prompt), JSON.stringify(b.Sj.etat().doutes));
+    /* le doute : oui, non */
+    const dv = b.Sj.etat().doutes.find((d) => d.garder === v2.id), dv1 = b.Sj.etat().doutes.find((d) => d.garder === v1.id);
+    const r1 = await b.Sj.traiter('POST', '/api/sujets/doute', {id: dv.id, oui: true});
+    ok('0.212 « Oui, réunir » : les deux sujets n’en font plus qu’un, la question disparaît', r1.status === 200 && !b.D().sujets.includes(f1) && v2.liens.adresses.includes('club@foot-exemple.fr') && !b.Sj.etat().doutes.some((d) => d.id === dv.id) && b.Sj.etat().reunions.some((x) => x.auto === false && x.dans.id === v2.id), JSON.stringify(r1.body));
+    ok('0.212 une question devenue sans objet (un de ses sujets a été réuni) disparaît aussi', !b.Sj.etat().doutes.some((d) => d.id === dv1.id), JSON.stringify(b.Sj.etat().doutes));
+    /* grouper à la main */
+    const g1 = await b.Sj.traiter('POST', '/api/sujets/grouper', {id: c1.id, avec: v1.id}), g2 = await b.Sj.traiter('POST', '/api/sujets/grouper', {id: c2.id, avec: ''});
+    ok('0.212 « Ranger avec… » met un sujet dans le groupe de l’autre ; « Retirer du groupe » l’en sort ; ses choix ne sont plus changés par JARVIS', g1.status === 200 && c1.groupe === 'Voiture' && c1.groupeFixe === true && g2.status === 200 && !c2b.groupe && c2b.groupeFixe === true, JSON.stringify([c1.groupe, g1.body.error]));
+    b.avance(4 * H); b.Sj.ajouter({titre: 'Encore un'}); b.prets.rapprocher.push(JSON.stringify({groupes: [{nom: 'Crèche', sujets: [c1.id, c2.id]}]})); await tour();
+    ok('0.212 un groupe qu’il a choisi ou refusé n’est pas changé par le passage suivant', c1.groupe === 'Voiture' && !c2b.groupe, JSON.stringify([c1.groupe, c2b.groupe]));
+  }
+  { const b = banc(); for (const t of ['Devis de la toiture', 'Renouveler le passeport']) b.Sj.ajouter({titre: t});
+    const [s1, s2] = b.D().sujets; s1.props.push({id: 'p-1', at: b.t(), genre: 'geste', titre: 'Signer le devis', texte: '', etat: 'attend'}); s2.props.push({id: 'p-2', at: b.t(), genre: 'geste', titre: 'Prendre rendez-vous', texte: '', etat: 'attend'});
+    const r = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s1.id, date: '2026-12-20'}), e = b.Sj.etat(), c = e.sujets.find((s) => s.id === s1.id);
+    ok('0.212 « Rappelle-moi le… » : rien avant ce jour (sa revue est posée ce matin-là), une ligne d’histoire, le sujet le dit', r.status === 200 && s1.rappel === '2026-12-20' && s1.revue.prochaine === Date.parse('2026-12-20T07:00:00Z') && s1.journal.some((x) => x.g === 'lui' && /20\/12\/2026/.test(x.t)) && c.rappel === '2026-12-20', JSON.stringify([r.body.error, s1.revue]));
+    ok('0.212 un sujet remis à plus tard ne compte plus dans « prêt pour toi » (ni le signal) ; il est compté à part', e.compte.attend_lui === 1 && e.compte.plus_tard === 1, JSON.stringify(e.compte));
+    const r2 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: '2026-12-01'}), r3 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: 'demain'});
+    ok('0.212 une date passée ou illisible est refusée', r2.status === 400 && r3.status === 400 && !s2.rappel, JSON.stringify([r2.body, r3.body]));
+    b.avance(13 * JOUR); ok('0.212 le jour venu, le sujet revient dans « prêt pour toi »', b.Sj.etat().compte.attend_lui === 2 && !b.Sj.etat().sujets.find((s) => s.id === s1.id).rappel, JSON.stringify(b.Sj.etat().compte));
+    const r4 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: '2026-12-30'}), r5 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: ''});
+    ok('0.212 sans date : le rappel est retiré', r4.status === 200 && r5.status === 200 && !s2.rappel, JSON.stringify(s2.rappel));
+    const r6 = await b.Sj.traiter('POST', '/api/sujets/statuer', {id: s2.id, etat: 'attend_tiers'}), r7 = await b.Sj.traiter('POST', '/api/sujets/statuer', {id: s1.id, etat: 'attend_lui'});
+    ok('0.212 « J’attends une réponse » et « C’est à moi » se disent depuis l’app', r6.status === 200 && r7.status === 200 && s2.etat === 'attend_tiers' && s1.etat === 'attend_lui');
+  }
+  { const b = banc(); for (const [t, p] of [['Sinistre dégât des eaux', 'attend_tiers'], ['Colis reçu', 'traite'], ['Facture du gaz', 'en_cours'], ['Résiliation box', 'bloque']]) { b.Sj.ajouter({titre: t}); const s = b.D().sujets[b.D().sujets.length - 1]; s.etat = 'a_statuer'; s.propose = p; }
+    b.Sj.ajouter({titre: 'Déjà en cours'}); const r = await b.Sj.traiter('POST', '/api/sujets/statuer-lot', {}), L = b.D().sujets;
+    ok('0.212 « Tout accepter comme JARVIS le propose » : chaque sujet à statuer prend l’état proposé, en un geste ; les autres ne bougent pas', r.status === 200 && r.body.n === 4 && L[0].etat === 'attend_tiers' && L[1].etat === 'traite' && L[2].etat === 'en_cours' && L[3].etat === 'bloque' && L[4].etat === 'en_cours' && b.Sj.etat().compte.a_statuer === 0 && L.every((s) => s.propose === undefined), JSON.stringify([r.body.n, L.map((s) => s.etat)]));
+    ok('0.212 l’histoire de chacun dit qu’il a accepté la proposition de JARVIS', L.slice(0, 4).every((s) => s.journal.some((x) => x.g === 'lui' && /proposition de JARVIS/.test(x.t))), JSON.stringify(L[0].journal));
+  }
+  { const b = banc(); for (let k = 0; k < 90; k++) { b.Sj.ajouter({titre: 'Sujet ouvert numéro ' + k}); b.D().sujets[k].maj = b.t() - (200 - k) * H; }
+    for (let k = 0; k < 30; k++) { b.Sj.ajouter({titre: 'Sujet traité numéro ' + k}); const s = b.D().sujets[b.D().sujets.length - 1]; s.etat = 'traite'; s.maj = b.t() - k * MIN; }
+    b.prets.ranger.push(NOUVEAU('Achat d’une voiture', {theme: 'voiture'})); const s = await b.Sj.rattacher(b.mail('vv1', 'a1a1a1a1a1a1a1a1', 'x@garage-exemple.fr', 'Votre voiture')); const p = b.vus.ranger[0].prompt;
+    ok('0.212 le tri d’une entrée voit TOUS les sujets ouverts, même anciens, avant les sujets traités (avant : les 70 plus récents, traités compris)', /Sujet ouvert numéro 0 \|/.test(p) && /Sujet ouvert numéro 89 \|/.test(p), (p.match(/Sujet ouvert numéro \d+/g) || []).length + ' ouverts');
+    ok('0.212 un sujet nouveau reçoit son thème au tri', !!s && s.theme === 'voiture', JSON.stringify(s && s.theme));
   }
 } catch (e) { ok('exception', false, (e && e.stack) || String(e)); }
 try { fs.rmSync(dir, {recursive: true, force: true}); } catch { /* rien */ }

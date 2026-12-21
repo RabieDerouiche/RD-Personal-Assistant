@@ -16,6 +16,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Sujets 0.212.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`) — en cours**. Fait (serveur, banc `sujets` 143 sur 143, les nouveaux vus rouges d'abord) : passage de rapprochement (`rapprocher`, Opus, au plus toutes les 3 h et 4 fois par jour, et à l'inventaire avant les revues) qui réunit seul la même affaire quand c'est sûr, pose « même affaire ? » sinon, range les affaires liées dans un groupe, pose les thèmes ; réunion réversible (`separer`, 30 jours) ; `grouper`, `rappel`, `statuer-lot` ; le tri voit tous les sujets ouverts (avant : les 70 plus récents). Reste : la page (fiche « Parcours », retour à la liste, options, couleurs et icônes, groupes, doutes), les bancs de l'app, la doc, la fusion et la demande au serveur.
+
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
 premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :
 voir une notification de résultat dans JARVIS (pas encore vue au journal) ; le regard sur les sorties d'OpenBot (« fetch failed ») ;
