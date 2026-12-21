@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.211.0';
+const VERSION = '0.213.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2566,7 +2566,7 @@ MCP_OUTILS.push({name: 'jarvis_versions_suite', title: 'Suite d’une demande de
     return 'Suite écrite : il la lit dans JARVIS, page Équipe.'; }});
 /* 0.178.0 : ce qu'il a retenu de la Veille IA (« Je le veux » dans l'app) se lit par Claude Code, comme les mises à jour demandées : lecture seule.
    La session quotidienne des mises à jour le lit dans jarvis_versions (l'outil qu'elle voit déjà : la liste du connecteur est lue au démarrage). */
-/* 0.212.0 : une demande par outil et par ligne de versions : la plus récente, puis les versions d'avant qu'elle reprend (leurs actions
+/* 0.213.0 : une demande par outil et par ligne de versions : la plus récente, puis les versions d'avant qu'elle reprend (leurs actions
    propres, une ligne chacune) ; « C'est fait » dans l'app clôt tout le groupe */
 const veilleVoulues = () => { const v = VEILLE_IA.voulues(), n = v.reduce((s, x) => s + 1 + x.inclus.length, 0);
   return v.length ? 'Demandes de la Veille IA (ce qu’il a retenu dans JARVIS ; chacune se traite comme une demande : docs/jarvis-os-reprise.md, « Mises à jour des agents », point 6) : ' + v.length + ' demande' + (v.length > 1 ? 's' : '') + (n > v.length ? ' (' + n + ' points : les versions d’un même outil sont regroupées sous la plus récente)' : '') + ' de la Veille IA qu’il veut :\n' + v.map((x) => '- [' + x.id + '] ' + x.titre + (x.outil ? ' (' + (x.majeure ? 'sortie majeure : ' : x.genre === 'nouveau' ? 'nouvel outil : ' : '') + x.outil + ')' : '') + ', retenu ' + lisible(x.le)

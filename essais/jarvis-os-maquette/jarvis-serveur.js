@@ -740,7 +740,7 @@
       lancer: () => req('/api/veille-ia/lancer', {}).then((r) => r.j || {ok: false, error: 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'})),
       /* 0.178.0 : il tranche un point (voulu, ecarte, fait, aucun) ; un point rangé depuis le texte de secours n'a pas d'identifiant : il part
          avec la décision (`point`) ; un serveur d'avant répond 404 */
-      decider: (id, choix, point, ids) => req('/api/veille-ia/decision', point ? {id, choix, point} : ids && ids.length ? {id, choix, ids} /* 0.212.0 : un groupe de versions */ : {id, choix}).then((r) => r.j || {ok: false, error: r.status === 404 ? 'Ton serveur n’est pas encore à jour pour trancher un point.' : 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}))},
+      decider: (id, choix, point, ids) => req('/api/veille-ia/decision', point ? {id, choix, point} : ids && ids.length ? {id, choix, ids} /* 0.213.0 : un groupe de versions */ : {id, choix}).then((r) => r.j || {ok: false, error: r.status === 404 ? 'Ton serveur n’est pas encore à jour pour trancher un point.' : 'Le serveur de JARVIS ne répond pas.'}).catch(() => ({ok: false, error: 'Serveur injoignable.'}))},
     /* 0.145.0 : l'espace « Nod » (routines web en direct, tâches, activité, lancement et pause/reprise) */
     nod: {
       lire: () => req('/api/nod').then((r) => (r.status === 200 ? r.j : r.status === 404 ? {disponible: false, relie: false, joignable: false, raison: 'le serveur de JARVIS n’est pas encore à jour (0.145.0)', routines: [], taches: [], actes: []} : null)).catch(() => null),

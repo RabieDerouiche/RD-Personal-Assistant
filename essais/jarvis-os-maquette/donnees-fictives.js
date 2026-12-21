@@ -882,7 +882,7 @@
       Object.assign(window.__VEILLE_IA.passages[0].points[1], {titre: 'Nod 0.99.123456789-beta.2026.12.07 : ' + M + ' et un titre qui va jusqu’au bout des 120 caractères gardés par le serveur'.slice(0, 40), quoi: L(600), chezToi: M + ' ' + L(520), scenario: L(600), cout: L(120), risque: M + ' ' + L(70), source: 'Notes de version + Hacker News + une chaîne YouTube au nom très long'});
       Object.assign(window.__VEILLE_IA.passages[0].points[5], {outilNom: 'Un-nouvel-outil-au-nom-interminable-sans-espace-1.0', gain: L(400), remplace: L(200)}); }
     /* 0.181.0 : `veilleIA: 'majeure'` : le nouvel outil du passage est une sortie majeure (un agent grand public devenu disponible en France) */
-    /* 0.212.0 : `veilleIA: 'versions'` : trois versions de Claude Code dans la dernière veille (2.1.999, 2.1.998 « à regarder d'abord »,
+    /* 0.213.0 : `veilleIA: 'versions'` : trois versions de Claude Code dans la dernière veille (2.1.999, 2.1.998 « à regarder d'abord »,
        v2.1.997) et une plus ancienne encore à trancher dans la veille d'avant (2.1.990) ; Nod 0.98 déjà retenu avant (la 0.99 de la
        dernière veille, plus récente, reste à trancher) ; OpenBot 0.100 déjà retenu avant (la 0.99 de la dernière veille est dépassée) */
     if (SCEN.veilleIA === 'versions') { const VV = window.__VEILLE_IA, pN = VV.passages[0], pA = VV.passages[1], cc = {outil: 'claude-code', outilNom: 'Claude Code', genre: 'maj', categorie: 'outil', source: 'Notes de version'};

@@ -14,9 +14,14 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 **Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
 
+**« Pour moi » rangé par priorité (0.212.0, page v17.25, 21/12/2026, Claude ; branche `claude/trusting-gauss-v7zn59`)** — Le CRA de
+la semaine n'y est plus que s'il l'attend ; ordre unique (filtres en haut, échéances, oui à donner, à faire, le reste) ; filtres sur
+tous les blocs ; « X t'a répondu » en bas. Segments 211 et 212 vus rouges puis verts ; les 71 segments de « Pour moi » verts (563).
+Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après la fusion. Reste : son avis sur l'iPhone.
+
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
-**Veille IA : une carte par outil pour ses versions (0.212.0, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil (Claude Code 2.1.335 → 2.1.348, Nod 0.10.9 → 0.10.17) font une carte, une ligne de « Retenu » et une demande pour Claude Code ; un geste vaut pour tout le groupe ; Nod est prié d'en rendre un seul point. Bancs verts (`veille-ia`, `server`, app `seg(212)`). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille : Nod est en 0.11.1 depuis le 19/12, ses deux demandes retenues sont donc déjà couvertes.
+**Veille IA : une carte par outil pour ses versions (0.213.0, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil (Claude Code 2.1.335 → 2.1.348, Nod 0.10.9 → 0.10.17) font une carte, une ligne de « Retenu » et une demande pour Claude Code ; un geste vaut pour tout le groupe ; Nod est prié d'en rendre un seul point. Bancs verts (`veille-ia`, `server`, app `seg(213)`). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille : Nod est en 0.11.1 depuis le 19/12, ses deux demandes retenues sont donc déjà couvertes.
 
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
 premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :

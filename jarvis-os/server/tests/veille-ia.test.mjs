@@ -234,7 +234,7 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   ok('0.178 routine : elle lit d’abord SES outils (digest_deja_dit), ne décrit plus son système en dur, ne cite aucun outil qu’il n’a pas, rend `outil` et, pour un nouvel outil, `genre`, `gain`, `remplace` ; « rien de neuf » est prévu ; une seule notification (celle de JARVIS)',
     /D'abord\*\* : appelle `digest_deja_dit`/.test(txt) && !/Son système\*\*|OpenClaw|NanoClaw|OpenCode|Cursor|n8n\b|DeepSeek|Qwen|Mistral/.test(txt) && /"outil"/.test(txt) && /"genre": "nouveau"/.test(txt) && /"gain"/.test(txt) && /"remplace"/.test(txt) && /"points": \[\]/.test(txt) && /Pas de `jarvis_notifier`/.test(txt), '');
 }
-/* 0.212.0 (21/12/2026 ; défaut constaté : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », retenues une à une, et
+/* 0.213.0 (21/12/2026 ; défaut constaté : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », retenues une à une, et
    autant de demandes pour Claude Code) : les versions d'un même outil ne font qu'une demande, celle de la plus récente, les autres dedans ;
    un geste sur le groupe vaut pour chacun ; Nod est prié de n'en rendre qu'un point. */
 { const outils = lireOutils('claude-code | Claude Code | claude code, agent sdk | Le moteur |\nnod | Nod | nod | Les routines du web |\nclaude | Claude | claude, sonnet, opus | Les modèles |\n');
@@ -243,11 +243,11 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   const G = mk();
   G.recevoir({points: [point(1, {titre: 'Claude Code 2.1.335 : hook Interrupt', scenario: 'Brancher un hook Interrupt'}), point(2, {titre: 'Claude Code 2.1.337 : skills servis par MCP'}), point(3, {titre: 'Nod 0.10.9 : mémoire automatique'}),
     point(4, {titre: 'Claude Code : brouillons de retour désactivables'}), point(5, {titre: 'Claude Sonnet 5.6 : plus rapide'}), point(6, {titre: 'Claude Opus 5.5 : plus précis'}), point(7, {titre: 'Agent SDK 0.3.1 : sous-agents'})]}, 'Nod Web');
-  ok('0.212 : la notification compte une nouveauté par outil et par ligne de versions (Claude Code 2.1.335 et 2.1.337 : une seule), pas une par version',
+  ok('0.213 : la notification compte une nouveauté par outil et par ligne de versions (Claude Code 2.1.335 et 2.1.337 : une seule), pas une par version',
     pushs.length === 1 && /6 nouveautés pour tes outils/.test(pushs[0].body), J_(pushs));
   const P1 = G.etat().dernier.points, id1 = (re) => P1.find((p) => re.test(p.titre)).id;
   const a = await G.traiter('POST', '/api/veille-ia/decision', {id: id1(/2\.1\.337/), choix: 'voulu', ids: [id1(/2\.1\.335/), 'inconnu00000', 42]});
-  ok('0.212 : « Je le veux » sur un groupe (`ids`) retient chacun de ses points ; un identifiant inconnu ou illisible est ignoré',
+  ok('0.213 : « Je le veux » sur un groupe (`ids`) retient chacun de ses points ; un identifiant inconnu ou illisible est ignoré',
     a.status === 200 && a.body.decisions[id1(/2\.1\.337/)].choix === 'voulu' && a.body.decisions[id1(/2\.1\.335/)].choix === 'voulu' && Object.keys(a.body.decisions).length === 2, J_(a.body && a.body.decisions));
   for (const re of [/^Nod/, /brouillons/, /Sonnet/, /Opus/, /Agent SDK/]) await G.traiter('POST', '/api/veille-ia/decision', {id: id1(re), choix: 'voulu'});
   tt = Date.parse('2026-12-18T13:35:00Z');
@@ -256,18 +256,18 @@ ok('fichier abîmé : mis de côté, la veille repart vide (rien ne plante)', V3
   await G.traiter('POST', '/api/veille-ia/decision', {id: id2(/2\.1\.348/), choix: 'voulu', ids: [id2(/2\.1\.339/)]});
   await G.traiter('POST', '/api/veille-ia/decision', {id: id2(/^Nod/), choix: 'voulu'});
   const v = G.voulues(), cc = v.find((x) => /^Claude Code v?2\.1\.348/.test(x.titre)), nd = v.find((x) => /^Nod/.test(x.titre));
-  ok('0.212 : Claude Code reçoit UNE demande par outil et par ligne de versions : la plus récente (2.1.348, retenue le 18/12), les autres dedans, de la plus récente à la plus ancienne, chacune avec son scénario',
+  ok('0.213 : Claude Code reçoit UNE demande par outil et par ligne de versions : la plus récente (2.1.348, retenue le 18/12), les autres dedans, de la plus récente à la plus ancienne, chacune avec son scénario',
     v.length === 6 && !!cc && cc.version === '2.1.348' && cc.inclus.map((x) => x.version).join() === '2.1.339,2.1.337,2.1.335' && /hook Interrupt/.test(cc.inclus[2].scenario) && cc.le === tt && v[0] === cc, J_(v.map((x) => [x.titre, x.version, (x.inclus || []).map((y) => y.version)])));
-  ok('0.212 : « 0.10.16 et 0.10.17 » vaut la 0.10.17, qui reprend la 0.10.9 retenue avant ; un point sans version (brouillons de retour), deux modèles différents (Sonnet, Opus) et l’Agent SDK restent à part',
+  ok('0.213 : « 0.10.16 et 0.10.17 » vaut la 0.10.17, qui reprend la 0.10.9 retenue avant ; un point sans version (brouillons de retour), deux modèles différents (Sonnet, Opus) et l’Agent SDK restent à part',
     !!nd && nd.version === '0.10.17' && nd.inclus.length === 1 && nd.inclus[0].version === '0.10.9' && ['brouillons', 'Sonnet', 'Opus', 'Agent SDK'].every((m) => v.some((x) => x.titre.includes(m) && !x.inclus.length)), J_(v.map((x) => [x.titre, x.version, x.inclus.length])));
   const f = await G.traiter('POST', '/api/veille-ia/decision', {id: cc.id, choix: 'fait', ids: cc.inclus.map((x) => x.id)});
-  ok('0.212 : « C’est fait » sur le groupe clôt toutes ses versions : il sort de la liste de Claude Code ; le reste ne bouge pas',
+  ok('0.213 : « C’est fait » sur le groupe clôt toutes ses versions : il sort de la liste de Claude Code ; le reste ne bouge pas',
     f.status === 200 && [cc.id, ...cc.inclus.map((x) => x.id)].every((k) => f.body.decisions[k].choix === 'fait') && G.voulues().length === 5 && !G.voulues().some((x) => /^Claude Code \d|^Claude Code v/.test(x.titre)), J_(G.voulues().map((x) => x.titre)));
-  ok('0.212 : les groupes se refont au redémarrage (rien de plus n’est gardé sur le disque)', mk().voulues().find((x) => /^Nod/.test(x.titre)).inclus.length === 1);
-  ok('0.212 : le contexte rendu à Nod demande un seul point par outil pour ses versions (la dernière sortie, les intermédiaires dedans)',
+  ok('0.213 : les groupes se refont au redémarrage (rien de plus n’est gardé sur le disque)', mk().voulues().find((x) => /^Nod/.test(x.titre)).inclus.length === 1);
+  ok('0.213 : le contexte rendu à Nod demande un seul point par outil pour ses versions (la dernière sortie, les intermédiaires dedans)',
     /UNE CARTE PAR OUTIL/.test(G.contexte()) && /versions intermédiaires/.test(G.contexte()), G.contexte().split('\n').slice(0, 3).join('\n'));
   const NOD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'nod'), txt = fs.readFileSync(path.join(NOD, 'routines', 'digest-ia.md'), 'utf8');
-  ok('0.212 routine : la consigne de Nod dit aussi un seul point par outil qui change de version, pour la dernière sortie', /un seul point par outil/.test(txt) && /versions intermédiaires/.test(txt), ''); }
+  ok('0.213 routine : la consigne de Nod dit aussi un seul point par outil qui change de version, pour la dernière sortie', /un seul point par outil/.test(txt) && /versions intermédiaires/.test(txt), ''); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(ko ? ko + ' échec(s) sur ' + n : 'Tout passe (' + n + ' vérifications).');
 process.exit(ko ? 1 : 0);

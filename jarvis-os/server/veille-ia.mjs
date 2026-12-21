@@ -20,12 +20,12 @@
    pouvait pas le dire) : une « sortie majeure » (`genre: "sortie"`), UNE au plus par passage, en plus des deux nouveaux outils, même si
    elle concurrence un de ses outils. Elle est gardée comme un nouvel outil marqué `majeure` (l'écran dit « Sortie majeure ») et doit dire
    ce qu'elle ferait de plus chez lui (`gain`) ; sans gain, ou au-delà d'une, elle est laissée de côté avec la raison.
-   0.212.0 (défaut constaté le 21/12/2026 : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », retenues une à une, et
+   0.213.0 (défaut constaté le 21/12/2026 : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », retenues une à une, et
    autant de demandes pour Claude Code) : les versions d'un même outil sont UNE ligne (`ligneDe` : l'alias de l'outil suivi d'un numéro de
    version, « 2.1.348 », « v2.1.348 », « 0.10.16 et 0.10.17 » ; deux modèles, Sonnet et Opus, sont deux lignes ; un titre sans numéro n'en a
    pas). Ce qu'il veut est rendu à Claude Code par ligne (`voulues()` : la plus haute version, les autres dans `inclus`) ; un geste de l'app
    sur un groupe porte tous ses identifiants (`ids`) ; la notification compte une nouveauté par ligne ; Nod est prié de n'en rendre qu'un
-   point (`contexte()`). L'écran regroupe de la même façon (index.html, « 0.212.0 »). Rien de plus n'est gardé sur le disque. */
+   point (`contexte()`). L'écran regroupe de la même façon (index.html, « 0.213.0 »). Rien de plus n'est gardé sur le disque. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
@@ -34,7 +34,7 @@ const CATEGORIES = ['modele', 'agent', 'skill', 'plugin', 'mcp', 'outil', 'abonn
 const lienOk = (u) => { try { const x = new URL(String(u || '')); return /^https?:$/.test(x.protocol) && !x.username && !x.password ? x.href.slice(0, 500) : ''; } catch { return ''; } };
 const MAX_POINTS = 12, MAX_PASSAGES = 30, EN_COURS_MAX = 45 * 60000, MEME_PASSAGE = 10 * 60000, MAX_NOUVEAUX = 2, MAX_MAJEURES = 1, MAX_DECISIONS = 300, GAIN_MIN = 20;
 const CHOIX = ['voulu', 'ecarte', 'fait', 'aucun'];
-/* 0.212.0 : un numéro de version (« 2.1.348 », « v2.1.348 », « v11 » ; pas un nombre seul : « Sonnet 9 », « .NET 11 ») et leur ordre */
+/* 0.213.0 : un numéro de version (« 2.1.348 », « v2.1.348 », « v11 » ; pas un nombre seul : « Sonnet 9 », « .NET 11 ») et leur ordre */
 const VER = '(?:v?\\d+(?:\\.\\d+)+|v\\d+)', MAX_IDS = 40;
 export const cmpV = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (+x[k] || 0) - (+y[k] || 0); if (d) return d; } return 0; };
 
@@ -66,7 +66,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   const outilDe = (texte) => { const t = ' ' + plat(texte) + ' '; let best = null, n = 0;
     for (const o of OUTILS) for (const a of o.alias) if (a.length > n && t.includes(' ' + a + ' ')) { best = o; n = a.length; }
     return best; };
-  /* 0.212.0 : la ligne de versions d'un point sur un de ses outils : {cle, version} (la plus haute citée) ou null */
+  /* 0.213.0 : la ligne de versions d'un point sur un de ses outils : {cle, version} (la plus haute citée) ou null */
   const ligneDe = (titre, outilId, genre) => {
     const o = genre === 'nouveau' ? null : OUTILS.find((x) => x.id === outilId); if (!o) return null;
     const t = plat(titre);
@@ -119,7 +119,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     const passage = {at: now(), par: TXT(par, 40), points, aEssayer: i >= 0 ? i : null, nonControle, manuel, horsSujet: hors};
     V.passages = [passage, ...V.passages].slice(0, MAX_PASSAGES); V.demande = null; sauver();
     if (points.length) {
-      /* 0.212.0 : une nouveauté par ligne de versions (Claude Code 2.1.335 et 2.1.337 : une seule) */
+      /* 0.213.0 : une nouveauté par ligne de versions (Claude Code 2.1.335 et 2.1.337 : une seule) */
       const top = passage.aEssayer != null ? points[passage.aEssayer].titre : points[0].titre, sm = points.filter((p) => p.majeure), nv = points.filter((p) => p.genre === 'nouveau' && !p.majeure).length;
       const mj = new Set(points.filter((p) => p.genre !== 'nouveau').map((p) => { const l = ligneDe(p.titre, p.outil, p.genre); return l ? l.cle : p.id; })).size;
       const corps = OUTILS.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils à considérer' : ' nouvel outil à considérer') : '',
@@ -149,7 +149,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
       V.decisions[k] = {choix, at: choix === 'fait' && deja ? deja.at : now(), faitLe: choix === 'fait' ? now() : undefined, titre: b.titre, outil: b.outil || '', outilNom: b.outilNom || '', genre: b.genre || 'maj', lien: b.lien || '',
         chezToi: b.chezToi || '', scenario: b.scenario || '', cout: b.cout || '', risque: b.risque || '', gain: b.gain || '', majeure: b.majeure ? true : undefined}; };
     poser(id, p);
-    /* 0.212.0 : un geste sur un groupe de versions porte les identifiants des autres (`ids`) : chacun reçoit le même choix ; un identifiant
+    /* 0.213.0 : un geste sur un groupe de versions porte les identifiants des autres (`ids`) : chacun reçoit le même choix ; un identifiant
        inconnu ou illisible est ignoré */
     if (!lu && Array.isArray(autres)) for (const k of autres.slice(0, MAX_IDS)) { if (typeof k !== 'string' || k === id) continue; const q = tous.get(k); if (q || V.decisions[k]) poser(k, q); }
     const ids = Object.keys(V.decisions); if (ids.length > MAX_DECISIONS) ids.sort((a, b) => V.decisions[a].at - V.decisions[b].at).slice(0, ids.length - MAX_DECISIONS).forEach((k) => delete V.decisions[k]);
@@ -158,7 +158,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
   }
   const parChoix = (c) => Object.entries(V.decisions).filter(([, d]) => d && d.choix === c).sort((a, b) => b[1].at - a[1].at);
   /* pour Claude Code : ce qu'il veut et qui n'est pas fait */
-  /* 0.212.0 : une demande par ligne de versions : la plus haute version, les autres dans `inclus` (de la plus récente à la plus ancienne),
+  /* 0.213.0 : une demande par ligne de versions : la plus haute version, les autres dans `inclus` (de la plus récente à la plus ancienne),
      datée du dernier « Je le veux » du groupe ; les plus récentes d'abord */
   function voulues() {
     const groupes = new Map();
@@ -178,7 +178,7 @@ export function createVeilleIA({file, now = Date.now, push = async () => [], int
     const l = ['SES OUTILS (ne parle que d’eux ; tout autre outil est un « nouvel outil » : ' + MAX_NOUVEAUX + ' au plus par passage, seulement s’il lui rapporterait quelque chose de net ; en plus, ' + MAX_MAJEURES + ' « sortie majeure » au plus : un agent ou un assistant grand public majeur devenu disponible en France, même si elle concurrence un de ses outils) :'];
     for (const o of OUTILS) { const v = vs.find((x) => x && x.id === o.id);
       l.push('- ' + o.nom + ' : ' + o.role + (v && v.installee ? ' (installée ' + v.installee + (v.derniere ? ', dernière sortie ' + v.derniere : '') + ')' : '') + (o.jusqua ? ' (jusqu’au ' + jour(o.jusqua) + ' seulement)' : '')); }
-    /* 0.212.0 : une carte par outil pour ses versions */
+    /* 0.213.0 : une carte par outil pour ses versions */
     l.push('', 'UNE CARTE PAR OUTIL POUR SES VERSIONS : un outil qui a sorti plusieurs versions depuis le dernier passage ne fait qu’un point, pour la dernière sortie ; ce qu’apportent les versions intermédiaires va dans ce même point (« quoi », « chez_toi », « scenario »). Une version plus ancienne que ce qu’il a déjà retenu ne se propose plus. JARVIS regroupe de toute façon les versions d’un même outil.');
     const ec = parChoix('ecarte').slice(0, 40), re = [...parChoix('voulu'), ...parChoix('fait')].slice(0, 40);
     if (ec.length) { l.push('', 'CE QU’IL A ÉCARTÉ (ne le repropose pas, ni sa suite directe ; tiens-en compte pour ce que tu choisis) :'); ec.forEach(([, d]) => l.push('- ' + d.titre)); }
