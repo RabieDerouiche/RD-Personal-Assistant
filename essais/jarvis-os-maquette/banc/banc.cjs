@@ -3860,6 +3860,20 @@ srv.listen(0, async () => {
           await t.context().close();
         } else await q.context().close();
       }
+      /* 0.215.0 (sa réponse du 21/12/2026) : une version déjà installée ne se propose plus ; ce qu'elle couvre et qu'il avait retenu est dit
+         fait d'office */
+      const n = await pageWith({veilleIA: 'installee'}, '#veille-ia'); await calme(n); await jusqua(n, () => !!document.querySelector('#view .vj-carte'));
+      await n.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+      const i0 = await L(n), ids = [i0.id];
+      for (let k = 0; k < 3; k++) { await appui(n, '#view .vj-plus-tard'); ids.push((await L(n)).id); }
+      ok('0.215 Veille IA : Nod 0.99, déjà installée, ne se propose plus (4 à trancher) ; c’est dit en bas (« déjà installée ») ; l’en-tête ne la compte pas',
+        i0.n === '4' && ids.join() === 'v1,v4,v5,v6' && i0.remp.length === 2 && i0.remp.some((x) => /^Nod 0\.99.*déjà installée : Nod 0\.99/.test(x)) && /4 nouveautés pour tes outils · 1 nouvel outil$/.test(i0.tete) && !i0.dehors.length, JSON.stringify([i0.n, ids, i0.remp, i0.tete, i0.dehors]));
+      await appui(n, '#view .vj-suivi'); await n.waitForTimeout(300);
+      await n.evaluate(() => { const r = [...document.querySelectorAll('#sheet .vj-row')].find((x) => x.dataset.id === 'v10'); if (r) r.click(); }); await n.waitForTimeout(500);
+      const fo = await n.evaluate(() => (document.querySelector('#sheet .vj-etat') || {}).textContent || '');
+      ok('0.215 « Retenu » : Nod 0.98, couverte par la version installée, est rangée dans « Déjà fait » et dit pourquoi (« Fait d’office · version 0.99 installée ») ; reste OpenBot à mettre en place',
+        /^Retenu 1 à mettre en place par Claude Code · 1 fait/.test(i0.suivi) && fo === 'Fait d’office · version 0.99 installée', JSON.stringify([i0.suivi, fo]));
+      await n.context().close();
     });
     await seg(141, async () => {
       /* 0.141.0 (2/12/2026) : relancer la veille à volonté depuis l'écran ; « Nod cherche… » ; le passage rendu est gardé et marqué.

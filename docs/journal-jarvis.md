@@ -892,3 +892,9 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Banc** : `seg(214)` (8 contrôles, vus rouges sur la page d'avant : 10 échecs). Il couvre les couleurs et thèmes de la liste, le lot, la fiche « Parcours », le retour à la liste (dernière proposition, réponse à une question, « Traité »), le rappel et « Plus tard », le groupe, la réunion et « Séparer », « même affaire ? », « Réunir ou ranger avec… ». Mesures : rien ne dépasse, aucun bouton sous 44 px, aucun libellé coupé. Le segment 185 suit la nouvelle fiche : « Réglé quand », étape, pastilles, suivi, états en pastilles ; sa réponse à la question ramène à la liste, puis on rouvre le sujet. Captures relues : les pastilles de choix n'avaient pas de contour (le thème `theme-holo` l'effaçait), corrigé (`#view …`).
 - **Reste** : voir l'écran sur ses vrais sujets après la mise à jour du serveur ; l'affichage pour l'iPad n'est pas touché.
 
+### 21/12/2026 — v17.28 (0.215.0), Veille IA : une version déjà installée ne se propose plus (Claude)
+
+- **Pourquoi** : sa réponse au QCM de la 0.213.0 : qu'une version déjà installée ne soit plus proposée et que ce qu'elle couvre passe seul à « fait ».
+- **Page** (bloc Veille IA, « 0.215.0 ») : `instV` (la version installée servie dans `outils`) ; `piler` retire de la pile une ligne qu'elle couvre et la dit en bas (« déjà installée : … ») ; `lignesDe` ne la compte pas ; la fiche d'un point fermé d'office dit « Fait d'office · version … installée ».
+- **Banc** : `seg(213)`, scénario `veilleIA: 'installee'` (Nod 0.99 installée : 4 à trancher et non 5, dit en bas ; la 0.98 retenue dans « Déjà fait » avec sa raison) ; vu rouge sur la page d'avant.
+- **Reste** : Claude Code n'a pas de version connue de JARVIS : à cocher à la main.

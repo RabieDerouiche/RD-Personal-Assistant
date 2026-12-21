@@ -6270,7 +6270,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.27'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.28'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -15366,16 +15366,20 @@ void main(){
       for (const p of liste) { const l = ligneV(p); if (!l) { out.push(p); continue; } if (!m.has(l.cle)) { const g = []; m.set(l.cle, g); out.push(g); } m.get(l.cle).push(Object.assign({}, p, {version: l.version})); }
       return out.map((x) => { if (!Array.isArray(x)) return x; x.sort((a, b) => cmpV(b.version, a.version) || (b.vuLe || 0) - (a.vuLe || 0)); return Object.assign({}, x[0], {inclus: x.slice(1)}); });
     }
+    /* 0.215.0 (sa réponse du 21/12/2026) : la version installée d'un de ses outils, servie par le serveur (OpenBot, Nod, Hermes) ; une ligne
+       qu'elle couvre ne se propose plus (dit en bas, « déjà installée ») et ne compte pas dans l'en-tête */
+    const instV = (l) => { if (!l) return ''; const o = OUT().find((x) => x.id === l.cle.split(':')[0]), i = o && typeof o.installee === 'string' ? o.installee : ''; return i && cmpV(i, l.version) >= 0 ? (o.nom + ' ' + i) : ''; };
     /* la pile d'une veille : ce qui reste à trancher, une carte par ligne de versions, et ce qui est remplacé par une version plus récente */
     function piler(pa, ps, ordre) {
       const tous = tousPoints(ps), haut = {}, grp = {};
       for (const q of tous) { const c = choixDe(q), l = ligneV(q); if (l && (c === 'voulu' || c === 'fait') && (!haut[l.cle] || cmpV(l.version, haut[l.cle].version) > 0)) haut[l.cle] = Object.assign({}, q, {version: l.version}); }
-      const couvert = (l) => !!(haut[l.cle] && cmpV(haut[l.cle].version, l.version) >= 0);
+      const couvert = (l) => !!((haut[l.cle] && cmpV(haut[l.cle].version, l.version) >= 0) || instV(l));
       for (const q of tous) { const l = ligneV(q); if (!l || choixDe(q) || couvert(l)) continue; (grp[l.cle] = grp[l.cle] || []).push(Object.assign({}, q, {version: l.version})); }
       for (const k in grp) { grp[k].sort((a, b) => cmpV(b.version, a.version) || (b.vuLe || 0) - (a.vuLe || 0)); grp[k].chez = Math.max(...grp[k].map((x) => x.vuLe || 0)); }
       const reste = [], remplaces = [], vus = new Set();
       for (const p of ordre || (pa && pa.points) || []) {
         if (choixDe(p)) continue; const l = p.id ? ligneV(p) : null, g = l && grp[l.cle];
+        if (l && instV(l)) { remplaces.push({titre: p.titre, par: instV(l), installee: true}); continue; }
         if (l && couvert(l)) { remplaces.push({titre: p.titre, par: haut[l.cle].titre, retenu: true}); continue; }
         if (!g) { reste.push(p); continue; }
         if (g.chez !== (pa && pa.at)) { remplaces.push({titre: p.titre, par: g[0].titre, le: g.chez}); continue; }
@@ -15384,7 +15388,7 @@ void main(){
       }
       return {reste, remplaces};
     }
-    const lignesDe = (pts) => new Set(pts.map((p) => { const l = ligneV(p); return l ? l.cle : p.id || p.titre; })).size;
+    const lignesDe = (pts) => new Set(pts.filter((p) => !instV(ligneV(p))).map((p) => { const l = ligneV(p); return l ? l.cle : p.id || p.titre; })).size;   /* 0.215.0 : sans les versions déjà installées */
     function decider(p, choix, apres) {
       if (!p || VI.dec) return; VI.dec = true; const id = p.id || p.idDec || '', ids = (p.inclus || []).map((x) => x.id).filter(Boolean);
       Promise.resolve(api().decider(id, choix, id ? null : {titre: p.titre, lien: p.lien, quoi: p.quoi, chez_toi: p.chezToi, scenario: p.scenario, cout: p.cout, risque: p.risque, source: p.source}, ids)).then((r) => {
@@ -15417,7 +15421,7 @@ void main(){
       const d = decDe(p), c = d ? d.choix : '';
       if (c === 'voulu') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat voulu', text: 'Retenu le ' + jourD(d.at) + ' · Claude Code le met en place à son passage du matin'}),
         h('div', {class: 'vj-btns'}, btn('Annuler', () => decider(p, 'aucun', apres), 'ghost'), btn('C’est fait', () => decider(p, 'fait', apres), 'main', 'check')));
-      if (c === 'fait') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat fait', text: 'Fait'}), h('div', {class: 'vj-btns un'}, btn('Le remettre à faire', () => decider(p, 'voulu', apres), 'ghost')));
+      if (c === 'fait') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat fait', text: d.auto ? 'Fait d’office · ' + d.auto : 'Fait'}),   /* 0.215.0 : couvert par la version installée */ h('div', {class: 'vj-btns un'}, btn('Le remettre à faire', () => decider(p, 'voulu', apres), 'ghost')));
       if (c === 'ecarte') return h('div', {class: 'vj-gest'}, h('p', {class: 'vj-etat ecarte', text: 'Écarté le ' + jourD(d.at) + ' · Nod ne le repropose plus'}), h('div', {class: 'vj-btns un'}, btn('Le reprendre', () => decider(p, 'aucun', apres), 'ghost')));
       return h('div', {class: 'vj-gest'}, h('div', {class: 'vj-btns'}, btn('Pas pour moi', () => decider(p, 'ecarte', apres), ''), btn('Je le veux', () => decider(p, 'voulu', apres), 'main', 'check')));
     }
@@ -15598,7 +15602,7 @@ void main(){
       const ec = (pa.points || []).filter((p) => choixDe(p) === 'ecarte'), hs = pa.horsSujet || [];
       /* 0.213.0 : ce qu'une version plus récente du même outil remplace (déjà retenue, ou à trancher dans une autre veille) */
       if ((remp || []).length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'remplaces'}, h('summary', {text: 'Remplacé par une version plus récente (' + remp.length + ')'}),
-        h('ul', {class: 'vj-hors'}, remp.map((x) => h('li', {}, h('span', {text: x.titre}), h('small', {text: ' · ' + (x.retenu ? 'déjà retenu : ' : 'à trancher' + (x.le ? ' dans la veille ' + quandP(x.le) : '') + ' : ') + x.par}))))));
+        h('ul', {class: 'vj-hors'}, remp.map((x) => h('li', {}, h('span', {text: x.titre}), h('small', {text: ' · ' + (x.installee ? 'déjà installée : ' : x.retenu ? 'déjà retenu : ' : 'à trancher' + (x.le ? ' dans la veille ' + quandP(x.le) : '') + ' : ') + x.par}))))));
       if (ec.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'ecartes'}, h('summary', {text: 'Écarté dans cette veille (' + ec.length + ')'}), h('div', {class: 'vj-rows'}, ec.map((p) => ligne(p, false)))));
       if (hs.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'hors'}, h('summary', {text: 'Laissé de côté par JARVIS (' + hs.length + ') : des outils que tu n’as pas'}),
         h('ul', {class: 'vj-hors'}, hs.map((x) => h('li', {}, h('span', {text: x.titre}), x.raison && !/qu’il n’a pas/.test(x.raison) ? h('small', {text: ' · ' + x.raison}) : null)))));
