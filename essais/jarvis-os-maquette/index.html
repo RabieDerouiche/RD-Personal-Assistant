@@ -6270,7 +6270,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.26'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.27'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -15695,7 +15695,9 @@ void main(){
      - la liste : « À statuer » en pile, une carte à la fois (En cours, Traité, Bloqué, Écarté), puis les sujets par état ;
      - la fiche d'un sujet : où il en est, ce qui est prêt pour lui (ses réponses : fait, pas ça, plus tard, ou ses mots), toute son histoire ;
      - l'inventaire des 3 derniers mois se lance d'ici ; « Refais le point » relance la revue d'un sujet tout de suite.
-     Tuile en tête d'Espaces et ligne en tête de « Pour moi » quand quelque chose l'attend ; adresses « #sujets » et « #voir-sujet-<id> ». ========== */
+     Tuile en tête d'Espaces et ligne en tête de « Pour moi » quand quelque chose l'attend ; adresses « #sujets » et « #voir-sujet-<id> ».
+     0.214.0 (21/12/2026) : couleur d'urgence et icône de thème, groupes, réunions (« Séparer »), « même affaire ? », « Tout accepter »,
+     « Plus tard » ; la fiche « Parcours » ; un geste qui règle le sujet ramène à la liste. ========== */
   {
     TITLES.sujets = 'Sujets'; NAVLBL.sujets = 'Sujets';
     ICONS.sujets = '<path d="M5 6h9M5 12h14M5 18h7"/><circle cx="18" cy="6" r="1.8"/><circle cx="16" cy="18" r="1.8"/>';
@@ -15706,20 +15708,41 @@ void main(){
        des sujets se retirent, et l'écran des dossiers revient */
     const sjCoupe = () => !!(SJ.data && SJ.data.actif === false);
     const sjMontre = () => !sjCoupe() && (SRV_OS ? !!sjSrv() : !!window.__SUJETS_MONTRE);   /* la maquette ne pose la tuile et la ligne de « Pour moi » que dans son scénario « registre » */
-    /* la maquette : le registre fictif de donnees-fictives.js, tenu comme le serveur le tient (états, réponses, histoire) */
+    /* la maquette : le registre fictif de donnees-fictives.js, tenu comme le serveur le tient (états, réponses, histoire ; 0.214.0 : réunir,
+       séparer, « même affaire ? », groupes, rappel, statuer en lot, « J'attends une réponse » et « C'est à moi ») */
+    const p2 = (n) => String(n).padStart(2, '0'), ymdL = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), auj = () => ymdL(new Date());
     const MQS = (() => {
       const D = () => window.__SUJETS, T = (id) => D().sujets.find((s) => s.id === id), copie = (x) => JSON.parse(JSON.stringify(x));
-      const court = (s) => { const c = copie(s); delete c.journal; delete c.props; delete c.liens; c.attend = (s.props || []).filter((p) => p.etat === 'attend').length; return c; };
-      const RANG = {a_statuer: 0, attend_lui: 1, bloque: 2, en_cours: 3, attend_tiers: 4, dormant: 5, traite: 6, ecarte: 7};
-      const etat = () => { const l = D().sujets.map(court).sort((a, b) => RANG[a.etat] - RANG[b.etat] || b.attend - a.attend || b.maj - a.maj), n = (e) => l.filter((s) => s.etat === e).length, ouv = l.filter((s) => RANG[s.etat] >= 1 && RANG[s.etat] <= 4);
-        return {actif: D().actif !== false, sujets: l, compte: {a_statuer: n('a_statuer'), attend_lui: ouv.filter((s) => s.attend > 0).length, ouverts: ouv.length, bloques: n('bloque'), dormants: n('dormant'), traites: n('traite')}, inventaire: copie(D().inventaire), revues: {jour: 3, max: 12}}; };
-      const un = (id) => { const s = T(id); if (!s) return null; const c = court(s); c.journal = copie(s.journal || []).reverse(); c.props = copie(s.props || []).filter((p) => p.etat !== 'remplacee').reverse(); c.liens = copie(s.liens || {fils: [], adresses: []}); c.echeances = c.echeances || []; return c; };
+      const court = (s) => { const c = copie(s); delete c.journal; delete c.props; delete c.liens; delete c.reunis; c.attend = (s.props || []).filter((p) => p.etat === 'attend').length; if (!(c.rappel && c.rappel > auj())) delete c.rappel; return c; };
+      const RANG = {a_statuer: 0, attend_lui: 1, bloque: 2, en_cours: 3, attend_tiers: 4, dormant: 5, traite: 6, ecarte: 7}, OUV = (s) => RANG[s.etat] >= 1 && RANG[s.etat] <= 4;
+      const doutes = () => (D().doutes || []).map((d) => ({id: d.id, at: d.at, garder: d.garder, pourquoi: d.pourquoi, sujets: d.sujets.map(T).filter(Boolean).map((s) => ({id: s.id, titre: s.titre, etat: s.etat, theme: s.theme, resume: s.resume || ''}))})).filter((d) => d.sujets.length >= 2);
+      const reunions = () => (D().reunions || []).filter((u) => !u.vu && T(u.dans) && u.de.length).map((u) => ({id: u.id, at: u.at, auto: !!u.auto, pourquoi: u.pourquoi || '', dans: {id: u.dans, titre: T(u.dans).titre}, de: u.de.map((x) => ({id: x.id, titre: x.titre, separable: (T(u.dans).reunis || []).some((r) => r.id === x.id)}))}));
+      const etat = () => { const l = D().sujets.map(court).sort((a, b) => RANG[a.etat] - RANG[b.etat] || b.attend - a.attend || b.maj - a.maj), n = (e) => l.filter((s) => s.etat === e).length, ouv = l.filter(OUV), dt = doutes();
+        return {actif: D().actif !== false, sujets: l, compte: {a_statuer: n('a_statuer'), attend_lui: ouv.filter((s) => s.attend > 0 && !s.rappel).length, ouverts: ouv.length, bloques: n('bloque'), dormants: n('dormant'), traites: n('traite'), plus_tard: ouv.filter((s) => s.rappel).length, doutes: dt.length},
+          doutes: dt, reunions: reunions(), inventaire: copie(D().inventaire), revues: {jour: 3, max: 12}}; };
+      const un = (id) => { const s = T(id); if (!s) return null; const c = court(s); c.journal = copie(s.journal || []).reverse(); c.props = copie(s.props || []).filter((p) => p.etat !== 'remplacee').reverse(); c.liens = copie(s.liens || {fils: [], adresses: []}); c.echeances = c.echeances || [];
+        c.reunis = (s.reunis || []).map((r) => ({id: r.id, titre: r.titre, at: r.at, auto: !!r.auto})); return c; };
       const note = (s, g, t) => { (s.journal = s.journal || []).push({at: Date.now(), g, t}); s.maj = Date.now(); };
-      const agir = (quoi, c) => { c = c || {}; const s = T(c.id); let id = c.id;
+      const DIT = {en_cours: 'en cours', bloque: 'bloqué', traite: 'traité', ecarte: 'écarté', attend_lui: 'à lui d’agir', attend_tiers: 'en attente d’une réponse'};
+      const statuer = (s, e, txt) => { if (!DIT[e]) return false; s.etat = e === 'traite' && s.genre === 'recurrent' ? 'dormant' : e; delete s.propose; delete s.pourquoi; note(s, 'lui', txt || 'Il a dit : ' + DIT[e]);
+        if (/traite|ecarte|dormant/.test(s.etat)) { s.reponses = []; for (const p of s.props || []) if (p.etat === 'attend') p.etat = 'remplacee'; } return true; };
+      const fusionner = (a, b, auto, u) => { const cp = copie(a); delete cp.reunis;
+        b.journal = (b.journal || []).concat((a.journal || []).map((e) => Object.assign({}, e, {t: '[' + a.titre + '] ' + e.t, de: e.de || a.id}))).sort((x, y) => x.at - y.at);
+        note(b, auto ? 'etat' : 'lui', auto ? 'Réuni seul : « ' + a.titre + ' »' : 'Il a réuni « ' + a.titre + ' » à ce sujet'); if (!b.groupe && a.groupe) b.groupe = a.groupe; if (!b.theme && a.theme) b.theme = a.theme;
+        b.reunis = (b.reunis || []).concat([{id: a.id, titre: a.titre, at: Date.now(), auto: !!auto, copie: cp}]); D().sujets = D().sujets.filter((x) => x !== a);
+        D().doutes = (D().doutes || []).filter((d) => !d.sujets.includes(a.id)); u.de.push({id: a.id, titre: a.titre}); D().reunions = (D().reunions || []).filter((x) => x !== u).concat([u]); };
+      const agir = (quoi, c) => { c = c || {}; const s = T(c.id); let id = c.id, plus = {};
         if (quoi === 'inventaire') { const j = +c.jours || 90, ap = +c.apres || 0; D().inventaire = {etat: 'en_cours', phase: 'lecture', jours: j, apres: ap, semaine: 2, semaines: Math.ceil(j / 7) - Math.floor(ap / 7), fils: 0, crees: 0, revues: 0, aRevoir: 0, erreur: ''}; setTimeout(() => { D().inventaire = {etat: 'fini', phase: 'revues', jours: j, apres: ap, crees: 9, revues: 7, fin: Date.now()}; sjLoad(true); }, window.__SJ_DELAI || 4000); return Object.assign({ok: true}, etat()); }
         if (quoi === 'ajouter') { const t = String(c.titre || '').trim(); if (t.length < 3) return {ok: false, error: 'Titre trop court.'}; id = 's-m' + D().sujets.length; D().sujets.push({id, titre: t, genre: c.genre === 'recurrent' ? 'recurrent' : 'unique', etat: 'en_cours', objectif: '', resume: '', prochaine: {quoi: '', qui: 'jarvis'}, reports: 0, cree: Date.now(), maj: Date.now(), origine: 'lui', revue: {le: 0, prochaine: Date.now(), enCours: true}, journal: [{at: Date.now(), g: 'lui', t: 'Sujet ouvert par lui' + (c.note ? ' : « ' + c.note + ' »' : '')}], props: [], liens: {fils: [], adresses: []}, echeances: []}); return Object.assign({ok: true, sujet: un(id)}, etat()); }
+        if (quoi === 'statuer-lot') { const par = {}; let n = 0; for (const x of D().sujets.filter((y) => y.etat === 'a_statuer' && (!(c.ids || []).length || c.ids.includes(y.id)))) { const e = DIT[x.propose] ? x.propose : 'en_cours'; statuer(x, e, 'Il a accepté la proposition de JARVIS : ' + DIT[e]); par[e] = (par[e] || 0) + 1; n++; } return Object.assign({ok: true, n, par}, etat()); }
+        if (quoi === 'doute') { const d = (D().doutes || []).find((x) => x.id === c.id); if (!d) return {ok: false, error: 'Question déjà réglée.'}; D().doutes = D().doutes.filter((x) => x !== d);
+          const ids = d.sujets.filter(T), g = ids.includes(d.garder) ? d.garder : ids[0];
+          if (c.oui === true) { const u = {id: 'u-' + Date.now(), at: Date.now(), dans: g, de: [], pourquoi: d.pourquoi, auto: false}; for (const x of ids) if (x !== g) fusionner(T(x), T(g), false, u); }
+          else D().refus = (D().refus || []).concat([ids.slice().sort().join(' + ')]);
+          return Object.assign({ok: true, sujet: un(g)}, etat()); }
+        if (quoi === 'reunion-vue') { const u = (D().reunions || []).find((x) => x.id === c.id); if (u) u.vu = true; return Object.assign({ok: true}, etat()); }
         if (!s) return {ok: false, error: 'Sujet inconnu.'};
-        if (quoi === 'statuer') { const dit = {en_cours: 'en cours', bloque: 'bloqué', traite: 'traité', ecarte: 'écarté'}[c.etat]; if (!dit) return {ok: false, error: 'État inconnu.'}; s.etat = c.etat === 'traite' && s.genre === 'recurrent' ? 'dormant' : c.etat; delete s.propose; delete s.pourquoi; note(s, 'lui', 'Il a dit : ' + dit); if (/traite|ecarte|dormant/.test(s.etat)) for (const p of s.props || []) if (p.etat === 'attend') p.etat = 'remplacee'; }
+        if (quoi === 'statuer') { if (!statuer(s, c.etat)) return {ok: false, error: 'État inconnu.'}; }
         else if (quoi === 'repondre') { const p = (s.props || []).find((x) => x.id === c.prop); if (!p || p.etat !== 'attend') return {ok: false, error: 'Déjà répondu.'};
           if (c.texte) { p.etat = 'repondu'; p.reponse = c.texte; note(s, 'lui', 'Sa réponse à « ' + p.titre + ' » : « ' + c.texte + ' »'); } else { p.etat = c.choix; if (c.choix === 'plus_tard') s.reports = (s.reports || 0) + 1; note(s, 'lui', (c.choix === 'ok' ? 'Fait, ou d’accord : « ' : c.choix === 'non' ? 'Pas ça : « ' : 'Plus tard : « ') + p.titre + ' »'); }
           if (p.genre === 'fin' && c.choix === 'ok') s.etat = s.genre === 'recurrent' ? 'dormant' : 'traite'; }
@@ -15727,10 +15750,17 @@ void main(){
           s.etat = r.effet === 'traite' && s.genre === 'recurrent' ? 'dormant' : r.effet; delete s.propose; delete s.pourquoi; note(s, 'lui', 'Sa réponse : « ' + r.libelle + ' »'); s.reponses = [];
           if (/traite|ecarte|dormant/.test(s.etat)) for (const p of s.props || []) if (p.etat === 'attend') p.etat = 'remplacee';
           if (r.commande && window.__COMMANDES) { const k = (s.ponts || []).find((p) => p.genre === 'commande'), cm = k && window.__COMMANDES.commandes.find((x) => x.id === k.id); if (cm) { cm.statut = r.commande; cm.main = true; cm.finie = true; } } }
+        else if (quoi === 'fusionner') { const b = T(c.dans); if (!b || b === s) return {ok: false, error: 'Sujets inconnus.'}; fusionner(s, b, false, {id: 'u-' + Date.now(), at: Date.now(), dans: b.id, de: [], pourquoi: '', auto: false}); id = b.id; }
+        else if (quoi === 'separer') { const i = (s.reunis || []).findIndex((r) => r.id === c.de); if (i < 0 || T(c.de)) return {ok: false, error: 'Rien à séparer.'}; const r = s.reunis.splice(i, 1)[0], a = r.copie;
+          s.journal = (s.journal || []).filter((e) => e.de !== a.id); D().sujets.push(a); note(a, 'lui', 'Il a séparé ce sujet de « ' + s.titre + ' »'); note(s, 'lui', 'Il a séparé « ' + a.titre + ' » de ce sujet');
+          for (const u of D().reunions || []) if (u.dans === s.id) u.de = u.de.filter((x) => x.id !== a.id); D().reunions = (D().reunions || []).filter((u) => u.de.length); plus = {separe: a.id}; }
+        else if (quoi === 'grouper') { if (!c.avec) { if (s.groupe) note(s, 'lui', 'Il l’a sorti du groupe « ' + s.groupe + ' »'); s.groupe = ''; }
+          else { const o = T(c.avec); if (!o || o === s) return {ok: false, error: 'Sujet inconnu.'}; const g = String(c.nom || '').trim().slice(0, 40) || o.groupe || s.groupe || o.titre.slice(0, 40); for (const x of [s, o]) { if (x.groupe !== g) note(x, 'lui', 'Il l’a rangé dans le groupe « ' + g + ' »'); x.groupe = g; } } }
+        else if (quoi === 'rappel') { if (!c.date) { delete s.rappel; note(s, 'lui', 'Il a retiré son rappel'); } else { const y = String(c.date); if (!/^\d{4}-\d\d-\d\d$/.test(y) || y <= auj()) return {ok: false, error: 'Choisis un jour à venir.'}; s.rappel = y; note(s, 'lui', 'Il a dit : rappelle-moi le ' + y.split('-').reverse().join('/')); } }
         else if (quoi === 'dire') note(s, 'lui', 'Il précise : « ' + c.texte + ' »');
         else if (quoi === 'genre') { s.genre = c.genre === 'recurrent' ? 'recurrent' : 'unique'; note(s, 'lui', 'Il a dit : sujet ' + (s.genre === 'recurrent' ? 'récurrent' : 'unique')); }
         else if (quoi === 'revoir') { s.revue = Object.assign({}, s.revue, {enCours: true}); setTimeout(() => { s.revue = {le: Date.now(), prochaine: Date.now() + 2 * 864e5}; note(s, 'revue', 'Fils relus, rien de neuf depuis hier'); sjLoad(true); if (SJ.id === s.id) sjOuvrir(s.id, true); }, window.__SJ_DELAI || 4000); }
-        return Object.assign({ok: true, sujet: un(id)}, etat()); };
+        return Object.assign({ok: true, sujet: un(id)}, plus, etat()); };
       return {lire: () => Promise.resolve(D().panne ? null : etat()), un: (id) => Promise.resolve(un(id)), agir: (q, c) => Promise.resolve(agir(q, c))};
     })();
     const api = () => sjSrv() || MQS;
@@ -15744,30 +15774,65 @@ void main(){
           clearTimeout(SJ.suivi); if (occupee(SJ.data)) SJ.suivi = setTimeout(() => { if (TAB === 'sujets' && !document.hidden) { sjLoad(true); if (SJ.id) sjOuvrir(SJ.id, true); } }, window.__SJ_SUIVI || 15000); });
       return SJ.loading;
     }
+    const sjY = () => { const sc = $('scroller'); return sc ? sc.scrollTop : window.scrollY; };
     function sjOuvrir(id, relire) {
-      if (!relire) { SJ.id = id; SJ.un = null; SJ.unErr = false; if (TAB !== 'sujets') go('sujets'); else renderView(false); }
+      if (!relire) { if (TAB === 'sujets' && !SJ.id) SJ.listeY = sjY(); SJ.id = id; SJ.un = null; SJ.unErr = false; SJ.rappel = null; SJ.avec = null; if (TAB !== 'sujets') go('sujets'); else renderView(false); }
       Promise.resolve(api().un(id)).then((s) => { if (SJ.id !== id) return; if (s && s.id) { SJ.un = s; SJ.unErr = false; } else if (!relire) SJ.unErr = true; }).catch(() => { if (!relire) SJ.unErr = true; }).finally(() => { if (TAB === 'sujets' && SJ.id === id) renderView(true); });
     }
+    /* 0.214.0 : retour à la liste de tous ses sujets, là où il l'avait laissée */
+    function versListe() { const y = SJ.listeY || 0; SJ.id = null; SJ.un = null; SJ.rappel = null; SJ.avec = null; renderView(true); const sc = $('scroller'); if (sc) sc.scrollTop = y; else window.scrollTo(0, y); }
+    /* 0.214.0 : un geste qui règle le sujet (un état, un rappel, sa réponse à la dernière proposition, « Oui, range-le ») ramène à la liste ;
+       s'il reste une proposition qui l'attend sur ce sujet encore ouvert, il reste dessus */
+    const CLOS = /^(traite|ecarte|dormant)$/;
+    const ramene = (quoi, corps, r) => { if (!SJ.id || !corps || corps.id !== SJ.id) return false; const s = r.sujet || {}, reste = !CLOS.test(s.etat || '') && (s.props || []).some((p) => p.etat === 'attend');
+      return quoi === 'statuer' || (quoi === 'rappel' && !!corps.date) || ((quoi === 'repondre' || quoi === 'reponse') && !reste); };
     function agir(quoi, corps, dit) {
-      if (SJ.occupe) return Promise.resolve(null); SJ.occupe = true;
+      if (SJ.occupe) return Promise.resolve(null); SJ.occupe = true; let liste = false;
       return Promise.resolve(api().agir(quoi, corps)).then((r) => {
         if (!r || !r.ok) { toast('Pas fait', (r && r.error) || 'Ton serveur ne répond pas : réessaie.', true); return null; }
         if (Array.isArray(r.sujets)) { SJ.data = r; SJ.at = Date.now(); } if (r.sujet && SJ.id === r.sujet.id) SJ.un = r.sujet;
+        liste = ramene(quoi, corps, r);
         if (dit) toast(dit[0], dit[1], true); return r;
-      }).catch(() => { toast('Pas fait', 'Ton serveur ne répond pas : réessaie.', true); return null; }).finally(() => { SJ.occupe = false; if (TAB === 'sujets') renderView(true); if (occupee(SJ.data)) sjLoad(true); });
+      }).catch(() => { toast('Pas fait', 'Ton serveur ne répond pas : réessaie.', true); return null; }).finally(() => { SJ.occupe = false; if (TAB === 'sujets') { if (liste) versListe(); else renderView(true); } if (occupee(SJ.data)) sjLoad(true); });
     }
     const ETAT = {a_statuer: 'À statuer', en_cours: 'En cours', attend_lui: 'À toi d’agir', attend_tiers: 'En attente d’une réponse', bloque: 'Bloqué', dormant: 'En sommeil', traite: 'Traité', ecarte: 'Écarté'};
     const GENRE = {resultat: 'Résultat', brouillon: 'Brouillon prêt', geste: 'Ton geste', question: 'Une question', fin: 'À confirmer'};
     const HIST = {mail: 'Mail', lui: 'Toi', assistant: 'Assistant', revue: 'JARVIS', etat: 'État', pilotage: 'Pilotage', brouillon: 'Brouillon'};
+    const HIST_IC = {mail: 'inbox', lui: 'user', assistant: 'agents', revue: 'etincelle', etat: 'bolt', pilotage: 'list', brouillon: 'send'};
     const jourDe = (ymd) => { try { return fmt(new Date(ymd + 'T12:00:00'), {day: 'numeric', month: 'long'}); } catch (e) { return ymd; } };
     const leDe = (ms) => { try { return fmt(new Date(ms), {day: 'numeric', month: 'short'}); } catch (e) { return ''; } };
-    const puces = (s) => { const P = [];
-      if (s.attend) P.push(['toi', s.attend + (s.attend > 1 ? ' prêts pour toi' : ' prêt pour toi')]);
-      if (s.retard) P.push(['retard', 'en retard de ' + s.retard + ' j']); else if (s.date) P.push(['', jourDe(s.date)]);
+    /* 0.214.0 : une icône selon le thème (celui que JARVIS a posé, sinon deviné du titre et de l'objectif) et une couleur selon l'urgence :
+       rouge (bloqué, en retard, date à deux jours), ambre (à lui), violet (on attend quelqu'un), cyan (JARVIS s'en occupe), gris (rangé ou plus tard) */
+    ICONS.sjt_sante = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9 11h6M12 8v6"/>';
+    ICONS.sjt_travail = '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/>';
+    ICONS.sjt_banque = '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>';
+    ICONS.sjt_assurance = '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>';
+    const THEMES = {argent: ['Argent', 'euro'], papiers: ['Papiers', 'doc'], voiture: ['Voiture', 'car'], maison: ['Maison', 'home'], sante: ['Santé', 'sjt_sante'], famille: ['Famille', 'kid'], travail: ['Travail', 'sjt_travail'], achat: ['Achats', 'cart'],
+      voyage: ['Voyage', 'plane'], banque: ['Banque', 'sjt_banque'], assurance: ['Assurance', 'sjt_assurance'], abonnement: ['Abonnement', 'refresh'], impots: ['Impôts', 'percent'], loisirs: ['Loisirs', 'star']};
+    const THEME_RE = [['assurance', /assuran|mutuelle|sinistre/], ['banque', /banque|bancaire|cr[eé]dit|pr[eê]t immo|virement|compte courant/], ['impots', /imp[oô]ts?\b|taxe|fiscal|urssaf/],
+      ['voiture', /voiture|garage|contr[oô]le technique|pneu|carte grise|permis de conduire|stationnement|amende|p[eé]age/], ['sante', /sant[eé]|m[eé]decin|docteur|dentiste|pharmacie|ordonnance|h[oô]pital|ameli|vaccin|kin[eé]/],
+      ['famille', /cantine|cr[eè]che|[eé]cole|enfant|nounou|centre de loisirs|p[eé]riscolaire|coll[eè]ge|lyc[eé]e/],
+      ['maison', /maison|logement|loyer|habitation|toiture|travaux|plombier|chauffag|lave-linge|[eé]lectrom[eé]nager|[eé]lectricit[eé]|\bgaz\b|[eé]nergie|\beaux?\b|syndic|copropri|d[eé]m[eé]nage|chaudi[eè]re/],
+      ['abonnement', /abonnement|r[eé]silia|forfait mobile|box internet|streaming/], ['voyage', /voyage|\bvols?\b|avion|billet|\btrain\b|h[oô]tel|s[eé]jour|vacances/],
+      ['achat', /achat|commande|colis|livraison|retour|casque|vendeur|garantie/], ['travail', /travail|\bcra\b|portage|salaire|employeur|candidature|t[eé]l[eé]travail|note de frais/],
+      ['papiers', /passeport|carte d.identit[eé]|papiers|mairie|attestation|justificatif|pr[eé]fecture|titre de s[eé]jour/], ['argent', /facture|paiement|payer|rembourse|devis|€/], ['loisirs', /loisirs|sortie|concert|cin[eé]ma|sport|club|spectacle|mus[eé]e/]];
+    const themeDe = (s) => { if (s && THEMES[s.theme]) return s.theme; const t = String(((s && s.titre) || '') + ' ' + ((s && s.objectif) || '')).toLowerCase(); const x = THEME_RE.find(([, re]) => re.test(t)); return x ? x[0] : ''; };
+    const thIc = (th) => (THEMES[th] ? THEMES[th][1] : 'sujets');
+    const plusTard = (s) => !!(s && s.rappel && s.rappel > auj() && !CLOS.test(s.etat));
+    const dansJours = (ymd) => { const t = Date.parse(ymd + 'T12:00:00'); return isNaN(t) ? 99 : Math.round((t - Date.now()) / 864e5); };
+    const urg = (s) => (CLOS.test(s.etat) || plusTard(s) ? 'calme' : s.etat === 'bloque' || s.retard > 0 || (s.date && dansJours(s.date) <= 2) ? 'rouge' : s.etat === 'a_statuer' || s.etat === 'attend_lui' || s.attend > 0 ? 'ambre' : s.etat === 'attend_tiers' ? 'violet' : 'cyan');
+    const URG = {rouge: 'urgent', ambre: 'à toi', violet: 'on attend quelqu’un', cyan: 'je m’en occupe', calme: 'rien à faire'};
+    const disque = (s, n) => { const th = themeDe(s); return h('span', {class: 'sj-ic', html: icon(thIc(th), n || 18), title: (THEMES[th] ? THEMES[th][0] + ' · ' : '') + URG[urg(s)]}); };
+    const sjPlat = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const euros = (v) => Number(v).toLocaleString('fr-FR', {minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2}) + ' €';
+    const puces = (s) => { const P = [], tard = plusTard(s);
+      if (s.attend && !tard) P.push(['toi', s.attend + (s.attend > 1 ? ' prêts pour toi' : ' prêt pour toi')]);
+      if (tard) P.push(['rappel', 'le ' + jourDe(s.rappel)]);
+      if (s.retard) P.push(['retard', 'en retard de ' + s.retard + ' j']); else if (s.date && !tard) P.push(['', jourDe(s.date)]);
       if (s.genre === 'recurrent') P.push(['', s.rythme ? 'récurrent · ' + s.rythme : 'récurrent']);
       if (s.revue && s.revue.enCours) P.push(['cours', 'je regarde…']);
       return P.length ? h('span', {class: 'sj-puces'}, P.map(([c, t]) => h('span', {class: 'sj-puce ' + c, text: t}))) : null; };
-    const ligne = (s) => h('button', {type: 'button', class: 'vj-row sj-row', 'data-sujet': s.id, 'data-etat': s.etat, onclick: () => sjOuvrir(s.id)},
+    const ligne = (s) => h('button', {type: 'button', class: 'vj-row sj-row', 'data-sujet': s.id, 'data-etat': s.etat, 'data-u': urg(s), 'data-theme': themeDe(s) || 'autre', onclick: () => sjOuvrir(s.id)}, disque(s),
       h('span', {class: 'vj-row-c'}, h('span', {class: 'vj-row-t', text: s.titre}),
         s.prochaine && s.prochaine.quoi ? h('span', {class: 'sj-sub', text: (s.prochaine.qui === 'lui' ? 'À toi : ' : s.prochaine.qui === 'tiers' ? 'Attend ' + (s.prochaine.tiers || 'une réponse') + ' : ' : 'Je m’en occupe : ') + s.prochaine.quoi}) : s.resume ? h('span', {class: 'sj-sub', text: s.resume}) : null, puces(s)),
       h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'}));
@@ -15776,10 +15841,10 @@ void main(){
       if (plie) el.append(h('details', {class: 'vj-plie', 'data-grp': plie}, h('summary', {text: titre + ' (' + l.length + ')'}), rows));
       else el.append(...[h('h3', {class: 'sj-grp', text: titre}), sous ? h('p', {class: 'vj-grp-s', text: sous}) : null, rows].filter(Boolean)); };   /* 0.191.0 : append(null) écrivait « null » sous un groupe sans sous-titre */
     /* 0.191.0 : ce qui lie un sujet au reste de JARVIS (sa commande, sa dépense, sa date, ses mails), et les réponses propres à ce sujet (écrites
-       par la revue : ses mots à lui, pas les quatre états) */
-    const PONT_IC = {commande: 'tag', agenda: 'cal', depense: 'euro', mail: 'send'};
+       par la revue : ses mots à lui, pas les quatre états) ; 0.214.0 : les autres sujets de son groupe */
+    const PONT_IC = {commande: 'tag', agenda: 'cal', depense: 'euro', mail: 'send', groupe: 'sujets'};
     const pontAller = (p) => { const u = String(p.url || ''); if (/^#voir-/.test(u)) voirUrl(u); else if (u[0] === '#' && VIEWS[u.slice(1)]) go(u.slice(1)); };
-    const pont = (p) => { const ic = ICONS[PONT_IC[p.genre]] ? PONT_IC[p.genre] : 'bolt', dedans = [h('span', {class: 'ic', html: icon(ic, 15)}), h('span', {class: 'sj-pont-t'}, h('b', {text: p.titre || ''}), p.sous ? h('small', {text: p.sous}) : null), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})];
+    const pont = (p) => { const ic = p.ic || (ICONS[PONT_IC[p.genre]] ? PONT_IC[p.genre] : 'bolt'), dedans = [h('span', {class: 'ic', html: icon(ic, 15)}), h('span', {class: 'sj-pont-t'}, h('b', {text: p.titre || ''}), p.sous ? h('small', {text: p.sous}) : null), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})];
       return /^https:\/\//.test(String(p.url || '')) ? h('a', {class: 'sj-pont', 'data-genre': p.genre, href: p.url, target: '_blank', rel: 'noopener noreferrer', onclick: (e) => e.stopPropagation()}, dedans)
         : h('button', {type: 'button', class: 'sj-pont', 'data-genre': p.genre, onclick: (e) => { e.stopPropagation(); pontAller(p); }}, dedans); };
     const ponts = (s, cls) => ((s.ponts || []).length ? h('div', {class: 'sj-ponts' + (cls ? ' ' + cls : '')}, s.ponts.map(pont)) : null);
@@ -15807,18 +15872,48 @@ void main(){
       return h('div', {class: 'sj-form', id: 'sj-nouveau'}, t, n, h('div', {class: 'vj-btns'}, btn('Annuler', () => { SJ.form = false; renderView(true); }, ''),
         btn('Ouvrir le sujet', () => { const v = t.value.trim(); if (v.length < 3) { t.focus(); return; } agir('ajouter', {titre: v, note: n.value.trim()}, ['Sujet ouvert', 'Je regarde où il en est et je prépare la première étape.']).then((r) => { if (r) { SJ.form = false; if (r.sujet) sjOuvrir(r.sujet.id); } }); }, 'main'))); }
 
+    /* 0.214.0 : ce que JARVIS a réuni seul (avec « Séparer »), et ses questions « même affaire ? » */
+    function reunionsEt(el, d) {
+      for (const u of (d.reunions || []).filter((x) => x.auto && x.dans)) {
+        const S = u.de.filter((x) => x.separable !== false);
+        el.append(h('div', {class: 'sj-reunion', 'data-reunion': u.id, role: 'status'}, h('span', {class: 'ic', html: icon('sujets', 18)}),
+          h('div', {class: 'sj-reunion-t'}, h('b', {text: 'J’ai réuni ' + u.de.map((x) => '« ' + x.titre + ' »').join(', ') + ' dans « ' + u.dans.titre + ' »'}), u.pourquoi ? h('p', {class: 'sj-sub', text: u.pourquoi}) : null,
+            h('div', {class: 'sj-reunion-b'}, S.map((x) => btn(S.length > 1 ? 'Séparer « ' + x.titre + ' »' : 'Séparer', () => agir('separer', {id: u.dans.id, de: x.id}, ['Séparé', '« ' + x.titre + ' » est de nouveau un sujet à part ; je ne les réunirai plus.']), 'sm ghost')),
+              btn('OK', () => agir('reunion-vue', {id: u.id}), 'sm main'))))); }
+      for (const x of d.doutes || []) el.append(h('div', {class: 'sj-doute', 'data-doute': x.id}, h('div', {class: 'sj-doute-h'}, h('span', {class: 'ic', html: icon('sujets', 18)}), h('b', {text: 'Même affaire ?'})),
+        x.pourquoi ? h('p', {class: 'sj-sub', text: x.pourquoi}) : null,
+        h('div', {class: 'sj-doute-l'}, x.sujets.map((s) => h('button', {type: 'button', class: 'sj-doute-s', 'data-sujet': s.id, 'data-u': urg(s), onclick: () => sjOuvrir(s.id)}, disque(s, 16),
+          h('span', {class: 'sj-doute-st'}, h('b', {text: s.titre}), s.resume ? h('small', {text: s.resume}) : null), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})))),
+        h('div', {class: 'vj-btns'}, btn('Non, à part', () => agir('doute', {id: x.id, oui: false}, ['Gardés à part', 'Je ne te les proposerai plus ensemble.']), ''),
+          btn('Oui, réunir', () => agir('doute', {id: x.id, oui: true}, ['Réunis', 'Un seul sujet, avec toute leur histoire ; « Séparer » dans sa fiche le défait.']), 'main'))));
+    }
+    /* 0.214.0 : « Tout accepter comme je le propose » : ce qui sera fait est dit avant, puis un seul geste */
+    const LOT_DIT = {attend_lui: ['à toi', 'à toi'], traite: ['traité', 'traités'], attend_tiers: ['en attente d’une réponse', 'en attente d’une réponse'], en_cours: ['en cours', 'en cours'], bloque: ['bloqué', 'bloqués'], ecarte: ['écarté', 'écartés']};
+    function lot(el, aS) {
+      const P = aS.filter((s) => s.propose); if (P.length < 2) return;
+      if (!SJ.lot) { el.append(h('button', {type: 'button', class: 'btn ghost sj-lot-b', onclick: () => { SJ.lot = true; renderView(true); }}, h('span', {class: 'ic', html: icon('check', 16)}), 'Tout accepter comme je le propose (' + P.length + ')')); return; }
+      const par = {}; for (const s of P) { const e = LOT_DIT[s.propose] ? s.propose : 'en_cours'; par[e] = (par[e] || 0) + 1; }
+      el.append(h('div', {class: 'sj-form sj-lot', id: 'sj-lot'}, h('b', {text: 'Tout accepter comme je le propose ?'}),
+        h('p', {class: 'sj-sub', text: Object.keys(par).map((e) => par[e] + ' ' + LOT_DIT[e][par[e] > 1 ? 1 : 0]).join(' · ') + '. Chacun se change ensuite dans sa fiche.'}),
+        h('div', {class: 'vj-btns'}, btn('Annuler', () => { SJ.lot = false; renderView(true); }, ''),
+          btn('Oui, tout accepter', () => { SJ.lot = false; agir('statuer-lot', {ids: P.map((s) => s.id)}).then((r) => { if (r) toast('C’est fait', (r.n || 0) + ' sujet' + (r.n > 1 ? 's statués' : ' statué') + ' comme je le proposais.', true); }); }, 'main'))));
+    }
+    /* 0.214.0 : les sujets d'un même groupe, ensemble, dans la rubrique du plus pressé d'entre eux */
+    const famille = (g, l) => { const th = Object.keys(THEMES).find((k) => sjPlat(THEMES[k][0]) === sjPlat(g)) || themeDe(l[0]);
+      return h('section', {class: 'sj-famille', 'data-groupe': g, 'data-u': urg(l[0])}, h('div', {class: 'sj-famille-h'}, h('span', {class: 'sj-ic', html: icon(thIc(th), 16)}), h('b', {text: g}), h('small', {text: l.length + ' sujets liés'})), h('div', {class: 'vj-rows'}, l.map(ligne))); };
     function liste(el) {
       const d = SJ.data, L = d.sujets || [], inv = d.inventaire || {etat: 'jamais'}, c = d.compte || {};
       el.append(h('div', {class: 'vj-tete sj-tete'}, h('p', {class: 'vj-tete-t'}, h('b', {text: (c.ouverts || 0) + ' sujet' + ((c.ouverts || 0) > 1 ? 's' : '') + ' en cours'}),
-        h('span', {text: (c.attend_lui ? c.attend_lui + ' avec quelque chose de prêt pour toi' : 'Rien n’attend ta réponse') + (c.a_statuer ? ' · ' + c.a_statuer + ' à statuer' : '') + (d.revues && d.revues.limite ? ' · revues en pause (limite du forfait)' : '')})),
+        h('span', {text: (c.attend_lui ? c.attend_lui + ' avec quelque chose de prêt pour toi' : 'Rien n’attend ta réponse') + (c.a_statuer ? ' · ' + c.a_statuer + ' à statuer' : '') + (c.doutes ? ' · ' + c.doutes + ' à vérifier' : '') + (d.revues && d.revues.limite ? ' · revues en pause (limite du forfait)' : '')})),
         btn(SJ.form ? 'Fermer' : 'Nouveau', () => { SJ.form = !SJ.form; renderView(true); }, 'sm vj-relance')));
       if (SJ.form) el.append(nouveau());
+      reunionsEt(el, d);
       inventaire(el, inv, !L.length);
       const aS = L.filter((s) => s.etat === 'a_statuer');
       if (aS.length) { if (!(SJ.pi < aS.length)) SJ.pi = 0; const s = aS[SJ.pi], st = (e, dit) => agir('statuer', {id: s.id, etat: e}, dit);
         el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À statuer'}), h('span', {class: 'vj-pile-n', text: String(aS.length)}), h('span', {class: 'vj-pile-pos', text: (SJ.pi + 1) + ' sur ' + aS.length})));
         /* 0.191.0 : toucher la carte ouvre le sujet (plus de lien « Voir son histoire ») ; ses liens sont dessus */
-        const carte = h('article', {class: 'vj-carte sj-statuer', 'data-sujet': s.id, role: 'button', tabindex: '0', 'aria-label': 'Ouvrir le sujet : ' + s.titre}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil', text: s.genre === 'recurrent' ? 'Récurrent' : 'Unique'}), s.propose ? h('span', {class: 'vj-une', text: 'Je dirais : ' + (ETAT[s.propose] || s.propose).toLowerCase()}) : null, h('span', {class: 'vj-chev sj-chev', 'aria-hidden': 'true', text: '›'})),
+        const carte = h('article', {class: 'vj-carte sj-statuer', 'data-sujet': s.id, 'data-theme': themeDe(s) || 'autre', role: 'button', tabindex: '0', 'aria-label': 'Ouvrir le sujet : ' + s.titre}, h('div', {class: 'vj-carte-h'}, disque(s, 16), h('span', {class: 'vj-outil', text: s.genre === 'recurrent' ? 'Récurrent' : 'Unique'}), s.propose ? h('span', {class: 'vj-une', text: 'Je dirais : ' + (ETAT[s.propose] || s.propose).toLowerCase()}) : null, h('span', {class: 'vj-chev sj-chev', 'aria-hidden': 'true', text: '›'})),
           h('h3', {class: 'vi-titre', text: s.titre}), s.resume || s.pourquoi ? h('p', {class: 'sj-texte', text: s.resume || s.pourquoi}) : null,
           s.prochaine && s.prochaine.quoi ? h('p', {class: 'sj-sub', text: 'Prochaine étape : ' + s.prochaine.quoi}) : null, puces(s), ponts(s));
         carte.addEventListener('click', (e) => { if (e.target.closest('a, button')) return; sjOuvrir(s.id); });
@@ -15827,16 +15922,25 @@ void main(){
         const bar4 = h('div', {class: 'vj-pile-bar sj-bar4'}, btn('Écarté', () => st('ecarte', ['Écarté', 'Ses mails ne reviendront plus dans tes sujets.']), ''), btn('Traité', () => st('traite', ['Traité', s.genre === 'recurrent' ? 'Ce cycle est rangé ; il reviendra au suivant.' : 'Je le classe.']), ''),
           btn('Bloqué', () => st('bloque', ['Bloqué', 'Je cherche comment lever le blocage.']), ''), btn('En cours', () => st('en_cours', ['En cours', 'Je le suis et je prépare la suite.']), 'main'));
         const R = reps(s);
-        if (R) { const d = h('details', {class: 'sj-autre'}, h('summary', {text: 'Autre choix'}), bar4); if (SJ.autre === s.id) d.open = true;   /* reste ouvert quand l'écran se redessine */
-          d.addEventListener('toggle', () => { SJ.autre = d.open ? s.id : SJ.autre === s.id ? null : SJ.autre; }); el.append(R, d); }
+        if (R) { const dd = h('details', {class: 'sj-autre'}, h('summary', {text: 'Autre choix'}), bar4); if (SJ.autre === s.id) dd.open = true;   /* reste ouvert quand l'écran se redessine */
+          dd.addEventListener('toggle', () => { SJ.autre = dd.open ? s.id : SJ.autre === s.id ? null : SJ.autre; }); el.append(R, dd); }
         else el.append(bar4);
-        if (aS.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { SJ.pi = (SJ.pi + 1) % aS.length; renderView(true); }}, 'Plus tard : le suivant ›')); }
-      const ouv = L.filter((s) => ['en_cours', 'attend_lui', 'attend_tiers', 'bloque'].includes(s.etat)), sans = ouv.filter((s) => !s.attend);
-      groupe(el, 'Prêt pour toi', 'Ce que j’ai préparé attend ta réponse ou ton geste.', ouv.filter((s) => s.attend));
-      groupe(el, 'À toi d’agir', '', sans.filter((s) => s.etat === 'attend_lui'));
-      groupe(el, 'Bloqués', '', sans.filter((s) => s.etat === 'bloque'));
-      groupe(el, 'En cours', 'Je m’en occupe ; rien à faire pour toi pour l’instant.', sans.filter((s) => s.etat === 'en_cours'));
-      groupe(el, 'En attente d’une réponse', '', sans.filter((s) => s.etat === 'attend_tiers'));
+        if (aS.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { SJ.pi = (SJ.pi + 1) % aS.length; renderView(true); }}, 'Plus tard : le suivant ›'));
+        lot(el, aS); }
+      const tous = L.filter((s) => ['en_cours', 'attend_lui', 'attend_tiers', 'bloque'].includes(s.etat)), ouv = tous.filter((s) => !plusTard(s));
+      const SECT = [['Prêt pour toi', 'Ce que j’ai préparé attend ta réponse ou ton geste.', (s) => s.attend > 0], ['À toi d’agir', '', (s) => s.etat === 'attend_lui'], ['Bloqués', '', (s) => s.etat === 'bloque'],
+        ['En cours', 'Je m’en occupe ; rien à faire pour toi pour l’instant.', (s) => s.etat === 'en_cours'], ['En attente d’une réponse', '', (s) => s.etat === 'attend_tiers']];
+      const sec = (s) => SECT.findIndex((x) => x[2](s)), G = {};
+      for (const s of ouv) if (s.groupe) (G[s.groupe] = G[s.groupe] || []).push(s);
+      const fam = Object.keys(G).filter((g) => G[g].length >= 2); for (const g of fam) G[g].sort((a, b) => sec(a) - sec(b));
+      SECT.forEach(([titre, sous], i) => {
+        const seuls = ouv.filter((s) => sec(s) === i && !(s.groupe && fam.includes(s.groupe))), fs = fam.filter((g) => sec(G[g][0]) === i);
+        if (!seuls.length && !fs.length) return;
+        el.append(h('h3', {class: 'sj-grp', text: titre})); if (sous) el.append(h('p', {class: 'vj-grp-s', text: sous}));
+        for (const g of fs) el.append(famille(g, G[g]));
+        if (seuls.length) el.append(h('div', {class: 'vj-rows'}, seuls.map(ligne)));
+      });
+      groupe(el, 'Plus tard', '', tous.filter(plusTard).sort((a, b) => (a.rappel < b.rappel ? -1 : 1)), 'plus-tard');
       groupe(el, 'Récurrents en sommeil', '', L.filter((s) => s.etat === 'dormant'), 'dormant');
       groupe(el, 'Traités', '', L.filter((s) => s.etat === 'traite'), 'traite');
       groupe(el, 'Écartés', '', L.filter((s) => s.etat === 'ecarte'), 'ecarte');
@@ -15849,37 +15953,95 @@ void main(){
         p.url || p.lien ? h('div', {class: 'sj-liens'}, p.url ? h('a', {class: 'btn sm', href: p.url, target: '_blank', rel: 'noopener', text: 'Ouvrir le brouillon dans Gmail'}) : null, p.lien ? h('a', {class: 'btn sm ghost', href: p.lien, target: '_blank', rel: 'noopener', text: 'Ouvrir le lien'}) : null) : null,
         q && (p.options || []).length ? h('div', {class: 'sj-opts'}, p.options.map((o) => h('button', {type: 'button', class: 'btn sj-opt', onclick: () => rep({texte: o}, ['Noté', 'J’agis sur ta réponse.'])}, o))) : null,
         fin ? null : champ(q ? 'Autre réponse, avec tes mots' : 'Une remarque, une précision (facultatif)', (v) => rep({texte: v}, ['Noté', 'J’agis sur ta réponse.']), 'Répondre'),
-        h('div', {class: 'vj-btns sj-rep' + (q ? ' un' : '')}, fin ? [btn('Pas encore', () => rep({choix: 'non'}, ['Gardé ouvert', 'Je continue de le suivre.']), ''), btn('Oui, range-le', () => rep({choix: 'ok'}, ['Rangé', '']), 'main', 'check')]
+        h('div', {class: 'vj-btns sj-rep' + (q ? ' un' : '')}, fin ? [btn('Pas encore', () => rep({choix: 'non'}, ['Gardé ouvert', 'Je continue de le suivre.']), ''), btn('Oui, range-le', () => rep({choix: 'ok'}, ['Rangé', s.genre === 'recurrent' ? 'Il revient au prochain cycle.' : 'Il passe dans tes sujets traités.']), 'main', 'check')]
           : q ? [btn('Plus tard', () => rep({choix: 'plus_tard'}, ['Plus tard', 'Je te la reposerai autrement.']), '')]
             : [btn('Pas ça', () => rep({choix: 'non'}, ['Compris', 'Je propose autre chose.']), ''), btn(p.genre === 'resultat' ? 'D’accord' : 'C’est fait', () => rep({choix: 'ok'}, ['Noté', 'Je vérifie et je passe à la suite.']), 'main', 'check')]),
         fin || q ? null : h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => rep({choix: 'plus_tard'}, ['Plus tard', (s.reports || 0) >= 1 ? 'C’est la deuxième fois : je vais te demander ce qui bloque.' : 'Je te le représenterai.'])}, 'Plus tard'));
     }
+    /* 0.214.0 : la fiche « Parcours ». En tête, à la couleur de son urgence : l'icône du thème, où en est l'affaire (ouverte, revue, l'étape
+       d'aujourd'hui, réglée), ses dates, ce qu'elle coûte ; puis « Ce qui t'attend » avec tous les choix ; ses liens ; son histoire en frise */
+    const ETAPE = {a_statuer: 'À statuer', en_cours: 'En cours', attend_lui: 'À toi', attend_tiers: 'En attente', bloque: 'Bloqué'};
+    function parcours(s) {
+      const fini = CLOS.test(s.etat), tard = plusTard(s), pr = s.prochaine || {}, rv = s.revue || {};
+      const E = [['Ouvert', s.cree ? leDe(s.cree) : '', true, false], ['Revu', rv.le ? leDe(rv.le) : rv.enCours ? 'en ce moment' : 'bientôt', !!rv.le, false],
+        [fini ? (s.etat === 'dormant' ? 'Ce cycle' : 'Suivi') : tard ? 'Plus tard' : ETAPE[s.etat] || ETAT[s.etat] || s.etat, fini ? '' : tard ? 'le ' + jourDe(s.rappel) : pr.avant ? 'avant le ' + jourDe(pr.avant) : '', fini, !fini],
+        [s.etat === 'ecarte' ? 'Écarté' : s.etat === 'dormant' ? 'Rangé' : 'Réglé', fini && s.maj ? leDe(s.maj) : '', fini, fini]];
+      return h('ol', {class: 'sj-parcours', 'aria-label': 'Où en est l’affaire'}, E.map(([t, sous, fait, cur]) => { const a = {class: (fait ? 'fait' : '') + (cur ? ' cur' : '')}; if (cur) a['aria-current'] = 'step';
+        return h('li', a, h('i', {'aria-hidden': 'true'}), h('b', {text: t}), sous ? h('small', {text: sous}) : null); }));
+    }
+    function faits(s) { const F = [];
+      if (s.retard) F.push(['retard', 'clock', 'En retard de ' + s.retard + ' j']);
+      for (const e of (s.echeances || []).slice(0, 3)) F.push(['', 'cal', jourDe(e.date) + ' · ' + e.quoi]);
+      if (s.montant && s.montant.valeur != null) F.push(['', 'euro', euros(s.montant.valeur) + (s.montant.paye ? ' · payé' : s.montant.du ? ' · pour le ' + jourDe(s.montant.du) : '')]);
+      if (plusTard(s)) F.push(['rappel', 'clock', 'Rappel le ' + jourDe(s.rappel)]);
+      if (s.genre === 'recurrent') F.push(['', 'refresh', s.rythme ? s.rythme[0].toUpperCase() + s.rythme.slice(1) : 'Récurrent']);
+      if (s.groupe) F.push(['', 'sujets', 'Groupe ' + s.groupe]);
+      return F.length ? h('div', {class: 'sj-faits'}, F.map(([c, ic, t]) => h('span', {class: 'sj-fait' + (c ? ' ' + c : '')}, h('span', {class: 'ic', html: icon(ic, 14)}), h('span', {text: t})))) : null; }
+    const CHOIX = [['en_cours', 'En cours', 'Je le suis et je prépare la suite.'], ['attend_tiers', 'J’attends une réponse', 'Je guette la réponse et je te dis quand elle arrive.'], ['attend_lui', 'C’est à moi', 'Je te le garde en tête de tes sujets.'],
+      ['bloque', 'Bloqué', 'Je cherche comment lever le blocage.'], ['traite', 'Traité', 'Je le classe.'], ['ecarte', 'Écarté', 'Ses mails ne reviendront plus dans tes sujets.']];
+    function rappelPanneau(s) {
+      const dans = (n, mois) => { const d = new Date(); if (mois) d.setMonth(d.getMonth() + mois); else d.setDate(d.getDate() + n); return ymdL(d); };
+      const pose = (y) => { SJ.rappel = null; agir('rappel', {id: s.id, date: y}, ['C’est noté', 'Je te le remonte le ' + jourDe(y) + ' ; d’ici là, il attend dans « Plus tard ».']); };
+      const dt = h('input', {type: 'date', class: 'sj-champ sj-date', min: dans(1), max: dans(400), value: s.rappel && s.rappel > auj() ? s.rappel : dans(14), 'aria-label': 'Le jour où je te le rappelle'});
+      return h('div', {class: 'sj-rappel'}, h('p', {class: 'sj-sub', text: 'Je le mets de côté jusqu’à ce jour-là : rien de lui avant (sauf un mail qui le concerne), puis je te dis où il en est.'}),
+        h('div', {class: 'sj-rappel-p'}, btn('Demain', () => pose(dans(1)), 'sm'), btn('Dans une semaine', () => pose(dans(7)), 'sm'), btn('Dans un mois', () => pose(dans(0, 1)), 'sm')),
+        h('div', {class: 'sj-saisie'}, dt, btn('Ce jour-là', () => { if (!dt.value || dt.value <= auj()) { dt.focus(); return; } pose(dt.value); }, 'sm main')),
+        h('div', {class: 'sj-rappel-f'}, plusTard(s) ? btn('Retirer le rappel', () => { SJ.rappel = null; agir('rappel', {id: s.id, date: ''}, ['Rappel retiré', 'Il revient parmi tes sujets.']); }, 'sm ghost') : null, btn('Annuler', () => { SJ.rappel = null; renderView(true); }, 'sm ghost')));
+    }
+    function choix(s) {
+      const C = h('div', {class: 'sj-choix', role: 'group', 'aria-label': 'Où en est ce sujet'}, CHOIX.filter(([e]) => e !== s.etat && !(e === 'traite' && s.etat === 'dormant'))
+        .map(([e, t, dit]) => btn(t, () => agir('statuer', {id: s.id, etat: e}, [t, e === 'traite' && s.genre === 'recurrent' ? 'Ce cycle est rangé ; il reviendra au suivant.' : dit]), 'sm ghost')),
+        CLOS.test(s.etat) ? null : btn(plusTard(s) ? 'Rappel le ' + jourDe(s.rappel) : 'Rappelle-moi le…', () => { SJ.rappel = SJ.rappel === s.id ? null : s.id; renderView(true); }, 'sm ghost sj-rappel-b', 'clock'));
+      return SJ.rappel === s.id ? h('div', {class: 'sj-choix-z'}, C, rappelPanneau(s)) : C;
+    }
+    /* 0.214.0 : « Réunir ou ranger avec… » : « Même affaire » en fait un seul sujet (réversible), « Liés » les range dans un même groupe */
+    function avecPanneau(s) {
+      const tous = ((SJ.data && SJ.data.sujets) || []).filter((x) => x.id !== s.id && !['ecarte', 'traite'].includes(x.etat));
+      const nom = h('input', {type: 'text', class: 'sj-champ sj-avec-nom', maxlength: '40', value: s.groupe || (THEMES[themeDe(s)] || [''])[0], placeholder: 'Nom du groupe (ex. Voiture)', 'aria-label': 'Nom du groupe'});
+      const q = h('input', {type: 'search', class: 'sj-champ', placeholder: 'Chercher parmi tes sujets', 'aria-label': 'Chercher parmi tes sujets'}), box = h('div', {class: 'sj-avec-l'});
+      const dessine = () => { const v = sjPlat(q.value.trim()), l = tous.filter((x) => !v || sjPlat(x.titre).includes(v)).slice(0, 30);
+        box.replaceChildren(...(l.length ? l.map((x) => h('div', {class: 'sj-avec-i', 'data-sujet': x.id, 'data-u': urg(x)}, h('div', {class: 'sj-avec-c'}, disque(x, 15), h('span', {class: 'sj-avec-t'}, h('b', {text: x.titre}), h('small', {text: (x.groupe ? 'Groupe ' + x.groupe + ' · ' : '') + (plusTard(x) ? 'plus tard' : (ETAT[x.etat] || x.etat).toLowerCase())}))),
+          h('div', {class: 'vj-btns'}, btn('Même affaire', () => { SJ.avec = null; agir('fusionner', {id: x.id, dans: s.id}, ['Réunis', '« ' + x.titre + ' » fait maintenant partie de ce sujet ; « Séparer » le rend.']); }, ''),
+            btn('Liés', () => { const g = nom.value.trim(); SJ.avec = null; agir('grouper', {id: s.id, avec: x.id, nom: g}, ['Rangés ensemble', g ? 'Dans le groupe « ' + g + ' ».' : 'Dans un même groupe.']); }, 'main'))))
+          : [h('p', {class: 'sj-sub', text: 'Aucun de tes sujets ne correspond.'})])); };
+      q.addEventListener('input', dessine); dessine();
+      return h('div', {class: 'sj-form sj-avec', id: 'sj-avec'}, h('b', {text: 'Avec quel sujet ?'}),
+        h('p', {class: 'sj-sub', text: '« Même affaire » : un seul sujet, avec toute leur histoire (« Séparer » le défait). « Liés » : chacun reste à part, rangés ensemble dans ce groupe :'}), nom, q, box,
+        btn('Fermer', () => { SJ.avec = null; renderView(true); }, 'sm ghost'));
+    }
     function fiche(el) {
       const s = SJ.un;
-      el.append(h('button', {type: 'button', class: 'sj-retour', onclick: () => { SJ.id = null; SJ.un = null; renderView(false); }}, '‹ Tous les sujets'));
+      el.append(h('button', {type: 'button', class: 'sj-retour', onclick: versListe}, '‹ Tous les sujets'));
       if (!s) { if (!SJ.unErr) { el.append(emptyState('Lecture du sujet…')); return; }
         el.append(h('div', {class: 'vj-rien vj-panne'}, h('b', {text: 'Ce sujet ne s’affiche pas'}), h('p', {text: 'Ton serveur ne l’a pas rendu. Rien n’est perdu : il est gardé sur ton serveur.'}), h('div', {class: 'vj-btns un'}, btn('Réessayer', () => sjOuvrir(SJ.id), 'main')))); return; }
-      const pr = s.prochaine || {}, att = (s.props || []).filter((p) => p.etat === 'attend'), rep = (s.props || []).filter((p) => p.etat !== 'attend');
-      el.append(h('section', {class: 'sj-fiche', 'data-sujet': s.id, 'data-etat': s.etat}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (s.etat === 'bloque' || s.etat === 'a_statuer' ? ' neuf' : ''), text: ETAT[s.etat] || s.etat}), puces(Object.assign({}, s, {attend: 0}))),
+      const pr = s.prochaine || {}, att = (s.props || []).filter((p) => p.etat === 'attend'), rep = (s.props || []).filter((p) => p.etat !== 'attend'), fini = CLOS.test(s.etat), th = themeDe(s), rv = s.revue || {};
+      el.append(h('section', {class: 'sj-fiche sj-hero', 'data-sujet': s.id, 'data-etat': s.etat, 'data-u': urg(s), 'data-theme': th || 'autre'},
+        h('div', {class: 'sj-hero-h'}, disque(s, 24), h('span', {class: 'sj-hero-k'}, h('b', {class: 'sj-etat', text: plusTard(s) ? 'Plus tard' : ETAT[s.etat] || s.etat}), h('small', {text: (THEMES[th] ? THEMES[th][0] + ' · ' : '') + (s.genre === 'recurrent' ? 'récurrent' : 'unique')}))),
         h('h2', {class: 'sj-titre', text: s.titre}),
-        s.resume ? h('p', {class: 'sj-texte', text: s.resume}) : s.pourquoi ? h('p', {class: 'sj-texte', text: s.pourquoi}) : null,
-        h('dl', {class: 'sj-dl'}, s.objectif ? [h('dt', {text: 'Objectif'}), h('dd', {text: s.objectif})] : null,
-          pr.quoi ? [h('dt', {text: 'Prochaine étape'}), h('dd', {text: pr.quoi + ' (' + (pr.qui === 'lui' ? 'toi' : pr.qui === 'tiers' ? pr.tiers || 'un tiers' : 'JARVIS') + (pr.avant ? ', avant le ' + jourDe(pr.avant) : '') + ')'})] : null,
-          (s.echeances || []).length ? [h('dt', {text: 'Dates'}), h('dd', {text: s.echeances.map((e) => jourDe(e.date) + ' : ' + e.quoi).join(' · ')})] : null,
-          s.montant ? [h('dt', {text: 'À payer'}), h('dd', {text: String(s.montant.valeur).replace('.', ',') + ' € · ' + (s.montant.quoi || '') + (s.montant.du ? ' · pour le ' + jourDe(s.montant.du) : '') + (s.montant.paye ? ' · payé' : '')})] : null,
-          s.revue && (s.revue.le || s.revue.prochaine) ? [h('dt', {text: 'Mon suivi'}), h('dd', {text: (s.revue.enCours ? 'Je regarde en ce moment' : s.revue.le ? 'Vu le ' + leDe(s.revue.le) : 'Pas encore revu') + (s.revue.prochaine && !s.revue.enCours ? ' · prochain point le ' + leDe(s.revue.prochaine) : '')})] : null)));
-      { const R = ['traite', 'ecarte', 'dormant'].includes(s.etat) ? null : reps(s); if (R) el.append(h('h3', {class: 'sj-grp', text: 'Où en es-tu ?'}), R);
-        const L = ponts(s, 'sj-lies'); if (L) el.append(h('h3', {class: 'sj-grp', text: 'Lié à ce sujet'}), L); }
-      if (att.length) { el.append(h('h3', {class: 'sj-grp', text: 'Prêt pour toi'})); att.forEach((p) => el.append(carteProp(s, p))); }
-      else if (s.etat !== 'traite' && s.etat !== 'ecarte') el.append(h('p', {class: 'sj-calme', text: s.revue && s.revue.enCours ? 'Je refais le point : ce que je trouve arrive ici.' : 'Rien n’attend ta réponse sur ce sujet.'}));
-      const st = (e, dit) => agir('statuer', {id: s.id, etat: e}, dit);
-      el.append(h('h3', {class: 'sj-grp', text: 'Ce sujet'}), h('div', {class: 'sj-actes'},
-        btn(s.revue && s.revue.enCours ? 'Je regarde…' : 'Refais le point', () => agir('revoir', {id: s.id}, ['C’est parti', 'Je relis les fils, je cherche et je prépare : le résultat arrive ici.']), 'sm main'),
-        ['en_cours', 'bloque', 'traite', 'ecarte'].filter((e) => e !== s.etat).map((e) => btn(ETAT[e], () => st(e, [ETAT[e], '']), 'sm ghost')),
-        btn(s.genre === 'recurrent' ? 'Rendre unique' : 'Rendre récurrent', () => agir('genre', {id: s.id, genre: s.genre === 'recurrent' ? 'unique' : 'recurrent'}), 'sm ghost')),
-        champ('Dis-moi quelque chose sur ce sujet : ce qui a changé, ce que tu veux, ce qui bloque', (v) => agir('dire', {id: s.id, texte: v}, ['Noté', 'J’en tiens compte à la prochaine revue.']), 'Ajouter'));
-      el.append(h('h3', {class: 'sj-grp', text: 'Son histoire'}), h('ol', {class: 'sj-hist'}, (s.journal || []).map((e) => h('li', {'data-g': e.g}, h('span', {class: 'sj-hist-h'}, h('b', {text: HIST[e.g] || e.g}), h('small', {text: leDe(e.at)})),
-        h('span', {class: 'sj-hist-t', text: e.t}), e.url ? h('a', {class: 'link', href: e.url, target: '_blank', rel: 'noopener', text: 'Ouvrir le fil ›'}) : null))));
+        s.resume || s.pourquoi ? h('p', {class: 'sj-texte', text: s.resume || s.pourquoi}) : null,
+        s.objectif ? h('p', {class: 'sj-but'}, h('span', {text: 'Réglé quand : '}), s.objectif) : null,
+        parcours(s), faits(s)));
+      const A = h('section', {class: 'sj-attend', 'aria-label': 'Ce qui t’attend'}, h('h3', {class: 'sj-attend-h', text: fini ? 'Ce sujet est rangé' : 'Ce qui t’attend'}));
+      if (!fini && pr.quoi) A.append(h('p', {class: 'sj-etape', 'data-qui': pr.qui || 'jarvis'}, h('b', {text: pr.qui === 'lui' ? 'À toi : ' : pr.qui === 'tiers' ? 'On attend ' + (pr.tiers || 'une réponse') + ' : ' : 'Je m’en occupe : '}), pr.quoi + (pr.avant ? ', avant le ' + jourDe(pr.avant) : '')));
+      const R = fini && s.etat !== 'dormant' ? null : reps(s); if (R) A.append(R);
+      att.forEach((p) => A.append(carteProp(s, p)));
+      if (!att.length && !R && !fini) A.append(h('p', {class: 'sj-calme', text: rv.enCours ? 'Je refais le point : ce que je trouve arrive ici.' : 'Rien n’attend ta réponse sur ce sujet pour l’instant.'}));
+      A.append(h('p', {class: 'sj-choix-k', text: fini ? 'Le rouvrir :' : 'Ou dis-moi où il en est :'}), choix(s));
+      el.append(A, champ('Dis-moi quelque chose sur ce sujet : ce qui a changé, ce que tu veux, ce qui bloque', (v) => agir('dire', {id: s.id, texte: v}, ['Noté', 'J’en tiens compte à la prochaine revue.']), 'Ajouter'));
+      const sib = s.groupe ? ((SJ.data && SJ.data.sujets) || []).filter((x) => x.groupe === s.groupe && x.id !== s.id && x.etat !== 'ecarte') : [];
+      const P = (s.ponts || []).concat(sib.map((x) => ({genre: 'groupe', ic: thIc(themeDe(x)), titre: x.titre, sous: s.groupe + ' · ' + (plusTard(x) ? 'plus tard' : (ETAT[x.etat] || x.etat).toLowerCase()), url: '#voir-sujet-' + x.id}))), RU = s.reunis || [];
+      if (P.length || RU.length) el.append(h('h3', {class: 'sj-grp', text: 'Lié à ce sujet'}), h('div', {class: 'sj-ponts sj-lies'}, P.map(pont), RU.map((r) => h('div', {class: 'sj-reuni', 'data-sujet': r.id}, h('span', {class: 'ic', html: icon('sujets', 15)}),
+        h('span', {class: 'sj-pont-t'}, h('b', {text: r.titre}), h('small', {text: (r.auto ? 'Réuni par JARVIS' : 'Réuni par toi') + ' le ' + leDe(r.at)})), btn('Séparer', () => agir('separer', {id: s.id, de: r.id}, ['Séparé', '« ' + r.titre + ' » est de nouveau un sujet à part.']), 'sm ghost')))));
+      el.append(h('div', {class: 'sj-outils'}, btn(rv.enCours ? 'Je regarde…' : 'Refais le point', () => agir('revoir', {id: s.id}, ['C’est parti', 'Je relis les fils, je cherche et je prépare : le résultat arrive ici.']), 'sm main', 'refresh'),
+        btn('Réunir ou ranger avec…', () => { SJ.avec = SJ.avec === s.id ? null : s.id; renderView(true); }, 'sm ghost sj-avec-b', 'sujets'),
+        btn(s.genre === 'recurrent' ? 'Rendre unique' : 'Rendre récurrent', () => agir('genre', {id: s.id, genre: s.genre === 'recurrent' ? 'unique' : 'recurrent'}), 'sm ghost'),
+        s.groupe ? btn('Retirer du groupe', () => agir('grouper', {id: s.id, avec: ''}, ['Sorti du groupe', 'Je ne le remettrai pas dans un groupe de moi-même.']), 'sm ghost') : null));
+      if (SJ.avec === s.id) el.append(avecPanneau(s));
+      if (rv.le || rv.prochaine) el.append(h('p', {class: 'sj-suivi-l', text: (rv.enCours ? 'Je regarde en ce moment' : rv.le ? 'Vu le ' + leDe(rv.le) : 'Pas encore revu') + (rv.prochaine && !rv.enCours ? ' · prochain point le ' + leDe(rv.prochaine) : '')}));
+      const J = s.journal || [], nJ = SJ.tout === s.id ? J.length : 8;
+      el.append(h('h3', {class: 'sj-grp', text: 'Son histoire'}), h('ol', {class: 'sj-hist sj-frise'}, J.slice(0, nJ).map((e) => h('li', {'data-g': e.g}, h('span', {class: 'sj-frise-ic', html: icon(HIST_IC[e.g] || 'bolt', 14)}),
+        h('span', {class: 'sj-frise-c'}, h('span', {class: 'sj-hist-h'}, h('b', {text: HIST[e.g] || e.g}), h('small', {text: leDe(e.at)})), h('span', {class: 'sj-hist-t', text: e.t}), e.url ? h('a', {class: 'link', href: e.url, target: '_blank', rel: 'noopener', text: 'Ouvrir le fil ›'}) : null)))));
+      if (J.length > nJ) el.append(h('button', {type: 'button', class: 'vj-plus-tard sj-tout', onclick: () => { SJ.tout = s.id; renderView(true); }}, 'Toute son histoire (' + J.length + ')'));
       if (rep.length) el.append(h('details', {class: 'vj-plie', 'data-grp': 'reponses'}, h('summary', {text: 'Ce que je t’ai déjà proposé (' + rep.length + ')'}), h('ol', {class: 'sj-hist'}, rep.map((p) => h('li', null, h('span', {class: 'sj-hist-h'}, h('b', {text: GENRE[p.genre] || ''}), h('small', {text: leDe(p.at)})),
         h('span', {class: 'sj-hist-t', text: p.titre + ' → ' + ({ok: 'fait ou d’accord', non: 'pas ça', plus_tard: 'plus tard', repondu: 'ta réponse : « ' + (p.reponse || '') + ' »'}[p.etat] || p.etat)}))))));
     }
@@ -15931,15 +16093,72 @@ void main(){
       + '.sj-autre{margin:12px 0 0}.sj-autre > summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;cursor:pointer}.sj-autre > summary::-webkit-details-marker{display:none}.sj-autre[open] > summary{margin-bottom:6px}'
       + '.cmd-sujet{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;min-width:0;margin:10px 0 0;padding:7px 12px;border:1px solid rgba(var(--c2),.3);border-radius:14px;background:rgba(var(--c2),.07);color:inherit;font:inherit;font-size:14px;line-height:1.3;text-align:left;cursor:pointer;box-sizing:border-box}'
       + '.cmd-sujet .ic{flex:none;display:inline-flex;color:rgb(var(--c2))}.cmd-sujet span.t{min-width:0;overflow-wrap:anywhere}.cmd-sujet .vj-chev{flex:none;margin-left:auto;color:var(--muted)}'
+      /* 0.214.0 : couleur d'urgence (--u), icône de thème, groupes, « même affaire ? », réunions, lot, fiche « Parcours », frise */
+      + '[data-u]{--u:103,232,249}[data-u="rouge"]{--u:251,113,133}[data-u="ambre"]{--u:251,191,36}[data-u="violet"]{--u:167,139,250}[data-u="calme"]{--u:148,163,184}'
+      + '.sj-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;color:rgb(var(--u,103,232,249));background:rgba(var(--u,103,232,249),.13);box-shadow:inset 0 0 0 1px rgba(var(--u,103,232,249),.32)}'
+      + '.sj-row{position:relative;gap:12px;padding-left:14px}.sj-row::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:rgb(var(--u))}'
+      + '.sj-row[data-u="calme"]::before{opacity:.35}.sj-row[data-u="calme"] .vj-row-t{color:var(--muted)}'
+      + '.sj-puce.rappel{color:#cbd5e1;background:rgba(148,163,184,.16)}.sj-puce.retard{color:#fda4af;background:rgba(251,113,133,.13)}'
+      + '.sj-famille{margin:0 0 12px;border-radius:18px;border:1px solid rgba(var(--u),.30);background:linear-gradient(180deg,rgba(var(--u),.08),rgba(255,255,255,.02));overflow:hidden}'
+      + '.sj-famille-h{display:flex;align-items:center;gap:10px;padding:10px 14px 8px;min-width:0}.sj-famille-h .sj-ic{width:28px;height:28px;border-radius:9px}.sj-famille-h b{font-size:14.5px;overflow-wrap:anywhere}.sj-famille-h small{margin-left:auto;flex:none;color:var(--muted);font-size:12px}'
+      + '.sj-famille .vj-rows{margin:0;border:0;border-radius:0;background:none}'
+      + '.sj-reunion{display:flex;gap:12px;margin:0 0 12px;padding:14px;border-radius:18px;border:1px solid rgba(110,231,183,.32);background:rgba(110,231,183,.06)}.sj-reunion > .ic{flex:none;display:inline-flex;margin-top:2px;color:#6ee7b7}'
+      + '.sj-reunion-t{flex:1 1 auto;min-width:0;display:grid;gap:6px}.sj-reunion-t b{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}.sj-reunion-t .sj-sub{margin:0}'
+      + '.sj-reunion-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.sj-reunion-b .btn.sm{min-height:44px;margin:0;white-space:normal}'
+      + '.sj-doute{margin:0 0 12px;padding:14px;border-radius:18px;border:1px solid rgba(251,191,36,.34);background:rgba(251,191,36,.05)}.sj-doute-h{display:flex;align-items:center;gap:8px;color:#fbbf24}.sj-doute-h b{font-size:15px;color:var(--fg)}'
+      + '.sj-doute > .sj-sub{margin:6px 0 10px}.sj-doute-l{display:grid;gap:8px;margin:0 0 12px}'
+      + '.sj-doute-s{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.035);color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box;min-width:0}'
+      + '.sj-doute-s .sj-ic,.sj-avec-c .sj-ic{width:30px;height:30px;border-radius:10px}.sj-doute-st{flex:1 1 auto;display:grid;gap:2px;min-width:0}.sj-doute-st b{font-size:14px;line-height:1.3;overflow-wrap:anywhere}'
+      + '.sj-doute-st small{font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sj-doute-s .vj-chev{flex:none;color:var(--muted)}'
+      + '.btn.sj-lot-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0 0 16px;white-space:normal}.sj-lot{margin:0 0 16px}.sj-lot > b,.sj-avec > b{font-size:15px}.sj-lot .sj-sub,.sj-avec .sj-sub{margin:0}'
+      + '.sj-statuer .vj-carte-h{gap:8px}.sj-statuer .vj-carte-h .sj-ic{width:28px;height:28px;border-radius:9px}'
+      + '.sj-fiche.sj-hero{padding:16px 16px 14px;border-color:rgba(var(--u),.40);background:radial-gradient(130% 90% at 0% 0%,rgba(var(--u),.20),rgba(var(--u),.05) 55%,rgba(255,255,255,.02));box-shadow:0 12px 30px -20px rgba(var(--u),.7)}'
+      + '.sj-hero-h{display:flex;align-items:center;gap:12px;margin:0 0 10px;min-width:0}.sj-hero-h .sj-ic{width:48px;height:48px;border-radius:16px}.sj-hero-k{display:grid;gap:2px;min-width:0}'
+      + '.sj-etat{font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:rgb(var(--u))}.sj-hero-k small{font-size:12.5px;color:var(--muted)}.sj-hero .sj-titre{font-size:22px}'
+      + '.sj-but{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}.sj-but span{color:var(--muted);font-weight:600}'
+      + '.sj-parcours{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 12px;padding:0}'
+      + '.sj-parcours li{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;min-width:0;padding:2px 2px 0}'
+      + '.sj-parcours li::before{content:"";position:absolute;top:8px;left:-50%;right:50%;height:2px;background:rgba(255,255,255,.14)}.sj-parcours li:first-child::before{display:none}'
+      + '.sj-parcours li.fait::before,.sj-parcours li.cur::before{background:rgba(var(--u),.7)}'
+      + '.sj-parcours i{position:relative;z-index:1;width:14px;height:14px;border-radius:50%;box-sizing:border-box;border:2px solid rgba(255,255,255,.28);background:rgb(14,18,38)}'
+      + '.sj-parcours li.fait i{border-color:rgb(var(--u));background:rgb(var(--u))}'
+      + '.sj-parcours li.cur i{width:18px;height:18px;margin-top:-2px;border-color:rgb(var(--u));background:rgba(var(--u),.3);box-shadow:0 0 0 4px rgba(var(--u),.18);animation:sjPouls 2.4s ease-in-out infinite}'
+      + '@keyframes sjPouls{50%{box-shadow:0 0 0 7px rgba(var(--u),.05)}}@media (prefers-reduced-motion:reduce){.sj-parcours li.cur i{animation:none}}'
+      + '.sj-parcours b{font-size:12px;font-weight:700;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}.sj-parcours li.fait b{color:var(--fg)}.sj-parcours li.cur b{color:rgb(var(--u))}'
+      + '.sj-parcours small{font-size:11px;line-height:1.2;color:var(--dim);overflow-wrap:anywhere}'
+      + '.sj-faits{display:flex;flex-wrap:wrap;gap:6px;margin:0}'
+      + '.sj-fait{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:5px 10px;border-radius:99px;box-sizing:border-box;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--fg);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}'
+      + '.sj-fait .ic{flex:none;display:inline-flex;color:var(--muted)}.sj-fait > span:last-child{min-width:0;overflow-wrap:anywhere}.sj-fait.retard{color:#fda4af;background:rgba(251,113,133,.12)}.sj-fait.retard .ic{color:#fb7185}'
+      + '.sj-attend{margin:14px 0 12px;padding:14px 12px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);min-width:0}'
+      + '.sj-attend-h{margin:0 2px 10px;font-size:17px;font-weight:800;line-height:1.3;color:var(--fg)}'
+      + '.sj-etape{margin:0 2px 12px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}.sj-etape b{color:#67e8f9}.sj-etape[data-qui="lui"] b{color:#fbbf24}.sj-etape[data-qui="tiers"] b{color:#c4b5fd}'
+      + '.sj-attend .sj-prop{padding:14px 14px 10px;border-radius:18px}.sj-attend .sj-reps{margin:0 0 12px}.sj-attend .sj-calme{margin:0 2px 4px}'
+      + '.sj-choix-k{margin:12px 2px 8px;font-size:12.5px;font-weight:700;color:var(--muted)}.sj-choix{display:flex;flex-wrap:wrap;gap:8px}.sj-choix .btn.sm{min-height:44px;margin:0;padding:0 14px;border-radius:99px}'
+      + '.sj-rappel{display:grid;gap:10px;margin:10px 0 0;padding:12px;border-radius:16px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.06)}.sj-rappel .sj-sub{margin:0}'
+      + '.sj-rappel-p,.sj-rappel-f{display:flex;flex-wrap:wrap;gap:8px}.sj-rappel-f{justify-content:flex-end}.sj-rappel .btn.sm{min-height:44px;margin:0}.sj-rappel .sj-saisie{margin:0;align-items:center}.sj-date{min-height:46px}'
+      + '.sj-outils{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}.sj-outils .btn.sm{min-height:44px;margin:0}.sj-suivi-l{margin:0 2px 6px;font-size:12.5px;color:var(--dim)}'
+      + '.sj-avec{margin:0 0 12px}.sj-avec-l{display:grid;gap:8px}.sj-avec-i{display:grid;gap:8px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.10);background:rgba(0,0,0,.18);min-width:0}'
+      + '.sj-avec-c{display:flex;align-items:center;gap:10px;min-width:0}.sj-avec-t{display:grid;gap:2px;min-width:0}.sj-avec-t b{font-size:14px;line-height:1.3;overflow-wrap:anywhere}.sj-avec-t small{font-size:12px;color:var(--muted)}'
+      + '.sj-avec-i .vj-btns{margin:0}.sj-avec > .btn.sm{min-height:44px;margin:0;justify-self:start}'
+      + '.sj-reuni{display:flex;align-items:center;gap:9px;min-height:46px;min-width:0;padding:7px 8px 7px 12px;border:1px dashed rgba(110,231,183,.45);border-radius:14px;background:rgba(110,231,183,.05);box-sizing:border-box}'
+      + '.sj-reuni > .ic{flex:none;display:inline-flex;color:#6ee7b7}.sj-reuni .sj-pont-t{flex:1 1 auto}.sj-reuni .btn.sm{flex:none;min-height:44px;margin:0}'
+      + '.sj-frise{margin:0 0 6px 2px;border:0;border-radius:0;background:none;overflow:visible}'
+      + '.sj-frise li{position:relative;flex-direction:row;gap:12px;padding:0 0 14px;border-top:0}.sj-frise li::before{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:rgba(255,255,255,.10)}.sj-frise li:last-child::before{display:none}'
+      + '.sj-frise-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#67e8f9;background:rgba(34,211,238,.12);box-shadow:inset 0 0 0 1px rgba(34,211,238,.3)}'
+      + '.sj-frise li[data-g="lui"] .sj-frise-ic{color:#fbbf24;background:rgba(251,191,36,.12);box-shadow:inset 0 0 0 1px rgba(251,191,36,.3)}.sj-frise li[data-g="mail"] .sj-frise-ic{color:var(--muted);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}'
+      + '.sj-frise li[data-g="etat"] .sj-frise-ic{color:#6ee7b7;background:rgba(110,231,183,.10);box-shadow:inset 0 0 0 1px rgba(110,231,183,.3)}.sj-frise li[data-g="assistant"] .sj-frise-ic{color:#c4b5fd;background:rgba(167,139,250,.12);box-shadow:inset 0 0 0 1px rgba(167,139,250,.3)}'
+      + '#view .sj-choix .btn.ghost,#view .sj-outils .btn.ghost,#view .sj-reunion-b .btn.ghost,#view .sj-rappel .btn.ghost,#view .sj-reuni .btn.ghost,#view .sj-avec > .btn.ghost{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--fg)}'
+      + '#view .sj-choix .btn.ghost:active,#view .sj-outils .btn.ghost:active{background:rgba(var(--c2),.14);border-color:rgba(var(--c2),.5)}#view .sj-choix .sj-rappel-b{border-style:dashed}'
+      + '.sj-frise-c{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:5px}.sj-tout{margin:0 0 12px}'
       + ''}));
     /* la tuile, en tête de la grille d'Espaces : ce qui est prêt pour lui, ce qu'il reste à statuer */
     { const VE185 = VIEWS.espaces;
       VIEWS.espaces = (el) => {
         VE185(el); if (sjCoupe()) sjLoad(); if (!sjMontre()) return; sjLoad();
         const g = el.querySelector('.esp-grid'); if (!g) return;
-        const c = (SJ.data && SJ.data.compte) || {}, inv = (SJ.data && SJ.data.inventaire) || {}, n = (c.attend_lui || 0) + (c.a_statuer || 0);
+        const c = (SJ.data && SJ.data.compte) || {}, inv = (SJ.data && SJ.data.inventaire) || {}, n = (c.attend_lui || 0) + (c.a_statuer || 0) + (c.doutes || 0);   /* 0.214.0 : « même affaire ? » compte aussi */
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'sujets', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'esp-ic', html: icon('sujets', 18)}), h('span', {class: 'esp-n', text: 'Sujets'}),
-          h('b', {class: 'esp-v', text: !SJ.data ? 'Sujets' : c.attend_lui ? c.attend_lui + (c.attend_lui > 1 ? ' prêts pour toi' : ' prêt pour toi') : c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours'}),
+          h('b', {class: 'esp-v', text: !SJ.data ? 'Sujets' : c.attend_lui ? c.attend_lui + (c.attend_lui > 1 ? ' prêts pour toi' : ' prêt pour toi') : c.a_statuer ? c.a_statuer + ' à statuer' : c.doutes ? c.doutes + ' à vérifier' : (c.ouverts || 0) + ' en cours'}),
           h('span', {class: 'esp-s hr-clip', text: !SJ.data ? 'Tes affaires, de A à Z' : inv.etat === 'en_cours' ? 'Inventaire en cours…' : inv.etat === 'jamais' ? 'Inventaire à lancer' : c.attend_lui && c.a_statuer ? c.a_statuer + ' à statuer' : (c.ouverts || 0) + ' en cours' + (c.bloques ? ' · ' + c.bloques + ' bloqué' + (c.bloques > 1 ? 's' : '') : '')}));
         if (n) b.append(h('span', {class: 'esp-sig lui', text: String(n), role: 'img', 'aria-label': 'attend ta réponse'}));
         g.prepend(b);
@@ -15949,11 +16168,11 @@ void main(){
     { const VD185 = VIEWS.demandes;
       VIEWS.demandes = (el) => {
         VD185(el); if (!sjMontre()) return; sjLoad();
-        const c = (SJ.data && SJ.data.compte) || {}, a = c.attend_lui || 0, st = c.a_statuer || 0; if (!a && !st) return;
+        const c = (SJ.data && SJ.data.compte) || {}, a = c.attend_lui || 0, st = c.a_statuer || 0, dt = c.doutes || 0; if (!a && !st && !dt) return;
         el.prepend(h('button', {type: 'button', class: 'vj-suivi sj-pm', id: 'sj-pm', onclick: () => { SJ.id = null; go('sujets'); }}, h('span', {class: 'ic', html: icon('sujets', 18)}),
-          h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Tes sujets'}), ' · ' + [a ? a + (a > 1 ? ' ont' : ' a') + ' quelque chose de prêt pour toi' : '', st ? st + ' à statuer' : ''].filter(Boolean).join(', ')), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
+          h('span', {class: 'vj-suivi-t'}, h('b', {text: 'Tes sujets'}), ' · ' + [a ? a + (a > 1 ? ' ont' : ' a') + ' quelque chose de prêt pour toi' : '', st ? st + ' à statuer' : '', dt ? dt + ' à vérifier' : ''].filter(Boolean).join(', ')), h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
       }; }
-    (SEL.signaux = SEL.signaux || {}).sujets = () => { const c = (!sjCoupe() && SJ.data && SJ.data.compte) || {}; return {toi: (c.attend_lui || 0) + (c.a_statuer || 0), neuf: 0}; };
+    (SEL.signaux = SEL.signaux || {}).sujets = () => { const c = (!sjCoupe() && SJ.data && SJ.data.compte) || {}; return {toi: (c.attend_lui || 0) + (c.a_statuer || 0) + (c.doutes || 0), neuf: 0}; };
     const VU185 = voirUrl;
     voirUrl = function (hash) {
       const x = String(hash || ''), m = x.match(/^#voir-sujet-(s-[A-Za-z0-9]{1,24})$/);

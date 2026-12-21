@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.213.0';
+const VERSION = '0.214.0';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -2310,6 +2310,7 @@ const SUJETS = createSujets({file: path.join(DATA, 'sujets.json'), now, log: (t)
   claude: {ranger: sujetClaude('sujet-tri', process.env.JARVIS_SUJETS_TRI_MODELE || MODELS.equilibre, 'low', false, 90000),
     completer: sujetClaude('sujet-reponses', process.env.JARVIS_SUJETS_TRI_MODELE || MODELS.equilibre, 'low', false, 3 * 60000),
     inventorier: sujetClaude('sujet-inventaire', process.env.JARVIS_SUJETS_MODELE || MODELS.profond, 'medium', false, 5 * 60000),
+    rapprocher: sujetClaude('sujet-rapprocher', process.env.JARVIS_SUJETS_MODELE || MODELS.profond, 'medium', false, 5 * 60000),   /* 0.212.0 : réunir la même affaire, grouper les affaires liées */
     revoir: (a) => sujetClaude('sujet', process.env.JARVIS_SUJETS_MODELE || MODELS.profond, process.env.JARVIS_SUJETS_EFFORT || 'high', true, 15 * 60000)({...a, system: a.system + '\n\n' + dataRules().replace('Lecture seule pendant la conversation : tu n\'écris, n\'envoies, ne modifies et ne supprimes rien ; pour agir, propose une mission (elle attend son accord).', 'Tu peux préparer des brouillons Gmail (jamais d\'envoi) ; tu ne modifies ni l\'agenda ni Pilotage.')})},
   push: (m) => (S.push && S.push.subs.length ? PUSH.send(m, {urgency: 'normal'}) : Promise.resolve([])),
   /* 0.211.0 : un mail rangé dans un sujet le dit tout de suite (sans IA) ; JARVIS_SUJETS_ALERTE_MAIL=0 coupe ; la revue lit les brouillons de l'Assistant */
