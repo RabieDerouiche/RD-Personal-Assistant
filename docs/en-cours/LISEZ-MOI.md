@@ -33,6 +33,7 @@ Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après 
   - fiche « Parcours » ;
   - retour à la liste après un geste qui règle le sujet.
 - *Sur le serveur* depuis le 21/12 à 11 h 36 (demande nᵒ 39 faite : `0437db6`, « JARVIS OS serveur 0.214.0 », journal sans erreur).
+- *Session du serveur* : « Serveur JARVIS 6 » (`session_01JvDfx1XTzo6XpPkodv6Wdd`) remplace la 5, devenue trop lourde (558 000 jetons par étape). Elle a lu ses règles et vu JARVIS actif en 0.214.0. `/opt/rd` est à `e0b39fe`, qui n'ajoute que des docs à `0437db6` : aucun redémarrage à faire. Prochaine demande : nᵒ 40.
 - *Reste* : voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
