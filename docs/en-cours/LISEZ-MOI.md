@@ -19,6 +19,8 @@ la semaine n'y est plus que s'il l'attend ; ordre unique (filtres en haut, éch�
 tous les blocs ; « X t'a répondu » en bas. Segments 211 et 212 vus rouges puis verts ; les 71 segments de « Pour moi » verts (563).
 Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après la fusion. Reste : son avis sur l'iPhone.
 
+**Veille IA : une carte par outil pour ses versions (0.213.0, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil (Claude Code 2.1.335 → 2.1.348, Nod 0.10.9 → 0.10.17) font une carte, une ligne de « Retenu » et une demande pour Claude Code ; un geste vaut pour tout le groupe ; Nod est prié d'en rendre un seul point. Bancs verts (`veille-ia`, `server`, app `seg(213)`). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille : Nod est en 0.11.1 depuis le 19/12, ses deux demandes retenues sont donc déjà couvertes.
+
 **Sujets 0.214.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(214)` ; les nouveaux contrôles ont été vus rouges d'abord.
 - *Serveur* :
   - rapprochement (`rapprocher`) : il réunit seul la même affaire quand c'est sûr, pose « même affaire ? » sinon, range les affaires liées en groupes et pose les thèmes ;

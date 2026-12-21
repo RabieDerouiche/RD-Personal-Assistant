@@ -29,7 +29,7 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 | Liaisons (Claude, Telegram, JARVIS, lancement) | `jarvis-os/nod/relier.sh` (par lui dans Termius, sauf `lancement`) |
 | Routines : horaires et textes | `jarvis-os/nod/routines.conf`, `jarvis-os/nod/routines/` (règles communes : `jarvis-os/nod/routines/_commun.md`), posées par `jarvis-os/nod/routines.sh` |
 | Veille IA : la liste de ses outils (0.178.0) | `jarvis-os/nod/outils.conf` (lue par `jarvis-os/server/veille-ia.mjs`, rendue à Nod par `digest_deja_dit`) |
-| Veille IA : la consigne (ses outils, deux nouveaux outils au plus, une « sortie majeure » au plus depuis la 0.181.0) | `jarvis-os/nod/routines/digest-ia.md` (à reposer par `routines.sh` quand elle change) |
+| Veille IA : la consigne (ses outils, deux nouveaux outils au plus, une « sortie majeure » au plus depuis la 0.181.0, un seul point par outil pour ses versions depuis la 0.213.0) | `jarvis-os/nod/routines/digest-ia.md` (à reposer par `routines.sh` quand elle change ; la règle des versions lui arrive aussi par `digest_deja_dit`, effective dès le redémarrage de JARVIS) |
 | Pont OCP (fermé par nft) | `jarvis-os/nod/nod-ocp.service`, `jarvis-os/nod/nod-ocp.nft` |
 | Banc | `essais/nod/banc.sh` (en root, à part du lanceur) |
 
