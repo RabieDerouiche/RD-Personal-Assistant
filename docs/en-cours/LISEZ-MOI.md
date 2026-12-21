@@ -32,7 +32,7 @@ Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après 
   - groupes, réunions, « même affaire ? », « Tout accepter », « Plus tard » ;
   - fiche « Parcours » ;
   - retour à la liste après un geste qui règle le sujet.
-- *Reste* : la mise à jour du serveur (demande groupée à « Serveur JARVIS 5 ») ; puis voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
+- *Reste* : la mise à jour du serveur (demande nᵒ 39 envoyée à « Serveur JARVIS 5 » le 21/12 à 11 h 55 ; main à `0437db6`, PR #578) ; puis voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
