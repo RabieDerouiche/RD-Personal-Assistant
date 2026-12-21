@@ -6270,7 +6270,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.24'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.25'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -11448,8 +11448,14 @@ void main(){
   }
   function craCard() {
     const s = craSem(); if (!s || !(s.jours || []).length) return null;
-    const recent = s.retour && Date.now() - (s.retour.at || 0) < 3 * 864e5;
-    if (!(s.demande || CRA.force || s.etat === 'valide' || recent)) return null;
+    /* 0.212.0 (défaut constaté le 21/12/2026 : un lundi, la semaine déjà soumise restait en tête de « Pour moi », alors que rien ne
+       l'attendait) : la semaine n'est montrée que si elle l'attend (son oui ; Hermes en échec, tant qu'il ne l'a pas saisie lui-même ; la première
+       soumission à vérifier ; Hermes muet plus de 2 heures après son oui), s'il vient d'agir ici, ou si sa notification l'ouvre. Soumise, ou
+       confiée à Hermes depuis peu, elle ne se lit que dans Travail. */
+    const recent = s.retour && Date.now() - (s.retour.at || 0) < 3 * 864e5, bonR = !!s.retour && (s.retour.resultat === 'soumise' || s.retour.resultat === 'deja');
+    const muet = s.etat === 'valide' && !!s.valide && Date.now() - (s.valide.at || 0) > 2 * 36e5 && (!s.retour || (s.retour.at || 0) < s.valide.at);
+    const cleMain = s.lundi + '|' + ((s.retour && s.retour.at) || ''), faitMain = (() => { try { return localStorage.getItem('jv-cra-main') === cleMain; } catch (e) { return false; } })();
+    if (!(s.demande || CRA.force || CRA.msg || (s.etat === 'a_la_main' && !faitMain) || muet || (recent && bonR && s.retour.premiere))) return null;
     const kids = [], nom = (d) => (d.lieu === 'C' ? 'Congé' : d.lieu === 'F' ? 'Férié' : d.lieu === 'T' ? 'Télétravail' : d.lieu === 'S' ? 'Sur site' : d.lieu === 'mixte' ? 'Travaillé' : d.lieu === '?' ? 'Non noté' : '—');
     kids.push(h('div', {class: 'cra-jours'}, s.jours.map((d) => h('div', {class: 'cra-j' + (d.bloque ? ' is-bloque' : '') + (d.q === 1 ? ' is-1' : ''), 'data-date': d.date},
       h('b', {text: d.jour.replace(/^(\S{3})\S*/, '$1')}), h('span', {text: d.bloque ? 'à voir' : nom(d)}), h('em', {text: d.bloque ? '?' : d.q === 1 ? '1' : 'rien'})))));
@@ -11460,10 +11466,13 @@ void main(){
     if (s.erreur) kids.push(h('p', {class: 'jrs-alerte', text: s.erreur}));
     if (s.retour) { const bon = s.retour.resultat === 'soumise' || s.retour.resultat === 'deja';   /* 0.109.0 : court s'il a réussi */
       kids.push(hmRendu(s.retour.texte || s.retour.resultat, bon)); if (s.retour.premiere) kids.push(h('p', {class: 'cra-verif'}, h('b', {text: 'À vérifier une fois : '}), 'c’est la première soumission d’Hermes, regarde sur le portail ce qui a été saisi.')); }
+    else if (muet) { const q = new Date(s.valide.at).toLocaleString('fr-FR', {weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');   /* 0.212.0 */
+      kids.push(h('p', {class: 'jrs-alerte', text: 'Confirmé ' + q + ' : Hermes n’a pas encore rendu compte. Regarde son espace avant de le relancer.'}), h('div', {class: 'row jrs-acts'}, btn('Voir Hermes', () => go(VIEWS.hermes ? 'hermes' : 'travail'), 'sm main cra-hermes'))); }
     else if (s.etat === 'valide') kids.push(h('p', {class: 'jrs-ok', text: 'Confirmé : Hermes saisit et soumet ta semaine dans les minutes qui viennent.'}));
     /* 27/11/2026 (sa capture) : « Confirmé : Hermes saisit… » ne reste pas sous un compte rendu d'échec : dès qu'Hermes a rendu, c'est son compte rendu qui parle */
     if (CRA.msg && !(s.retour && s.etat !== 'valide' && /^Confirmé/.test(CRA.msg))) kids.push(h('p', {class: 'jrs-msg', role: 'status', text: CRA.msg}));
-    if (s.etat === 'a_la_main' && !s.bloque) kids.push(h('div', {class: 'row jrs-acts'}, btn('Relancer Hermes', () => craAgir('confirmer'), 'sm main cra-relancer')));   /* un nouveau oui = une nouvelle tentative */
+    if (s.etat === 'a_la_main') kids.push(h('div', {class: 'row jrs-acts'}, s.bloque ? null : btn('Relancer Hermes', () => craAgir('confirmer'), 'sm main cra-relancer'),   /* un nouveau oui = une nouvelle tentative */
+      btn('Je l’ai saisie moi-même', () => { try { localStorage.setItem('jv-cra-main', cleMain); } catch (e) { /* rien */ } CRA.msg = ''; CRA.force = ''; toast('CRA de la semaine', 'Noté : saisie par toi. Elle quitte « Pour moi » (Travail la garde).'); renderView(true); }, 'sm cra-fait-main')));   /* 0.212.0 : sur cet appareil seulement ; rien n'est écrit sur le serveur */
     if (s.etat === 'a_valider') {
       kids.push(h('p', {class: 'jrs-rq', text: s.confirmable ? 'Ton oui lance Hermes : il saisit « 1 » pour chaque journée travaillée, rien pour un congé ou un férié, puis soumet la semaine.' : 'Le oui se donne à partir du vendredi (ton raccourci note chaque jour à 11 h).'}));
       const acts = h('div', {class: 'row jrs-acts'}), c = btn(s.bloque ? 'Confirmer (un jour à voir)' : 'Confirmer et soumettre', () => craAgir('confirmer'), 'sm main cra-confirmer');
@@ -18718,6 +18727,58 @@ void main(){
       filtrer();
       el.classList.add('es-accueil');
       el.replaceChildren(outils, champ, vide, grille);
+    };
+  }
+
+  /* ================= 0.212.0 — « POUR MOI » RANGÉ PAR PRIORITÉ (sa demande du 21/12/2026 : revoir l'ordre de cette page). Constat : chaque version posait son bloc « en tête » (0.86.0 notes de frais,
+     0.120.0 achats, 0.121.0 JARVIS a remarqué, 0.135.0 doublons, 0.179.0 Claude, 0.185.0 sujets), si bien que l'ordre était celui de leur
+     arrivée et que la barre des filtres tombait au milieu de la page, sans effet sur ces blocs. Une seule règle désormais, posée après tous
+     les autres blocs (aucune fonction d'avant n'est réécrite) :
+       la barre des filtres en haut ;
+       1. ce qui a une échéance : le CRA de la semaine à confirmer, tes jours du mois, les notes de frais, ce que Travail attend de lui ;
+       2. ce qui attend son oui : Claude, tes sujets, les commandes en double, les achats, ce que JARVIS a remarqué, les cartes à décider ;
+       3. ce qu'il a à faire : à faire, projets, mes tâches, courrier à trier ;
+       4. le reste : en attente et plus tard, la ligne vers Travail, les réponses à ses mails.
+     Les filtres valent pour tous les blocs (1 et 2 sous « Décider », 4 sous « Infos ») et leur chiffre les compte. « X t'a répondu » (rien à
+     décider, un « Vu ») quitte « JARVIS a remarqué » pour « Réponses à tes mails », en bas. ================= */
+  {
+    const t212 = (c) => ((c.querySelector(':scope > header h2, :scope > summary h2') || {}).textContent || '').trim();
+    /* [rang, groupe du filtre ('' : le filtre d'avant s'en charge déjà), reconnaissance] ; un bloc inconnu prend le rang 3.5 et n'est pas filtré */
+    const R212 = [
+      [-2, '', (c) => c.matches('.ux-seg')], [-1, '', (c) => c.matches('#fc-start, .fc-line, .pm-sum')], [-0.5, '', (c) => c.matches('.empty')],
+      [1.0, '', (c) => c.id === 'pm-cra'], [1.1, '', (c) => c.id === 'pm-jours'], [1.2, 'decider', (c) => /^Notes de frais/.test(t212(c))], [1.3, 'decider', (c) => c.matches('.pm-travail.toi')],
+      [2.0, 'decider', (c) => t212(c) === 'Attend ton oui'], [2.1, 'decider', (c) => c.id === 'sj-pm'], [2.2, 'decider', (c) => t212(c) === 'Commandes en double ?'],
+      [2.3, 'decider', (c) => t212(c) === 'Achats à confirmer'], [2.4, 'decider', (c) => t212(c) === 'JARVIS a remarqué'], [2.5, '', (c) => c.id === 'pm-dec'],
+      [3.0, '', (c) => c.id === 'pm-todo'], [3.1, '', (c) => c.id === 'pm-proj'], [3.2, '', (c) => c.id === 'pm-taches'], [3.3, '', (c) => c.id === 'pm-mail'],
+      [4.0, '', (c) => c.id === 'pm-wait'], [4.1, '', (c) => c.matches('.pm-travail')], [4.2, 'infos', (c) => c.id === 'pm-ini-rep'], [4.3, '', (c) => c.id === 'pm-rep']];
+    const r212 = (c) => R212.find((x) => x[2](c)) || [3.5, '', null];
+    const nb212 = (c) => (c.matches('.vj-suivi, .pm-travail') ? 0 : c.querySelectorAll(':scope > article').length);   /* une ligne qui mène ailleurs ne compte pas */
+    const VD212 = VIEWS.demandes;
+    VIEWS.demandes = (el) => {
+      VD212(el);
+      if (typeof FOCUS === 'object' && FOCUS && FOCUS.on) return;
+      /* « X t'a répondu » : en bas, avec les autres choses à lire */
+      const rem = [...el.querySelectorAll(':scope > .panel')].find((c) => t212(c) === 'JARVIS a remarqué'), reps = rem ? [...rem.querySelectorAll('.ini-card[data-genre="reponse"]')] : [];
+      if (reps.length) {
+        const p = panel('Réponses à tes mails', h('span', {class: 'aside', text: reps.length + ' · lu dans tes mails'}), reps); p.id = 'pm-ini-rep'; el.append(p);
+        const reste = rem.querySelectorAll('.ini-card').length, as = rem.querySelector(':scope > header .aside');
+        if (!reste) rem.remove(); else if (as) as.textContent = reste + ' · lu dans tes mails';
+      }
+      /* l'ordre */
+      const kids = [...el.children].map((c, i) => ({c, i, r: r212(c)}));
+      kids.sort((a, b) => a.r[0] - b.r[0] || a.i - b.i);
+      if (kids.some((k, i) => el.children[i] !== k.c)) el.append(...kids.map((k) => k.c));
+      /* les filtres : sur tous les blocs, et leurs chiffres */
+      const bar = el.querySelector(':scope > .ux-seg'); if (!bar) return;
+      const f = (bar.querySelector('[aria-pressed="true"]') || {dataset: {}}).dataset.f || 'tout';
+      ['decider', 'faire', 'infos'].forEach((g) => {
+        const plus = kids.filter((k) => k.r[1] === g).reduce((s, k) => s + nb212(k.c), 0), b = bar.querySelector('[data-f="' + g + '"]'); if (!plus || !b) return;
+        let n = b.querySelector('b'); if (!n) { n = h('b', {text: '0'}); b.append(n); }
+        n.textContent = String((+n.textContent || 0) + plus);
+      });
+      if (f === 'tout') return;
+      kids.forEach((k) => { if (k.r[1]) k.c.hidden = k.r[1] !== f; });
+      if (kids.some((k) => k.r[1] === f)) el.querySelectorAll(':scope > .empty').forEach((x) => x.remove());   /* « Rien à décider » ne vaut plus */
     };
   }
 
