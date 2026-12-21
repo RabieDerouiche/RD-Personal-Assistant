@@ -32,7 +32,8 @@ Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après 
   - groupes, réunions, « même affaire ? », « Tout accepter », « Plus tard » ;
   - fiche « Parcours » ;
   - retour à la liste après un geste qui règle le sujet.
-- *Reste* : la mise à jour du serveur (demande nᵒ 39 envoyée à « Serveur JARVIS 5 » le 21/12 à 11 h 55 ; main à `0437db6`, PR #578) ; puis voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
+- *Sur le serveur* depuis le 21/12 à 11 h 36 (demande nᵒ 39 faite : `0437db6`, « JARVIS OS serveur 0.214.0 », journal sans erreur).
+- *Reste* : voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
@@ -68,6 +69,6 @@ JARVIS » ; suites `prete` dans JARVIS. Hermes reste reporté (janvier). Veille 
 - *0.202.0* : le relais (bascule seule sur un refus durable, confirmé par un essai) et Hermes des routines dans la bascule. Détail : `docs/jarvis-os.md`, 0.202.0.
 - *Reste* : 0.202.0 fusionnée (PR #536) ; compte rendu de la demande nᵒ 29, envoyée le 17/12 (avec la lecture d'OpenBot et de Nod), puis ses connexions (Réglages › IA, une par abonnement) et le choix du relais.
 - *Pas vérifié* : voir la skill `moteurs-ia`, « Ce qui n'est pas vérifié ».
-- *Aussi (17/12, autre session)* : « Serveur Codex », Codex second administrateur du serveur (root, `codex remote-control` sur le serveur, service `codex-rc`, piloté depuis l'app ChatGPT). Fait : kit `jarvis-os/codex-serveur/` (banc 16 vert), skill `codex-serveur` ; demande nᵒ 30 faite le 17/12 à 22 h 38 (dossier de transmission, connexion de root, kit, `codex-rc` actif et inscrit au relais après la double authentification du compte ChatGPT). Reste : l'appairage de l'iPhone par `codex remote-control pair` (nᵒ 36 du 20/12 : échec, `pair` sans démon ; kit passé en mode démon, demande nᵒ 38 ; relevé du 19/12 : pas de connexion SSH depuis l'app, raisons dans la skill), puis l'essai (points « pas vérifié » de la skill).
+- *Aussi (17/12, autre session)* : « Serveur Codex », Codex second administrateur du serveur (root, `codex remote-control` sur le serveur, service `codex-rc`, piloté depuis l'app ChatGPT). Fait : kit `jarvis-os/codex-serveur/` (banc 16 vert), skill `codex-serveur` ; demande nᵒ 30 faite le 17/12 à 22 h 38 (dossier de transmission, connexion de root, kit, `codex-rc` actif et inscrit au relais après la double authentification du compte ChatGPT). iPhone relié par code (demande nᵒ 38, démon en 0.178.0, constaté le 21/12/2026). Reste : mener un premier travail de bout en bout depuis l'iPhone (points « pas vérifié » de la skill ; pas de connexion SSH depuis l'app, raisons dans la skill).
 - La demande nᵒ 25 (0.194.0) : voir son état dans `docs/demandes-serveur-en-attente.md`.
 
