@@ -4996,6 +4996,86 @@ srv.listen(0, async () => {
           && /retard/.test(alertes.sous) && alertes.lignes === 3, JSON.stringify(alertes));
       } finally { await q.context().close(); }
     });
+    /* 0.212.0 (défaut constaté le 21/12/2026 : un lundi, la semaine de CRA déjà soumise restait en tête de « Pour moi » ; et l'ordre de la
+       page était celui de l'arrivée de ses blocs) : une page « Pour moi » ouverte avec une semaine
+       de CRA dans l'état voulu (`SEM`, posé avant le chargement) et, au besoin, les panneaux des autres blocs (scénario). */
+    const SEM212 = (o) => { const p2 = (n) => String(n).padStart(2, '0'), j = (d, n) => ({date: '2026-12-' + p2(d), jour: n, M: 'T', A: 'T', q: 1, lieu: 'T', bloque: ''});
+      const at = (ms) => (ms == null ? null : Date.now() - ms);
+      const s = {lundi: '2026-12-14', libelle: 'du lundi 14 au vendredi 18 décembre', etat: o.etat, demande: !!o.demande, confirmable: o.confirmable !== false, empreinte: 'e', erreur: '', bloque: false,
+        valide: o.valideIlYa == null ? null : {at: at(o.valideIlYa)}, retour: o.retour ? Object.assign({}, o.retour, {at: at(o.retour.ilYa)}) : null,
+        jours: [j(14, 'lundi 14'), j(15, 'mardi 15'), j(16, 'mercredi 16'), j(17, 'jeudi 17'), j(18, 'vendredi 18')]};
+      window.__JOURS = {mois: '2026-12', libelle: 'décembre 2026', etat: 'valide', demande: false, semaine: s, bilan: null}; };
+    const page212 = async (scen, sem, url) => { const ctx = await b.newContext({...devices['iPhone 15 Pro Max']}); await ctx.addInitScript(PAUSE_INIT);
+      await ctx.addInitScript((sc) => { const d = Object.getOwnPropertyDescriptor(window, '__SCEN'); Object.defineProperty(window, '__SCEN', {configurable: true, get: d.get, set: (x) => d.set.call(window, Object.assign({}, sc, x || {}))}); }, scen);
+      if (sem) await ctx.addInitScript(SEM212, sem);
+      const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ' : ' + e.message)); await p.goto(base + url); await prete(p); return p; };
+    await seg(211, async () => {
+      /* la semaine n'est dans « Pour moi » que si elle l'attend (son oui, Hermes en échec, Hermes muet depuis des heures) ; sa notification
+         (#voir-cra-…) l'ouvre toujours */
+      const H = 36e5, cas = [
+        ['soumise par Hermes il y a deux jours (lundi matin)', {etat: 'soumise', valideIlYa: 72 * H, retour: {resultat: 'soumise', premiere: false, ilYa: 48 * H, texte: 'Résultat : soumise'}}, false],
+        ['déjà soumise', {etat: 'deja', valideIlYa: 30 * H, retour: {resultat: 'deja', premiere: false, ilYa: 29 * H, texte: 'Déjà soumise sur le portail.'}}, false],
+        ['confirmée il y a dix minutes (Hermes s’en occupe)', {etat: 'valide', valideIlYa: H / 6}, false],
+        ['pas encore confirmable (avant le vendredi)', {etat: 'a_valider', demande: false, confirmable: false}, false],
+        ['à confirmer : son oui attendu', {etat: 'a_valider', demande: true}, true],
+        ['Hermes n’a pas pu soumettre (à faire à la main)', {etat: 'a_la_main', valideIlYa: 2 * H, retour: {resultat: 'echec', premiere: false, ilYa: H, texte: 'La feuille de temps ne s’est pas ouverte : rien n’a été saisi.'}}, true],
+        ['confirmée il y a cinq heures, sans compte rendu d’Hermes', {etat: 'valide', valideIlYa: 5 * H}, true]];
+      for (const [nom, sem, attendu] of cas) {
+        const q = await page212({grokOff: true}, sem, '#demandes');
+        try {
+          if (attendu) await jusqua(q, () => !!document.querySelector('#view #pm-cra'), null, 6000); else await calme(q);
+          const v = await q.evaluate(() => { const c = document.querySelector('#view #pm-cra'); return {la: !!c, txt: c ? c.textContent : ''}; });
+          ok('0.212 Pour moi, CRA de la semaine ' + nom + ' : ' + (attendu ? 'dans « Pour moi »' : 'pas dans « Pour moi » (rien à faire : il reste dans Travail)'), v.la === attendu, JSON.stringify({la: v.la, txt: v.txt.slice(0, 160)}));
+          if (/cinq heures/.test(nom)) ok('0.212 CRA confirmé sans compte rendu depuis des heures : la carte le dit en ambre (plus « dans les minutes qui viennent »)',
+            /Hermes n’a pas encore rendu compte/.test(v.txt) && !/dans les minutes qui viennent/.test(v.txt) && await q.evaluate(() => !!document.querySelector('#pm-cra .jrs-alerte')), v.txt.slice(0, 220));
+          if (/à faire à la main/.test(nom)) {   /* saisie par lui : la carte quitte « Pour moi » (sur l'appareil) */
+            await q.evaluate(() => document.querySelector('#pm-cra .cra-fait-main').click()); await jusqua(q, () => !document.querySelector('#view #pm-cra'), null, 4000);
+            ok('0.212 CRA à faire à la main : « Je l’ai saisie moi-même » la retire de « Pour moi »', await q.evaluate(() => !document.querySelector('#view #pm-cra') && localStorage.getItem('jv-cra-main') === '2026-12-14|' + window.__JOURS.semaine.retour.at));
+          }
+          if (!attendu && /deux jours/.test(nom)) {   /* la notification l'ouvre toujours */
+            await q.evaluate(() => { location.hash = '#voir-cra-2026-12-14'; });
+            await jusqua(q, () => !!document.querySelector('#view #pm-cra'), null, 6000);
+            ok('0.212 la notification du CRA (#voir-cra-…) ouvre toujours la semaine, même soumise', await q.evaluate(() => !!document.querySelector('#view #pm-cra .cra-frise')));
+          }
+        } finally { await q.context().close(); }
+      }
+    });
+    await seg(212, async () => {
+      /* une seule règle d'ordre : la barre des filtres en haut ; ce qui a une échéance (CRA à confirmer, note de frais) ; puis ce qui attend son
+         oui ; puis ce qu'il a à faire ; enfin ce qui est pour info (les réponses à ses mails) ; les filtres valent pour tous les blocs */
+      const q = await page212({grokOff: true, accords: true, initiatives: true, commandes: true, notes: true}, {etat: 'a_valider', demande: true}, '#demandes');
+      try {
+        await jusqua(q, () => !!document.querySelector('#view #pm-cra') && document.querySelectorAll('#view .acc-card').length === 2 && document.querySelectorAll('#view .ini-card').length === 3 && !!document.querySelector('#view .cmd-prop') && !!document.querySelector('#view .ndf-card'), null, 10000);
+        await calme(q);
+        const lire = () => q.evaluate(() => { const v = document.querySelector('#view .view-in') || document.getElementById('view');
+          const cle = (c) => (c.matches('.ux-seg') ? 'filtres' : c.id ? c.id : ((c.querySelector('h2') || {}).textContent || c.className).trim());
+          const vis = [...v.children].filter((c) => !c.hidden && c.offsetParent !== null && c.getBoundingClientRect().height > 0);
+          const ini = (t) => { const p = [...v.querySelectorAll(':scope > .panel')].find((x) => ((x.querySelector('h2') || {}).textContent || '') === t); return p ? [...p.querySelectorAll('.ini-card')].map((x) => x.dataset.genre) : null; };
+          const nb = (f) => +((v.querySelector('.ux-seg [data-f="' + f + '"] b') || {}).textContent || 0);
+          const items = vis.reduce((s, c) => s + (c.matches('.ux-seg, .vj-suivi, .empty, .pm-travail') ? 0 : c.id === 'pm-dec' || c.id === 'pm-todo' || c.id === 'pm-proj' ? c.querySelectorAll('.pm-list > *').length : c.id === 'pm-cra' ? c.querySelectorAll('.cra-card').length : c.id === 'pm-taches' ? c.querySelectorAll('.card.item, .rec-it').length : c.id === 'pm-mail' ? c.querySelectorAll('li.tri').length : c.id === 'pm-wait' ? c.querySelectorAll('.cote-it').length : c.id === 'pm-rep' ? c.querySelectorAll('.pm-list > .pm-rep').length : c.querySelectorAll(':scope > article').length), 0);
+          return {ordre: vis.map(cle), remarque: ini('JARVIS a remarqué'), reponses: ini('Réponses à tes mails'), dec: nb('decider'), faire: nb('faire'), infos: nb('infos'), items}; });
+        const a = await lire();
+        const rang = (k) => a.ordre.indexOf(k), av = (x, y) => rang(x) >= 0 && rang(y) >= 0 && rang(x) < rang(y);
+        ok('0.212 Pour moi : la barre des filtres en haut, avant tous les blocs', a.ordre[0] === 'filtres', JSON.stringify(a.ordre));
+        ok('0.212 Pour moi : d’abord ce qui a une échéance (le CRA à confirmer, puis la note de frais), puis ce qui attend son oui (Claude, achats, ce que JARVIS a remarqué, les cartes à décider), puis ce qu’il a à faire, enfin les réponses à ses mails',
+          av('filtres', 'pm-cra') && av('pm-cra', 'Notes de frais à valider') && av('Notes de frais à valider', 'Attend ton oui') && av('Attend ton oui', 'Achats à confirmer') && av('Achats à confirmer', 'JARVIS a remarqué')
+          && av('JARVIS a remarqué', 'pm-dec') && av('pm-dec', 'pm-todo') && av('pm-todo', 'pm-ini-rep') && rang('pm-ini-rep') === a.ordre.length - 1, JSON.stringify(a.ordre));
+        ok('0.212 Pour moi : « JARVIS a remarqué » ne garde que ce qui attend son oui (la date, le document) ; « X t’a répondu » part en bas, dans « Réponses à tes mails »',
+          JSON.stringify((a.remarque || []).sort()) === '["date","document"]' && JSON.stringify(a.reponses) === '["reponse"]', JSON.stringify({remarque: a.remarque, reponses: a.reponses}));
+        const filtre = async (f) => { await q.evaluate((f) => document.querySelector('#view .ux-seg [data-f="' + f + '"]').click(), f); await calme(q); return lire(); };
+        const d = await filtre('decider');
+        ok('0.212 Pour moi › Décider : tout ce qui attend son oui, échéances comprises (CRA, note de frais, Claude, achats, JARVIS a remarqué, cartes à décider), rien d’autre ; le chiffre compte ce qui est montré',
+          ['pm-cra', 'Notes de frais à valider', 'Attend ton oui', 'Achats à confirmer', 'JARVIS a remarqué', 'pm-dec'].every((k) => d.ordre.includes(k)) && !d.ordre.includes('pm-todo') && !d.ordre.includes('pm-ini-rep') && d.dec === d.items && d.dec > 0, JSON.stringify(d));
+        const f = await filtre('faire');
+        ok('0.212 Pour moi › À faire : ni les oui à donner ni les réponses ; le chiffre compte ce qui est montré', f.ordre.includes('pm-todo') && !['Attend ton oui', 'Achats à confirmer', 'JARVIS a remarqué', 'Notes de frais à valider', 'pm-cra', 'pm-ini-rep'].some((k) => f.ordre.includes(k)) && f.faire === f.items, JSON.stringify(f));
+        const i = await filtre('infos');
+        ok('0.212 Pour moi › Infos : les réponses à ses mails y sont, et comptées', i.ordre.includes('pm-ini-rep') && !i.ordre.includes('Attend ton oui') && i.infos === i.items && i.infos >= 1, JSON.stringify(i));
+        await filtre('tout');
+        const W = await q.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#view *')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.right > W + 1 && !e.closest('.pile-g') && (!e.checkVisibility || e.checkVisibility()); }).map((e) => e.className).slice(0, 5); });   /* le contenu d'un « Plus » replié n'est pas visible */
+        ok('0.212 Pour moi rangé : rien ne dépasse de l’écran', !W.length, JSON.stringify(W));
+        if (process.env.PM_CAPTURE) await q.screenshot({path: process.env.PM_CAPTURE + '-tout.png'});
+      } finally { await q.context().close(); }
+    });
   } catch (e) { ok('exception', false, e.stack); }
   /* BANC_LISTE=2 : en plus des durées, l'empreinte de chaque segment et celle de tout le reste du fichier (« commun ») : le lanceur ne
      relance que les segments dont le texte a changé quand la page et le commun n'ont pas bougé */
