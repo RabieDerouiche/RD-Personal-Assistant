@@ -6270,7 +6270,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.24'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.25'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -15290,11 +15290,13 @@ void main(){
           d.passages.unshift(x); d.dernier = x; d.enCours = null; if (typeof viLoad === 'function') viLoad(true); }, window.__VI_DELAI || 4000);
         return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); }};
     /* 0.178.0 : la maquette garde ses décisions comme le serveur (POST /api/veille-ia/decision) */
-    MQV.decider = (id, choix, point) => { const d = window.__VEILLE_IA; d.decisions = d.decisions || {};
+    MQV.decider = (id, choix, point, ids) => { const d = window.__VEILLE_IA; d.decisions = d.decisions || {};
       if (!id && point) { id = 's' + String(point.titre || '').length + '-' + Object.keys(d.decisions).length; point = Object.assign({}, point, {titre: String(point.titre || '').slice(0, 120).trim(), chezToi: point.chez_toi}); }
-      const p = (d.passages || []).flatMap((x) => x.points || []).find((x) => x.id === id) || (point && point.titre ? point : null), deja = d.decisions[id];
+      const tous = (d.passages || []).flatMap((x) => x.points || []), p = tous.find((x) => x.id === id) || (point && point.titre ? point : null), deja = d.decisions[id];
       if (!p && !deja) return Promise.resolve({ok: false, error: 'Ce point n’est plus dans la Veille IA.'});
-      if (choix === 'aucun') delete d.decisions[id]; else d.decisions[id] = Object.assign({}, p || deja, {choix, at: choix === 'fait' && deja ? deja.at : Date.now()});
+      /* 0.212.0 : un groupe de versions porte les identifiants des autres (`ids`), comme pour le serveur */
+      const poser = (k, q) => { const dj = d.decisions[k]; if (choix === 'aucun') delete d.decisions[k]; else d.decisions[k] = Object.assign({}, q || dj, {choix, at: choix === 'fait' && dj ? dj.at : Date.now()}); };
+      poser(id, p); for (const k of (point ? [] : ids || [])) { const q = tous.find((x) => x.id === k); if (k !== id && (q || d.decisions[k])) poser(k, q); }
       return Promise.resolve(Object.assign({ok: true}, JSON.parse(JSON.stringify(d)))); };
     const api = () => viSrv() || MQV;
     const atMax = (x) => Math.max((x && x.dernier && x.dernier.at) || 0, (x && x.secours && x.secours.at) || 0);
@@ -15331,9 +15333,52 @@ void main(){
     const OUT = () => (VI.data && VI.data.outils) || [];
     const nomOutil = (p) => p.outilNom || (OUT().find((o) => o.id === p.outil) || {}).nom || '';
     const jourD = (t) => { const d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1); };
+    /* ===== 0.212.0 (21/12/2026 ; défaut constaté : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », chacune à trancher,
+       puis autant de lignes dans « Retenu ») : les versions d'un même outil ne font qu'une carte. Une ligne de versions = l'alias de l'outil
+       suivi d'un numéro (« 2.1.348 », « v2.1.348 », « 0.10.16 et 0.10.17 » ; pas un nombre seul) ; deux modèles (Sonnet, Opus) sont deux
+       lignes ; un titre sans numéro n'en a pas (même règle que le serveur, veille-ia.mjs, `ligneDe`). Dans la pile, la plus haute version
+       encore à trancher porte les autres (« Comprend aussi »), tous passages confondus, dans la veille la plus récente qui en parle ; une
+       version qui n'est pas plus récente que ce qu'il a déjà retenu (ou fait) ne se propose plus ; ce qui est remplacé se relit en bas.
+       « Retenu », sa tuile et l'en-tête comptent de même. Un geste sur la carte vaut pour toutes ses versions (`ids`). ===== */
+    const platV = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9.+#]+/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    const VERV = '(?:v?\\d+(?:\\.\\d+)+|v\\d+)', LIGNES = new Map();
+    const cmpV = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let k = 0; k < Math.max(x.length, y.length); k++) { const e = (+x[k] || 0) - (+y[k] || 0); if (e) return e; } return 0; };
+    const ligneV = (p) => {
+      if (!p || p.genre === 'nouveau' || !p.outil) return null; const k = p.outil + '|' + p.titre; if (LIGNES.has(k)) return LIGNES.get(k);
+      const o = OUT().find((x) => x.id === p.outil), t = platV(p.titre); let r = null;
+      for (const a of (o && Array.isArray(o.alias) ? o.alias.slice().sort((x, y) => y.length - x.length) : [])) {
+        const m = t.match(new RegExp('(?:^| )' + String(a).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' (' + VERV + '(?:(?: et| a| au| puis)? ' + VERV + ')*)(?= |$)'));
+        if (m) { const vs = m[1].split(' ').filter((x) => /\d/.test(x)).map((x) => x.replace(/^v/, '')).sort(cmpV); r = {cle: o.id + ':' + a, version: vs[vs.length - 1]}; break; }
+      }
+      LIGNES.set(k, r); return r; };
+    /* ce qu'il a déjà tranché, regroupé par ligne : la plus haute version en tête, les autres dans `inclus` (de la plus récente à la plus ancienne) */
+    function grouperChoix(liste) {
+      const m = new Map(), out = [];
+      for (const p of liste) { const l = ligneV(p); if (!l) { out.push(p); continue; } if (!m.has(l.cle)) { const g = []; m.set(l.cle, g); out.push(g); } m.get(l.cle).push(Object.assign({}, p, {version: l.version})); }
+      return out.map((x) => { if (!Array.isArray(x)) return x; x.sort((a, b) => cmpV(b.version, a.version) || (b.vuLe || 0) - (a.vuLe || 0)); return Object.assign({}, x[0], {inclus: x.slice(1)}); });
+    }
+    /* la pile d'une veille : ce qui reste à trancher, une carte par ligne de versions, et ce qui est remplacé par une version plus récente */
+    function piler(pa, ps, ordre) {
+      const tous = tousPoints(ps), haut = {}, grp = {};
+      for (const q of tous) { const c = choixDe(q), l = ligneV(q); if (l && (c === 'voulu' || c === 'fait') && (!haut[l.cle] || cmpV(l.version, haut[l.cle].version) > 0)) haut[l.cle] = Object.assign({}, q, {version: l.version}); }
+      const couvert = (l) => !!(haut[l.cle] && cmpV(haut[l.cle].version, l.version) >= 0);
+      for (const q of tous) { const l = ligneV(q); if (!l || choixDe(q) || couvert(l)) continue; (grp[l.cle] = grp[l.cle] || []).push(Object.assign({}, q, {version: l.version})); }
+      for (const k in grp) { grp[k].sort((a, b) => cmpV(b.version, a.version) || (b.vuLe || 0) - (a.vuLe || 0)); grp[k].chez = Math.max(...grp[k].map((x) => x.vuLe || 0)); }
+      const reste = [], remplaces = [], vus = new Set();
+      for (const p of ordre || (pa && pa.points) || []) {
+        if (choixDe(p)) continue; const l = p.id ? ligneV(p) : null, g = l && grp[l.cle];
+        if (l && couvert(l)) { remplaces.push({titre: p.titre, par: haut[l.cle].titre, retenu: true}); continue; }
+        if (!g) { reste.push(p); continue; }
+        if (g.chez !== (pa && pa.at)) { remplaces.push({titre: p.titre, par: g[0].titre, le: g.chez}); continue; }
+        if (vus.has(l.cle)) continue; vus.add(l.cle);
+        reste.push(Object.assign({}, g[0], {inclus: g.slice(1)}));
+      }
+      return {reste, remplaces};
+    }
+    const lignesDe = (pts) => new Set(pts.map((p) => { const l = ligneV(p); return l ? l.cle : p.id || p.titre; })).size;
     function decider(p, choix, apres) {
-      if (!p || VI.dec) return; VI.dec = true; const id = p.id || p.idDec || '';
-      Promise.resolve(api().decider(id, choix, id ? null : {titre: p.titre, lien: p.lien, quoi: p.quoi, chez_toi: p.chezToi, scenario: p.scenario, cout: p.cout, risque: p.risque, source: p.source})).then((r) => {
+      if (!p || VI.dec) return; VI.dec = true; const id = p.id || p.idDec || '', ids = (p.inclus || []).map((x) => x.id).filter(Boolean);
+      Promise.resolve(api().decider(id, choix, id ? null : {titre: p.titre, lien: p.lien, quoi: p.quoi, chez_toi: p.chezToi, scenario: p.scenario, cout: p.cout, risque: p.risque, source: p.source}, ids)).then((r) => {
         if (r && r.decisions) { VI.data = Object.assign({}, VI.data, {decisions: r.decisions});
           if (choix === 'voulu') toast('Retenu', 'Claude Code le met en place à son passage du matin ; tu le suis ici, dans « Retenu ».');
           else if (choix === 'ecarte') toast('Écarté', 'Nod ne te le reproposera pas.');
@@ -15351,6 +15396,10 @@ void main(){
         nv && p.remplace ? h('div', {class: 'vi-scen'}, h('b', {text: 'À la place de quoi'}), h('p', {text: p.remplace})) : null,
         p.chezToi ? h('div', {class: 'vi-chez'}, h('b', {text: 'Chez toi'}), h('p', {text: p.chezToi})) : null,
         p.scenario ? h('div', {class: 'vi-scen'}, h('b', {text: 'À mettre en place'}), h('p', {text: p.scenario})) : null,
+        /* 0.212.0 : les versions d'avant que cette carte reprend (replié ; leurs numéros dans le résumé) */
+        p.inclus && p.inclus.length ? h('details', {class: 'vj-inclus'}, h('summary', {}, h('b', {text: 'Comprend aussi ' + p.inclus.length + (p.inclus.length > 1 ? ' versions d’avant' : ' version d’avant')}), h('span', {class: 'vj-inclus-v', text: p.inclus.map((x) => x.version).filter(Boolean).join(' · ')})),
+          h('ul', {}, p.inclus.map((x) => h('li', {}, h('b', {text: x.titre}), x.vuLe && p.vuLe && quandP(x.vuLe) !== quandP(p.vuLe) ? h('small', {text: ' · veille ' + quandP(x.vuLe)}) : null,
+            x.chezToi ? h('p', {text: x.chezToi}) : null, x.scenario ? h('p', {class: 'vj-inclus-s', text: 'À mettre en place : ' + x.scenario}) : null)))) : null,
         (p.cout || p.risque) ? h('div', {class: 'vi-tags'}, etiquette('cout', '⏱', p.cout), etiquette('risque', '⚠', p.risque)) : null,
         u ? h('a', {class: 'vj-src', href: u, target: '_blank', rel: 'noopener noreferrer'}, 'Lire la source' + (p.source ? ' · ' + p.source : '')) : null);
     }
@@ -15372,7 +15421,8 @@ void main(){
     const ligne = (p, top) => { const c = choixDe(p);
       return h('button', {type: 'button', class: 'vj-row' + (top ? ' une' : ''), 'data-id': p.id || null, 'data-etat': c || null, onclick: () => fiche(p)},
         h('span', {class: 'vj-row-c'}, top ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null, h('b', {class: 'vj-row-t', text: p.titre}),
-          (p.genre === 'nouveau' ? p.gain : p.chezToi) ? h('span', {class: 'vj-row-x', text: p.genre === 'nouveau' ? p.gain : p.chezToi}) : null, puce(c)),
+          (p.genre === 'nouveau' ? p.gain : p.chezToi) ? h('span', {class: 'vj-row-x', text: p.genre === 'nouveau' ? p.gain : p.chezToi}) : null,
+          p.inclus && p.inclus.length ? h('span', {class: 'vj-row-n', text: '+ ' + p.inclus.length + (p.inclus.length > 1 ? ' versions d’avant' : ' version d’avant')}) : null, puce(c)),
         h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})); };
     /* tous les points connus (tous les passages, sans doublon), et les décisions dont le point a quitté l'historique */
     function tousPoints(ps) {
@@ -15383,7 +15433,7 @@ void main(){
     }
     /* « Retenu » : ce qu'il a voulu, tous passages confondus, suivi jusqu'à « C'est fait » */
     function suivi(el, ps) {
-      const tous = tousPoints(ps), att = tous.filter((p) => choixDe(p) === 'voulu'), faits = tous.filter((p) => choixDe(p) === 'fait');
+      const tous = tousPoints(ps), att = grouperChoix(tous.filter((p) => choixDe(p) === 'voulu')), faits = grouperChoix(tous.filter((p) => choixDe(p) === 'fait'));   /* 0.212.0 : une ligne par outil et par ligne de versions */
       if (!att.length && !faits.length) return;
       el.append(h('button', {type: 'button', class: 'vj-suivi', onclick: () => openSheet({kicker: 'Veille IA', title: 'Ce que tu as retenu', actions: [],
           extra: () => h('div', {class: 'vj-fiche'}, att.length ? h('div', {class: 'vj-rows'}, att.map((p) => ligne(p, false))) : null, faits.length ? h('p', {class: 'vj-grp-s', text: 'Déjà fait'}) : null, faits.length ? h('div', {class: 'vj-rows'}, faits.map((p) => ligne(p, false))) : null)})},
@@ -15391,15 +15441,16 @@ void main(){
         h('span', {class: 'vj-chev', 'aria-hidden': 'true', text: '›'})));
     }
     /* une carte à la fois : chaque point se tranche l'un après l'autre, comme la pile de « Pour moi » */
-    function rendB(el, pa, pts, ia) {
-      const ord = ia != null && pts[ia] ? [pts[ia], ...pts.filter((_, k) => k !== ia)] : pts.slice(), reste = ord.filter((p) => !choixDe(p));
+    function rendB(el, pa, pts, ia, ps) {
+      const ord = ia != null && pts[ia] ? [pts[ia], ...pts.filter((_, k) => k !== ia)] : pts.slice(), pl = piler(pa, ps, ord), reste = pl.reste, topId = ia != null && pts[ia] ? pts[ia].id : null;
+      const estTop = (p) => (ia != null && p === pts[ia]) || (!!topId && (p.id === topId || (p.inclus || []).some((x) => x.id === topId)));
       if (!reste.length) { const n = (c) => pts.filter((p) => choixDe(p) === c).length;
         el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Tout est tranché'}), h('p', {text: [n('voulu') + n('fait') ? (n('voulu') + n('fait')) + ' retenu' + (n('voulu') + n('fait') > 1 ? 's' : '') : '', n('ecarte') ? n('ecarte') + ' écarté' + (n('ecarte') > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') || 'Rien à trancher.'})));
         return; }
       if (!(VI.pi < reste.length)) VI.pi = 0; const p = reste[VI.pi], nv = p.genre === 'nouveau';
       el.append(h('div', {class: 'vj-pile-h'}, h('span', {class: 'vj-pile-k', text: 'À trancher'}), h('span', {class: 'vj-pile-n', text: String(reste.length)}), h('span', {class: 'vj-pile-pos', text: (VI.pi + 1) + ' sur ' + reste.length})));
       el.append(h('div', {class: 'vj-pile'}, reste.length > 2 ? h('i', {class: 'g3'}) : null, reste.length > 1 ? h('i', {class: 'g2'}) : null,
-        h('article', {class: 'vj-carte' + (nv ? ' neuf' : ''), 'data-id': p.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? nomNeuf(p) : nomOutil(p) || 'Veille IA'}), p === pts[ia] ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null),
+        h('article', {class: 'vj-carte' + (nv ? ' neuf' : ''), 'data-id': p.id}, h('div', {class: 'vj-carte-h'}, h('span', {class: 'vj-outil' + (nv ? ' neuf' : ''), text: nv ? nomNeuf(p) : nomOutil(p) || 'Veille IA'}), estTop(p) ? h('span', {class: 'vj-une', text: 'À regarder d’abord'}) : null),
           h('h3', {class: 'vi-titre', text: p.titre}), detail(p))));
       el.append(h('div', {class: 'vj-pile-bar'}, btn('Pas pour moi', () => decider(p, 'ecarte'), ''), btn('Je le veux', () => decider(p, 'voulu'), 'main', 'check')));
       if (reste.length > 1) el.append(h('button', {type: 'button', class: 'vj-plus-tard', onclick: () => { VI.pi = (VI.pi + 1) % reste.length; renderView(true); }}, 'Plus tard : la suivante ›'));
@@ -15509,7 +15560,7 @@ void main(){
       if (VI.i >= ps.length) VI.i = 0;
       const pa = ps[VI.i], pts = (pa && pa.points) || [], ia = pa && Number.isInteger(pa.aEssayer) && pts[pa.aEssayer] ? pa.aEssayer : null;
       /* l'en-tête, sur une ligne : quand, combien, et « Relancer » (0.141.0 : à volonté ; pendant qu'elle tourne, la page se relit seule) */
-      const ec = VI.data.enCours, sr = VI.data.sansReponse, sm = pts.filter((p) => p.majeure).length, nv = pts.filter((p) => p.genre === 'nouveau' && !p.majeure).length, mj = pts.length - nv - sm;
+      const ec = VI.data.enCours, sr = VI.data.sansReponse, sm = pts.filter((p) => p.majeure).length, nv = pts.filter((p) => p.genre === 'nouveau' && !p.majeure).length, mj = lignesDe(pts.filter((p) => p.genre !== 'nouveau'));   /* 0.212.0 : une nouveauté par ligne de versions */
       const quand = !pa ? 'Pas encore de veille' : (pa === ps[0] ? 'Dernière veille ' : 'Veille ') + quandP(pa.at) + ' à ' + hmV(pa.at);
       const combien = !pa ? 'Tous les 3 jours, vers 9 h' : [pts.length ? [mj ? mj + (mj > 1 ? ' nouveautés pour tes outils' : ' nouveauté pour tes outils') : '', nv ? nv + (nv > 1 ? ' nouveaux outils' : ' nouvel outil') : '', sm ? sm + (sm > 1 ? ' sorties majeures' : ' sortie majeure') : ''].filter(Boolean).join(' · ') : 'rien de neuf pour tes outils',
         pa.range ? 'rangée par JARVIS' : pa.manuel ? 'lancée par toi' : ''].filter(Boolean).join(' · ');
@@ -15530,12 +15581,15 @@ void main(){
         })));
       }
       if (!pts.length) el.append(h('div', {class: 'vj-rien'}, h('b', {text: 'Rien de neuf pour tes outils'}), h('p', {text: 'Nod a regardé : aucune nouveauté qui te serve depuis le passage d’avant.'})));
-      else rendB(el, pa, pts, ia);
-      pied(el, pa, pa.range ? sc0 : null);
+      else rendB(el, pa, pts, ia, ps);
+      pied(el, pa, pa.range ? sc0 : null, pts.length ? piler(pa, ps).remplaces : []);
     };
     /* le bas de la vue : ce qu'il a écarté (pour le reprendre), ce que JARVIS a laissé de côté (titres seulement), ce qui n'a pas été contrôlé */
-    function pied(el, pa, texte) {
+    function pied(el, pa, texte, remp) {
       const ec = (pa.points || []).filter((p) => choixDe(p) === 'ecarte'), hs = pa.horsSujet || [];
+      /* 0.212.0 : ce qu'une version plus récente du même outil remplace (déjà retenue, ou à trancher dans une autre veille) */
+      if ((remp || []).length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'remplaces'}, h('summary', {text: 'Remplacé par une version plus récente (' + remp.length + ')'}),
+        h('ul', {class: 'vj-hors'}, remp.map((x) => h('li', {}, h('span', {text: x.titre}), h('small', {text: ' · ' + (x.retenu ? 'déjà retenu : ' : 'à trancher' + (x.le ? ' dans la veille ' + quandP(x.le) : '') + ' : ') + x.par}))))));
       if (ec.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'ecartes'}, h('summary', {text: 'Écarté dans cette veille (' + ec.length + ')'}), h('div', {class: 'vj-rows'}, ec.map((p) => ligne(p, false)))));
       if (hs.length) el.append(h('details', {class: 'vj-plie', 'data-plie': 'hors'}, h('summary', {text: 'Laissé de côté par JARVIS (' + hs.length + ') : des outils que tu n’as pas'}),
         h('ul', {class: 'vj-hors'}, hs.map((x) => h('li', {}, h('span', {text: x.titre}), x.raison && !/qu’il n’a pas/.test(x.raison) ? h('small', {text: ' · ' + x.raison}) : null)))));
@@ -15599,6 +15653,9 @@ void main(){
       + '.vj-pile-bar{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;position:sticky;bottom:calc(88px + max(6px, env(safe-area-inset-bottom, 0px)));z-index:5;margin:12px 0 0;padding:8px;border-radius:18px;background:rgb(6,10,26);border:1px solid rgba(255,255,255,.12)}.vj-pile-bar .btn{min-height:50px;min-width:0;justify-content:center;margin:0}'
       + '.vj-panne .vj-btns{margin:14px 0 0}'
       + '.vj-plus-tard{display:block;width:100%;min-height:44px;margin:4px 0 14px;border:0;background:none;color:var(--muted);font:600 13.5px var(--sans);cursor:pointer}'
+      + '.vj-inclus{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10)}.vj-inclus summary{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;cursor:pointer;list-style:none;min-height:28px}.vj-inclus summary::-webkit-details-marker{display:none}'
+      + '.vj-inclus summary b{font-size:13.5px}.vj-inclus-v{font-size:12px;color:var(--muted);overflow-wrap:anywhere;min-width:0}.vj-inclus ul{margin:8px 0 0;padding:0 0 0 16px}.vj-inclus li{margin:0 0 8px;font-size:13px;overflow-wrap:anywhere}.vj-inclus li p{margin:3px 0 0;color:var(--muted);font-size:12.5px}.vj-inclus .vj-inclus-s{color:inherit}'
+      + '.vj-row-n{display:block;margin:2px 0 0;font-size:12px;color:#67e8f9}'
       + '@media (prefers-reduced-motion:reduce){.vj-chev,.vj-plie summary::before{transition:none}}'
       + ''}));
     /* la tuile d'Espaces, en fin de grille. 0.178.0 : ce qui reste à trancher dans la dernière veille, et le point à regarder d'abord */
@@ -15606,8 +15663,9 @@ void main(){
       VIEWS.espaces = (el) => {
         VE140(el); viLoad();
         const g = el.querySelector('.esp-grid'); if (!g || !viOn()) return;
-        const d = (VI.data && rangee()) || (VI.data && VI.data.dernier), pts = (d && d.points) || [], reste = pts.filter((p) => !choixDe(p)), top = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] && !choixDe(pts[d.aEssayer]) ? pts[d.aEssayer] : reste[0];   /* 0.154.0 : la veille rangée depuis le texte compte */
-        const att = VI.data ? Object.values(DEC()).filter((x) => x && x.choix === 'voulu').length : 0;
+        const d = (VI.data && rangee()) || (VI.data && VI.data.dernier), pts = (d && d.points) || [], reste = d ? piler(d, (VI.data && VI.data.passages) || []).reste : [], ti = d && Number.isInteger(d.aEssayer) && pts[d.aEssayer] ? pts[d.aEssayer] : null;   /* 0.154.0 : la veille rangée depuis le texte compte ; 0.212.0 : une carte par ligne de versions */
+        const top = (ti && reste.find((p) => p === ti || (ti.id && (p.id === ti.id || (p.inclus || []).some((x) => x.id === ti.id))))) || reste[0];
+        const att = VI.data ? grouperChoix(Object.entries(DEC()).filter(([, x]) => x && x.choix === 'voulu').map(([id, x]) => Object.assign({}, x, {id}))).length : 0;
         const b = h('button', {type: 'button', class: 'esp-tile', 'data-go': 'veille-ia', onclick: () => go('veille-ia')}, h('span', {class: 'esp-ic', html: icon('etincelle', 18)}), h('span', {class: 'esp-n', text: 'Veille IA'}),
           h('b', {class: 'esp-v', text: !VI.data ? 'Veille IA' : !d ? 'Bientôt' : reste.length ? reste.length + ' à trancher' : pts.length ? 'Tout est tranché' : 'Rien de neuf'}),
           h('span', {class: 'esp-s hr-clip', text: VI.data && VI.data.enCours ? 'Nod cherche…' : top ? 'D’abord : ' + top.titre : att ? att + (att > 1 ? ' retenus' : ' retenu') + ' à mettre en place' : 'Tous les 3 jours'}));

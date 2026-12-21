@@ -16,6 +16,8 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 ## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
+**Veille IA : une carte par outil pour ses versions (0.212.0, 21/12/2026, Claude ; branche `claude/adoring-tesla-4lyx5f`)** — Les versions d'un même outil (Claude Code 2.1.335 → 2.1.348, Nod 0.10.9 → 0.10.17) font une carte, une ligne de « Retenu » et une demande pour Claude Code ; un geste vaut pour tout le groupe ; Nod est prié d'en rendre un seul point. Bancs verts (`veille-ia`, `server`, app `seg(212)`). Reste : la mise en ligne (« Mettre à jour » à l'ouverture de JARVIS) ; reposer la routine `digest-ia` à la prochaine demande au serveur (la règle lui arrive déjà par `digest_deja_dit`) ; une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille : Nod est en 0.11.1 depuis le 19/12, ses deux demandes retenues sont donc déjà couvertes.
+
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
 premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :
 voir une notification de résultat dans JARVIS (pas encore vue au journal) ; le regard sur les sorties d'OpenBot (« fetch failed ») ;

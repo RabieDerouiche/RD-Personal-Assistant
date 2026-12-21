@@ -3802,6 +3802,63 @@ srv.listen(0, async () => {
         await sm.context().close();
       }
     });
+    await seg(212, async () => {
+      /* 0.212.0 (21/12/2026 ; défaut constaté : huit cartes « Claude Code », de la 2.1.335 à la 2.1.348, et deux « Nod », chacune à trancher,
+         puis une ligne chacune dans « Retenu ») : une carte par outil et par ligne de versions, la plus récente en tête, les autres dedans ;
+         une version dépassée par ce qu'il a déjà retenu ne revient pas ; un geste vaut pour tout le groupe ; mesuré sur 430 et 375 px */
+      const L = (q) => q.evaluate(() => { const W = document.documentElement.clientWidth, V = document.getElementById('view'), c = V.querySelector('.vj-carte'), inc = c && c.querySelector('.vj-inclus'), bar = V.querySelector('.vj-pile-bar'), br = bar && bar.getBoundingClientRect(), nav = document.getElementById('tabs').getBoundingClientRect();
+        return {tete: (V.querySelector('.vj-tete-t') || {}).textContent || '', n: (V.querySelector('.vj-pile-n') || {}).textContent || '', id: c ? c.dataset.id || '' : '', une: !!(c && c.querySelector('.vj-une')), ct: c ? c.querySelector('.vi-titre').textContent : '',
+          inc: inc ? {ouvert: inc.open, resume: inc.querySelector('summary').textContent, items: [...inc.querySelectorAll('li > b')].map((x) => x.textContent), chez: inc.querySelectorAll('li > p').length} : null,
+          plies: [...V.querySelectorAll('.vj-plie summary')].map((x) => x.textContent), remp: [...V.querySelectorAll('.vj-plie[data-plie="remplaces"] li')].map((x) => x.textContent), suivi: (V.querySelector('.vj-suivi') || {}).textContent || '',
+          dehors: [...V.querySelectorAll('*')].filter((e) => { const k = e.getBoundingClientRect(); return k.width && k.height && (k.right > W + 1 || k.left < -1); }).map((e) => e.className || e.tagName).slice(0, 5), barVue: !!br && br.top >= 60 && br.bottom <= nav.top + 1 && br.left >= 8 && br.right <= W - 8}; });
+      const appui = async (q, sel) => { await q.evaluate((s) => document.querySelector(s).click(), sel); await q.waitForTimeout(350); await calme(q); };
+      for (const larg of [0, 375]) {
+        const q = await pageWith({veilleIA: 'versions'}, '#veille-ia'); if (larg) await q.setViewportSize({width: larg, height: 760}); await calme(q); await jusqua(q, () => !!document.querySelector('#view .vj-carte'));
+        await q.addStyleTag({content: '#view .ux-rv{opacity:1!important;transform:none!important}'});
+        const a = await L(q), ids = [a.id];
+        for (let k = 0; k < 4; k++) { await appui(q, '#view .vj-plus-tard'); ids.push((await L(q)).id); }
+        await appui(q, '#view .vj-plus-tard');
+        await q.evaluate(() => { const s = document.querySelector('#view .vj-carte .vj-inclus summary'); if (s) s.click(); }); await q.waitForTimeout(200);
+        const b = await L(q);
+        ok('0.212 Veille IA (' + (larg || 430) + ' px) : trois versions de Claude Code et une plus ancienne de la veille d’avant font UNE carte, la plus récente (2.1.999) en tête et d’abord (la 2.1.998 était « à regarder d’abord »), les autres repliées dedans avec leurs numéros ; 5 à trancher, pas 8 ; l’en-tête compte une nouveauté par outil',
+          a.n === '5' && a.id === 'v1' && a.une && /^Claude Code 2\.1\.999/.test(a.ct) && a.inc && !a.inc.ouvert && a.inc.resume === 'Comprend aussi 3 versions d’avant2.1.998 · 2.1.997 · 2.1.990'
+            && /^Claude Code 2\.1\.998/.test(a.inc.items[0]) && /^Claude Code v2\.1\.997/.test(a.inc.items[1]) && /^Claude Code 2\.1\.990/.test(a.inc.items[2]) && /5 nouveautés pour tes outils · 1 nouvel outil$/.test(a.tete), JSON.stringify(a));
+        ok('0.212 Veille IA (' + (larg || 430) + ' px) : OpenBot 0.99 n’est plus proposé (OpenBot 0.100 est déjà retenu) : il est dit en bas, replié (« Remplacé par une version plus récente ») ; Nod 0.99, plus récent que la 0.98 retenue, reste à trancher',
+          ids.join() === 'v1,v2,v4,v5,v6' && a.plies.includes('Remplacé par une version plus récente (1)') && a.remp.length === 1 && /^OpenBot 0\.99.*déjà retenu : OpenBot 0\.100/.test(a.remp[0]), JSON.stringify([ids, a.plies, a.remp]));
+        ok('0.212 Veille IA (' + (larg || 430) + ' px) : « Comprend aussi » ouvert, chaque version d’avant dit ce qu’elle change chez lui ; rien ne dépasse de l’écran, la barre des boutons reste sous le pouce',
+          b.id === 'v1' && b.inc && b.inc.ouvert && b.inc.chez >= 3 && !a.dehors.length && !b.dehors.length && a.barVue && b.barVue, JSON.stringify([b.inc, a.dehors, b.dehors, a.barVue, b.barVue]));
+        if (!larg) {
+          /* la veille d'avant : sa 2.1.990 est dans la carte de la dernière veille, dit en bas ; la tuile d'Espaces compte de même */
+          await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[1].click()); await q.waitForTimeout(400); await calme(q);
+          const av = await L(q);
+          ok('0.212 Veille IA, la veille d’avant : sa Claude Code 2.1.990 n’y est plus à trancher (elle est dans la carte de la 2.1.999), c’est dit en bas ; il ne reste que son autre point',
+            av.n === '1' && av.id === 'v0' && av.remp.length === 1 && /^Claude Code 2\.1\.990.*à trancher dans la veille (aujourd’hui|hier) : Claude Code 2\.1\.999/.test(av.remp[0]), JSON.stringify(av));
+          await q.evaluate(() => document.querySelectorAll('#view .vi-dates button')[0].click()); await q.waitForTimeout(400); await calme(q);
+          /* « Je le veux » sur le groupe : chacune de ses versions est retenue ; « Retenu » compte une ligne par outil */
+          await appui(q, '#view .vj-pile-bar .btn.main');
+          const c1 = await L(q), d1 = await q.evaluate(() => JSON.parse(JSON.stringify(window.__VEILLE_IA.decisions)));
+          ok('0.212 « Je le veux » sur la carte groupée retient ses quatre versions (2.1.999, 2.1.998, v2.1.997 et 2.1.990 de la veille d’avant) ; « Retenu » compte une ligne par outil (Claude Code, Nod, OpenBot : 3, pas 6) ; 4 à trancher',
+            ['v1', 'v7', 'v8', 'v9'].every((k) => d1[k] && d1[k].choix === 'voulu') && c1.n === '4' && c1.id === 'v2' && /^Retenu 3 à mettre en place par Claude Code/.test(c1.suivi), JSON.stringify([Object.keys(d1), c1.n, c1.id, c1.suivi]));
+          await appui(q, '#view .vj-pile-bar .btn.main');
+          const c2 = await L(q);
+          await appui(q, '#view .vj-suivi'); await q.waitForTimeout(300);
+          const f1 = await q.evaluate(() => [...document.querySelectorAll('#sheet .vj-row')].map((r) => r.dataset.id + ':' + ((r.querySelector('.vj-row-n') || {}).textContent || '')));
+          await q.evaluate(() => [...document.querySelectorAll('#sheet .vj-row')].find((r) => r.dataset.id === 'v1').click()); await q.waitForTimeout(500);
+          const f2 = await q.evaluate(() => { const s = document.getElementById('sheet'); return {inc: (s.querySelector('.vj-inclus summary') || {}).textContent || '', btns: [...s.querySelectorAll('.vj-btns .btn')].map((b) => b.textContent.trim())}; });
+          await q.evaluate(() => [...document.querySelectorAll('#sheet .vj-btns .btn')].find((b) => /C’est fait/.test(b.textContent)).click()); await q.waitForTimeout(500); await calme(q);
+          const d3 = await q.evaluate(() => JSON.parse(JSON.stringify(window.__VEILLE_IA.decisions))), c3 = await L(q);
+          ok('0.212 « Retenu » : une ligne par outil (Claude Code « + 3 versions d’avant », Nod 0.99 qui reprend la 0.98 retenue avant « + 1 version d’avant », OpenBot) ; la fiche du groupe les montre ; « C’est fait » clôt les quatre versions de Claude Code',
+            /^Retenu 3 à mettre en place par Claude Code/.test(c2.suivi) && f1.length === 3 && f1.includes('v1:+ 3 versions d’avant') && f1.includes('v2:+ 1 version d’avant') && f1.includes('v11:')
+              && /^Comprend aussi 3 versions d’avant/.test(f2.inc) && f2.btns.join() === 'Annuler,C’est fait' && ['v1', 'v7', 'v8', 'v9'].every((k) => d3[k].choix === 'fait') && d3.v2.choix === 'voulu' && /^Retenu 2 à mettre en place par Claude Code · 1 fait/.test(c3.suivi),
+            JSON.stringify([c2.suivi, f1, f2, Object.entries(d3).map(([k, x]) => k + ':' + x.choix), c3.suivi]));
+          await q.context().close();
+          const t = await pageWith({veilleIA: 'versions'}, '#espaces'); await calme(t); await jusqua(t, () => !!document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-v') && document.querySelector('#view .esp-tile[data-go="veille-ia"] .esp-v').textContent !== 'Veille IA');
+          const tt = await t.evaluate(() => { const b = document.querySelector('#view .esp-tile[data-go="veille-ia"]'); return b.querySelector('.esp-v').textContent + '|' + b.querySelector('.esp-s').textContent; });
+          ok('0.212 Espaces : la tuile compte une carte par ligne de versions (5 à trancher) et nomme la plus récente d’abord', /^5 à trancher\|D’abord : Claude Code 2\.1\.999/.test(tt), tt);
+          await t.context().close();
+        } else await q.context().close();
+      }
+    });
     await seg(141, async () => {
       /* 0.141.0 (2/12/2026) : relancer la veille à volonté depuis l'écran ; « Nod cherche… » ; le passage rendu est gardé et marqué.
          0.178.0 : le bouton est dans l'en-tête (« Relancer ») */
