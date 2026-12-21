@@ -19,13 +19,13 @@ la semaine n'y est plus que s'il l'attend ; ordre unique (filtres en haut, éch�
 tous les blocs ; « X t'a répondu » en bas. Segments 211 et 212 vus rouges puis verts ; les 71 segments de « Pour moi » verts (563).
 Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après la fusion. Reste : son avis sur l'iPhone.
 
-**Sujets 0.213.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(213)` ; les nouveaux contrôles ont été vus rouges d'abord.
+**Sujets 0.214.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(214)` ; les nouveaux contrôles ont été vus rouges d'abord.
 - *Serveur* :
   - rapprochement (`rapprocher`) : il réunit seul la même affaire quand c'est sûr, pose « même affaire ? » sinon, range les affaires liées en groupes et pose les thèmes ;
   - réunion réversible (`separer`) ;
   - `grouper`, `rappel` (levé par un mail du sujet), `statuer-lot` ;
   - le tri voit tous les sujets ouverts.
-- *Page v17.26* :
+- *Page v17.27* :
   - couleur d'urgence et icône de thème ;
   - groupes, réunions, « même affaire ? », « Tout accepter », « Plus tard » ;
   - fiche « Parcours » ;
