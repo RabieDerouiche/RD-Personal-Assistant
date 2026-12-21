@@ -1299,7 +1299,7 @@
         props: [{id: 'p-01', at: t - J, genre: 'geste', titre: 'Le point de retrait, ses horaires, ce qu’il faut apporter', texte: 'Ouvert jusqu’à 19 h, samedi compris. Apporte une pièce d’identité et le code reçu par mail.', etat: 'attend'}]}));
       const c1 = window.__COMMANDES && window.__COMMANDES.commandes.find((c) => c.id === 'c1'); if (c1) { c1.statut = 'a_retirer'; c1.sujet = {id: 's-0a1b2c3d', titre: 'Colis du lecteur audio à retirer'}; }
     }
-    /* 0.212.0 : le scénario « ensemble » : deux affaires liées rangées dans un groupe (« Maison »), une question « même affaire ? » (deux sujets
+    /* 0.213.0 : le scénario « ensemble » : deux affaires liées rangées dans un groupe (« Maison »), une question « même affaire ? » (deux sujets
        de la régie des eaux), une réunion faite seule par JARVIS (le colis et le retour du même casque), avec de quoi la défaire */
     let ensemble = null;
     if (SCEN.registre === 'ensemble') {

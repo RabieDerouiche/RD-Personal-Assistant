@@ -17,7 +17,7 @@ refaire, une démarche reportée) ne recevait plus ni recherche, ni relance, ni 
 | Fiche d'un mail pour OpenBot, mails sans réponse | `jarvis-os/server/proactif.mjs` (`sujet`, `relance`) |
 | Écran « Sujets », ligne de « Pour moi », tuile d'Espaces | `essais/jarvis-os-maquette/index.html`, bloc « 0.185.0 » ; maquette : `window.__SUJETS` (`__SCEN.registre`) |
 | Consigne d'OpenBot (« Ses sujets ») | `jarvis-os/openbot/consigne-courrier.md` ; consigne servie : `mcp.mjs` |
-| Bancs | `sujets` (144), `proactif`, `server` (« 0.185 »), app segments 185, 187, 174, 191 et 212 |
+| Bancs | `sujets` (144), `proactif`, `server` (« 0.185 »), app segments 185, 187, 174, 191 et 213 |
 
 ## Les entrées : une seule porte
 
@@ -56,7 +56,7 @@ que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, p
 - Plafonds : 12 revues par jour (hors inventaire), une à la fois, rien entre 22 h et 7 h 50 ni dans l'heure d'avant une routine ;
   la limite du forfait met les revues en pause jusqu'à la levée.
 
-## Les sujets qui vont ensemble (0.212.0)
+## Les sujets qui vont ensemble (0.213.0)
 
 - **Rapprochement** (`rapprocher`, modèle de la revue, effort moyen, sans outil) : relit la liste des sujets ouverts et en sommeil (150 au plus). Il tourne quand la liste a changé, au plus toutes les 3 heures et 4 fois par jour, hors heures calmes, et une fois à l'inventaire avant les revues. Il rend trois choses :
   - `reunir` : la même affaire. Elle est réunie seule si Claude la dit sûre **et** si les sujets sont proches (`proches` : même genre, et un correspondant, un fil ou au moins la moitié des mots du titre en commun). Sinon un « même affaire ? » attend sa réponse.
@@ -79,7 +79,7 @@ que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, p
 
 `GET /api/sujets` rend aussi `doutes`, `reunions` (14 jours, non vues), `compte.plus_tard` et `compte.doutes` ; `GET /api/sujets/un` rend `reunis`.
 
-## L'écran (0.212.0)
+## L'écran (0.213.0)
 
 - **Liste** : une couleur par urgence (rouge : bloqué, en retard, date à deux jours ; ambre : à lui ; violet : on attend quelqu'un ; cyan : JARVIS s'en occupe ; gris : rangé ou plus tard) et une icône par thème. Ensuite :
   - les groupes, en bloc ;
@@ -135,4 +135,4 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 - Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a
   sa propre notification, et les Réveils de 13 h 15 et 18 h 15 lisent `sujets_lire`.
 - Rien n'est éprouvé en réel : ni le tri, ni une revue sur ses vrais mails, ni l'inventaire, ni ce qu'une journée de revues consomme.
-- Rapprochement (0.212.0) : pas encore vu sur ses vrais sujets ; la proximité exigée pour réunir seul (`proches`) peut se révéler trop stricte (tout passe par « même affaire ? ») ou trop large : à lire dans `sujets.json` (`reunions`, `doutes`, `refus`) après quelques jours.
+- Rapprochement (0.213.0) : pas encore vu sur ses vrais sujets ; la proximité exigée pour réunir seul (`proches`) peut se révéler trop stricte (tout passe par « même affaire ? ») ou trop large : à lire dans `sujets.json` (`reunions`, `doutes`, `refus`) après quelques jours.

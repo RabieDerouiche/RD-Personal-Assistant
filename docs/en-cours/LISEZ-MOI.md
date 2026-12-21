@@ -14,20 +14,25 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 **Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
 
-## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
+**« Pour moi » rangé par priorité (0.212.0, page v17.25, 21/12/2026, Claude ; branche `claude/trusting-gauss-v7zn59`)** — Le CRA de
+la semaine n'y est plus que s'il l'attend ; ordre unique (filtres en haut, échéances, oui à donner, à faire, le reste) ; filtres sur
+tous les blocs ; « X t'a répondu » en bas. Segments 211 et 212 vus rouges puis verts ; les 71 segments de « Pour moi » verts (563).
+Rien sur le serveur : la page arrive par « Mettre à jour » dans l'app après la fusion. Reste : son avis sur l'iPhone.
 
-**Sujets 0.212.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(212)` ; les nouveaux contrôles ont été vus rouges d'abord.
+**Sujets 0.213.0 (21/12/2026, Claude ; branche `claude/intelligent-gates-s58h4w`)**. Fait et prouvé au banc : `sujets` 144 sur 144 et app `seg(213)` ; les nouveaux contrôles ont été vus rouges d'abord.
 - *Serveur* :
   - rapprochement (`rapprocher`) : il réunit seul la même affaire quand c'est sûr, pose « même affaire ? » sinon, range les affaires liées en groupes et pose les thèmes ;
   - réunion réversible (`separer`) ;
   - `grouper`, `rappel` (levé par un mail du sujet), `statuer-lot` ;
   - le tri voit tous les sujets ouverts.
-- *Page v17.25* :
+- *Page v17.26* :
   - couleur d'urgence et icône de thème ;
   - groupes, réunions, « même affaire ? », « Tout accepter », « Plus tard » ;
   - fiche « Parcours » ;
   - retour à la liste après un geste qui règle le sujet.
 - *Reste* : la mise à jour du serveur (demande groupée à « Serveur JARVIS 5 ») ; puis voir le premier rapprochement sur ses vrais sujets (`reunions`, `doutes` dans `sujets.json`).
+
+## État au 17/12/2026 (Claude ; branche `claude/cool-feynman-fcu53k`)
 
 **Mises à jour d'agents faites par le serveur (19/12/2026, `agents-maj`)** — en place : demande nᵒ 33 faite le 19/12 (22 h 46 → 22 h 55) ;
 premier passage réel : OpenBot 0.86.1 → 0.89.0 et Nod 0.10.9 → 0.11.1 installés par le serveur seul, JARVIS les voit à jour. Reste :
