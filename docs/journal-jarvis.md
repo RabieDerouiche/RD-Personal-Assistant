@@ -868,3 +868,10 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Serveur** : `veille-ia.mjs` (`ligneDe`, `voulues()` groupé, `ids` dans la décision, notification et consigne de Nod), `server.mjs` (texte de `jarvis_veille_ia` et `jarvis_versions`) ; consigne `jarvis-os/nod/routines/digest-ia.md`.
 - **Banc** : `seg(213)` (scénario `veilleIA: 'versions'` de `donnees-fictives.js` : pile de 5 et non 8, carte groupée en tête, OpenBot dépassé dit en bas, veille d'avant, « Je le veux » et « C'est fait » sur le groupe, « Retenu » à 3 lignes, tuile ; mise en page mesurée à 430 et 375 px, « Comprend aussi » ouvert) ; vu rouge sur la page d'avant (« 8 à trancher », trois cartes Claude Code). `veille-ia.test.mjs` (8 contrôles), vus rouges avant correction.
 - **Reste** : une version déjà installée (OpenBot, Nod, Hermes) n'est pas encore retirée de la veille ; la version de Claude Code installée sur le serveur n'est pas connue de JARVIS.
+
+### 21/12/2026 — v17.27 (0.214.0), Veille IA : une version déjà installée ne se propose plus (Claude)
+
+- **Pourquoi** : sa réponse au QCM de la 0.213.0 : qu'une version déjà installée ne soit plus proposée et que ce qu'elle couvre passe seul à « fait ».
+- **Page** (bloc Veille IA, « 0.214.0 ») : `instV` (la version installée servie dans `outils`) ; `piler` retire de la pile une ligne qu'elle couvre et la dit en bas (« déjà installée : … ») ; `lignesDe` ne la compte pas ; la fiche d'un point fermé d'office dit « Fait d'office · version … installée ».
+- **Banc** : `seg(213)`, scénario `veilleIA: 'installee'` (Nod 0.99 installée : 4 à trancher et non 5, dit en bas ; la 0.98 retenue dans « Déjà fait » avec sa raison) ; vu rouge sur la page d'avant.
+- **Reste** : Claude Code n'a pas de version connue de JARVIS : à cocher à la main.

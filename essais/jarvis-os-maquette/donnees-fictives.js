@@ -885,7 +885,7 @@
     /* 0.213.0 : `veilleIA: 'versions'` : trois versions de Claude Code dans la dernière veille (2.1.999, 2.1.998 « à regarder d'abord »,
        v2.1.997) et une plus ancienne encore à trancher dans la veille d'avant (2.1.990) ; Nod 0.98 déjà retenu avant (la 0.99 de la
        dernière veille, plus récente, reste à trancher) ; OpenBot 0.100 déjà retenu avant (la 0.99 de la dernière veille est dépassée) */
-    if (SCEN.veilleIA === 'versions') { const VV = window.__VEILLE_IA, pN = VV.passages[0], pA = VV.passages[1], cc = {outil: 'claude-code', outilNom: 'Claude Code', genre: 'maj', categorie: 'outil', source: 'Notes de version'};
+    if (SCEN.veilleIA === 'versions' || SCEN.veilleIA === 'installee') { const VV = window.__VEILLE_IA, pN = VV.passages[0], pA = VV.passages[1], cc = {outil: 'claude-code', outilNom: 'Claude Code', genre: 'maj', categorie: 'outil', source: 'Notes de version'};
       pN.points.splice(1, 0, P(Object.assign({id: 'v7', titre: 'Claude Code 2.1.998 : un hook quand une routine est coupée', quoi: 'Un hook Interrupt part quand une session s’arrête en cours de route.', chezToi: 'JARVIS noterait au Journal une routine coupée par la limite du forfait.', scenario: 'Brancher un hook Interrupt qui écrit une ligne ALERTE.'}, cc)),
         P(Object.assign({id: 'v8', titre: 'Claude Code v2.1.997 : outils MCP sans attente', quoi: 'Les outils d’un serveur MCP en HTTP arrivent sans délai.', chezToi: 'Les outils de JARVIS apparaissent tout de suite dans une mission.', scenario: 'Rien de plus que la mise à jour.'}, cc)));
       pN.aEssayer = 1;
@@ -893,7 +893,10 @@
         P({id: 'v10', titre: 'Nod 0.98 : mémoire automatique', outil: 'nod', outilNom: 'Nod', genre: 'maj', categorie: 'agent', sortie: ci(-5), quoi: 'Nod retient seul ce qui revient d’une routine à l’autre.', chezToi: 'Tes routines disent « ne retiens rien » : à vérifier.', scenario: 'Relire sa mémoire après quelques routines.'}),
         P({id: 'v11', titre: 'OpenBot 0.100 : les routines en parallèle', outil: 'openbot', outilNom: 'OpenBot', genre: 'maj', categorie: 'agent', sortie: ci(-5), quoi: 'Deux routines peuvent tourner en même temps.', chezToi: 'La Veille et le Bilan le même matin.', scenario: 'Mettre OpenBot à jour.'}));
       const dv = (p, choix, j) => Object.assign({}, p, {choix, at: Date.now() - j * 864e5});
-      VV.decisions = {v10: dv(pA.points[2], 'voulu', 3), v11: dv(pA.points[3], 'voulu', 3)}; }
+      VV.decisions = {v10: dv(pA.points[2], 'voulu', 3), v11: dv(pA.points[3], 'voulu', 3)};
+      /* 0.214.0 : `veilleIA: 'installee'` : Nod 0.99 est la version installée (le serveur la sert dans `outils`) ; la 0.98 retenue est passée
+         seule à « fait » (le serveur le fait à la lecture) ; la 0.99 de la dernière veille ne se propose plus */
+      if (SCEN.veilleIA === 'installee') { VV.outils.find((o) => o.id === 'nod').installee = '0.99'; Object.assign(VV.decisions.v10, {choix: 'fait', faitLe: Date.now() - 3600e3, auto: 'version 0.99 installée'}); } }
     if (SCEN.veilleIA === 'majeure') Object.assign(window.__VEILLE_IA.passages[0].points[5], {majeure: true, titre: 'Agent Exemple : disponible en France', outilNom: 'Agent Exemple', gain: 'Des enseignes partenaires que ton bot Achats ne peut pas ouvrir.', remplace: 'Concurrent d’OpenBot : à essayer à part, sans tes mails.'});
     /* 0.141.0 : « Lancer maintenant » ; `veilleIA: 'enCours'` : une veille lancée il y a 3 min ; `veilleIA: 'nonRelie'` : pas de lancement à la demande */
     Object.assign(window.__VEILLE_IA, {lancable: SCEN.veilleIA !== 'nonRelie', enCours: SCEN.veilleIA === 'enCours' ? {depuis: Date.now() - 180000} : null, sansReponse: null});
