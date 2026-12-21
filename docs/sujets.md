@@ -17,7 +17,7 @@ refaire, une démarche reportée) ne recevait plus ni recherche, ni relance, ni 
 | Fiche d'un mail pour OpenBot, mails sans réponse | `jarvis-os/server/proactif.mjs` (`sujet`, `relance`) |
 | Écran « Sujets », ligne de « Pour moi », tuile d'Espaces | `essais/jarvis-os-maquette/index.html`, bloc « 0.185.0 » ; maquette : `window.__SUJETS` (`__SCEN.registre`) |
 | Consigne d'OpenBot (« Ses sujets ») | `jarvis-os/openbot/consigne-courrier.md` ; consigne servie : `mcp.mjs` |
-| Bancs | `sujets` (100), `proactif`, `server` (« 0.185 »), app segments 185, 187 et 174 |
+| Bancs | `sujets` (144), `proactif`, `server` (« 0.185 »), app segments 185, 187, 174, 191 et 212 |
 
 ## Les entrées : une seule porte
 
@@ -55,6 +55,45 @@ que `appliquer` range : résumé, état, prochaine étape, dates, montant dû, p
 - Un sujet récurrent réglé passe en sommeil jusqu'au cycle suivant.
 - Plafonds : 12 revues par jour (hors inventaire), une à la fois, rien entre 22 h et 7 h 50 ni dans l'heure d'avant une routine ;
   la limite du forfait met les revues en pause jusqu'à la levée.
+
+## Les sujets qui vont ensemble (0.212.0)
+
+- **Rapprochement** (`rapprocher`, modèle de la revue, effort moyen, sans outil) : relit la liste des sujets ouverts et en sommeil (150 au plus). Il tourne quand la liste a changé, au plus toutes les 3 heures et 4 fois par jour, hors heures calmes, et une fois à l'inventaire avant les revues. Il rend trois choses :
+  - `reunir` : la même affaire. Elle est réunie seule si Claude la dit sûre **et** si les sujets sont proches (`proches` : même genre, et un correspondant, un fil ou au moins la moitié des mots du titre en commun). Sinon un « même affaire ? » attend sa réponse.
+  - `groupes` : des affaires liées mais distinctes, rangées sous un nom ; chacune reste un sujet.
+  - `themes` : posés seulement quand ils manquent.
+- **Réunir est réversible** : le sujet réuni est gardé tel quel 30 jours dans celui qui reste (`reunis`). `separer` le rend, avec ses fils, ses correspondants et son histoire (les lignes marquées `de`). Une paire séparée ou refusée (`refus`) n'est plus jamais proposée.
+- **Groupes** : `grouper` (`avec` vide : sortir du groupe). Ce qu'il range à la main (`groupeFixe`), le rapprochement ne le change plus.
+- **Thèmes** : argent, papiers, voiture, maison, santé, famille, travail, achat, voyage, banque, assurance, abonnement, impôts, loisirs. Posés par le tri, la revue ou le rapprochement ; à défaut, la page les devine du titre.
+- **Rappel** (`rappel`, une date à venir, 400 jours au plus ; vide pour l'ôter) : rien du sujet avant ce jour, ni revue, ni notification, ni place dans « prêt pour toi ». La revue est fixée à ce jour-là, et un mail du sujet, ou ce qu'il en redit, lève le rappel (noté dans l'histoire).
+- **Statuer en lot** (`statuer-lot`) : chaque sujet à statuer prend l'état proposé (`en_cours` à défaut), noté dans son histoire.
+
+| Route (`POST /api/sujets/…`) | Corps |
+|---|---|
+| `separer` | `id` (le sujet gardé), `de` (le sujet à rendre) |
+| `doute` | `id` (la question), `oui` |
+| `grouper` | `id`, `avec`, `nom` |
+| `rappel` | `id`, `date` (AAAA-MM-JJ, vide pour l'ôter) |
+| `statuer-lot` | `ids` (facultatif) |
+| `reunion-vue` | `id` (la réunion) |
+
+`GET /api/sujets` rend aussi `doutes`, `reunions` (14 jours, non vues), `compte.plus_tard` et `compte.doutes` ; `GET /api/sujets/un` rend `reunis`.
+
+## L'écran (0.212.0)
+
+- **Liste** : une couleur par urgence (rouge : bloqué, en retard, date à deux jours ; ambre : à lui ; violet : on attend quelqu'un ; cyan : JARVIS s'en occupe ; gris : rangé ou plus tard) et une icône par thème. Ensuite :
+  - les groupes, en bloc ;
+  - les réunions faites seules, avec « Séparer » ;
+  - les « même affaire ? » ;
+  - « Tout accepter comme je le propose » sous la pile ;
+  - « Plus tard », replié.
+- **Fiche « Parcours »** :
+  - En-tête à la couleur de l'urgence, avec l'avancement (Ouvert, Revu, étape du jour, Réglé) et des pastilles (dates, montant, rappel, rythme, groupe).
+  - « Ce qui t'attend » : la prochaine étape, les réponses propres au sujet, les propositions, et tous les états (En cours, J'attends une réponse, C'est à moi, Bloqué, Traité, Écarté, Rappelle-moi le…).
+  - « Lié à ce sujet » : les ponts, les autres sujets du groupe, ce qui a été réuni.
+  - « Réunir ou ranger avec… ».
+  - L'histoire en frise.
+- **Retour à la liste** après un geste qui règle le sujet. La fiche reste affichée s'il reste une proposition en attente sur un sujet ouvert.
 
 ## L'inventaire
 
@@ -96,3 +135,4 @@ l'état que JARVIS propose ; une notification à la fin. Dès qu'il est lancé, 
 - Le Réveil de 9 h 15 d'OpenBot n'est pas lancé pour des sujets seuls (règle de la 0.182.0) : un sujet qui attend sa réponse a
   sa propre notification, et les Réveils de 13 h 15 et 18 h 15 lisent `sujets_lire`.
 - Rien n'est éprouvé en réel : ni le tri, ni une revue sur ses vrais mails, ni l'inventaire, ni ce qu'une journée de revues consomme.
+- Rapprochement (0.212.0) : pas encore vu sur ses vrais sujets ; la proximité exigée pour réunir seul (`proches`) peut se révéler trop stricte (tout passe par « même affaire ? ») ou trop large : à lire dans `sujets.json` (`reunions`, `doutes`, `refus`) après quelques jours.

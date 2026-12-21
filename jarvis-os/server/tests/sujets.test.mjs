@@ -405,6 +405,8 @@ try {
     b.avance(13 * JOUR); ok('0.212 le jour venu, le sujet revient dans « prêt pour toi »', b.Sj.etat().compte.attend_lui === 2 && !b.Sj.etat().sujets.find((s) => s.id === s1.id).rappel, JSON.stringify(b.Sj.etat().compte));
     const r4 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: '2026-12-30'}), r5 = await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: ''});
     ok('0.212 sans date : le rappel est retiré', r4.status === 200 && r5.status === 200 && !s2.rappel, JSON.stringify(s2.rappel));
+    s2.liens.fils.push('dddddddddddddd09'); await b.Sj.traiter('POST', '/api/sujets/rappel', {id: s2.id, date: '2027-01-15'}); const xr = b.mail('m9', 'dddddddddddddd09', 'mairie@ville-exemple.fr', 'Re: votre rendez-vous'); await b.Sj.rattacher(xr);
+    ok('0.212 un mail qui arrive dans un fil du sujet le sort de « plus tard » (le rappel est levé, c’est écrit dans son histoire)', !s2.rappel && !b.Sj.etat().sujets.find((s) => s.id === s2.id).rappel && s2.journal.some((x) => x.g === 'etat' && /Rappel du 15\/01\/2027 levé/.test(x.t)), JSON.stringify([s2.rappel, s2.journal.slice(-2)]));
     const r6 = await b.Sj.traiter('POST', '/api/sujets/statuer', {id: s2.id, etat: 'attend_tiers'}), r7 = await b.Sj.traiter('POST', '/api/sujets/statuer', {id: s1.id, etat: 'attend_lui'});
     ok('0.212 « J’attends une réponse » et « C’est à moi » se disent depuis l’app', r6.status === 200 && r7.status === 200 && s2.etat === 'attend_tiers' && s1.etat === 'attend_lui');
   }

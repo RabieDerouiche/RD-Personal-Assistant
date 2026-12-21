@@ -190,6 +190,8 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     if (r && !String(s.revue.raison || '').includes(r)) s.revue.raison = LIGNE(p && p > now() - JOUR && s.revue.raison ? s.revue.raison + ' ; ' + r : r, 240);
   }
   const rouvrir = (s, pourquoi) => { if (s.etat === 'traite' || s.etat === 'dormant') { s.etat = 'en_cours'; noter(s, 'etat', (s.genre === 'recurrent' ? 'Nouveau cycle' : 'Rouvert') + ' : ' + pourquoi); } };
+  /* 0.212.0 : un mail de l'affaire, ou ses mots sur elle, la sortent de « plus tard » avant le jour dit */
+  const reveiller = (s, pourquoi) => { if (s.rappel && s.rappel > ymdParis(now())) { noter(s, 'etat', 'Rappel du ' + jourDit(Date.parse(s.rappel + 'T12:00:00Z')) + ' levé : ' + pourquoi); delete s.rappel; } };
 
   /* ---------- 1. ranger une entrée, quel que soit le canal ---------- */
   /* 0.212.0 : tous les sujets ouverts d'abord, puis ceux qui dorment, puis les traités récents (avant : les 70 plus récents, traités compris :
@@ -208,7 +210,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     let s = j.sujet ? S(String(j.sujet)) : null, nouveau = false;
     if (!s && j.nouveau && typeof j.nouveau === 'object' && j.ignorer !== true) { s = creer({...j.nouveau, etat: 'en_cours', origine}); nouveau = !!s; }
     if (!s || s.etat === 'ecarte') return {sujet: null, nouveau: false, ecarte: !!s};
-    rouvrir(s, g === 'mail' ? 'un mail de la même affaire est arrivé' : 'il en a reparlé');
+    rouvrir(s, g === 'mail' ? 'un mail de la même affaire est arrivé' : 'il en a reparlé'); if (g === 'mail' || g === 'lui') reveiller(s, g === 'mail' ? 'un mail de la même affaire est arrivé' : 'il en a reparlé');
     noter(s, g, ligne + (j.evenement ? ' — ' + LIGNE(j.evenement, 300) : ''), ref); lier(s, liens);
     if (j.revoir !== false || nouveau || g === 'lui') aRevoir(s, raison, dans);
     return {sujet: s, nouveau};
@@ -238,7 +240,7 @@ export function createSujets({file, now = Date.now, log = () => {}, gmail, pilot
     const ligne = 'Mail de ' + LIGNE(x.de, 80) + ' : « ' + LIGNE(x.objet, 140) + ' »', ref = {fil, msg: id, de: LIGNE(x.de, 80)};
     const s = fil ? D.sujets.find((y) => y.liens.fils.includes(fil) && y.etat !== 'ecarte') : null;
     if (s) {   /* le fil est déjà celui d'un sujet : rien à demander à Claude */
-      rouvrir(s, 'un mail est arrivé dans un de ses fils'); noter(s, 'mail', ligne, ref); lier(s, {adresses: [de]}); vu(id, s.id); aRevoir(s, 'mail reçu', apresMail); sauver(); alerterMail(s, x, false); return s;
+      rouvrir(s, 'un mail est arrivé dans un de ses fils'); reveiller(s, 'un mail est arrivé dans un de ses fils'); noter(s, 'mail', ligne, ref); lier(s, {adresses: [de]}); vu(id, s.id); aRevoir(s, 'mail reçu', apresMail); sauver(); alerterMail(s, x, false); return s;
     }
     if (D.sujets.some((y) => y.etat === 'ecarte' && y.liens.fils.includes(fil))) { vu(id, ''); sauver(); return null; }   /* un sujet qu'il a écarté : ses fils ne reviennent pas */
     let corps = '';

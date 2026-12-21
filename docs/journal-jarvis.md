@@ -852,3 +852,27 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Temps réel** : le relevé brut de PRIM (deux passages, midi) montre une heure attendue pour toutes les courses à sa gare, avec des relevés souvent de plus de 10 minutes. Le serveur (`passages.mjs`) et la carte (`passage()`) ne les comptaient en temps réel qu'à moins de 2 minutes : retards cachés, « Prévu » affiché. Une heure attendue de moins d'une heure compte maintenant ; la position exige toujours un relevé frais.
 - **Mise en page** : la 0.207.0 avait poussé le premier compte à rebours sous la barre d'onglets d'un écran de 664 px (mesuré : 810 px pour une limite de 595). L'en-tête des alertes devient un bandeau d'une ligne (`.tr-bandeau`, il descend à `.tr-hero`, restée en bas) ; sans itinéraire, « + Itinéraire » se range au bout de `.tp-strip`. Les étiquettes de la rangée gardent deux lignes (choix de Codex : la direction n'est pas coupée).
 - **Banc** : `seg(207)` mesure le compte à rebours à 390 × 664 (avec un incident au-dessus), le bandeau (une rangée, il descend au détail) et le temps réel d'un relevé de 15 minutes ; `passages.test.mjs`, dernier test. Chacun vu rouge avant correction.
+
+### 21/12/2026 — v17.25 (0.212.0), Sujets : sujets réunis ou en groupe, fiche « Parcours », retour à la liste (Claude)
+
+- **Retour à la liste** : un geste qui règle le sujet ramène à la liste de tous les sujets, à l'endroit où il l'avait quittée (`versListe`, `SJ.listeY`). Ces gestes : un état, un rappel, sa réponse à la dernière proposition, « Oui, range-le », une réponse propre au sujet. S'il reste une autre proposition en attente sur un sujet encore ouvert, la fiche reste affichée (`ramene`). « ‹ Tous les sujets » revient aussi à cet endroit.
+- **Couleur et icône** : chaque sujet porte une couleur selon son urgence (`urg` : rouge pour bloqué, en retard ou date à deux jours ; ambre pour « à lui » ; violet pour « on attend quelqu'un » ; cyan pour « JARVIS s'en occupe » ; gris pour rangé ou « plus tard »). Il porte aussi une icône selon son thème : celui posé par le serveur, sinon deviné du titre et de l'objectif (`themeDe`, `THEME_RE`). Quatre icônes nouvelles : santé, travail, banque, assurance.
+- **Liste** :
+  - Les sujets d'un même groupe sont réunis dans un bloc à leur nom (`.sj-famille`), placé dans la rubrique du plus pressé d'entre eux.
+  - Ce que JARVIS a réuni seul est annoncé en tête, avec « Séparer » et « OK » (`.sj-reunion`).
+  - « Même affaire ? » montre les deux sujets, avec « Non, à part » et « Oui, réunir » (`.sj-doute`).
+  - Sous la pile « À statuer », « Tout accepter comme je le propose (n) » dit d'abord ce qui sera fait, puis statue tout en un geste (`#sj-lot`, `statuer-lot`).
+  - Les sujets avec un rappel à venir passent dans « Plus tard », replié.
+  - La tuile d'Espaces, la ligne de « Pour moi » et le signal comptent aussi les « même affaire ? ».
+- **Fiche « Parcours »** :
+  - En-tête à la couleur de l'urgence : grande icône du thème, état, titre, résumé, « Réglé quand ».
+  - Avancement en quatre étapes : Ouvert, Revu, l'étape du jour, Réglé (`.sj-parcours`, l'étape du jour pulse, sauf réduction des animations).
+  - Pastilles pour les dates, le montant, le rappel, le rythme, le groupe et le retard (`.sj-fait`).
+  - « Ce qui t'attend » regroupe la prochaine étape, les réponses propres au sujet, les propositions et tous les états en pastilles : En cours, J'attends une réponse, C'est à moi, Bloqué, Traité, Écarté, Rappelle-moi le… (demain, une semaine, un mois, ou un jour choisi).
+  - « Lié à ce sujet » ajoute les autres sujets du groupe et ce qui a été réuni (avec « Séparer »).
+  - « Réunir ou ranger avec… » cherche parmi ses sujets : « Même affaire » (`fusionner`) ou « Liés » (`grouper`, nom proposé : le groupe ou le thème).
+  - L'histoire devient une frise avec une icône par source ; les 8 dernières lignes, puis « Toute son histoire ».
+- **Maquette** : `MQS` tient les nouvelles routes comme le serveur (réunir, séparer, doute, grouper, rappel, statuer en lot, états `attend_lui` et `attend_tiers`). Nouveau scénario `__SCEN.registre = 'ensemble'` (`donnees-fictives.js`) : un groupe, une réunion faite seule, un « même affaire ? ».
+- **Banc** : `seg(212)` (8 contrôles, vus rouges sur la page d'avant : 10 échecs). Il couvre les couleurs et thèmes de la liste, le lot, la fiche « Parcours », le retour à la liste (dernière proposition, réponse à une question, « Traité »), le rappel et « Plus tard », le groupe, la réunion et « Séparer », « même affaire ? », « Réunir ou ranger avec… ». Mesures : rien ne dépasse, aucun bouton sous 44 px, aucun libellé coupé. Le segment 185 suit la nouvelle fiche : « Réglé quand », étape, pastilles, suivi, états en pastilles ; sa réponse à la question ramène à la liste, puis on rouvre le sujet. Captures relues : les pastilles de choix n'avaient pas de contour (le thème `theme-holo` l'effaçait), corrigé (`#view …`).
+- **Reste** : voir l'écran sur ses vrais sujets après la mise à jour du serveur ; l'affichage pour l'iPad n'est pas touché.
+
