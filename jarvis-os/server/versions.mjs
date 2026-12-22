@@ -114,13 +114,16 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
     let r = null; try { r = lireAuto(); } catch { r = null; }
     if (!r || typeof r !== 'object') return;
     if (!st.autoVu || typeof st.autoVu !== 'object') st.autoVu = {};
+    if (!st.autoDit || typeof st.autoDit !== 'object') st.autoDit = {};   /* 22/12/2026 : ce qui a été dit, par agent : la même version installée ne se redit pas */
     for (const s of sources) {
       const x = r[s.id]; if (!x || typeof x !== 'object' || typeof x.at !== 'number' || typeof x.ok !== 'boolean' || st.autoVu[s.id] === x.at) continue;
       const v = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(String(x.version)) ? String(x.version) : '', texte = TXT(String(x.texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300);
       st.autoVu[s.id] = x.at;
+      const dit = x.ok ? 'ok ' + v : '', redite = !!dit && st.autoDit[s.id] === dit; st.autoDit[s.id] = dit;
       const d = demandeVive(s);
       if (!x.ok && d) { st.demandes[s.id].suite = {etat: 'refusee', texte: texte || 'Pas installée par le serveur.', at: now()}; delete st.demandes[s.id].alerte; }
       try { ecrire(st); } catch { /* rien */ }
+      if (redite) continue;
       await notifier(x.ok ? {title: s.nom + (v ? ' ' + v : '') + ' installée', body: texte || 'Installée par le serveur.', url: '/#voir-versions', tag: 'version-auto-' + s.id}
         : {title: 'Mise à jour de ' + s.nom + (v ? ' ' + v : '') + ' : pas installée', body: texte || 'Le serveur ne l’a pas installée.', url: '/#voir-versions', tag: 'version-auto-' + s.id})
         .catch((e) => log('versions : notification non partie (' + TXT(e && e.message, 120) + ')'));
@@ -128,6 +131,9 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   }
   async function relancer() {
     await resultatsAuto().catch((e) => log('versions : résultat du serveur non lu (' + TXT(e && e.message, 120) + ')'));
+    /* 22/12/2026 : une demande satisfaite (version installée) quitte le fichier : agents-maj la relisait « prête » et réinstallait à chaque passage */
+    let retire = false; for (const s of sources) if (st.demandes[s.id] && typeof st.demandes[s.id].version === 'string' && installee(s) && !demandeVive(s)) { delete st.demandes[s.id]; retire = true; }
+    if (retire) try { ecrire(st); } catch (e) { log('versions : demande satisfaite non retirée (' + TXT(e && e.message, 120) + ')'); }
     if (pause()) return;
     for (const s of sources) { if (!demandeVive(s)) continue; const d = st.demandes[s.id], su = suiteDe(d), t = now();
       const cas = !su && t - (d.at || t) >= DEMANDE_SANS_SUITE_MS ? 'sans' : su && su.etat === 'en_cours' && t - su.at >= DEMANDE_EN_COURS_MS ? 'en_cours' : '';
