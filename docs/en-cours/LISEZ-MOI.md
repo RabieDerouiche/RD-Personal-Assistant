@@ -12,6 +12,11 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
+**CRA du mois : date limite et portail bloqué (0.216.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Code, bancs et
+doc : `docs/jarvis-os.md`, 0.216.0. Sur le serveur : demande nᵒ 40, partie A faite (passage à blanc conforme, portail débloqué), partie B
+(déploiement, puis le CRA du mois en réel) à envoyer après la fusion. Reste aussi : relire le plugin d'Hermes `f8af181` et avancer
+l'épingle (le banc `portail` ne s'installe plus à neuf avec `6e95f2c`).
+
 **Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
 
 **« Pour moi » rangé par priorité (0.212.0, page v17.25, 21/12/2026, Claude ; branche `claude/trusting-gauss-v7zn59`)** — Le CRA de

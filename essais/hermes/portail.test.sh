@@ -517,7 +517,31 @@ attente -60; cma 2027-03-26 $T/passage-limite $T/relais-claude > $T/cma12.log 2>
 R03=/var/lib/hermes-portail-retours/mois-2027-03.json
 verif "cra-mois-auto, coupé deux fois avant contact pour le même oui : plus de relance, compté ; « deux fois », « à la main »" bash -c "grep -q '^2027-03:' $MT && python3 -I -c \"import json,sys; r=json.load(open('$R03')); sys.exit(0 if r['resultat']=='echec' and 'deux fois' in r['texte'] and 'main' in r['texte'] else 1)\" && [ \"$(valides_mois 2027-03)\" = 0 ]"
 verif "relance après la limite : l'unité du CRA du mois est connue (planifier l'accepte, une inconnue est refusée)" bash -c "d=\$(mktemp -d); echo '{}' > \$d/d.json; python3 -I /usr/local/lib/hermes-portail/limite.py planifier --dossier \$d --tache cra-mois --cle 'x:1' --unite hermes-portail-cra-mois.service --depuis \$d/d.json >/dev/null && ! python3 -I /usr/local/lib/hermes-portail/limite.py planifier --dossier \$d --tache cra-mois --cle 'x:2' --unite autre.service --depuis \$d/d.json >/dev/null; r=\$?; rm -rf \$d; [ \$r = 0 ]"
-rm -f /etc/hermes-portail/cra.conf $MV $MT; rm -rf /var/lib/hermes-portail-retours $LIMV $AV
+# 0.216.0 : une date limite avancée (lue par JARVIS dans un mail) ouvre le CRA sept jours avant elle ; un portail bloqué par un questionnaire est réessayé
+rm -f $LIMV/relance-cra-mois.json $LIMV/attente.json; LIMM="bash /usr/local/sbin/hermes-portail cra-mois $FA --mois 2027-04"
+verif "cra-mois --limite : ouvert sept jours avant elle, pas plus tôt ; illisible ou hors du mois : refusée" bash -c "HERMES_BANC_AUJOURDHUI=2027-04-13 $LIMM --limite 2027-04-21 2>&1 | grep -q 'à partir du 14 (2027-04-14)' && HERMES_BANC_AUJOURDHUI=2027-04-22 $LIMM --limite 2027-05-03 2>&1 | grep -q 'Date limite hors du mois' && HERMES_BANC_AUJOURDHUI=2027-04-22 $LIMM --limite bientot 2>&1 | grep -q 'Date limite illisible'"
+jours_mois $FJM/jours.json 2027-04 valide 1798300000000
+limite_mois() { python3 -I -c 'import json, sys; f, ym, d = sys.argv[1:4]; D = json.load(open(f)); D["mois"][ym]["limite"] = {"date": d, "at": 1, "message": "m-invente"}; json.dump(D, open(f, "w"))' $FJM/jours.json "$1" "$2"; }
+cma 2027-04-21 > $T/cml0.log 2>&1; limite_mois 2027-04 2027-05-21; cma 2027-04-21 > $T/cml1.log 2>&1; limite_mois 2027-04 2027-04-21; cma 2027-04-13 > $T/cml2.log 2>&1
+verif "cra-mois-auto : sans date limite (ou avec celle d'un autre mois), toujours le 26 ; avec elle, sept jours avant, pas plus tôt" bash -c "grep -q 'avril 2027 : avant le 26' $T/cml0.log && grep -q 'avril 2027 : avant le 26' $T/cml1.log && grep -q 'avril 2027 : avant le 14' $T/cml2.log && ! grep -q '^2027-04:' $MT"
+cat > $T/mois-bloque.txt <<FIN
+SUITE: [
+ {"nom": "browser_exec", "args": {"code": "# Lecture\nnew_tab('$FA?mois=2027-04')\nwait_for_load()\nprint(js(\"document.querySelector('#statut').innerText\"))"}}
+]
+DIRE: "Le portail demande de remplir un questionnaire avant la saisie : rien saisi.\nFin de mission : inconnue\nRésultat : bloqué"
+FIN
+R04=/var/lib/hermes-portail-retours/mois-2027-04.json; MB=/var/lib/hermes-portail/cra/mois-bloques.txt
+vieillir() { python3 -I -c 'import sys, time; f = sys.argv[1]; k = open(f).read().split()[0]; open(f, "w").write("%s %d\n" % (k, time.time() - 5 * 3600))' $MB; }
+cma 2027-04-20 '' '' $T/mois-bloque.txt > $T/cml3.log 2>&1
+verif "cra-mois-auto, portail bloqué par un questionnaire : « bloque » pour JARVIS, un avis qui dit quoi faire, ce oui n'est pas usé" bash -c "grep -q 'Résultat CRA du mois : bloque' $T/cml3.log && ! grep -q '^2027-04:' $MT && python3 -I -c \"import json,sys,glob; r=json.load(open('$R04')); a=glob.glob('$AV/avis-*-cra-mois-2027-04.json'); t=json.load(open(a[0])); sys.exit(0 if r['resultat']=='bloque' and len(a)==1 and 'bloqué par le portail' in t['titre'] and 'questionnaire' in t['texte'] else 1)\""
+n0=$(wc -l < $T/traces/portail.jsonl); cma 2027-04-20 '' '' $T/mois-bloque.txt > $T/cml4.log 2>&1; n1=$(wc -l < $T/traces/portail.jsonl)
+verif "cra-mois-auto, portail bloqué : rien avant quatre heures" bash -c "grep -q 'bloqué par le portail (nouvel essai' $T/cml4.log && [ $n0 = $n1 ]"
+[ -s $MB ] && vieillir; cma 2027-04-20 '' '' $T/mois-bloque.txt > $T/cml5.log 2>&1; na=$(ls $AV 2>/dev/null | grep -c cra-mois-2027-04)
+verif "cra-mois-auto, portail encore bloqué quatre heures après : réessayé, sans second avis" bash -c "grep -q 'Résultat CRA du mois : bloque' $T/cml5.log && [ $na = 1 ]"
+mois_suite $T/mois-auto-04.txt 2027-04 '2027-04-21:journee:Mission,2027-04-22:journee:Mission,2027-04-23:journee:Mission,2027-04-26:journee:Mission,2027-04-27:journee:Mission,2027-04-28:journee:Mission,2027-04-29:journee:Mission,2027-04-30:journee:Mission' 30/04/2027
+[ -s $MB ] && vieillir; cma 2027-04-22 '' '' $T/mois-auto-04.txt > $T/cml6.log 2>&1
+verif "cra-mois-auto, portail débloqué, le lendemain de la date limite et avant le 24 : validé une fois, avec le même oui" bash -c "grep -q 'Résultat CRA du mois : validee' $T/cml6.log && [ \"$(valides_mois 2027-04)\" = 1 ] && grep -q '^2027-04 ' $MV && grep -q '^2027-04:' $MT && python3 -I -c \"import json,sys; sys.exit(0 if json.load(open('$R04'))['resultat']=='validee' else 1)\""
+rm -f /etc/hermes-portail/cra.conf $MV $MT $MB; rm -rf /var/lib/hermes-portail-retours $LIMV $AV
 
 echo "== CRA signé du client (0.97.0 : gardé par JARVIS, vérifié à blanc sur le portail, déposé par Hermes après son oui)"
 FJS=$T/jarvis-signe; SG=/var/lib/hermes-portail/cra-signe; RS=/var/lib/hermes-portail-retours; MVS=/var/lib/hermes-portail/cra/mois-valides.txt
