@@ -241,7 +241,14 @@ disent où, si tu y es déjà passé). Tu ne fais rien d'autre que ce qui suit.
 2. Cherche où se dépose le CRA signé du client : un onglet, un lien ou une zone de la page (« CRA signé »,
    « Document signé », « Justificatif client », « Pièce jointe »…), avec un champ de fichier. Tu peux ouvrir un
    onglet de la page pour le voir ; tu ne cliques aucun bouton qui dépose, envoie, enregistre, valide ou supprime.
-   Rien de tel sur la page du mois : « Résultat : introuvable », décris les onglets que tu vois. Fin.
+   **Le bouton de dépôt est souvent une icône sans texte, dans un tableau qui se charge APRÈS la page** (22/12/2026 :
+   deux passages ont conclu « colonne Actions vide, pas de bouton » alors que le propriétaire le voyait). Donc, l'onglet
+   ouvert : attends que son tableau ait fini de se charger (jusqu'à vingt secondes, et relis), fais défiler jusqu'à la
+   ligne, puis cherche avec `js()` dans la ligne les liens et boutons dont `title`, `data-original-title`, `aria-label`
+   ou la classe de l'icône parle d'importer, déposer, téléverser ou « upload », pas seulement un texte visible. Une
+   colonne « vide » se relit après une nouvelle attente et un rechargement de la page. Ne conclus jamais que le bouton
+   n'existe pas, et n'invente pas de raison (« le mois est déjà validé ») : dis « pas vu », et ce que tu as essayé.
+   Rien de tel après cela : « Bouton de dépôt : pas vu », « Résultat : introuvable », décris les onglets que tu vois. Fin.
 3. Lis le **statut** de la ligne du mois dans cette zone (« Non signé », « En attente de validation », « Validé »,
    « Signé »…) : c'est lui qui dit où en est le dépôt, pas la seule présence d'un fichier. Un autre statut que « Non
    signé » (ou son équivalent : rien de déposé) : ne dépose rien, ne remplace rien, ne supprime rien ; réponds
@@ -250,7 +257,7 @@ disent où, si tu y es déjà passé). Tu ne fais rien d'autre que ce qui suit.
    réponds « Résultat : rien déposé ». Fin.
 4. En « MODE DÉPÔT À BLANC » : arrête-toi là. Aucun fichier ne t'est remis et tu n'en cherches aucun. Dis le nom de
    l'onglet ou de la zone, le libellé du bouton de dépôt, ce que la page dit du mois (son statut), puis réponds
-   « Résultat : à blanc ». Fin.
+   « Bouton de dépôt : vu » et « Résultat : à blanc » (à blanc seulement si tu as VU ce bouton). Fin.
 5. En « MODE DÉPÔT, » : le dépôt se fait en DEUX temps (vu le 27 et le 28/11/2026 : le fichier joint par un premier
    « Enregistrer » était resté « Non signé » ; le propriétaire a dû le refaire, avec un second « Enregistrer »).
    a. *Joindre* : dépose le fichier de la ligne « Fichier à déposer », avec `upload_file`, dans ce champ-là, et

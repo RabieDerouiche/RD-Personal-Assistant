@@ -52,7 +52,10 @@ JARVIS la signale dès sa sortie (notification et Équipe › « Versions des ag
   contrôle de sécurité refuse notre `6e95f2c`, « hors épingle ». Rien à forcer : relire la nouvelle version, puis changer
   `PLUGIN_COMMIT`. Le serveur, où le plugin est déjà posé, n'est pas touché.
 - Un CRA signé venu d'une autre adresse que les destinataires du mail n'est jamais déposé sans son oui.
-- La relance après la limite du forfait est automatique, une fois, avant tout contact avec le portail (`jarvis-os/hermes/limite.py`).
+- La relance après la limite du forfait est automatique, une fois, avant tout contact avec le portail (`jarvis-os/hermes/limite.py`) ;
+  pour le CRA signé, aussi après contact (22/12/2026 : le passage relit d'abord le statut).
+- Hermes dit « pas de bouton » : ne le crois pas. Le tableau du portail se charge après la page, et ses boutons sont des icônes sans
+  texte (22/12/2026). Fais relever le HTML, et suis un dépôt jusqu'au statut relu par un second passage avant de dire « fait ».
 - Une note de frais : une tentative de création par oui (0.194.0, 16/12/2026). Une création en échec (coupée en route, par exemple) ne repart jamais seule ; il la relance dans JARVIS (« Réessayer la création »), et Hermes cherche d'abord la dépense sur le portail. Ne retire pas une ligne de `tentees.txt` à la main : c'est son nouvel oui qui ouvre une tentative.
 
 ## Remettre Hermes principal
