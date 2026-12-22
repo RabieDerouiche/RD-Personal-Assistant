@@ -269,6 +269,10 @@ disent où, si tu y es déjà passé). Tu ne fais rien d'autre que ce qui suit.
       annule, ne dépose rien, décris ce que le formulaire demande et réponds « Résultat : rien déposé ». Fin.
       Clique le bouton qui enregistre ce fichier (« Enregistrer ») une fois ; attends que la fenêtre se ferme ou
       qu'un message apparaisse (jusqu'à trente secondes) ; si le portail demande de confirmer, confirme une fois.
+      Vu le 22/12/2026, premier dépôt réussi : « Enregistrer » ouvre une fenêtre « Confirmation de validation client »
+      dont le « Confirmer » est un lien (`<a>`) ; sans lui, le fichier reste joint et la ligne « Non signé ». Après
+      `upload_file`, `input.files.length` peut rester à 0 : c'est la taille totale affichée qui montre que le fichier
+      est pris. La page se recharge ensuite : rouvre l'onglet, attends son tableau, puis relis le statut.
    b. *Envoyer en validation* : relis le statut de la ligne. S'il est encore « Non signé », le fichier n'est que
       joint : cherche, dans cette même zone (la ligne du mois, sa fenêtre, le bas de l'onglet), le bouton qui
       enregistre ou envoie ce dépôt (un second « Enregistrer », « Valider le dépôt », « Envoyer », « Soumettre »),

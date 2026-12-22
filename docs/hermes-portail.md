@@ -835,6 +835,8 @@ autre passage d'Hermes :
 *Le bouton d'import (relevé du 22/12/2026)* : page de consultation du mois, onglet des validations du client, tableau chargé en Ajax après
 la page ; dans la colonne Actions, une icône d'envoi de fichier sans texte, connue par son infobulle. Regardée trop tôt, la colonne paraît
 vide. Le chemin exact est dans les notes d'Hermes sur le serveur. Ce qu'Hermes ne voit pas n'est pas absent : relevé du HTML d'abord.
+*Premier dépôt réussi par Hermes, 22/12/2026, 18 h 21* : « Enregistrer », puis « Confirmer » dans une fenêtre de confirmation (c'était le
+« second bouton » de novembre) ; la ligne passe de « Non signé » à « En attente de validation gestionnaire ».
 Banc : section « CRA signé du client » de `portail.test.sh`.
 
 **Les routines de Chronos, une par une (26/11/2026, 8 h)** :
