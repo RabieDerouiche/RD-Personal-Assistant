@@ -46,6 +46,11 @@ JARVIS la signale dès sa sortie (notification et Équipe › « Versions des ag
 
 - La clé du coffre ne vit qu'en mémoire (jarvis-coffre) ; il la saisit dans Termius. Jamais d'identifiant du portail par une session.
 - Rien de lourd dans l'heure avant le CRA du vendredi midi ou la note de télétravail du dernier jour du mois.
+- CRA du mois : le 26, ou dès sept jours avant la date limite que JARVIS a lue dans un mail (0.216.0, `--limite`) ; un questionnaire du
+  portail se remplit par lui, jamais par Hermes, qui réessaie toutes les quatre heures (`docs/hermes-portail.md`).
+- Banc `portail` sur une installation neuve : depuis le 22/12/2026, le catalogue d'Hermes a avancé l'épingle du plugin (`f8af181`) et son
+  contrôle de sécurité refuse notre `6e95f2c`, « hors épingle ». Rien à forcer : relire la nouvelle version, puis changer
+  `PLUGIN_COMMIT`. Le serveur, où le plugin est déjà posé, n'est pas touché.
 - Un CRA signé venu d'une autre adresse que les destinataires du mail n'est jamais déposé sans son oui.
 - La relance après la limite du forfait est automatique, une fois, avant tout contact avec le portail (`jarvis-os/hermes/limite.py`).
 - Une note de frais : une tentative de création par oui (0.194.0, 16/12/2026). Une création en échec (coupée en route, par exemple) ne repart jamais seule ; il la relance dans JARVIS (« Réessayer la création »), et Hermes cherche d'abord la dépense sur le portail. Ne retire pas une ligne de `tentees.txt` à la main : c'est son nouvel oui qui ouvre une tentative.

@@ -1,6 +1,6 @@
 /* Banc des jours du mois (0.83.0) : node tests/jours.test.mjs. Aucun vrai Google, aucun vrai Claude ; agendas et jours inventés. */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import {lireTitre, bilan, resume, lireCorrections, appliquer, comprisDit, createJours, dernierJour, mailCraPhrases, mailCraRempli} from '../jours.mjs';
+import {lireTitre, bilan, resume, lireCorrections, appliquer, comprisDit, createJours, dernierJour, mailCraPhrases, mailCraRempli, limiteDuMail} from '../jours.mjs';
 const results = []; let fails = 0;
 const ok = (name, cond, info) => { results.push((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name + (info ? ' :: ' + info : '')); if (!cond) fails++; };
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jours-'));
@@ -399,6 +399,41 @@ fs.rmSync(DIR, {recursive: true, force: true});
   const e1 = X.log.slice(g1).filter((t) => /mail du CRA impossible \(recherche du mail déjà envoyé impossible/.test(t)).length;
   G.erreurEnvoye = null; Ts += 5 * MIN; await JE.tic();
   ok('recherche « déjà envoyé ? » en échec (quota) : aucun brouillon préparé à tort, l’erreur écrite au journal du serveur, nouvel essai 5 minutes plus tard (pas chaque minute)', e1 === 1 && X.crees.length === c1 + 2 && !!lu('je.json').mailCra.draftId, JSON.stringify([e1, X.crees.length - c1])); }
+/* ---------- 0.216.0 : la date limite du CRA lue dans un mail (paie avancée) avance tout le circuit — faux Gmail, tout inventé ---------- */
+{ const L = (corps, o = {}) => limiteDuMail({objet: '', corps, le: '2026-12-15', ym: '2026-12', ...o});
+  ok('date limite : « au plus tard le *vendredi 18 au soir.* », « avant le 18/12 », « avant le 18 décembre 2026 », ou le CRA dit dans l’objet seul', [L('Bonjour, les CRA sont à valider au plus tard le *vendredi 18 au soir.* Merci'), L('Merci de valider ton compte rendu d’activité avant le 18/12.'), L('CRA à rendre avant le 18 décembre 2026'), L('Merci de le faire au plus tard le vendredi 18.', {objet: 'CRA de décembre'})].every((x) => x === '2026-12-18'));
+  const non = [L('Le CRA au plus tard le mardi 18'), L('Votre CRA avant 18h'), L('Votre CRA avant 18:30'), L('Le CRA : au plus tard le 18 janvier'), L('Facture à payer au plus tard le vendredi 18'), L('Votre CRA avant le 10/12'), L('Votre CRA avant le 18', {le: '2026-11-15'}), L('Votre CRA avant le 31/11', {ym: '2026-11', le: '2026-11-15'})];
+  ok('date limite : jamais devinée (jour de semaine faux, heure, autre mois, pas de CRA, date passée, mail d’un autre mois, jour impossible)', non.every((x) => x === ''), JSON.stringify(non));
+  const RT4 = path.join(DIR, 'retours-limite'); fs.mkdirSync(RT4, {recursive: true});
+  let Tl = Date.parse('2026-11-12T09:00:00Z');   /* jeudi 12, 10 h à Paris */
+  const agL = {lie: () => true, calendriers: async () => [{id: 'p1@group.calendar.google.com', summary: 'Présence'}, {id: 'en-gb.french#holiday@group.v.calendar.google.com', summary: 'Holidays in France'}], evenements: async (id) => (id === 'p1@group.calendar.google.com' ? BASE : FER)};
+  const monter = (nom, fils) => { const X = {push: [], q: [], crees: []};
+    const mails = {modeles: () => ({cra_client: {a: ['contact@exemple.invalid'], objet: 'CRA {MOIS} {ANNEE}', corps: '{JOURS}\n{CONGES}'}, prolongation: {a: ['chargee@portage.invalid'], objet: 'Prolongation de mission', corps: '{FIN}'}}), brouillon: async (m) => { X.crees.push(m); return {id: 'b' + X.crees.length}; }, majBrouillon: async () => ({}), envoye: async () => false,
+      chercher: async (q) => { X.q.push(q); return /^from:\([^)]*\) \(CRA OR/.test(q) ? {threads: fils.map((f) => ({id: f.id, historyId: '1'}))} : {}; }, fil: async (id) => fils.find((f) => f.id === id), moi: () => 'moi@exemple.invalid'};
+    X.J = createJours({file: path.join(DIR, nom), agenda: agL, retours: RT4, mails, push: async (m) => { X.push.push(m); return []; }, ecrireJournal: async () => {}, log: () => {}, now: () => Tl}); return X; };
+  const mail = (id, de, corps) => ({id: 'fil-' + id, messages: [{id, sender: de, subject: 'Paie de novembre', internalDate: String(Date.parse('2026-11-12T08:00:00Z')), labelIds: ['INBOX'], plaintextBody: corps, attachments: []}]});
+  const TXTL = 'Bonjour,\nMerci de valider vos CRA au plus tard le *vendredi 20 au soir*.';
+  const A = monter('limite.json', [mail('l1', 'paie@portage.invalid', TXTL)]), brut = () => JSON.parse(fs.readFileSync(path.join(DIR, 'limite.json'), 'utf8')).mois['2026-11'];
+  await A.J.tic();
+  ok('date limite : lue dans un mail de la même société que la chargée de mission, gardée pour root (mois[AAAA-MM].limite), notifiée, rendue par l’état', brut().limite && brut().limite.date === '2026-11-20' && brut().limite.message === 'l1' && A.push.length === 1 && /au plus tard le vendredi 20\/11/.test(A.push[0].title) && (A.J.etat('2026-11').limite || {}).date === '2026-11-20', JSON.stringify([brut().limite, A.push]));
+  const q0 = A.q.length; Tl += 5 * 60e3; await A.J.tic(); const q1 = A.q.filter((q) => /\(CRA OR/.test(q)).length;
+  ok('date limite : Gmail relu au plus toutes les 30 minutes ; pas de seconde notification', q1 === 1 && A.push.length === 1, q0 + ' ' + q1);
+  Tl = Date.parse('2026-11-13T09:00:00Z'); await A.J.tic();
+  const dem = A.push.filter((p) => /^Tes jours de novembre/.test(p.title));
+  ok('date limite : son oui est demandé sept jours avant elle, sans attendre le 24', dem.length === 1 && /CRA au plus tard le vendredi 20\/11/.test(dem[0].title) && A.J.etat('2026-11').demande === true && !A.crees.length, JSON.stringify(A.push.map((p) => p.title)));
+  await A.J.lire('2026-11'); A.J.confirmer('2026-11', A.J.etat('2026-11').bilan.empreinte); Tl += 60e3; await A.J.tic();
+  ok('date limite : après son oui, le mail au client est préparé aussitôt (avant le 24)', A.crees.length === 1 && A.crees[0].subject === 'CRA Novembre 2026', JSON.stringify(A.crees));
+  const rappels = () => A.push.filter((p) => /pas encore validé|en retard/.test(p.title));
+  Tl = Date.parse('2026-11-19T07:30:00Z'); await A.J.tic(); const r0 = rappels().length; Tl = Date.parse('2026-11-19T08:30:00Z'); await A.J.tic(); Tl += 3600e3; await A.J.tic();
+  ok('date limite : la veille à 9 h, un rappel, un seul dans la journée', r0 === 0 && rappels().length === 1, JSON.stringify(rappels()));
+  fs.writeFileSync(path.join(RT4, 'mois-2026-11.json'), JSON.stringify({resultat: 'bloque', at: Tl})); Tl = Date.parse('2026-11-21T09:00:00Z'); await A.J.tic();
+  ok('date limite dépassée, portail bloqué : « en retard », et le questionnaire à remplir est dit', rappels().length === 2 && /en retard/.test(rappels()[1].title) && /questionnaire/.test(rappels()[1].body), JSON.stringify(rappels()[1]));
+  fs.writeFileSync(path.join(RT4, 'mois-2026-11.json'), JSON.stringify({resultat: 'validee', at: Tl})); Tl = Date.parse('2026-11-22T09:00:00Z'); await A.J.tic();
+  ok('CRA validé : plus aucun rappel', rappels().length === 2);
+  fs.rmSync(path.join(RT4, 'mois-2026-11.json')); Tl = Date.parse('2026-11-13T09:00:00Z');
+  const B = monter('limite-b.json', [mail('l2', 'inconnu@ailleurs.invalid', TXTL)]); await B.J.tic();
+  ok('date limite : un mail d’une autre société n’avance rien', !B.J.etat('2026-11').limite && !B.push.length, JSON.stringify(B.push)); }
+
 /* ---------- 0.97.0 : le CRA signé gardé par JARVIS, vérifié à blanc par Hermes, déposé après son oui — faux Gmail, faux comptes rendus de root, tout inventé ---------- */
 { const crypto = await import('node:crypto');
   const {choisirPdf, verifierPdf, sansAdresse, tailleDite} = await import('../signe.mjs');

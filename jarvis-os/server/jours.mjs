@@ -17,6 +17,7 @@ import path from 'node:path';
 import {feries} from './radar.mjs';
 import {paris} from './notify.mjs';
 import {lireEchange} from './reponses.mjs';
+import {sansCitation} from './courrier-agent.mjs';
 import {creerGarde, choisirPdf, octetsDe, verifierPdf, empreinteDe, tailleDite, sansAdresse, SIGNE_MAX} from './signe.mjs';
 import {controler} from './signe-controle.mjs';   /* 0.98.0 : le CRA signé comparé à la saisie, sans IA */
 
@@ -256,6 +257,26 @@ export function mailCraRempli(modele, ym, jours, envoi) {
   const sub = (s) => String(s || '').replace(/\{JOURS\}/g, p.joursDit).replace(/\{MOIS\}/g, MOIS_MAJ(m)).replace(/\{ANNEE\}/g, y).replace(/\{CONGES\}\n?/g, p.phrases.length ? p.phrases.join('\n') + '\n' : '');
   return {a: [].concat((modele && modele.a) || []), objet: sub((modele && modele.objet) || 'CRA {MOIS} {ANNEE}'), corps: sub((modele && modele.corps) || 'Bonjour,\n\nJ’ai {JOURS} jours sur ce mois.\n{CONGES}\n\nPeux-tu me transmettre le CRA du mois ?\n\nMerci d’avance.'), ...p};
 }
+/* 0.216.0 : la date limite du CRA écrite dans un mail (« CRA à valider au plus tard le vendredi 18 ») : la paie est
+   parfois avancée, et le 26 est alors trop tard. Des règles, sans IA. Rend AAAA-MM-JJ, ou '' au moindre doute : pas de CRA dans la phrase ni dans
+   l'objet, un autre mois, un jour de semaine qui ne tombe pas à cette date, une heure prise pour un jour, une date déjà passée à l'envoi. */
+const JOURS_SEM = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS_NUS = MOIS.map((m) => m.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+export function limiteDuMail({objet = '', corps = '', le = '', ym = ''}) {
+  const nu = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘]/g, "'").replace(/[*_\u00a0]/g, ' ').replace(/\s+/g, ' ');
+  if (!/^\d{4}-\d{2}$/.test(ym) || !/^\d{4}-\d{2}-\d{2}$/.test(le)) return '';
+  const cra = /\bcras?\b|comptes?[- ]rendus? d'activites?/, y = +ym.slice(0, 4), m = +ym.slice(5, 7), dansObjet = cra.test(nu(objet));
+  const rx = new RegExp("(?:au plus tard|date limite|dernier delai|avant|d'ici|jusqu'au)\\b[^\\d]{0,25}?(?:(" + JOURS_SEM.join('|') + ")\\s+)?(\\d{1,2})(?!\\d|\\s*(?:h\\b|:|%|heures?|jours?|€))(?:er)?(?:\\s+(" + MOIS_NUS.join('|') + ")\\b|\\/(\\d{1,2})\\b)?", 'g');
+  for (const phrase of nu(corps).split(/[.;!?](?=\s|$)/)) {
+    if (!dansObjet && !cra.test(phrase)) continue;
+    for (const x of phrase.matchAll(rx)) {
+      const j = +x[2], mois = x[3] ? MOIS_NUS.indexOf(x[3]) + 1 : x[4] ? +x[4] : +le.slice(5, 7);
+      if (mois !== m || (!x[3] && !x[4] && le.slice(0, 7) !== ym) || j < 1 || j > dernierJour(y, m)) continue;
+      const d = ymdDe(y, m, j); if (d < le || (x[1] && JOURS_SEM[dowDe(d)] !== x[1])) continue;
+      return d;
+    }
+  }
+  return '';
+}
 export function createJours({file, agenda, claude = null, push = async () => [], now = Date.now, log = () => {}, heure = '12:00', retours = '/var/lib/hermes-portail-retours', mails = null, ecrireJournal = null}) {
   const lireFichier = () => {
     try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (j && typeof j === 'object' && !Array.isArray(j)) return j; } catch (e) { if (e && e.code === 'ENOENT') return {}; }
@@ -304,7 +325,7 @@ export function createJours({file, agenda, claude = null, push = async () => [],
   function etat(ym) {
     const x = M(ym), b = x.bilan || null;
     /* demande : il est dans « Pour moi » (à partir du 24, ou quand un jour a changé depuis son oui) ; avant, le bilan se voit par son lien */
-    return {mois: ym, libelle: libelleMois(ym), aujourdhui: paris(new Date(now())).ymd, etat: x.etat, demande: x.etat === 'a_revoir' || (!!x.envoye24 && x.etat !== 'valide'), bilan: b, texte: b ? resume(b) : '', erreur: x.erreur || '', lu: x.lu || 0,
+    return {mois: ym, libelle: libelleMois(ym), aujourdhui: paris(new Date(now())).ymd, etat: x.etat, limite: x.limite && x.limite.date ? {date: x.limite.date} : null, demande: x.etat === 'a_revoir' || (!!x.envoye24 && x.etat !== 'valide'), bilan: b, texte: b ? resume(b) : '', erreur: x.erreur || '', lu: x.lu || 0,
       valide: x.valide ? {at: x.valide.at, texte: x.valide.texte} : null, corrections: Object.keys(x.corrections || {}).length,
       dernieres: (x.historique || []).slice(-6), agendas: x.agendas ? {presence: x.agendas.presence.nom, feries: x.agendas.feries.nom} : null};
   }
@@ -618,6 +639,34 @@ export function createJours({file, agenda, claude = null, push = async () => [],
     const fin = finMission(ym);
     return TXT((x.mailProlong && x.mailProlong.objet) || remplir((mods.prolongation || {}).objet || 'Prolongation mission', {FIN: fin.split('-').reverse().join('/'), MOIS: MOIS[+ym.slice(5, 7) - 1], ANNEE: ym.slice(0, 4)}), 200);
   }
+  /* 0.216.0 : la date limite du mois, lue dans les mails de sa chargée de mission (le contact du mail de prolongation, ou une adresse de la même
+     société), jusqu'au 25. Elle avance tout le circuit : sa demande de oui et le mail au client sept jours avant elle, puis Hermes dès son oui
+     (`hermes-portail cra-mois-auto` lit `mois[AAAA-MM].limite`). Le mail ne donne qu'une date : rien n'est saisi sans son oui sur ses congés. */
+  const LIMITE_MS = 30 * 60e3, PUBLICS = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|orange|wanadoo|free|sfr|laposte|proton|protonmail|gmx)\./i;
+  const craFait = (ym) => ['validee', 'deja'].includes((retourMois(ym) || {}).resultat);
+  const limiteDe = (ym) => { const l = (D.mois[ym] || {}).limite; return l && /^\d{4}-\d{2}-\d{2}$/.test(l.date || '') ? l.date : ''; };
+  const duDes = (ym) => { const l = limiteDe(ym), d = l ? plusJour(l, -7) : ym + '-24'; return d < ym + '-01' ? ym + '-01' : d < ym + '-24' ? d : ym + '-24'; };
+  const limiteDite = (d) => JOURS_SEM[dowDe(d)] + ' ' + d.slice(8) + '/' + d.slice(5, 7);
+  let limiteLue = 0;
+  async function chercherLimite(ym, auj) {
+    const a = [].concat((((mails.modeles && mails.modeles()) || {}).prolongation || {}).a || []).map((x) => String(x).trim().toLowerCase()).filter(adresseOk); if (!a.length) return;
+    const de = [...new Set(a.map((x) => { const h = x.split('@')[1]; return PUBLICS.test(h) ? x : h; }))].slice(0, 4), sien = (s) => { const q = String(s || '').toLowerCase(); return de.some((x) => (x.includes('@') ? q === x : q.endsWith('@' + x))); };
+    let vu = null;
+    for (const f of await filsDe('from:(' + de.join(' OR ') + ') (CRA OR "compte rendu") newer_than:30d', 5)) for (const k of f.messages) {
+      const at = +k.internalDate || Date.parse(k.date || '') || 0; if (!at || !sien(k.sender) || (k.labelIds || []).includes('DRAFT') || (vu && vu.at >= at)) continue;
+      const d = limiteDuMail({objet: k.subject, corps: sansCitation(k.plaintextBody), le: paris(new Date(at)).ymd, ym}); if (d && +d.slice(8) < 26) vu = {date: d, at, message: String(k.id || '')};
+    }
+    const x = M(ym); if (!vu || limiteDe(ym) === vu.date) return;
+    x.limite = {...vu, lu: now(), rappel: auj}; x.historique.push({at: now(), quoi: 'CRA à rendre au plus tard le ' + limiteDite(vu.date) + ' (mail de ta chargée de mission)'}); noter();
+    if (x.etat === 'valide' || auj < duDes(ym)) await push({title: 'CRA de ' + MOIS[+ym.slice(5, 7) - 1] + ' : au plus tard le ' + limiteDite(vu.date), body: 'Lu dans un mail de ta société de portage. ' + (x.etat === 'valide' ? 'Tes congés sont validés : Hermes n’attend pas le 26.' : 'Je te demanderai ton oui sur tes congés à temps.'), url: '/#travail', tag: 'limite-' + ym}).catch(() => {});
+  }
+  /* la veille, le jour même et les trois jours qui suivent : un rappel par jour à 9 h tant que le CRA n'est pas validé, avec ce qui bloque */
+  async function rappelLimite(ym, t) {
+    const x = M(ym), l = limiteDe(ym); if (!l || craFait(ym) || t.hm < '09:00' || x.limite.rappel === t.ymd || t.ymd < plusJour(l, -1) || t.ymd > plusJour(l, 3)) return;
+    x.limite.rappel = t.ymd; noter();
+    const R = retourMois(ym), quoi = R && R.resultat === 'bloque' ? 'Le portail attend tes réponses à un questionnaire.' : x.etat !== 'valide' ? 'Il manque ton oui sur tes congés.' : R ? 'Hermes n’a pas pu le valider : fais-le à la main sur le portail.' : 'Hermes ne l’a pas encore validé : regarde Travail.';
+    await push({title: 'CRA de ' + MOIS[+ym.slice(5, 7) - 1] + (t.ymd > l ? ' en retard' : ' pas encore validé') + ' (au plus tard le ' + limiteDite(l) + ')', body: quoi, url: x.etat !== 'valide' ? '/#voir-jours-' + ym : '/#travail', tag: 'limite-' + ym}).catch(() => {});
+  }
   const suiviDe = (ym) => { const s = (D.mois[ym] || {}).suivi; return s && typeof s === 'object' ? s : {}; };
   let suiviReveil = 0;   /* après un envoi depuis JARVIS : tout est relu au passage suivant, même lu à l'instant */
   const suiviFrais = (sorte, ym) => { const lu = (suiviDe(ym)[sorte] || {}).lu || 0; return lu > suiviReveil && now() - lu < SUIVI_FRAIS; };
@@ -629,7 +678,7 @@ export function createJours({file, agenda, claude = null, push = async () => [],
     if (s.envoi) return now() - s.envoi.at <= SUIVI_JOURS * 864e5;
     const auj = paris(new Date(now())).ymd, fin = finMission(ym);
     if (auj > plusJour(finDe(ym), 10)) return false;   /* jamais envoyé : on ne le cherche plus 10 jours après la fin du mois */
-    return sorte === 'cra' ? !!x.mailCra || auj >= ym + '-24' : !!x.mailProlong || (!!fin && fin <= finDe(ym));
+    return sorte === 'cra' ? !!x.mailCra || auj >= duDes(ym) : !!x.mailProlong || (!!fin && fin <= finDe(ym));
   }
   /* les fils d'une recherche, en entier ; gardés en mémoire avec leur version (historyId) : un fil inchangé n'est pas relu */
   const filsLus = new Map();
@@ -936,11 +985,14 @@ export function createJours({file, agenda, claude = null, push = async () => [],
           }
         }
       }
-      if (t.d >= 24 && t.hm >= heure && !x.envoye24) {
+      if (suiviPret() && t.d < 26 && !craFait(ym) && now() >= suiviPause && now() - limiteLue >= LIMITE_MS) { limiteLue = now(); await chercherLimite(ym, t.ymd).catch((e) => log('jours : date limite du CRA, lecture impossible (' + TXT((e && e.message) || e, 160) + ')')); }
+      await rappelLimite(ym, t);
+      const lim = limiteDe(ym), avance = duDes(ym) < ym + '-24', du = avance && t.d < 24 ? t.ymd >= duDes(ym) && t.hm >= '08:00' : t.d >= 24 && t.hm >= heure;   /* 0.216.0 : une date limite avancée n'attend ni le 24 ni midi */
+      if (du && !x.envoye24) {
         x.envoye24 = t.ymd; noter(); await lire(ym);
-        if (x.bilan && x.etat !== 'valide') await avertir(ym, 'Tes jours de ' + MOIS[t.m - 1], resume(x.bilan) + ' Ton oui sur tes congés sert au CRA du 26.');
+        if (x.bilan && x.etat !== 'valide') await avertir(ym, 'Tes jours de ' + MOIS[t.m - 1] + (avance ? ' : CRA au plus tard le ' + limiteDite(lim) : ''), resume(x.bilan) + ' Ton oui sur tes congés sert au CRA' + (avance ? ' : Hermes le valide aussitôt.' : ' du 26.'));
       }
-      if (mails && t.d >= 24 && t.hm >= heure && now() >= mailsPause) {   /* 0.94.0 : après une erreur, nouvel essai 5 minutes plus tard (pas chaque minute) */
+      if (mails && du && now() >= mailsPause) {   /* 0.94.0 : après une erreur, nouvel essai 5 minutes plus tard (pas chaque minute) */
         const rate = (quoi) => (e) => { mailsPause = now() + 5 * 60e3; log('jours : ' + quoi + ' impossible (' + TXT((e && e.message) || e, 160) + ')'); };
         await mailCra(ym, t.ymd).catch(rate('mail du CRA')); await mailProlongation(ym, t, dern).catch(rate('mail de prolongation'));
       }

@@ -115,8 +115,8 @@ try {
     let SG = null; jours.signe = (ym) => (ym === '2026-11' && SG ? {mois: ym, nom: 'CRA signé.pdf', taille: 48213, tailleDite: '47 Ko', autres: 0, empreinte: 'e'.repeat(64), fil: 'fil-cra-0001', raison: '', par: '', le: 0, ...SG} : null);
     const mo = async () => (await TR.etat()).routines.find((x) => x.id === 'mois');
     SG = {etat: 'recupere'}; const a = await mo(); SG = {etat: 'attend_cra'}; const b = await mo(); SG = {etat: 'verifie'}; const c = await mo();
-    ok('CRA signé, en cours chez JARVIS ou Hermes : la carte le dit (« JARVIS récupère le PDF… », « une fois le CRA du mois validé », « Hermes vérifie le portail… ») sans rien lui demander ; « C’est rattaché » reste possible',
-      a.signe.dit === 'CRA signé reçu : JARVIS récupère le PDF…' && /une fois le CRA du mois validé\.$/.test(b.signe.dit) && c.signe.dit === 'CRA signé reçu : Hermes vérifie le portail…' && [a, b, c].every((x) => !x.attend.some((t) => /CRA signé/.test(t)) && !/CRA signé/.test(x.toi) && x.rattachable === true && x.etapes[4][1] === 'encours' && !x.signe.empreinte), JSON.stringify([a.signe, b.signe, c.signe, c.attend, c.toi]));
+    ok('CRA signé, en cours chez JARVIS ou Hermes : la carte le dit (« JARVIS récupère le PDF… », « une fois le CRA du mois validé », « Hermes vérifie le portail… ») sans rien lui demander ; « C’est rattaché » et l’étape « Rattaché » n’arrivent qu’une fois le CRA du mois validé (0.216.0)',
+      a.signe.dit === 'CRA signé reçu : JARVIS récupère le PDF…' && /une fois le CRA du mois validé\.$/.test(b.signe.dit) && c.signe.dit === 'CRA signé reçu : Hermes vérifie le portail…' && [a, b, c].every((x) => !x.attend.some((t) => /CRA signé/.test(t)) && !/CRA signé/.test(x.toi) && x.rattachable === (x === c) && x.etapes[4][1] === (x === c ? 'encours' : '') && !x.signe.empreinte), JSON.stringify([a.signe, b.signe, c.signe, c.attend, c.toi]));
     SG = {etat: 'pret', autres: 1}; const p = await mo();
     ok('CRA signé prêt : « CRA signé reçu : Hermes le dépose sur le portail ? » (carte et ligne de « Pour moi »), le nom du fichier, sa taille, le mail à ouvrir, l’empreinte pour son oui ; « C’est rattaché » laisse la place aux deux boutons',
       p.attend[0] === 'CRA signé reçu : Hermes le dépose sur le portail ?' && /^CRA signé reçu : Hermes le dépose sur le portail \? « CRA signé\.pdf », 47 Ko\. Il a trouvé où le déposer \(essai à blanc : rien n’est déposé\)\. La réponse portait 2 PDF : le plus gros est retenu\./.test(p.toi)
@@ -162,6 +162,25 @@ try {
     fs.writeFileSync(f9, JSON.stringify({notes: {grok: {fin: '2026-12-04'}}})); const eC = await createTravail({file: f9, jours: j9, retours: RET, journal: async () => J9, now: () => Date.parse('2026-12-05T09:00:00Z')}).etat();
     ok('0.109 note arrêtée (« fin » dans travail.json) : passée, sa carte et sa ligne de frise disparaissent ; à venir, elle reste jusqu’à sa dernière date, puis part',
       !de(eA, 'grok') && !eA.frise.some((x) => /Grok/.test(x.quoi)) && !e.frise.some((x) => /Grok/.test(x.quoi)) && !!de(eA, 'box') && !!de(eB, 'grok') && de(eB, 'grok').prochaine === 'ven. 04/12' && !de(eC, 'grok') && !!de(eC, 'box'), JSON.stringify([!!de(eA, 'grok'), de(eB, 'grok') && de(eB, 'grok').prochaine, !!de(eC, 'grok')])); }
+  /* 0.216.0 : la date limite lue dans un mail (paie avancée) remplace le 26, l'étape 3 se voit, un portail bloqué dit quoi faire */
+  { const R3 = path.join(DIR, 'retours-limite'); fs.mkdirSync(R3); let T3 = Date.parse('2026-12-20T09:00:00Z'), etat = 'valide', limite = {date: '2026-12-21'};
+    fs.writeFileSync(path.join(R3, 'mois-2026-11.json'), JSON.stringify({resultat: 'validee', at: Date.parse('2026-11-26T05:30:00Z')}));
+    const S3 = {cra: {objet: 'CRA Décembre 2026', envoi: {id: 'd1', fil: 'fil-dec-0001', at: Date.parse('2026-12-18T12:00:00Z')}, reponses: [{id: 'd2', fil: 'fil-dec-0001', at: Date.parse('2026-12-18T15:00:00Z'), nom: 'Contact', pdf: true, lu: true, extrait: 'Signé.', pdfs: []}], lu: T3}};
+    const j3 = {suivre: async (ym) => (ym === '2026-12' ? S3 : {}), suivi: () => ({}), rattacher: () => ({ok: false}), brut: () => ({}), etatSemaine: () => null,
+      signe: (ym) => (ym === '2026-12' ? {mois: ym, etat: 'attend_cra', nom: 'CRA signé.pdf', tailleDite: '47 Ko', autres: 0, raison: '', fil: 'fil-dec-0001'} : null),
+      etat: (ym) => ({mois: ym || '2026-12', etat, demande: false, bilan, limite, valide: etat === 'valide' ? {at: T3} : null})};
+    const TR3 = createTravail({file: path.join(DIR, 'travail-limite.json'), jours: j3, retours: R3, journal: async () => [{bot: 'Chronos', ymd: '2026-11-12', at: Date.parse('2026-11-12T09:00:00Z'), sujet: 'CRA du mois : renommage', detail: 'Horaires.'}], now: () => T3});
+    const lire = async () => { const t = await TR3.etat(); return {...t.routines.find((x) => x.id === 'mois'), fr: t.frise.find((x) => /mois/i.test(x.quoi) && /Hermes/.test(x.qui)) || {}}; };
+    let m = await lire();
+    ok('0.216 date limite : « Prochaine » n’est plus le 26, « CRA validé » est l’étape en cours, « Rattaché » et son bouton attendent leur tour', m.prochaine === 'dans le quart d’heure · au plus tard lun. 21/12' && m.etapes[2][1] === 'encours' && m.etapes[4][1] === '' && m.rattachable === false && /^CRA à rendre au plus tard le lun\. 21\/12\./.test(m.alerte), JSON.stringify([m.prochaine, m.etapes, m.alerte, m.rattachable]));
+    ok('0.216 « Dernière » : le CRA du mois d’avant validé par Hermes, pas une ligne du Journal sans rapport', m.derniere.par === 'Hermes' && m.derniere.quoi === 'novembre validé' && m.derniere.quand === '26/11', JSON.stringify(m.derniere));
+    ok('0.216 frise : le CRA du mois à sa date limite', m.fr.date === '2026-12-21', JSON.stringify(m.fr));
+    etat = 'a_valider'; m = await lire();
+    ok('0.216 date limite sans son oui : « dès ton oui », et la carte le lui demande', /^dès ton oui/.test(m.prochaine) && /^Ton oui sur tes congés/.test(m.toi) && m.etapes[2][1] === '', JSON.stringify([m.prochaine, m.toi]));
+    etat = 'valide'; T3 = Date.parse('2026-12-22T09:00:00Z'); fs.writeFileSync(path.join(R3, 'mois-2026-12.json'), JSON.stringify({resultat: 'bloque', at: T3})); m = await lire();
+    ok('0.216 portail bloqué, date dépassée : étape bloquée, « en retard », le questionnaire à remplir et le nouvel essai dits', m.etapes[2][1] === 'bloque' && /en retard/.test(m.alerte) && /questionnaire/.test(m.toi) && /quatre heures/.test(m.toi) && m.attend[0] === 'Portail bloqué : un questionnaire à remplir' && m.derniere.quoi === 'bloqué par le portail', JSON.stringify([m.etapes, m.alerte, m.toi, m.derniere]));
+    limite = null; fs.rmSync(path.join(R3, 'mois-2026-12.json')); m = await lire();
+    ok('0.216 sans date limite : le 26 à midi, comme avant', m.prochaine === 'sam. 26/12 · 12 h' && !/au plus tard/.test(m.alerte) && m.fr.date === '2026-12-26', JSON.stringify([m.prochaine, m.alerte, m.fr])); }
 } catch (err) { ok('exception', false, (err && err.stack) || String(err)); }
 fs.rmSync(DIR, {recursive: true, force: true});
 console.log(results.join('\n'));

@@ -202,6 +202,9 @@ de chaque : « matin congé, après-midi mission »), et le total attendu. Tu ne
    activités » (tes notes disent où). Vérifie que le mois affiché est celui de la consigne.
 2. Lis le statut du compte rendu. Tout autre statut que la saisie en cours (« en attente », validé, refusé…) :
    ne touche à rien, réponds « Résultat : déjà validé ». Fin.
+   Le portail refuse l'accès à la saisie tant qu'un questionnaire (suivi de mission) n'est pas rempli : ne réponds
+   jamais au questionnaire, ne touche à rien, réponds « Résultat : bloqué » et dis ce que la page demande. Fin.
+   Une alerte de ce genre alors que la saisie est bien ouverte n'est pas un blocage : continue.
 3. Les activités : « mission » = l'activité de la mission en cours (la seule de la liste, ou celle déjà
    inscrite ce mois-ci ; plusieurs possibles et aucune déjà inscrite : ne saisis rien, « Résultat : rien
    saisi », dis pourquoi) ; « congé » = « Congé payé » ; « férié » = « Absence », motif « Jours fériés ».
@@ -224,7 +227,7 @@ de chaque : « matin congé, après-midi mission »), et le total attendu. Tu ne
 8. Jamais deux validations. Tu ne touches pas à la date de fin de mission, ni à une autre mission, ni à un autre mois.
 9. Ta réponse finit par trois lignes : « Statut : » suivi du statut affiché après ton passage, « Fin de mission : »
    suivi de la date au format JJ/MM/AAAA (ou « inconnue »), puis « Résultat : validé », « Résultat : déjà validé »,
-   « Résultat : complété, pas validé », « Résultat : rien saisi » ou « Résultat : à blanc » (la commande lit ces
+   « Résultat : complété, pas validé », « Résultat : rien saisi », « Résultat : bloqué » ou « Résultat : à blanc » (la commande lit ces
    lignes). Avant, dis jour par jour ce qui est inscrit, et ce que tu as complété.
 
 ## CRA signé du client (seulement en « MODE DÉPÔT, » ou « MODE DÉPÔT À BLANC »)

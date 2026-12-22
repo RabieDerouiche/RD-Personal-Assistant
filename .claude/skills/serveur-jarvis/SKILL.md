@@ -37,8 +37,10 @@ dans `jarvis-os/agents/claude-serveur.md` (pas de root, pas de `send_message`).
    refusés (`ACCESS_DENIED`) ; une telle session écrit sa demande dans `docs/demandes-serveur-en-attente.md` et lui dit quoi
    taper dans la session du serveur (`docs/jarvis-os-reprise.md`, « Mises à jour des agents »).
 2. N'envoie rien tant qu'un QCM de cette session-là l'attend : un message ferme le QCM.
-3. Elle ne peut pas te répondre par `send_message` : lis sa réponse par `list_events` (`kinds: ["assistant", "result"]`,
-   `limit: 100`).
+3. Elle ne peut pas te répondre par `send_message` (refus « appareil de confiance » de son côté, sans remède connu) : lis sa réponse
+   par `list_events` (`kinds: ["assistant", "result"]`, `limit: 100`). **Ne lui donne jamais ton identifiant de session**, et finis
+   chaque demande par : « rends ton compte rendu comme réponse finale de ton tour, sans `send_message`, et ne demande jamais au
+   propriétaire de le recopier » (22/12/2026 : sans cela, elle lui faisait copier ses messages).
 4. Note la demande et son compte rendu dans `docs/demandes-serveur-en-attente.md`, puis l'état dans `docs/en-cours/LISEZ-MOI.md`.
 
 ## Session trop lourde
