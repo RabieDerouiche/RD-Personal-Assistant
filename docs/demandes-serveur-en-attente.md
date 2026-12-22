@@ -1,5 +1,7 @@
 # Demandes au serveur en attente
 
+**EN ATTENTE DE SON OUI dans « Serveur JARVIS 6 » (22/12/2026, 18 h 48, Paris) : demande nᵒ 43, mise en service de la 0.217.0** (`e234aec`) : `agents-maj`, kit du portail (extraits à part, sans avancer `/root/rd`), JARVIS, note nᵒ 34 d'Hermes, puis deux passages d'`agents-maj` sans réinstallation. Ne rien envoyer à cette session avant : un message fermerait sa question.
+
 **FAITE (22/12/2026, 18 h 21, Paris) : demande nᵒ 42, dépôt du CRA signé de décembre.** Bouton d'import relevé (icône sans texte, tableau chargé après la page) ; notes fausses d'Hermes oubliées, chemin exact ajouté ; la ligne `reel` coupée par la limite retirée de `tentes.txt` (copie `/root/demande42/`) ; dépôt par `hermes-portail-cra-signe.service` : `depose`, statut passé de « Non signé » à « En attente de validation gestionnaire ».
 
 **FAITE (22/12/2026, 18 h 07, Paris) : demande nᵒ 41, lecture seule.** Le premier dépôt réel (14 h 25) avait été coupé par la limite du forfait après contact, donc jamais relancé ; OpenBot et Nod réinstallés en boucle par `agents-maj`. Les deux sont corrigés en 0.217.0.
