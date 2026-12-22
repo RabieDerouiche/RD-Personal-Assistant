@@ -13,9 +13,9 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
 **CRA du mois et CRA signé (0.216.0 et 0.217.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Le CRA de décembre est
-validé (13 h 53) et le CRA signé déposé par Hermes (18 h 21, statut « En attente de validation gestionnaire ») : demandes nᵒ 40 à 42 faites.
-0.217.0 (`docs/jarvis-os.md`) : bouton d'import trouvé, reprise après coupure du forfait, fin des réinstallations en boucle. Reste : la
-passer sur le serveur (demande nᵒ 43) ; relire le plugin d'Hermes `f8af181` et avancer l'épingle (le banc `portail` ne s'installe plus à
+validé (13 h 53) et le CRA signé déposé par Hermes (18 h 21, statut « En attente de validation gestionnaire ») : demandes nᵒ 40 à 43 faites.
+0.217.0 (`docs/jarvis-os.md`) : bouton d'import trouvé, reprise après coupure du forfait, fin des réinstallations en boucle ; en
+service et vérifiée (demande nᵒ 43). Reste : relire le plugin d'Hermes `f8af181` et avancer l'épingle (le banc `portail` ne s'installe plus à
 neuf avec `6e95f2c`, et une installation neuve ajoute l'outil `mobile_device`, à couper dans la politique).
 
 **Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
