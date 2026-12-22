@@ -108,6 +108,9 @@ if (M) try {
     const V4 = createVersions({fetch: async () => new Response('[]', {status: 200}), now: () => T3, lireKit: (k) => KITS3[k] || null, lire: () => sauve3, ecrire: (x) => { sauve3 = JSON.parse(JSON.stringify(x)); }, notifier: async (x) => { notifs3.push(x); }, lireAuto: () => auto});
     const n1 = notifs3.length; await V4.tick();
     ok('agents-maj : après un redémarrage de JARVIS, un résultat déjà dit ne l’est pas une seconde fois', notifs3.length === n1, JSON.stringify(notifs3.slice(n1)));
+    KITS3['openbot/install.sh'] = 'OB_VERSION=0.89.0\n'; auto = {openbot: {ok: true, version: '0.89.0', texte: 'x', at: 2000}}; const n3 = notifs3.length; await V4.tick(); auto.openbot.at = 3000; await V4.tick();
+    ok('22/12/2026 agents-maj : la même version réinstallée en boucle par le serveur n’est pas renotifiée', notifs3.length === n3, JSON.stringify(notifs3.slice(n3)));
+    ok('22/12/2026 agents-maj : une demande satisfaite quitte le fichier (le serveur ne la relit plus)', !!sauve3 && !sauve3.demandes.openbot && !!sauve3.demandes.nod, JSON.stringify(sauve3 && sauve3.demandes));
     auto = {openbot: 'pas un objet', nod: {ok: true, version: '1.0.0;x', at: 'non'}}; const n2 = notifs3.length; await V4.tick();
     ok('agents-maj : un fichier de résultat invalide est ignoré', notifs3.length === n2);
   }

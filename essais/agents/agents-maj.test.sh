@@ -52,6 +52,10 @@ t "prête, seule la version a changé : /root/rd avancé à main, installé à 0
 t "après l'installation : le contrôle du service, puis /opt/rd mis à jour en tant que jarvis (pour que JARVIS voie la version)" 'grep -q "systemctl is-active --quiet openbot.service" "$R/var/lib/jarvis-agents-maj/simule.log" && grep -q "runuser -u jarvis -- git -C /opt/rd pull --ff-only" "$R/var/lib/jarvis-agents-maj/simule.log"'
 t "résultat pour JARVIS : ok, version 0.89.0, un message" '[ "$(res "j[\"openbot\"][\"ok\"]")" = True ] && [ "$(res "j[\"openbot\"][\"version\"]")" = 0.89.0 ] && res "j[\"openbot\"][\"texte\"]" | grep -q "installée"'
 t "résultat lisible par JARVIS (0644), rien de secret" '[ "$(stat -c %a "$RES")" = 644 ]'
+rm -f "$R/installe.log"; at1="$(res "j[\"openbot\"][\"at\"]")"; lance
+t "même demande encore « prête » dans le fichier au passage suivant : pas réinstallée, résultat pas réécrit (une notification, pas une toutes les 15 minutes)" '[ ! -e "$R/installe.log" ] && [ "$(res "j[\"openbot\"][\"at\"]")" = "$at1" ]'
+echo "doc du jour" >> "$W/LISEZ.md"; pousser "doc"; lance
+t "main avance sans changer le kit : toujours pas réinstallée" '[ ! -e "$R/installe.log" ] && [ "$(res "j[\"openbot\"][\"at\"]")" = "$at1" ]'
 rm -f "$R/installe.log"
 
 # 3. le kit change au-delà de la version : rien n'est touché, et c'est dit

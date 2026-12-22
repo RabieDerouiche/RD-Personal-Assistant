@@ -646,11 +646,14 @@ v "la copie de root n'est plus le fichier de son oui : refusé avant tout passag
 cat $T/copie-root.pdf > $SG/2027-05/signe.pdf
 csa > $T/cs13.log 2>&1
 grep -q 'mai 2027 : déjà tenté pour ce oui' $T/cs13.log && [ "$(depots 2027-05)" = 0 ]; v "jamais deux tentatives pour le même oui" $?
-# un nouveau oui, coupé par la limite après avoir joint le portail : jamais relancé, compté
-rm -f $LIMV/relance-cra-signe.json; signe_jours 2027-05 $N1 $E1 oui=$E1:2027-05:1798000300000
+# 22/12/2026 : un oui coupé par la limite après avoir joint le portail repart UNE fois après la levée (le passage relit d'abord le statut) ; coupé deux fois : compté
+rm -f $LIMV/relance-cra-signe.json $RS/signe-2027-05.json; signe_jours 2027-05 $N1 $E1 oui=$E1:2027-05:1798000300000
 attente -60; csa $T/passage-limite $T/relais-portail > $T/cs14.log 2>&1
-grep -qx "reel 2027-05 $E1 1798000300000" $SG/tentes.txt && [ ! -e $LIMV/relance-cra-signe.json ] && [ "$(cat $SG/2027-05/etat)" = pret ] && cr_signe 2027-05 "r['etat']=='echec' and r['reel'] is True and 'vérifie le portail' in r['texte']"
-v "dépôt coupé par la limite après contact avec le portail : jamais relancé, compté ; compte rendu « echec » (vérifier le portail) ; l'essai à blanc reste valable" $?
+! grep -q "reel 2027-05 $E1 1798000300000" $SG/tentes.txt && [ -e $LIMV/relance-cra-signe.json ] && [ ! -e $RS/signe-2027-05.json ] && [ "$(cat $SG/2027-05/etat)" = pret ]
+v "dépôt coupé par la limite après contact avec le portail : pas compté, une relance prévue avec le même oui, aucun « à faire à la main »" $?
+attente -60; csa $T/passage-limite $T/relais-portail > $T/cs14b.log 2>&1
+grep -qx "reel 2027-05 $E1 1798000300000" $SG/tentes.txt && [ "$(cat $SG/2027-05/etat)" = pret ] && cr_signe 2027-05 "r['etat']=='echec' and r['reel'] is True and 'vérifie le portail' in r['texte']"
+v "coupé une seconde fois : compté, compte rendu « echec » (vérifier le portail) ; l'essai à blanc reste valable" $?
 # un nouveau oui : le dépôt réel, une seule fois
 cat > $T/signe-depot.txt <<FIN
 SUITE: [
@@ -681,6 +684,9 @@ v "déjà déposé sur le portail : rien déposé en double, compte rendu « dej
 printf 'Aucun onglet ni zone de dépôt sur la page du mois.\nRésultat : introuvable\n' > $T/passage-introuvable; printf 'Fait.\nRésultat : déposé\n' > $T/passage-pretend
 r1=$(HERMES_BANC_PASSAGE=$T/passage-introuvable bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --a-blanc 2>&1 | grep '^Résultat CRA signé'); r2=$(HERMES_BANC_PASSAGE=$T/passage-pretend bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --a-blanc 2>&1 | grep '^Résultat CRA signé')
 [ "$r1" = 'Résultat CRA signé : introuvable' ] && [ "$r2" = 'Résultat CRA signé : echec' ]; v "cra-signe --a-blanc : « introuvable » est rendu tel quel ; un « déposé » prétendu à blanc compte pour un échec" $?
+printf 'Onglet trouvé, colonne Actions vide.\nDéjà déposé : non\nBouton de dépôt : pas vu\nRésultat : à blanc\n' > $T/passage-sans-bouton; printf 'Onglet trouvé.\nDéjà déposé : non\nBouton de dépôt : vu\nRésultat : à blanc\n' > $T/passage-bouton
+r4=$(HERMES_BANC_PASSAGE=$T/passage-sans-bouton bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --a-blanc 2>&1 | grep '^Résultat CRA signé'); r5=$(HERMES_BANC_PASSAGE=$T/passage-bouton bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --a-blanc 2>&1 | grep '^Résultat CRA signé')
+[ "$r4" = 'Résultat CRA signé : introuvable' ] && [ "$r5" = 'Résultat CRA signé : blanc' ]; v "essai à blanc sans bouton de dépôt vu : jamais « prêt » (introuvable) ; bouton vu : prêt" $?
 ln -s $T/signe.pdf $T/signe-lien.pdf; install -m 0644 -o nobody $T/signe.pdf $T/signe-nobody.pdf; printf 'pas un PDF' > $T/faux.pdf
 r3=$(bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --fichier $T/signe-lien.pdf 2>&1; bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --fichier $T/signe-nobody.pdf 2>&1; bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-03 --fichier $T/faux.pdf 2>&1; bash /usr/local/sbin/hermes-portail cra-signe $FA --mois 2027-13 --a-blanc 2>&1)
 [ "$(grep -c '^Refus : le fichier à déposer doit être un PDF de root' <<< "$r3")" = 3 ] && grep -q 'Mois attendu' <<< "$r3"; v "cra-signe : un lien, un fichier qui n'est pas à root, un fichier qui n'est pas un PDF, un mois mal écrit : refusés avant tout passage" $?

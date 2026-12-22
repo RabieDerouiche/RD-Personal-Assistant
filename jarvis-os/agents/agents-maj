@@ -82,6 +82,10 @@ while read -r AG VD; do
   git -C "$DEPOT" merge-base --is-ancestor "$AVANT" "$NEUF" || { ecrire "$AG" 0 "$VD" "$NOM : pas installée : /root/rd n'est pas un ancêtre de main (à voir par la session du serveur)." "$NEUF"; continue; }
   VK="$(git -C "$DEPOT" show "$NEUF:$KIT" 2>/dev/null | sed -n "s/^$VCLE=v\{0,1\}\([0-9][0-9.]*\).*/\1/p" | head -1)"
   [ -n "$VK" ] && [ "$(cmpv "$VK" "$VD")" -ge 0 ] || continue                # Claude n'a pas encore fusionné cette version : on attendra
+  # 22/12/2026 : déjà installée par ce script (la demande reste « prête » dans le fichier de JARVIS) : rien, sinon elle se réinstalle et se
+  # renotifie toutes les 15 minutes
+  VA="$(git -C "$DEPOT" show "$AVANT:$KIT" 2>/dev/null | sed -n "s/^$VCLE=v\{0,1\}\([0-9][0-9.]*\).*/\1/p" | head -1)"
+  [ "$VA" = "$VK" ] && python3 -I -c 'import json,sys; x=json.load(open(sys.argv[1])).get(sys.argv[2]) or {}; sys.exit(0 if x.get("ok") is True and x.get("version") == sys.argv[3] else 1)' "$RES" "$AG" "$VK" 2>/dev/null && continue
   DIR_KIT="jarvis-os/$AG/"
   # le garde-fou : dans tout le kit, seules les lignes de version figée changent (et aucun fichier binaire)
   if git -C "$DEPOT" diff --numstat "$AVANT" "$NEUF" -- "$DIR_KIT" | grep -q '^-'; then hors="un fichier binaire"; else

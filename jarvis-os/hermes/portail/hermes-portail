@@ -1299,6 +1299,7 @@ os.replace(tmp, dest)
         echo "Aucun fichier ne t'est remis : tu ne déposes rien et tu ne cliques aucun bouton de dépôt, d'envoi, d'enregistrement ni de validation."
         echo "Tu ouvres la page du compte rendu d'activité de ce mois, tu trouves où se dépose le CRA signé du client (il dit : l'onglet du haut"
         echo "de la page du CRA), tu dis ce que la page montre pour ce mois, et si un CRA signé y est déjà déposé."
+        echo "Avant la ligne « Résultat », écris une ligne « Bouton de dépôt : vu » ou « Bouton de dépôt : pas vu » (vu : tu l'as repéré sur la page)."
       else
         echo "MODE DÉPÔT, selon ta skill « portail » (section « CRA signé du client »). Adresse : $adresse"
         echo "Mois : $libelle."
@@ -1330,6 +1331,8 @@ os.replace(tmp, dest)
       "déposé"*|"depose"*) res=depose ;;
       *) res=echec ;;
     esac
+    # 22/12/2026 : « prêt » avait été annoncé alors que le passage disait n'avoir vu aucun bouton de dépôt : sans bouton vu, ce n'est pas prêt
+    [ $blanc = 1 ] && [ "$res" = blanc ] && propre < "$sortie" | grep -qiE '^[[:space:]*•-]*bouton de d[ée]p[ôo]t[[:space:]]*:[[:space:]]*(pas vu|non vu|aucun|non|absent)' && res=introuvable
     [ $blanc = 1 ] && [ "$res" = depose ] && res=echec   # à blanc, aucun fichier n'a été remis : rien ne peut avoir été déposé
     [ $blanc = 0 ] && { [ "$res" = blanc ] || [ "$res" = introuvable ]; } && res=echec
     echo "Texte CRA signé : $(signe_texte "$sortie" "$hote")"
@@ -1387,7 +1390,12 @@ os.replace(tmp, dest)
                  oter_ligne "$SIGNE/tentes.txt" "$cle_essai"; cat "$out"; rm -f "$out"; exit 0
                fi
                limite_txt=$LIMITE_DEUX ;;
-        apres) limite_txt="$LIMITE_APRES Regarde la page du CRA sur le portail avant de le déposer à la main." ;;
+        # 22/12/2026 : coupé après contact, il repart aussi UNE fois après la levée (même oui) : ici, contrairement aux notes de frais, le
+        # passage relit d'abord le statut et ne joint rien si un fichier est déjà là (skill « CRA signé du client », étape 3)
+        apres) if limite_planifier cra-signe "$cle_essai" hermes-portail-cra-signe.service; then
+                 oter_ligne "$SIGNE/tentes.txt" "$cle_essai"; cat "$out"; rm -f "$out"; exit 0
+               fi
+               limite_txt="$LIMITE_APRES Regarde la page du CRA sur le portail avant de le déposer à la main." ;;
       esac
       refus=$(grep -m1 -E '^Refus|verrouillé' "$out" | cut -c1-280)
       texte=${limite_txt:-${refus:-${texte:-Le passage n’a rien rendu.}}}
