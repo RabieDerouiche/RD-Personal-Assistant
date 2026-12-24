@@ -1,5 +1,12 @@
 # Demandes au serveur en attente
 
+**ÉCRITE, PAS ENVOYÉE (tâche quotidienne « Mises à jour des agents », 24/12/2026) : demande nᵒ 44, JARVIS 0.217.1** (`docs/jarvis-os.md`, 0.217.1 : deux consignes d'IA, aucun droit, hôte ni secret changé ; aucun kit à passer). Une seule question.
+- Quand : hors de l'heure qui précède une routine, verrou commun libre, aucune mission ni dépôt en cours.
+- Étape 0 : noter la révision de `/opt/rd`, puis `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`. Ne pas avancer `/root/rd` (réservé à `agents-maj`).
+- Contrôles : 0.217.1 servie, `jarvis` actif, journal sans erreur cinq minutes après ; après une ouverture de l'app, les modules (`snap` de l'état) relus sans « réponse illisible » (dire les noms et l'heure, jamais le contenu).
+- Retour arrière : `git -C /opt/rd reset --hard` à la révision notée (sous `jarvis`), puis redémarrage.
+- Rendre : révisions avant et après, contrôles ; le noter sous cette entrée.
+
 **FAITE (22/12/2026, 22 h 31, Paris) : demande nᵒ 43, mise en service de la 0.217.0** (`e234aec`). JARVIS redémarré à 19 h 03, `agents-maj` et kit du portail posés depuis `/root/kit-0217` (`/root/rd` reste à `16f381c`), coffre ouvert, note nᵒ 34 d'Hermes remplacée. Preuve : 14 passages d'`agents-maj` depuis, aucune installation, aucun avis, OpenBot et Nod pas redémarrés, leurs demandes parties de `versions.json`. Copies d'avant : `/root/avant-0.217.0/`.
 
 **FAITE (22/12/2026, 18 h 21, Paris) : demande nᵒ 42, dépôt du CRA signé de décembre.** Bouton d'import relevé (icône sans texte, tableau chargé après la page) ; notes fausses d'Hermes oubliées, chemin exact ajouté ; la ligne `reel` coupée par la limite retirée de `tentes.txt` (copie `/root/demande42/`) ; dépôt par `hermes-portail-cra-signe.service` : `depose`, statut passé de « Non signé » à « En attente de validation gestionnaire ».
