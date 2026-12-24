@@ -12,6 +12,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
+**Tâche quotidienne des mises à jour (24/12/2026)** — OpenBot à jour ; Nod 0.11.3 et Hermes 1.1.0 sorties (Nod pas demandée ; Hermes reporté
+à début janvier). JARVIS **0.217.1** (règle de sécurité dans toutes les consignes système) fusionnée, pas encore en service : demande nᵒ 44
+à lancer. La session « Mises à jour des agents 3 » dépasse 300 000 jetons : à remplacer (`docs/jarvis-os-reprise.md`, « Son poids »).
+
 **CRA du mois et CRA signé (0.216.0 et 0.217.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Le CRA de décembre est
 validé (13 h 53) et le CRA signé déposé par Hermes (18 h 21, statut « En attente de validation gestionnaire ») : demandes nᵒ 40 à 43 faites.
 0.217.0 (`docs/jarvis-os.md`) : bouton d'import trouvé, reprise après coupure du forfait, fin des réinstallations en boucle ; en
