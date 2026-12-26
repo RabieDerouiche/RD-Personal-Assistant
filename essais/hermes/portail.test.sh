@@ -65,6 +65,8 @@ verif "politique root 0644, commande et relais en copies root" bash -c "[ \"\$(s
 outils=$(hp hermes tools list --platform cli 2>/dev/null | propre | grep '✓ enabled' | awk '{print $3}' | sort | tr '\n' ' ')
 verif "outils : seulement browser skills terminal ($outils)" [ "$outils" = "browser skills terminal " ]
 verif "réseau coupé : aucune attente de six heures (agent.offline_wait_minutes à 0, imposé), aucune tâche planifiée proposée" bash -c "python3 -I -c \"import re; t=open('/etc/hermes-portail/config.yaml').read(); assert re.search(r'^  offline_wait_minutes: 0\\b',t,re.M) and re.search(r'^  proactive: false\\b',t,re.M)\" && $(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes config set agent.offline_wait_minutes 360 2>&1 | grep -q 'managed by your administrator'"
+app() { hp hermes approvals test --tool "$1" --args "$2" >/dev/null 2>&1; echo $?; }
+verif "accords : le terminal, les processus et le code refusés à l'appel ; le navigateur permis (1.1.1)" [ "$(app terminal '{"command":"ls"}') $(app process '{"action":"list"}') $(app execute_code '{"code":"1"}') $(app browser_exec '{"code":"1"}')" = "3 3 3 0" ]
 verif "il ne peut pas changer ses outils (refusé)" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes config set agent.disabled_toolsets '[]' 2>&1 | grep -q 'managed by your administrator'"
 verif "skill « portail » du dépôt active, à root" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes skills list 2>/dev/null | grep -q 'portail' && [ \"\$(stat -c %U /etc/hermes-portail/skills/portail/portail/SKILL.md)\" = root ]"
 UNITE=/etc/systemd/system/hermes-portail-essai.service
