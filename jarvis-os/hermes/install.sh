@@ -12,14 +12,14 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 # ---- versions figées (relues avant chaque changement : journal des versions d'Hermes, du plugin, de Claude Code)
-HERMES_VERSION=v1.0.7
-HERMES_COMMIT=364f6582025d4c9c85690e1030924699f175b02d            # tag v1.0.7 (relu le 19/12/2026 ; son pyproject dit 1.0.6)
-HERMES_INSTALLEUR_SHA256=4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c   # scripts/install.sh à ce commit
-# avant : v0.23.3, caafe5389ae585ef77387a962aee05b1bcf17029, c73dad4dcf7c9ecadb98578e28cc763d23d7be3fa1b513545319038795493214 (retour arrière : ces trois lignes)
-PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.0.7 : commit 6e95f2c, v0.5.5 (avant : 72eb3b8, v0.4.0)
-PLUGIN_COMMIT=6e95f2cbbd02617fecf21ffdd85e635cf18b7887           # celui du catalogue de la 1.0.7 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; un plugin déjà posé n'est pas réinstallé
+HERMES_VERSION=v1.1.1
+HERMES_COMMIT=4f19896848cf7d09d934ec99c12f1c2e6c7de6ec            # tag v1.1.1 (relu le 26/12/2026)
+HERMES_INSTALLEUR_SHA256=4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c   # scripts/install.sh à ce commit (identique à celui de la v1.0.7)
+# avant : v1.0.7, 364f6582025d4c9c85690e1030924699f175b02d, même installeur (retour arrière : ces deux lignes, et celle du plugin)
+PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.1.1 : commit 4ee5f2e, v0.5.10 (avant : 6e95f2c, v0.5.5)
+PLUGIN_COMMIT=4ee5f2e99f354acd93753763439c268fa40af808           # celui du catalogue de la 1.1.1 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; il met Claude Code à jour seul sauf DISABLE_AUTOUPDATER=1 (posé partout où il tourne)
 PLUGIN_ID=claude-subscription-directsdk-experimental
-CLAUDE_CODE_VERSION=2.1.330
+CLAUDE_CODE_VERSION=2.1.352
 SEUIL_FORFAIT=85                                                   # garde du forfait partagé (son choix du 23/11/2026)
 GARDE_CINQ_HEURES=0        # 0 : le garde ne regarde que la semaine (sa demande du 23/11/2026 : il remplit la fenêtre de 5 heures en testant) ; 1 : elle compte aussi
 

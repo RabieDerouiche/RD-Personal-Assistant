@@ -55,8 +55,8 @@ HERMES_BANC=1 bash "$KIT/install.sh" > $T/install.log 2>&1; rc=$?
 echo "  durée : $(( $(date +%s) - debut )) s, code $rc (journal : $T/install.log)"
 verif "install.sh du kit portail se termine sans erreur" [ $rc = 0 ]
 [ $rc = 0 ] || { tail -15 $T/install.log; echo "Banc arrêté : installation en échec."; exit 1; }
-verif "Hermes v1.0.7 au commit figé (364f658), pour $U" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes --version 2>/dev/null | grep -q '364f6582025d'"
-verif "plugin de l'abonnement à la version figée (6e95f2c), comme le Hermes principal" grep -q 6e95f2cbbd02617fecf21ffdd85e635cf18b7887 $HH/plugins/.install-metadata.json
+verif "Hermes v1.1.1 au commit figé (4f19896), pour $U" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes --version 2>/dev/null | grep -q '4f19896848cf'"
+verif "plugin de l'abonnement à la version figée (4ee5f2e), comme le Hermes principal" grep -q 4ee5f2e99f354acd93753763439c268fa40af808 $HH/plugins/.install-metadata.json
 verif "mise à jour automatique des plugins coupée par la politique (le kit épingle le plugin)" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes plugins auto-update 2>&1 | grep -qiE '\\boff\\b|disabled|désactiv'"
 verif "l'installeur contrôle les bibliothèques du navigateur (aucune absente)" grep -q 'Navigateur : toutes ses bibliothèques sont là' $T/install.log
 verif "navigateur d'Hermes installé" bash -c "ls -d $HH/tools/chromium-* >/dev/null 2>&1"
@@ -64,6 +64,9 @@ verif "utilisateur sans shell, hors des groupes sudo, hermes, jarvis et du coffr
 verif "politique root 0644, commande et relais en copies root" bash -c "[ \"\$(stat -c '%U %a' /etc/hermes-portail/config.yaml)\" = 'root 644' ] && [ \"\$(stat -c '%U %a' /usr/local/sbin/hermes-portail)\" = 'root 755' ] && [ \"\$(stat -c '%U' /usr/local/lib/hermes-portail/filtre.py)\" = root ]"
 outils=$(hp hermes tools list --platform cli 2>/dev/null | propre | grep '✓ enabled' | awk '{print $3}' | sort | tr '\n' ' ')
 verif "outils : seulement browser skills terminal ($outils)" [ "$outils" = "browser skills terminal " ]
+verif "réseau coupé : aucune attente de six heures (agent.offline_wait_minutes à 0, imposé), aucune tâche planifiée proposée" bash -c "python3 -I -c \"import re; t=open('/etc/hermes-portail/config.yaml').read(); assert re.search(r'^  offline_wait_minutes: 0\\b',t,re.M) and re.search(r'^  proactive: false\\b',t,re.M)\" && $(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes config set agent.offline_wait_minutes 360 2>&1 | grep -q 'managed by your administrator'"
+app() { hp hermes approvals test --tool "$1" --args "$2" >/dev/null 2>&1; echo $?; }
+verif "accords : le terminal, les processus et le code refusés à l'appel ; le navigateur permis (1.1.1)" [ "$(app terminal '{"command":"ls"}') $(app process '{"action":"list"}') $(app execute_code '{"code":"1"}') $(app browser_exec '{"code":"1"}')" = "3 3 3 0" ]
 verif "il ne peut pas changer ses outils (refusé)" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes config set agent.disabled_toolsets '[]' 2>&1 | grep -q 'managed by your administrator'"
 verif "skill « portail » du dépôt active, à root" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes skills list 2>/dev/null | grep -q 'portail' && [ \"\$(stat -c %U /etc/hermes-portail/skills/portail/portail/SKILL.md)\" = root ]"
 UNITE=/etc/systemd/system/hermes-portail-essai.service

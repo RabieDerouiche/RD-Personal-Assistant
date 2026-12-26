@@ -14,6 +14,7 @@ model:
   default: "sonnet"          # une marche à suivre écrite : Sonnet suffit et use moins le forfait
 
 agent:
+  offline_wait_minutes: 0  # 1.1.1 : sans réseau, il attendait jusqu'à 6 heures (360 par défaut) ; un passage échoue et se dit
   max_turns: 45            # un formulaire à remplir demande plus de tours qu'une lecture
   disabled_toolsets:
     - web
@@ -40,6 +41,7 @@ agent:
     - session_search
     - todo
     - clarify
+    - mobile_device          # 1.1.1 : apporté par une extension que l'installeur pose seul
 
 platform_toolsets:
   cli: [browser, terminal, skills]
@@ -75,6 +77,7 @@ vault:
     enabled: false
 
 cron:
+  proactive: false         # 1.1.1 : il proposait des tâches planifiées de lui-même (actif par défaut)
   allow_agent_scheduling: false
 
 skills:
@@ -84,7 +87,14 @@ skills:
 approvals:
   mode: manual
   cron_mode: deny
-  single_query_mode: deny
+  # 26/12/2026, Hermes 1.1.1 : « deny » bloque désormais aussi browser_exec, l'outil du navigateur, dans un passage lancé sans personne :
+  # plus aucun CRA possible. « approve » rend au navigateur le droit qu'il avait en 1.0.7 ; en échange, le terminal et le code, que la
+  # consigne interdisait seulement par écrit, sont refusés à l'appel (« deny » l'emporte sur tout, même sur « approve »).
+  single_query_mode: approve
+  tools:
+    "terminal": deny
+    "process*": deny
+    "execute_code": deny
   unattended_mode: deny
 
 auth:
@@ -110,6 +120,11 @@ auxiliary:
 
 plugins:
   auto_apply: false
+  disabled:                # posées seules par une installation neuve de la 1.1 ; la liste l'emporte sur « enabled »
+    - hermes-mobile-app-connector
+    - google
+    - qqbot
+    - weixin
   entries:
     claude-subscription-directsdk-experimental:
       settings:

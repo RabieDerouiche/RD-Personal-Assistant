@@ -67,6 +67,18 @@ if (M) try {
       V.demander('openbot'); KITS['openbot/install.sh'] = 'OB_VERSION=0.87.0\n';
       ok('0.165 versions : une fois la version installée (kit à 0.87.0), la demande disparaît d’elle-même', !V.etat().agents.find((a) => a.id === 'openbot').demande && V.demandes().length === 0, JSON.stringify(V.demandes()));
     } }
+  /* 0.218.0 : Claude ouvre lui-même la demande (« en cours » ou « prête ») quand une version plus récente est connue ; jamais autrement */
+  { let T3 = Date.UTC(2026, 11, 26, 9, 0), ecrit = null;
+    const kits = {'openbot/install.sh': 'OB_VERSION=0.89.0\n', 'nod/versions.conf': 'NOD_VERSION=0.11.1\n', 'hermes/install.sh': 'HERMES_VERSION=v1.0.7\n'};
+    const der = {'nightly-labs/openbot': 'v0.89.0', 'n8n-io/nod': 'nod-v0.11.4', 'NousResearch/hermes-agent': 'v1.1.1'};
+    const V = createVersions({now: () => T3, lireKit: (k) => kits[k], ecrire: (o) => { ecrit = JSON.parse(JSON.stringify(o)); }, notifier: async () => {},
+      fetch: async (u) => { const d = Object.keys(der).find((x) => u.includes('/repos/' + x + '/')); return {status: 200, text: async () => JSON.stringify([{tag_name: der[d], published_at: '2026-12-24T00:00:00Z', body: ''}])}; }});
+    const tot = V.suite('nod', {etat: 'prete', texte: 'avant tout regard'});
+    await V.verifier();
+    const n = V.suite('nod', {etat: 'prete', texte: 'Relue.'}), o = V.suite('openbot', {etat: 'prete', texte: 'x'}), h = V.suite('hermes', {etat: 'reportee', texte: 'x'}), d = V.demandes();
+    ok('0.218 versions : sans clic, « prête » ouvre la demande vers la dernière version connue, écrite sur le disque, marquée « claude »',
+      n.ok && d.length === 1 && d[0].id === 'nod' && d[0].demandee === '0.11.4' && ecrit.demandes.nod.version === '0.11.4' && ecrit.demandes.nod.par === 'claude' && ecrit.demandes.nod.suite.etat === 'prete', JSON.stringify([n.ok, n.error, d]));
+    ok('0.218 versions : rien ne s’ouvre pour un agent à jour, avant le premier regard, ni pour « reportée »', tot.status === 409 && o.status === 409 && h.status === 409, JSON.stringify([tot.status, o.status, h.status])); }
   /* 0.177.0 (7/12/2026 ; défaut constaté : deux mises à jour demandées dans Équipe, restées sans suite ni explication) :
      une étiquette datée (« v2026.9.24 ») n'est pas une version ; une demande a une SUITE visible ; sans suite, JARVIS le dit */
   { const KITS2 = {'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n', 'nod/versions.conf': 'NOD_VERSION=0.10.6\n', 'openbot/install.sh': 'OB_VERSION=0.85.0\n'};

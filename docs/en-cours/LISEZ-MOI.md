@@ -12,15 +12,15 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-**Tâche quotidienne des mises à jour (24/12/2026)** — OpenBot à jour ; Nod 0.11.3 et Hermes 1.1.0 sorties (Nod pas demandée ; Hermes reporté
-à début janvier). JARVIS **0.217.1** (règle de sécurité dans toutes les consignes système) fusionnée, pas encore en service : demande nᵒ 44
-à lancer. La session « Mises à jour des agents 3 » dépasse 300 000 jetons : à remplacer (`docs/jarvis-os-reprise.md`, « Son poids »).
+**Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
+« Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
+ouvre la demande sans clic). En service après la **demande nᵒ 45** (remplace la nᵒ 44), dont le compte rendu dit le reste. Pas encore fait : le Claude Code du
+pont de Nod (2.1.332), les réglages propres des versions de Claude Code retenues dans la Veille IA.
 
 **CRA du mois et CRA signé (0.216.0 et 0.217.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Le CRA de décembre est
 validé (13 h 53) et le CRA signé déposé par Hermes (18 h 21, statut « En attente de validation gestionnaire ») : demandes nᵒ 40 à 43 faites.
 0.217.0 (`docs/jarvis-os.md`) : bouton d'import trouvé, reprise après coupure du forfait, fin des réinstallations en boucle ; en
-service et vérifiée (demande nᵒ 43). Reste : relire le plugin d'Hermes `f8af181` et avancer l'épingle (le banc `portail` ne s'installe plus à
-neuf avec `6e95f2c`, et une installation neuve ajoute l'outil `mobile_device`, à couper dans la politique).
+service et vérifiée (demande nᵒ 43). L'épingle du plugin d'Hermes a avancé le 26/12 (`4ee5f2e`, avec la 1.1.1).
 
 **Espaces, 0.209.0 (18/12/2026)**. Illustrations pour les seize rubriques et alignement d’Argent dans la liste et les favoris. La page Commandes et la relecture des commandes de la 0.206.0 sont conservées. Version servie à confirmer.
 

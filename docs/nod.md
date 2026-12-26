@@ -105,6 +105,13 @@ vraie routine avec le navigateur.
 - 2/12/2026, 17 h 37 : cache du pont passé à `1h` sur le serveur (`install.sh` 44 s, contrôles bons). Le pont reçoit
   `allowed_warning` sur la limite de 7 jours (remise à zéro le 7/12 à 12 h) : forfait à surveiller.
 
+- 26/12/2026 : **Mise à jour 0.11.4** (0.11.1 → 0.11.4, commit `06ac45b`), relue par la tâche quotidienne. Installation : `compose.yaml`,
+  relais Docker et images de base inchangés ; le journal de Caddy perd adresses et en-têtes ; un fichier de construction de plus. Réglages du
+  kit toujours lus. Hôtes nouveaux dans le code : `pi.dev` (catalogue public de modèles, lecture sans secret) et `openrouter.ai` (fournisseur
+  non relié). À savoir : une routine part avec un décalage fixe de 90 secondes au plus ; pilotage de Chrome et export du journal d'audit
+  (options, rien d'activé) ; rotation de la clé du coffre par une commande à la main. Le banc se construit désormais par
+  `essais/nod/construire.sh` (les écarts propres au banc y sont écrits).
+
 - 19/12/2026 : **Mise à jour 0.11.1** (0.10.9 → 0.11.1, demandée dans JARVIS le 8/12 pour la 0.10.10 ; pas traitée avant le 19/12,
   réveils de la tâche quotidienne refusés), relue par la tâche quotidienne. 204 commits (`nod-v0.10.9..nod-v0.11.1`, commit `ce67fab`).
   Installation auto-hébergée : `deployment/self-host` change peu (Dockerfile en trois étapes, dépendances copiées par

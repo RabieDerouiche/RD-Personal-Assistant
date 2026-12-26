@@ -27,6 +27,7 @@ model:
   # Hermes 0.23.3 réécrirait ce fichier de façon illisible au premier `hermes tools enable` (vu au banc).
 
 agent:
+  offline_wait_minutes: 0  # 1.1.1 : sans réseau, il attendait jusqu'à 6 heures (360 par défaut) ; un passage échoue et se dit
   max_turns: 30              # outils appelés au plus par message ou par routine (500 par défaut)
   disabled_toolsets:
     # « web » (recherche et lecture de pages) n'est plus coupé depuis l'essai du web (sa demande du 24/11/2026), mais
@@ -66,6 +67,7 @@ platform_toolsets:
 # Sonnet par défaut : une routine suit une marche à suivre écrite, et il use le forfait environ deux fois
 # moins vite qu'Opus (docs/hermes.md).
 cron:
+  proactive: false         # 1.1.1 : il proposait des tâches planifiées de lui-même (actif par défaut)
   model: "sonnet"
   model_provider: "claude-subscription-directsdk-experimental"
   allow_agent_scheduling: false

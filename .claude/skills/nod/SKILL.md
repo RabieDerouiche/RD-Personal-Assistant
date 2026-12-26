@@ -31,14 +31,14 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 | Veille IA : la liste de ses outils (0.178.0) | `jarvis-os/nod/outils.conf` (lue par `jarvis-os/server/veille-ia.mjs`, rendue à Nod par `digest_deja_dit`) |
 | Veille IA : la consigne (ses outils, deux nouveaux outils au plus, une « sortie majeure » au plus depuis la 0.181.0, un seul point par outil pour ses versions depuis la 0.213.0, rien sur une version déjà installée depuis la 0.215.0) | `jarvis-os/nod/routines/digest-ia.md` (à reposer par `routines.sh` quand elle change ; la règle des versions lui arrive aussi par `digest_deja_dit`, effective dès le redémarrage de JARVIS) |
 | Pont OCP (fermé par nft) | `jarvis-os/nod/nod-ocp.service`, `jarvis-os/nod/nod-ocp.nft` |
-| Banc | `essais/nod/banc.sh` (en root, à part du lanceur) |
+| Banc | `essais/nod/construire.sh` (les images), puis `essais/nod/banc.sh` (en root, à part du lanceur) |
 
 ## Comment on change quelque chose
 
 1. Une routine : son texte dans `jarvis-os/nod/routines/`, ce qu'elle a le droit d'écrire dit dans `_commun.md` (le contrôleur
    d'actions de Nod cite ces mots), banc, fusion, puis `routines.sh` sur le serveur (skill `serveur-jarvis`).
 2. Un outil neuf de JARVIS n'est vu qu'au passage suivant d'une routine (liste relue toutes les 10 minutes au plus).
-3. Mise à jour de Nod ou d'OCP : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; version épinglée, banc, fusion, `install.sh`. **Depuis le 19/12/2026, installée par le serveur lui-même** quand la demande est « prête » dans JARVIS et que le kit n'a changé que sur les lignes de version figée (`jarvis-os/agents/agents-maj`, minuteur de 15 min ; banc `agents-maj`) ; sinon, demande au serveur écrite et son oui. Seules `NOD_VERSION` et `NOD_COMMIT` peuvent changer dans le kit ; OCP et Claude Code restent à la main. Épinglée : **0.11.1** depuis le 19/12/2026 (relue : `docs/nod.md`, « Mise à jour 0.11.1 » ; en service : 0.10.9 jusqu'à son installation par le serveur).
+3. Mise à jour de Nod ou d'OCP : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; version épinglée, banc, fusion, `install.sh`. **Depuis le 19/12/2026, installée par le serveur lui-même** quand la demande est « prête » dans JARVIS et que le kit n'a changé que sur les lignes de version figée (`jarvis-os/agents/agents-maj`, minuteur de 15 min ; banc `agents-maj`) ; sinon, demande au serveur écrite et son oui. Seules `NOD_VERSION` et `NOD_COMMIT` peuvent changer dans le kit ; OCP et Claude Code restent à la main. Épinglée : **0.11.4** depuis le 26/12/2026 (relue : `docs/nod.md`, « Mise à jour 0.11.4 »). Sans clic ni accord depuis cette date : `docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0.
 
 ## Garde-fous (ne pas défaire sans son QCM)
 

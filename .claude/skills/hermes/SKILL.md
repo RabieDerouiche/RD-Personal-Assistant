@@ -40,6 +40,8 @@ Ne relance aucune routine d'Hermes principal sans sa demande. Le nom du portail,
 
 JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0). On ne l'installe qu'après relecture : version et empreinte de l'installeur figées dans `jarvis-os/hermes/install.sh`, banc, puis la skill `serveur-jarvis`.
 
+**Hermes v1.1.1 : au kit le 26/12/2026** (`4f19896`, plugin `4ee5f2e` v0.5.10, Claude Code 2.1.352), en service après la demande nᵒ 45. Relu : installeur identique à celui de la 1.0.7, mêmes jeux d'outils, réglages de la version 59 à 61. Cinq pièges tenus : l'outil du navigateur est désormais bloqué dans un passage sans personne (`approvals.single_query_mode: approve` le rend ; en échange, terminal, processus et code sont refusés à l'appel par `approvals.tools`) ; une installation neuve pose seule quatre extensions, dont un connecteur mobile (`plugins.disabled`) ; hors réseau, il attendait jusqu'à 6 heures (`agent.offline_wait_minutes: 0`) ; il proposait des tâches de lui-même (`cron.proactive: false`) ; le plugin met Claude Code à jour seul (`DISABLE_AUTOUPDATER=1` partout où il tourne).
+
 **Hermes v1.0.7 : au kit le 19/12/2026, installée sur le serveur le 20/12/2026 (hermes-portail)** (`364f658`, plugin `6e95f2c`), au lieu de v0.23.3 ; relu (commandes, clés, `jobs.json`, installeur sans hôte ni sudo nouveaux), banc `portail` en installation réelle. Les réglages passent de la version 54 à 59 au premier lancement : un retour à la 0.23.3 reprend la copie faite avant (demande nᵒ 37, `docs/demandes-serveur-en-attente.md`). Deux pièges de la 1.0.7 tenus par le kit : la passerelle met à jour seule les plugins (`plugins.auto_apply`, actif par défaut ; coupé dans les deux politiques, contrôlé au banc) ; un plugin déjà posé n'était pas remis au commit épinglé (`install.sh` le réinstalle avec `--force --ref` quand sa révision diffère). Pas installée par `agents-maj` (liste fermée : OpenBot et Nod).
 
 ## Garde-fous
@@ -48,9 +50,6 @@ JARVIS la signale dès sa sortie (notification et Équipe › « Versions des ag
 - Rien de lourd dans l'heure avant le CRA du vendredi midi ou la note de télétravail du dernier jour du mois.
 - CRA du mois : le 26, ou dès sept jours avant la date limite que JARVIS a lue dans un mail (0.216.0, `--limite`) ; un questionnaire du
   portail se remplit par lui, jamais par Hermes, qui réessaie toutes les quatre heures (`docs/hermes-portail.md`).
-- Banc `portail` sur une installation neuve : depuis le 22/12/2026, le catalogue d'Hermes a avancé l'épingle du plugin (`f8af181`) et son
-  contrôle de sécurité refuse notre `6e95f2c`, « hors épingle ». Rien à forcer : relire la nouvelle version, puis changer
-  `PLUGIN_COMMIT`. Le serveur, où le plugin est déjà posé, n'est pas touché.
 - Un CRA signé venu d'une autre adresse que les destinataires du mail n'est jamais déposé sans son oui.
 - La relance après la limite du forfait est automatique, une fois, avant tout contact avec le portail (`jarvis-os/hermes/limite.py`) ;
   pour le CRA signé, aussi après contact (22/12/2026 : le passage relit d'abord le statut).

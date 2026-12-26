@@ -190,9 +190,14 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
 (`create_trigger`, `run_once_at` à +5 min, `persistent_session_id` de la session quotidienne). Et ne pas écrire de suite
 « reportée à demain » avant de lancer : la session la respecte et s'arrête.
 
-1. `jarvis_versions` (connecteur JARVIS) : les mises à jour qu'il a demandées dans JARVIS (Équipe › « Demander la mise à jour ») et
-   le retard de chaque agent. **Aucune demande de mise à jour et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne (JARVIS l'a déjà prévenu d'une nouvelle version ;
-   sa validation, c'est le bouton « Demander »).
+0. **Elle met à jour de sa propre initiative (26/12/2026)** : aucune demande ni aucun accord à attendre pour une mise à jour d'OpenBot, de
+   Nod, d'Hermes, de Claude Code ou de JARVIS. Un agent en retard dans `jarvis_versions` est une mise à jour à faire au passage du jour
+   (deux au plus par passage ; la plus en retard d'abord). La relecture, les bancs et le retour arrière restent obligatoires : ce sont eux
+   qui remplacent l'accord. Elle s'arrête et le dit seulement pour : un secret ou un compte à relier, un port ouvert vers Internet, une
+   dépense, une perte de données, un droit nouveau donné à un agent sur ses mails, son agenda ou ses papiers.
+1. `jarvis_versions` (connecteur JARVIS) : le retard de chaque agent, et les demandes faites depuis JARVIS (Équipe).
+   **Aucun retard et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne. Depuis la 0.218.0, `jarvis_versions_suite` avec
+   `en_cours` ou `prete` ouvre elle-même la demande vers la dernière version que JARVIS connaît (avant, elle répondait 409 sans clic).
    **Chaque demande reçoit une suite, écrite dans JARVIS** (`jarvis_versions_suite`, depuis la 0.177.0) : `en_cours` dès qu'elle la
    prend, puis `prete` (fusionnée, la demande est partie au serveur), `refusee` (pas installée : pourquoi) ou `reportee` (quand,
    pourquoi). Il la lit dans Équipe ; sans suite au bout de 18 heures, ou `en_cours` plus de 24 heures, JARVIS le prévient. Un
@@ -205,7 +210,7 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    n'est venu, rien n'a été fusionné ni dit) : pour une version épinglée, le banc du kit et les bancs `skills` et `versions` verts
    suffisent pour fusionner ; une tâche rouge de la CI sans rapport se dit dans la demande de fusion. Si elle doit vraiment attendre
    (construction longue), elle programme elle-même son réveil (`send_later`, 20 minutes) et écrit la suite `en_cours` avant.
-3. **Le serveur installe lui-même (19/12/2026, sa décision : son clic dans JARVIS suffit)**. Pour OpenBot et Nod, quand le changement
+3. **Le serveur installe lui-même (19/12/2026 ; sans clic depuis le 26/12/2026)**. Pour OpenBot et Nod, quand le changement
    du kit se limite aux lignes de version figée (OpenBot : `OB_VERSION`, `OB_SHA512` ; Nod : `NOD_VERSION`, `NOD_COMMIT` ; aucune autre
    ligne de `jarvis-os/<agent>/`, même un commentaire : les notes vont dans `docs/`), elle fusionne puis écrit la suite `prete` (« Le
    serveur l'installe seul dans le quart d'heure ») : le minuteur root `agents-maj` (toutes les 15 min, jamais de 6 h 40 à 7 h 50 ni le
@@ -221,6 +226,8 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    suite `prete` dans JARVIS, dont le texte lui dit quoi faire : « Ouvre la session Serveur JARVIS et écris : traite la demande
    nᵒ N de docs/demandes-serveur-en-attente.md ». Il y valide. Rien d'installé sans ce oui. Un compte rendu se relit au passage
    suivant dans `docs/demandes-serveur-en-attente.md` (la session du serveur l'y note), jamais par `list_events`.
+   Une demande de mise à jour porte la mention « accord permanent du 26/12/2026 » : la session du serveur la déroule sans reposer de
+   question, sauf ce que le point 0 réserve ou un contrôle qui échoue (elle revient alors en arrière et le dit).
 4. Note dans `docs/demandes-serveur-en-attente.md` et l'état dans `docs/en-cours/LISEZ-MOI.md`, poussés.
 5. Une version qui touche à la sécurité (nouvel hôte ouvert, nouveau droit, secret) ou qu'elle ne comprend pas : elle n'installe
    rien et le dit dans sa réponse ; la demande reste dans JARVIS.
