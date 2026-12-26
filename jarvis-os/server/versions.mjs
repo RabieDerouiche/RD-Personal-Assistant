@@ -101,7 +101,11 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   function suite(id, {etat: e, texte = ''} = {}) {
     const s = sources.find((x) => x.id === id); if (!s) return {ok: false, status: 404, error: 'Agent inconnu.'};
     if (!Object.hasOwn(SUITES, String(e))) return {ok: false, status: 400, error: '« etat » : en_cours, prete, refusee ou reportee.'};
-    if (!demandeVive(s)) return {ok: false, status: 409, error: s.nom + ' : aucune demande de mise à jour en attente.'};
+    /* 0.218.0 (26/12/2026) : les mises à jour n'attendent plus un clic : « en cours » ou « prête » ouvre la demande, vers la dernière version
+       publiée que JARVIS a vue lui-même ; un agent à jour n'en ouvre aucune, et le garde-fou d'agents-maj reste le même */
+    if (!demandeVive(s)) { const a = etat().agents.find((x) => x.id === s.id);
+      if (!['en_cours', 'prete'].includes(String(e)) || !a || !a.installee || !a.nouvelles.length) return {ok: false, status: 409, error: s.nom + ' : aucune demande de mise à jour en attente.'};
+      st.demandes[s.id] = {version: a.derniere, at: now(), par: 'claude'}; }
     const d = st.demandes[s.id]; d.suite = {etat: String(e), texte: TXT(String(texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300), at: now()}; delete d.alerte;
     try { ecrire(st); } catch (err) { log('versions : suite non écrite (' + TXT(err && err.message, 120) + ')'); }
     return {ok: true, etat: etat()};

@@ -14,6 +14,7 @@ model:
   default: "sonnet"          # une marche à suivre écrite : Sonnet suffit et use moins le forfait
 
 agent:
+  offline_wait_minutes: 0  # 1.1.1 : sans réseau, il attendait jusqu'à 6 heures (360 par défaut) ; un passage échoue et se dit
   max_turns: 45            # un formulaire à remplir demande plus de tours qu'une lecture
   disabled_toolsets:
     - web
@@ -75,6 +76,7 @@ vault:
     enabled: false
 
 cron:
+  proactive: false         # 1.1.1 : il proposait des tâches planifiées de lui-même (actif par défaut)
   allow_agent_scheduling: false
 
 skills:
