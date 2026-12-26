@@ -173,7 +173,8 @@ relit ce contexte. Règle : **elle se remplace dès qu'elle dépasse 150 000 jet
 lecture, par la session de développement qui passe), par `create_session` puis une tâche planifiée neuve liée à la nouvelle session,
 l'ancienne désactivée. Deux voies essayées le 8/12 et fermées : une tâche « session neuve à chaque passage » part sans connecteur
 (donc sans `jarvis_versions` : le paramètre `connectors` de `create_trigger` est refusé pour cette organisation) ; la session
-quotidienne n'a pas l'outil `create_session`, elle ne peut pas créer sa remplaçante. Un passage sans demande ne coûte presque rien
+quotidienne crée sa remplaçante elle-même depuis le 26/12/2026 (`create_session`, tâche neuve, essai par une tâche ponctuelle, puis l'ancienne
+tâche coupée) : c'est après cela, et seulement alors, qu'elle peut accepter la carte et écrire au serveur. Un passage sans demande ne coûte presque rien
 sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horaire.
 
 **Elle n'écrit jamais à la session du serveur (19/12/2026)**. Du 9 au 19/12, aucun réveil n'a tourné : la session « Mises à jour

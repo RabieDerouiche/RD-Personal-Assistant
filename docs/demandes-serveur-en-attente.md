@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**ÉCRITE (26/12/2026) : demande nᵒ 45, JARVIS 0.218.0, Hermes du portail 1.1.1 et Claude Code 2.1.352. Elle remplace la nᵒ 44 (0.217.1), jamais envoyée.**
+**ENVOYÉE (26/12/2026, 17 h 52, Paris, à « Serveur JARVIS 6 », modifications à partir de 18 h 45) : demande nᵒ 45, JARVIS 0.218.0, Hermes du portail 1.1.1 et Claude Code 2.1.352.** (La nᵒ 44, JARVIS 0.217.1, a été faite le 24/12 : `e234aec` → `ecd4892`, service actif, journal sans erreur.)
 Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière de l'étape, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucune mission, aucun passage d'Hermes en cours.
 - Lectures d'avant : révisions de `/opt/rd` et de `/root/rd` (ne pas avancer `/root/rd` : réservé à `agents-maj`) ; `claude --version` de JARVIS, d'hermes-portail et de Nod ; `sudo hermes-portail etat` ; coffre ouvert ou non ; mémoire et disque libres (il faut 6 Go sur `/home` : copie comprise).

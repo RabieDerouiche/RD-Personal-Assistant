@@ -14,7 +14,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
 « Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
-ouvre la demande sans clic). En service après la **demande nᵒ 45** (remplace la nᵒ 44), dont le compte rendu dit le reste. Pas encore fait : le Claude Code du
+ouvre la demande sans clic). En service après la **demande nᵒ 45** (envoyée le 26/12), dont le compte rendu dit le reste. Session du réveil de 9 h 40 : « Mises à jour des agents 4 » (`session_01JvDfwyCbNQR4xE7EaSynFB`, tâche `trig_01BK9SFpqTXzetTot6mLGxM1`), réveil prouvé le 26/12 à 13 h 42 ; la 3 a accepté la carte « appareil de confiance » et sa tâche est coupée. Pas encore fait : le Claude Code du
 pont de Nod (2.1.332), les réglages propres des versions de Claude Code retenues dans la Veille IA.
 
 **CRA du mois et CRA signé (0.216.0 et 0.217.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Le CRA de décembre est
