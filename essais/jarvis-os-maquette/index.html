@@ -6270,7 +6270,7 @@ void main(){
   };
 
   /* ================= EN DIRECT : la page lit Pilotage, l'agenda et Gmail par tes connecteurs, et n'écrit que sur un appui ================= */
-  const VERSION = '17.28'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
+  const VERSION = '17.29'; /* à changer à chaque publication : il s'affiche au bas de l'accueil */
   const LV = {
     SHEET: '1kIu7U1X28RCVO_SAF2l9IMt9QWiOWbGWcRX5bV1-7z0',
     PRESENCE: 'e8c30d289347ca471d9ed3f471e225f936f71b2af34e786c59aa457dc7baabf6@group.calendar.google.com',
@@ -18352,7 +18352,7 @@ void main(){
     };
     function agCarte(a) {
       const neuf = (a.nouvelles || []).length > 0, url = vrLien(a.url), notes = neuf ? (a.nouvelles[0].notes || []) : [], role = AG_ROLE[a.id] || ['', ''];
-      const etat = a.erreur && !a.derniere ? ['Non vérifié', 'is-amber'] : !a.derniere ? ['Pas encore vérifié', ''] : neuf ? [a.nouvelles.length > 1 ? a.nouvelles.length + ' versions de retard' : 'Nouvelle version', 'is-amber'] : ['À jour', 'is-ok'];
+      const etat = a.erreur && !neuf ? ['Non vérifié', 'is-amber'] : !a.derniere ? ['Pas encore vérifié', ''] : neuf ? [a.nouvelles.length > 1 ? a.nouvelles.length + ' versions de retard' : 'Nouvelle version', 'is-amber'] : ['À jour', 'is-ok'];
       const acts = [];
       if (neuf && !a.demande) { const b = h('button', {type: 'button', class: 'btn sm main', 'data-ag': 'demander'}, 'Demander la mise à jour'); b.onclick = () => vrDemander(a.id, false, b); acts.push(b); }
       if (a.demande) { const b = h('button', {type: 'button', class: 'btn sm ghost', 'data-ag': 'annuler'}, 'Annuler la demande'); b.onclick = () => vrDemander(a.id, true, b); acts.push(b); }

@@ -17,8 +17,9 @@
 export const SUITES = {en_cours: 'en cours', prete: 'prête', refusee: 'pas installée', reportee: 'reportée'}, DEMANDE_SANS_SUITE_MS = 18 * 3600e3, DEMANDE_EN_COURS_MS = 24 * 3600e3;
 const datee = (v) => +String(v || '').split('.')[0] >= 1900;   /* « 2026.9.24 » : une date, pas une version */
 const quandDit = (ms) => new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(ms));
+/* 27/12/2026 : le dépôt d'OpenBot est passé de nightly-labs à openbot-hub (mêmes étiquettes, mêmes commits) */
 export const SOURCES = [
-  {id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', tag: /^v?(\d+\.\d+\.\d+)$/, kit: 'openbot/install.sh', pin: /^OB_VERSION=v?(\d+\.\d+\.\d+)\s*$/m},
+  {id: 'openbot', nom: 'OpenBot', depot: 'openbot-hub/openbot', tag: /^v?(\d+\.\d+\.\d+)$/, kit: 'openbot/install.sh', pin: /^OB_VERSION=v?(\d+\.\d+\.\d+)\s*$/m},
   {id: 'nod', nom: 'Nod', depot: 'n8n-io/nod', tag: /^nod-v(\d+\.\d+\.\d+)$/, kit: 'nod/versions.conf', pin: /^NOD_VERSION=v?(\d+\.\d+\.\d+)\s*$/m},
   {id: 'hermes', nom: 'Hermes', depot: 'NousResearch/hermes-agent', tag: /^v(\d+\.\d+\.\d+)$/, kit: 'hermes/install.sh', pin: /^HERMES_VERSION=v?(\d+\.\d+\.\d+)\s*$/m}];
 const API = 'https://api.github.com';
@@ -50,7 +51,9 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   async function get(chemin) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), delai);
     try {
-      const r = await f(api + chemin, {method: 'GET', redirect: 'error', signal: ac.signal, headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'jarvis-os', 'X-GitHub-Api-Version': '2022-11-28'}});
+      const r = await f(api + chemin, {method: 'GET', redirect: 'manual', signal: ac.signal, headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'jarvis-os', 'X-GitHub-Api-Version': '2022-11-28'}});
+      /* 0.218.1 : une redirection n'est jamais suivie, mais elle se dit (avant : « fetch failed », et l'agent restait « à jour ») */
+      if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) throw new Error('le dépôt GitHub a déménagé : son nouveau nom est à relire par Claude Code');
       if (r.status !== 200) throw new Error('GitHub a répondu ' + r.status + (r.status === 403 || r.status === 429 ? ' (limite d’appels)' : ''));
       const texte = await r.text(); if (texte.length > 3e6) throw new Error('réponse trop grande');
       const j = JSON.parse(texte); if (!Array.isArray(j)) throw new Error('réponse inattendue'); return j;
@@ -165,7 +168,7 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
   function etat() {
     return {verifieLe: st.verifieLe || 0, agents: sources.map((s) => { const a = st.agents[s.id] || {}, i = installee(s);
       return {id: s.id, nom: s.nom, depot: s.depot, installee: i, derniere: a.derniere || null, le: a.le || '', url: a.url || 'https://github.com/' + s.depot + '/releases',
-        notes: a.notes || [], nouvelles: (a.nouvelles || []).filter((x) => i && cmpVersion(x.version, i) > 0), aJour: !!(i && a.derniere && cmpVersion(a.derniere, i) <= 0), erreur: a.erreur || '', verifieLe: a.verifieLe || 0,
+        notes: a.notes || [], nouvelles: (a.nouvelles || []).filter((x) => i && cmpVersion(x.version, i) > 0), aJour: !!(i && a.derniere && !a.erreur && cmpVersion(a.derniere, i) <= 0), erreur: a.erreur || '', verifieLe: a.verifieLe || 0,
         demande: ((d) => (d ? {version: d.version, at: d.at, suite: suiteDe(d)} : null))(demandeVive(s))}; })};
   }
   return {verifier, tick, etat, demander, demandes, suite};

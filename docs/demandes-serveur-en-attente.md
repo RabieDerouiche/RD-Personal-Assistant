@@ -1,5 +1,18 @@
 # Demandes au serveur en attente
 
+**PRÊTE, À LANCER (écrite le 27/12/2026 par la tâche quotidienne, qui n'écrit pas au serveur) : demande nᵒ 46, JARVIS 0.218.1 et OpenBot 0.96.5.**
+Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière de l'étape, et le dire.
+- Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucun agent d'OpenBot au travail ; demande nᵒ 45 terminée (sinon la finir d'abord, et noter son compte rendu sous son entrée : il manque).
+- Lectures d'avant : révisions de `/opt/rd` et `/root/rd`, `git -C /root/rd status --porcelain` vide ; `bash /root/rd/jarvis-os/openbot/install.sh etat` (0.89.0) ; mémoire disponible (1 800 Mo exigés) et disque (3 Go exigés, plus la copie) ; routines et leur état (`garde.sh etat`).
+- A, JARVIS 0.218.1 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`. Contrôles : 0.218.1 servie, journal sans erreur cinq minutes après, plus de « versions : OpenBot : fetch failed ».
+- B, OpenBot 0.96.5 :
+  1. `git -C /root/rd fetch origin main` ; `git -C /root/rd diff --quiet HEAD origin/main -- jarvis-os/nod` : s'il y a un écart, s'arrêter (Nod pas encore passé par `agents-maj`) et le dire. Noter `AVANT=$(git -C /root/rd rev-parse HEAD)`.
+  2. `systemctl stop openbot.service`, puis copie de `/var/lib/openbot/.config/OpenBot` avec ses droits dans `/root/avant-openbot-0.96.5/` (700) : elle contient ses conversations et sa connexion, elle ne sort pas du serveur et aucun contenu n'en est affiché.
+  3. `git -C /root/rd merge --ff-only origin/main` (la base du garde-fou d'`agents-maj` avance ainsi avec ce qui est vraiment installé), puis `bash /root/rd/jarvis-os/openbot/install.sh installer`.
+  4. Contrôles : « SHA-512 conforme », « les 4 scripts lancés en root sont ceux qui ont été relus », version 0.96.5, service actif, `MemoryMax` 2500M, bornes d'`openbot` inchangées, `garde.sh passer` (aucune table absente en plus, aucune routine nouvelle ni changée), `consignes.sh etat`, verrou `/etc/claude-code/managed-settings.json` présent, connexion de Claude et serveur toujours reliés au compte, journal sans erreur dix minutes après, mémoire sous le plafond. Au passage suivant du Réveil : parti et réussi (webhook compris).
+- Retour arrière : A, `/opt/rd` à la révision notée et redémarrage ; B, `systemctl stop openbot.service`, `git -C /root/rd reset --hard $AVANT`, `install.sh installer` (0.89.0), arrêt du service, copie de la base remise avec ses droits, démarrage.
+- Rendre : versions avant et après, résultat de chaque contrôle, tout écart ; le noter sous cette entrée. Compte rendu en réponse finale, sans `send_message`. Effacer `/root/avant-openbot-0.96.5/` seulement après une semaine sans défaut.
+
 **ENVOYÉE (26/12/2026, 17 h 52, Paris, à « Serveur JARVIS 6 », modifications à partir de 18 h 45) : demande nᵒ 45, JARVIS 0.218.0, Hermes du portail 1.1.1 et Claude Code 2.1.352.** (La nᵒ 44, JARVIS 0.217.1, a été faite le 24/12 : `e234aec` → `ecd4892`, service actif, journal sans erreur.)
 Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière de l'étape, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucune mission, aucun passage d'Hermes en cours.

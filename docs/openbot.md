@@ -1,7 +1,7 @@
 # OpenBot (nightly-labs) pour le courrier façon Grok Bot (étude du 3/12/2026)
 
 Besoin couvert (3/12/2026) : un mail dicté (destinataire et motif), l'assistant retrouve la personne et l'adresse, écrit
-dans le ton de ses mails précédents, le propriétaire relit et envoie. « OpenBot » = **nightly-labs/openbot** (openbot.run),
+dans le ton de ses mails précédents, le propriétaire relit et envoie. « OpenBot » = **openbot-hub/openbot** (`nightly-labs/openbot` jusqu'en décembre 2026) (openbot.run),
 ni OpenClaw ni l'OpenBot de CopilotKit. Rien de personnel ici.
 
 ## Installation retenue
@@ -589,3 +589,26 @@ change que modèle et compte).
 - Pourquoi : sa consigne recopiait des horaires de Nod faux (la Veille IA « le lundi », « Jeux : prix ailleurs » absente). Plus aucun
   horaire dans une consigne : le banc `bilan-semaine` le contrôle. Détail : `docs/jarvis-os.md`, 0.193.0.
 - À reposer sur le serveur : la consigne de l'Assistant (`consignes.sh`), avec la mise à jour de JARVIS.
+
+## 27/12/2026 : passage à OpenBot 0.96.5 (kit ; tâche quotidienne, accord permanent du 26/12)
+
+- Le dépôt GitHub a déménagé : `nightly-labs/openbot` → `openbot-hub/openbot` (même commit pour l'étiquette v0.96.5 aux deux adresses, `650efb3`). JARVIS ne voyait
+  plus rien depuis la 0.89.0 : corrigé en 0.218.1 (`docs/jarvis-os.md`). L'adresse de téléchargement du kit suit.
+- **0.96.5 et pas 0.96.7** : les 0.96.6 et 0.96.7 (26/12) ne sont diffusées qu'à 10 % des installations (`stagingPercentage: 10` du manifeste) ; la 0.96.5 (25/12) est la
+  dernière diffusée à tous. AppImage téléchargée, SHA-512 recalculé = manifeste.
+- **Scripts lancés en root, relus ligne à ligne contre la 0.89.0** (AppImage dépliées par `unsquashfs`) ; trois empreintes changent dans `RELUS` :
+  - `openbot-server-setup` : le contrôle du nom d'utilisateur passe dans une fonction commune, rien d'autre ;
+  - `openbot` : adresse de la doc, message quand le service redémarre, message quand le serveur a été retiré du compte ;
+  - `openbot-hosted-update` : nouvelle adresse des publications, écritures forcées sur le disque avant et après l'échange de version, relance du guetteur de demandes en
+    panne, **réparation à chaque démarrage des paquets de `packages.txt` manquants** (`apt-get install --no-remove`, au plus une fois par heure après un échec, rien si
+    un autre apt tourne) ; `/tmp` sur le disque : pas pour un serveur à soi (`self_hosted`) ;
+  - `openbot-hosted-keyring` : identique.
+- `openbot.service` : `UMask=0077` (fichiers lisibles par `openbot` seul), `TMPDIR=/var/tmp`, 15 min au plus pour démarrer. Le plafond de mémoire des agents suit celui du
+  service. Paquets en plus : `tzdata-legacy`, et `tint2` (facultatif). Aucun sudo, aucun port, aucun hôte nouveau pour l'utilisateur `openbot`.
+- Base : les tables lues par le garde existent toujours ; migrations 0079 à 0090 : tables et colonnes ajoutées, rien de renommé ni de retiré dans ce que le garde lit. Un retour à la
+  0.89.0 après migration n'est pas garanti par OpenBot : la demande nᵒ 46 copie donc la base avant.
+- **Nouveauté active d'office : « Proactivity »** (absente de la 0.89.0). Quand il écrit à un agent dans l'app, OpenBot relit ses messages environ une minute après, avec le
+  modèle de cet agent (donc sur le forfait), en tire des échéances et des relances, et peut écrire ou notifier de lui-même entre 9 h et 19 h. Les routines, les canaux et les
+  réponses d'agents ne la déclenchent pas ; mails et agenda ne lui sont ouverts que si on les choisit (Settings › Proactivity › Sources). Elle double les sujets et les
+  rappels de JARVIS et lit aussi ce qu'il écrit au Conseiller. Le kit ne peut pas la couper : interrupteur principal de Settings › Proactivity.
+- Bancs : `openbot`, `skills`, `versions`, `agents-maj`. Installation : demande nᵒ 46 (empreintes changées : `agents-maj` refuserait).
