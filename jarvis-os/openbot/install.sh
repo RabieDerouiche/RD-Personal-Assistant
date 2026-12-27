@@ -22,18 +22,19 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.89.0
-OB_SHA512=0Zq4PwVrKevt3gy+hkHzy/cvQEBAlGxeYmRXXJuisE857KpkVOOIeopI/gNsUwsySYZC61eR1HTeCqmtPTCFkQ==   # manifeste du 13/12/2026, vérifié le 19/12 (téléchargé, SHA-512 recalculé)
-# avant : 0.86.1, pobUoofoz03+iNv9/TKziZqHxt1/+S7n/1PAbc72kt2HC55hYIPT4XvzDpJgG/DBuG/b3/fv1jK2bq46x0tCJQ== (retour arrière : ces deux lignes)
+OB_VERSION=0.96.5
+OB_SHA512=MmJXOkeehNgZagmtnjfWbzbv+JW7W0VsySvMEs+5IjiJumuWYFtUvn/sZTmYH1yvJ64uNISDCQH5r5vI7YdF7w==   # manifeste du 25/12/2026, vérifié le 27/12 (téléchargé, SHA-512 recalculé)
+# avant : 0.89.0 ; retour arrière : le kit du commit 5edae7e (version, SHA-512 et empreintes vont ensemble)
 # les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change ;
 # 0.85.0 comparée le 5/12 (dossier resources/hosting déplié sans lancer l'AppImage) : les 4 identiques à la 0.83.0 ; changent seulement
 # openbot.service (TimeoutStopSec 60 → 120), packages.txt (+ fonts-liberation) et leaseweb-bootstrap.sh (leurs serveurs, jamais lancé ici)
 # 0.86.1 comparée le 8/12 : tout le dossier resources/hosting identique à la 0.85.0 (diff -r)
 # 0.89.0 comparée le 19/12 : les 4 identiques ; changent seulement openbot-container et move-from-boat.sh, + pool-move-user-state.sh
 # (conteneur Docker et serveurs hébergés chez eux : appelés par aucun des 4 ni par openbot.service)
-RELUS="openbot-server-setup=75468b815394e9c480364fccde17871b1ce3082b58b5cbd95bfc290cdf974016
-openbot-hosted-update=dc830b2aafb74b1d76e4569c17f1ede059be8b4d0e3f0939e62e960921373520
-openbot=dff3c58b2862ec0d36afb51f781aad4e2a057028dab3c326ef4d554c0e47fa31
+# 0.96.5 relue le 27/12 : trois des quatre changent (détail : docs/openbot.md, « 27/12/2026 ») ; openbot-hosted-keyring identique
+RELUS="openbot-server-setup=72e46162677c9d30079e91159c88bc08e4bbf38684067821241720e1ebe04775
+openbot-hosted-update=fc40e85bcf9f0d5396a5fef593879cc5df50b21264f973daa69da5e9b2e1082f
+openbot=1bd1b8edbba7bdfbdcdcffcf3963c5b275049a3e837c17c862198194d83a2fbd
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
 MEMOIRE=2500M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; 2 000 Mo atteint et freiné 804 fois en 5 min le 8/12 en 0.86.1 : relevé à 2 500)
 MEMOIRE_AVANT=2000M              # retour arrière de « reglages »
@@ -45,7 +46,7 @@ SEUIL_DISPO=1800                 # Mo disponibles exigés avant d'installer
 SEUIL_DISQUE=3000                # Mo libres exigés dans /var/tmp et /opt (l'AppImage fait 260 Mo, dépliée bien plus)
 U=openbot
 GROUPES_INTERDITS='sudo|admin|wheel|docker|adm|lxd|libvirt|disk|shadow|jarvis|hermes|hermes-portail|agents|nod'
-URL=https://github.com/nightly-labs/openbot/releases/download/v$OB_VERSION/OpenBot-$OB_VERSION-x86_64.AppImage
+URL=https://github.com/openbot-hub/openbot/releases/download/v$OB_VERSION/OpenBot-$OB_VERSION-x86_64.AppImage
 
 KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ICI=${OB_ICI:-$KIT}

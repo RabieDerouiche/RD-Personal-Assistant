@@ -12,6 +12,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
+**OpenBot 0.96.5 et JARVIS 0.218.1 (27/12/2026, tâche quotidienne ; branche `claude/maj-openbot-0.96.5`)** — Le dépôt d'OpenBot a déménagé (`openbot-hub`) : JARVIS le croyait
+à jour en 0.89.0. Corrigé, et kit passé à la 0.96.5 (la dernière diffusée à tous). Reste : la **demande nᵒ 46**, écrite, à lancer dans la session du serveur ; puis l'interrupteur
+« Proactivity » de l'app OpenBot, active d'office (`docs/openbot.md`, « 27/12/2026 »). La 0.96.7 ou plus se prendra une fois diffusée à tous.
+
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
 « Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
 ouvre la demande sans clic). En service après la **demande nᵒ 45** (envoyée le 26/12), dont le compte rendu dit le reste. Session du réveil de 9 h 40 : « Mises à jour des agents 4 » (`session_01JvDfwyCbNQR4xE7EaSynFB`, tâche `trig_01BK9SFpqTXzetTot6mLGxM1`), réveil prouvé le 26/12 à 13 h 42 ; la 3 a accepté la carte « appareil de confiance » et sa tâche est coupée. Pas encore fait : le Claude Code du

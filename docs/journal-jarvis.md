@@ -898,3 +898,9 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Page** (bloc Veille IA, « 0.215.0 ») : `instV` (la version installée servie dans `outils`) ; `piler` retire de la pile une ligne qu'elle couvre et la dit en bas (« déjà installée : … ») ; `lignesDe` ne la compte pas ; la fiche d'un point fermé d'office dit « Fait d'office · version … installée ».
 - **Banc** : `seg(213)`, scénario `veilleIA: 'installee'` (Nod 0.99 installée : 4 à trancher et non 5, dit en bas ; la 0.98 retenue dans « Déjà fait » avec sa raison) ; vu rouge sur la page d'avant.
 - **Reste** : Claude Code n'a pas de version connue de JARVIS : à cocher à la main.
+
+### 27/12/2026 — v17.29 (0.218.1), Équipe : un regard en échec n'est plus « À jour » (Claude, tâche quotidienne)
+
+- **Pourquoi** : le dépôt d'OpenBot a changé d'organisation ; JARVIS ne lisait plus ses versions et la carte disait « À jour » (0.89.0) alors que la 0.96.7 était sortie.
+- **Page** (`agCarte`) : une erreur au dernier regard, sans nouveauté connue, donne « Non vérifié » même quand une dernière version est gardée.
+- **Banc** : `seg(164)`, Hermes de la maquette a maintenant une dernière version et une erreur ; vu rouge sur la page d'avant, puis vert.

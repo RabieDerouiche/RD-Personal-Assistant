@@ -8,11 +8,11 @@ if (M) try {
   const {createVersions, notesDe, cmpVersion} = M; let T = Date.parse('2026-12-05T10:00:00Z');
   const KITS = {'openbot/install.sh': 'set -e\nOB_VERSION=0.85.0\nOB_SHA512=x\n', 'nod/versions.conf': '# Nod\nNOD_VERSION=0.10.6\nNOD_COMMIT=abc\n', 'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n'};
   const REP = {
-    '/repos/nightly-labs/openbot/releases?per_page=30': [
-      {tag_name: 'v0.85.0', draft: false, prerelease: false, published_at: '2026-12-05T18:36:00Z', html_url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.85.0', body: '- Retry card'},
-      {tag_name: 'v0.86.0', draft: false, prerelease: false, published_at: '2026-12-06T09:00:00Z', html_url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0',
+    '/repos/openbot-hub/openbot/releases?per_page=30': [
+      {tag_name: 'v0.85.0', draft: false, prerelease: false, published_at: '2026-12-05T18:36:00Z', html_url: 'https://github.com/openbot-hub/openbot/releases/tag/v0.85.0', body: '- Retry card'},
+      {tag_name: 'v0.86.0', draft: false, prerelease: false, published_at: '2026-12-06T09:00:00Z', html_url: 'https://github.com/openbot-hub/openbot/releases/tag/v0.86.0',
         body: "## What's Changed\n- **Voice**: faster [dictation](https://exemple.invalid/x) on iPhone <img src=x>\n* Skills can be shared‮ between agents\n![capture](https://img.invalid/a.png)\n- by @someone in #123\nFull Changelog: v0.85.0...v0.86.0\n1. Routines show their next run"},
-      {tag_name: 'v0.87.0-beta.1', draft: false, prerelease: true, published_at: '2026-12-06T10:00:00Z', html_url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.87.0-beta.1', body: 'beta'},
+      {tag_name: 'v0.87.0-beta.1', draft: false, prerelease: true, published_at: '2026-12-06T10:00:00Z', html_url: 'https://github.com/openbot-hub/openbot/releases/tag/v0.87.0-beta.1', body: 'beta'},
       {tag_name: 'v0.88.0', draft: true, prerelease: false, body: 'brouillon'}],
     '/repos/n8n-io/nod/releases?per_page=30': [{tag_name: 'n8n@1.120.0', draft: false, prerelease: false, body: 'autre paquet'}],
     '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.10.6'}, {name: 'nod-v0.10.10'}, {name: 'n8n@1.120.0'}],
@@ -27,9 +27,9 @@ if (M) try {
   let V = mk();
   const e1 = await V.verifier(), ob = e1.agents.find((a) => a.id === 'openbot'), nod = e1.agents.find((a) => a.id === 'nod'), he = e1.agents.find((a) => a.id === 'hermes');
   ok('0.164 versions : l’appel va à api.github.com, en GET, sans suivre de redirection, en-têtes GitHub et « jarvis-os » (rien de personnel)',
-    appels.length >= 3 && appels.every((a) => a.u.startsWith('https://api.github.com/repos/') && a.o.method === 'GET' && a.o.redirect === 'error' && a.o.headers['User-Agent'] === 'jarvis-os' && /github/.test(a.o.headers.Accept) && !a.o.headers.Authorization), JSON.stringify(appels.map((a) => a.u)));
+    appels.length >= 3 && appels.every((a) => a.u.startsWith('https://api.github.com/repos/') && a.o.method === 'GET' && a.o.redirect === 'manual' && a.o.headers['User-Agent'] === 'jarvis-os' && /github/.test(a.o.headers.Accept) && !a.o.headers.Authorization), JSON.stringify(appels.map((a) => a.u)));
   ok('0.164 versions : OpenBot : la version du kit (0.85.0), la dernière publiée (0.86.0 ; ni la bêta ni le brouillon), sa date et son lien',
-    ob.installee === '0.85.0' && ob.derniere === '0.86.0' && ob.le === '2026-12-06T09:00:00Z' && ob.url === 'https://github.com/nightly-labs/openbot/releases/tag/v0.86.0' && !ob.aJour && ob.nouvelles.map((x) => x.version).join() === '0.86.0', JSON.stringify(ob));
+    ob.installee === '0.85.0' && ob.derniere === '0.86.0' && ob.le === '2026-12-06T09:00:00Z' && ob.url === 'https://github.com/openbot-hub/openbot/releases/tag/v0.86.0' && !ob.aJour && ob.nouvelles.map((x) => x.version).join() === '0.86.0', JSON.stringify(ob));
   ok('0.164 versions : les nouveautés nettoyées : ni lien, ni image, ni balise, ni caractère de contrôle, ni titre, ni « Full Changelog », ni « by @ » ; puces retirées',
     JSON.stringify(ob.notes) === JSON.stringify(['Voice: faster dictation on iPhone', 'Skills can be shared between agents', 'Routines show their next run']), JSON.stringify(ob.notes));
   ok('0.164 versions : Nod n’a pas de publication à lui : ses étiquettes « nod-v… » (0.10.10 > 0.10.6, ordre des nombres et non du texte), celles d’un autre paquet ignorées',
@@ -43,7 +43,7 @@ if (M) try {
   ok('0.164 versions : pas de nouveau tour avant 6 heures ; ensuite, la même version ne renotifie pas', t1 === null && notifs.length === n1 && ecrits.length === 2, JSON.stringify([t1, notifs.length, ecrits.length]));
   V = mk(); T += 6 * 3600e3; await V.tick();
   ok('0.164 versions : l’état survit à un redémarrage (déjà signalée : pas de seconde notification)', notifs.length === n1, JSON.stringify(notifs.slice(n1)));
-  REP['/repos/nightly-labs/openbot/releases?per_page=30'].push({tag_name: 'v0.87.0', draft: false, prerelease: false, published_at: '2026-12-07T09:00:00Z', html_url: 'https://github.com/nightly-labs/openbot/releases/tag/v0.87.0', body: '- Calendar sync'});
+  REP['/repos/openbot-hub/openbot/releases?per_page=30'].push({tag_name: 'v0.87.0', draft: false, prerelease: false, published_at: '2026-12-07T09:00:00Z', html_url: 'https://github.com/openbot-hub/openbot/releases/tag/v0.87.0', body: '- Calendar sync'});
   pauseV = true; T += 6 * 3600e3; const tP = await V.tick(); pauseV = false;
   panne = 'n8n-io'; const e3 = await V.tick(); panne = null;
   ok('0.164 versions : rien pendant l’heure de la Veille ; ensuite une nouvelle version (0.87.0, 2 versions de retard) notifie ; la panne de Nod (403) est dite sans arrêter les autres',
@@ -61,7 +61,7 @@ if (M) try {
       ok('0.165 versions : « Demander la mise à jour » : gardée pour OpenBot (la dernière sortie, l’heure), écrite ; refusée pour un agent à jour (409) ou inconnu (404)',
         d1.ok && ob.demande && ob.demande.version === '0.87.0' && ob.demande.at === T && ecrits.length === n0 + 1 && d2.ok === false && d2.status === 409 && d3.ok === false && d3.status === 404, JSON.stringify([d1, d2, d3, ob.demande]));
       ok('0.165 versions : la liste des demandes pour Claude Code (agent, version demandée, installée, dépôt)',
-        JSON.stringify(V.demandes()) === JSON.stringify([{id: 'openbot', nom: 'OpenBot', depot: 'nightly-labs/openbot', installee: '0.85.0', demandee: '0.87.0', at: T}]), JSON.stringify(V.demandes()));
+        JSON.stringify(V.demandes()) === JSON.stringify([{id: 'openbot', nom: 'OpenBot', depot: 'openbot-hub/openbot', installee: '0.85.0', demandee: '0.87.0', at: T}]), JSON.stringify(V.demandes()));
       const a1 = V.demander('openbot', {annuler: true});
       ok('0.165 versions : une demande s’annule', a1.ok && !V.etat().agents.find((a) => a.id === 'openbot').demande && V.demandes().length === 0, JSON.stringify(a1));
       V.demander('openbot'); KITS['openbot/install.sh'] = 'OB_VERSION=0.87.0\n';
@@ -70,7 +70,7 @@ if (M) try {
   /* 0.218.0 : Claude ouvre lui-même la demande (« en cours » ou « prête ») quand une version plus récente est connue ; jamais autrement */
   { let T3 = Date.UTC(2026, 11, 26, 9, 0), ecrit = null;
     const kits = {'openbot/install.sh': 'OB_VERSION=0.89.0\n', 'nod/versions.conf': 'NOD_VERSION=0.11.1\n', 'hermes/install.sh': 'HERMES_VERSION=v1.0.7\n'};
-    const der = {'nightly-labs/openbot': 'v0.89.0', 'n8n-io/nod': 'nod-v0.11.4', 'NousResearch/hermes-agent': 'v1.1.1'};
+    const der = {'openbot-hub/openbot': 'v0.89.0', 'n8n-io/nod': 'nod-v0.11.4', 'NousResearch/hermes-agent': 'v1.1.1'};
     const V = createVersions({now: () => T3, lireKit: (k) => kits[k], ecrire: (o) => { ecrit = JSON.parse(JSON.stringify(o)); }, notifier: async () => {},
       fetch: async (u) => { const d = Object.keys(der).find((x) => u.includes('/repos/' + x + '/')); return {status: 200, text: async () => JSON.stringify([{tag_name: der[d], published_at: '2026-12-24T00:00:00Z', body: ''}])}; }});
     const tot = V.suite('nod', {etat: 'prete', texte: 'avant tout regard'});
@@ -83,7 +83,7 @@ if (M) try {
      une étiquette datée (« v2026.9.24 ») n'est pas une version ; une demande a une SUITE visible ; sans suite, JARVIS le dit */
   { const KITS2 = {'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n', 'nod/versions.conf': 'NOD_VERSION=0.10.6\n', 'openbot/install.sh': 'OB_VERSION=0.85.0\n'};
     const REP2 = {'/repos/NousResearch/hermes-agent/releases?per_page=30': [{tag_name: 'v2026.9.24', draft: false, prerelease: false, published_at: '2026-09-24T10:00:00Z', body: '- Ancienne'}, {tag_name: 'v0.23.6', draft: false, prerelease: false, published_at: '2026-12-04T10:00:00Z', body: '- Fix'}, {tag_name: 'v0.23.3', draft: false, prerelease: false, body: '- Avant'}],
-      '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.10.6'}, {name: 'nod-v0.10.9'}], '/repos/nightly-labs/openbot/releases?per_page=30': [{tag_name: 'v0.85.0', draft: false, prerelease: false, body: '-'}]};
+      '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.10.6'}, {name: 'nod-v0.10.9'}], '/repos/openbot-hub/openbot/releases?per_page=30': [{tag_name: 'v0.85.0', draft: false, prerelease: false, body: '-'}]};
     let T2 = Date.parse('2026-12-06T21:30:00Z'), sauve2 = {vu: {hermes: '2026.9.24'}, agents: {hermes: {nom: 'Hermes', derniere: '2026.9.24'}}, verifieLe: T2 - 3600e3, demandes: {hermes: {version: '2026.9.24', at: T2 - 60e3}}}; const notifs2 = [];
     const V2 = createVersions({fetch: async (u) => new Response(JSON.stringify(REP2[u.replace('https://api.github.com', '')] || []), {status: 200}), now: () => T2, lireKit: (k) => KITS2[k] || null, lire: () => sauve2, ecrire: (x) => { sauve2 = JSON.parse(JSON.stringify(x)); }, notifier: async (m) => { notifs2.push(m); }});
     await V2.tick(); const he = V2.etat().agents.find((a) => a.id === 'hermes');
@@ -103,10 +103,19 @@ if (M) try {
       V2.suite('nod', {etat: 'prete', texte: 'Attend ton oui dans la session du serveur.'}); const n2 = notifs2.length; T2 += 30 * 3600e3; await V2.tick();
       ok('0.177 versions : « prête » (elle attend son oui au serveur) ne déclenche plus d’alerte ; annuler la demande efface sa suite', notifs2.slice(n2).filter((m) => /^version-demande-/.test(m.tag)).length === 0 && V2.demander('nod', {annuler: true}).ok && !V2.etat().agents.find((a) => a.id === 'nod').demande);
     } }
+  /* 27/12/2026 (défaut constaté : le dépôt d'OpenBot a changé d'organisation ; JARVIS, qui refuse les redirections, est resté sur la 0.89.0 en
+     disant « à jour » alors que la 0.96.7 était sortie) : un regard en échec n'est jamais « à jour », et un dépôt déménagé se dit */
+  { let sauve5 = null, dem = false, appels5 = 0;
+    const V5 = createVersions({fetch: async (u) => { appels5++; if (dem && u.includes('openbot')) return new Response('{"message":"Moved Permanently"}', {status: 301, headers: {location: 'https://api.github.com/repositories/1/releases'}});
+      return new Response(JSON.stringify(u.includes('openbot/releases') ? [{tag_name: 'v0.89.0', draft: false, prerelease: false, body: '-'}] : []), {status: 200}); }, now: () => T,
+    lireKit: (k) => (k === 'openbot/install.sh' ? 'OB_VERSION=0.89.0\n' : null), lire: () => sauve5, ecrire: (x) => { sauve5 = JSON.parse(JSON.stringify(x)); }});
+    const o1 = (await V5.verifier()).agents.find((a) => a.id === 'openbot'); dem = true; appels5 = 0; const o2 = (await V5.verifier()).agents.find((a) => a.id === 'openbot');
+    ok('0.218.1 versions : à jour quand le regard a réussi ; dépôt déménagé (301) : la redirection n’est pas suivie, c’est dit, et l’agent n’est plus « à jour »',
+      o1.aJour === true && o2.aJour === false && /déménagé/.test(o2.erreur) && o2.derniere === '0.89.0' && appels5 === 5, JSON.stringify([o1.aJour, o2, appels5])); }
   /* 19/12/2026 (sa décision : son clic dans JARVIS suffit) : le serveur installe lui-même (agents-maj, root) et écrit son résultat ;
      JARVIS le lit, le lui notifie une fois, et une installation refusée ou ratée devient la suite « pas installée » avec la raison */
   { const KITS3 = {'openbot/install.sh': 'OB_VERSION=0.86.1\n', 'nod/versions.conf': 'NOD_VERSION=0.10.9\n', 'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n'};
-    const REP3 = {'/repos/nightly-labs/openbot/releases?per_page=30': [{tag_name: 'v0.89.0', draft: false, prerelease: false, body: '-'}], '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.11.1'}]};
+    const REP3 = {'/repos/openbot-hub/openbot/releases?per_page=30': [{tag_name: 'v0.89.0', draft: false, prerelease: false, body: '-'}], '/repos/n8n-io/nod/tags?per_page=50': [{name: 'nod-v0.11.1'}]};
     let T3 = Date.parse('2026-12-19T21:00:00Z'), sauve3 = null, auto = null; const notifs3 = [];
     const V3 = createVersions({fetch: async (u) => new Response(JSON.stringify(REP3[u.replace('https://api.github.com', '')] || []), {status: 200}), now: () => T3,
       lireKit: (k) => KITS3[k] || null, lire: () => sauve3, ecrire: (x) => { sauve3 = JSON.parse(JSON.stringify(x)); }, notifier: async (m) => { notifs3.push(m); }, lireAuto: () => auto});
