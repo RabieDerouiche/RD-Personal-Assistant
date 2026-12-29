@@ -612,3 +612,13 @@ change que modèle et compte).
   réponses d'agents ne la déclenchent pas ; mails et agenda ne lui sont ouverts que si on les choisit (Settings › Proactivity › Sources). Elle double les sujets et les
   rappels de JARVIS et lit aussi ce qu'il écrit au Conseiller. Le kit ne peut pas la couper : interrupteur principal de Settings › Proactivity.
 - Bancs : `openbot`, `skills`, `versions`, `agents-maj`. Installation : demande nᵒ 46 (empreintes changées : `agents-maj` refuserait).
+
+## 29/12/2026 : le kit passe à la 0.96.9 avant d'avoir installé la 0.96.5
+
+- La demande nᵒ 46 n'avait pas été lancée ; la 0.96.9 (27/12) est maintenant diffusée à tous (la limite de diffusion a aussi été levée sur la 0.96.7). La demande nᵒ 46 est complétée,
+  la 0.96.5 n'est jamais installée. SHA-512 recalculé = manifeste.
+- Scripts root relus contre la 0.96.5 : `openbot-server-setup` et `openbot-hosted-keyring` identiques ; `openbot` : lecture d'un nombre passée dans une fonction commune ;
+  `openbot-hosted-update` : le guetteur de demandes est relancé à chaque passage, et **des règles de mémoire pour tout le serveur** (`cron.service` à 50 %, `ManagedOOMSwap=kill`
+  sur `-.slice`) : posées seulement sur leurs serveurs hébergés (`self_hosted` les saute ; mode `self` écrit par l'installation). La demande nᵒ 46 contrôle qu'elles sont absentes.
+- `openbot-hosted-server` : le chien de garde relance aussi OpenBot quand son démarrage reste bloqué. Paquet en plus : `bzip2`. Tables lues par le garde toujours là.
+- Tout ce qui est dit de la 0.96.5 plus haut (migrations, « Proactivity » active d'office) vaut pour la 0.96.9.

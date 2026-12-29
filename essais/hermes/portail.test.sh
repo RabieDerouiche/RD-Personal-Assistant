@@ -55,8 +55,8 @@ HERMES_BANC=1 bash "$KIT/install.sh" > $T/install.log 2>&1; rc=$?
 echo "  durée : $(( $(date +%s) - debut )) s, code $rc (journal : $T/install.log)"
 verif "install.sh du kit portail se termine sans erreur" [ $rc = 0 ]
 [ $rc = 0 ] || { tail -15 $T/install.log; echo "Banc arrêté : installation en échec."; exit 1; }
-verif "Hermes v1.1.1 au commit figé (4f19896), pour $U" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes --version 2>/dev/null | grep -q '4f19896848cf'"
-verif "plugin de l'abonnement à la version figée (4ee5f2e), comme le Hermes principal" grep -q 4ee5f2e99f354acd93753763439c268fa40af808 $HH/plugins/.install-metadata.json
+verif "Hermes v1.1.2 au commit figé (d877855), pour $U" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes --version 2>/dev/null | grep -q 'd8778557d325'"
+verif "plugin de l'abonnement à la version figée (1e834f0), comme le Hermes principal" grep -q 1e834f0eec1106d19354d5f58a0e564854ecd73f $HH/plugins/.install-metadata.json
 verif "mise à jour automatique des plugins coupée par la politique (le kit épingle le plugin)" bash -c "$(declare -f hp); H=$H; HH=$HH; U=$U; hp hermes plugins auto-update 2>&1 | grep -qiE '\\boff\\b|disabled|désactiv'"
 verif "l'installeur contrôle les bibliothèques du navigateur (aucune absente)" grep -q 'Navigateur : toutes ses bibliothèques sont là' $T/install.log
 verif "navigateur d'Hermes installé" bash -c "ls -d $HH/tools/chromium-* >/dev/null 2>&1"

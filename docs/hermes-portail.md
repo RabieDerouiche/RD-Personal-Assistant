@@ -523,6 +523,8 @@ n'a rien saisi**.
 
 ## État
 
+- **29/12/2026** : kit à Hermes 1.1.2 (`d877855`, plugin `1e834f0`), banc `portail` en installation réelle ; en service après la demande nᵒ 46 (au plus tard le 30/12, sinon après la note de télétravail et le CRA). Relecture : skill `hermes`.
+
 - 24/11/2026 (nuit) : kit écrit. Banc 56 sur 56, avec le Hermes principal installé sur la même machine (comme sur le
   serveur). Trois défauts trouvés par le banc et corrigés avant le serveur : le plugin de l'abonnement suivait le
   catalogue (imposé par `--ref`, `docs/hermes.md`) ; avec `~/.hermes`, le Hermes portail cherchait la passerelle du
