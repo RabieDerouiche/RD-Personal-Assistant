@@ -185,6 +185,7 @@ try {
   ok('mission proposée par Claude', d2.missions.length === 1 && d2.missions[0].agent === 'kairos' && d2.missions[0].status === 'a_approuver', JSON.stringify(d2.missions[0]));
   ok('ligne MISSIONS jamais lue ni affichée', !/MISSIONS/.test(d2.reply) && deltas.every((t) => !/MIS/.test(t)), d2.reply);
   evs = await sse({text: 'La clé est-elle là ?'}, tok); ok('clé d\'API payante retirée, outils donnés directement', /clé payante : absente, base : absente, recherche d'outils : false/.test(evs.find((e) => e.ev === 'done').d.reply));
+  ok('0.218.2 : un ~/.claude.json abîmé se reprend de sa dernière bonne copie au lieu d’arrêter Claude Code (2.1.348)', /réglages abîmés : repris de la copie/.test(evs.find((e) => e.ev === 'done').d.reply));
   ok('0.141.0 : le jeton de Nod (lancement de la Veille IA) ne passe jamais à Claude', /jeton Nod : absent/.test(evs.find((e) => e.ev === 'done').d.reply), evs.find((e) => e.ev === 'done').d.reply);
   evs = await sse({text: 'provoque une erreur'}, tok); const er = evs.find((e) => e.ev === 'error');
   ok('Claude non connecté : message clair', er && /claude auth login/.test(er.d.message), er && er.d.message);

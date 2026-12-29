@@ -73,7 +73,7 @@ import {createHermesRoutines, formeHoraire, momentDe} from './hermes-routines.mj
 import {createOpenBotRoutines, avantPassage, canalEnAttente, lireUsage, USAGE_OCTETS, paris as parisOB} from './openbot-routines.mjs';   /* 0.158.0 : JARVIS tient l'horaire des routines d'OpenBot */   /* 0.92.0 : « Hermes et ses routines » en direct (le résumé de root, lu sans rien écrire) */
 const ACT = createActivite();   /* 0.33.0 : ce que fait Claude à l'instant */
 
-const VERSION = '0.218.1';
+const VERSION = '0.218.2';
 /* 0.141.0 : le client de l'API de Nod (sur la machine seulement), pour « Lancer maintenant » de la Veille IA. Son jeton est lu une fois puis
    retiré de l'environnement : aucun processus lancé par JARVIS (Claude, l'écoute, la voix…) n'en hérite. */
 const NOD = createNod({url: process.env.JARVIS_NOD_URL, token: process.env.JARVIS_NOD_TOKEN, hote: process.env.JARVIS_NOD_HOTE}); delete process.env.JARVIS_NOD_TOKEN;
@@ -400,7 +400,9 @@ setInterval(() => { rappelsInvites().catch(() => {}); }, Number(process.env.JARV
 
 /* ---------- Claude Code ---------- */
 /* 0.201.1 : le jeton d'un an de Claude (Réglages › IA › Claude › Connecter), s'il y en a un, sert à tous les appels de Claude ; jamais aux autres programmes */
-const childEnv = (jeton = true) => { const e = {...process.env}; for (const k of PAID_ENV) delete e[k]; delete e.CLAUDE_CODE_OAUTH_TOKEN; const j = jeton && MOT ? MOT.jetonClaude() : ''; if (j) e.CLAUDE_CODE_OAUTH_TOKEN = j; return e; };
+const childEnv = (jeton = true) => { const e = {...process.env}; for (const k of PAID_ENV) delete e[k]; delete e.CLAUDE_CODE_OAUTH_TOKEN; const j = jeton && MOT ? MOT.jetonClaude() : ''; if (j) e.CLAUDE_CODE_OAUTH_TOKEN = j;
+  e.CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP = '1';   /* 0.218.2 : Claude Code 2.1.348 et plus : un ~/.claude.json abîmé (coupure, disque plein) se reprend de sa dernière bonne copie au lieu d'arrêter chaque appel */
+  return e; };
 const envMoteur = (f) => { const e = childEnv(f === 'claude'); if (f !== 'claude') for (const k of PAID_ENV_AUTRES) delete e[k]; return e; };   /* 0.201.0 */
 const SYSTEM = `Tu es JARVIS, l'assistant vocal personnel du propriétaire, dans son app JARVIS OS sur iPhone. Tu parles français et tu le tutoies.
 ${PERSO_ORAL}

@@ -74,9 +74,9 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
    `server/relier.mjs`. Routine : le texte dans le dépôt, puis il la recolle (libellés dans `docs/openbot.md`). Un changement d'outil côté JARVIS se fait dans le serveur de JARVIS, avec son banc.
 2. Nouvelle version d'OpenBot : JARVIS la signale dès sa sortie (notification et Équipe › « Versions des agents », `jarvis-os/server/versions.mjs`, 0.164.0) ; **jamais `sudo openbot update`** ; relire les scripts qui tournent en root dans la nouvelle
    version, mettre version et empreintes dans le kit, banc, puis la skill `serveur-jarvis` (`install.sh installer`, `etat`).
-   Kit à la **0.96.5** depuis le 27/12/2026 (en service : 0.89.0 jusqu'à la demande nᵒ 46 ; empreintes root changées, donc pas par `agents-maj`) ; ne prendre
+   Kit à la **0.96.9** depuis le 29/12/2026 (en service : 0.89.0 jusqu'à la demande nᵒ 46 ; empreintes root changées, donc pas par `agents-maj`) ; ne prendre
    qu'une version diffusée à tous (`latest-linux.yml` sans `stagingPercentage`) ; méthode sans lancer
-   l'AppImage (`unsquashfs`, tables du garde dans `app.asar`) : `docs/openbot.md`, « 19/12/2026 » et « 27/12/2026 ».
+   l'AppImage (`unsquashfs`, tables du garde dans `app.asar`) : `docs/openbot.md`, « 19/12/2026 » « 27/12/2026 » et « 29/12/2026 ».
 3. Sur le serveur : skill `serveur-jarvis`. **Depuis le 19/12/2026, installée par le serveur lui-même** quand la demande est « prête » dans JARVIS et que le kit n'a changé que sur les lignes de version figée (`jarvis-os/agents/agents-maj`, minuteur de 15 min ; banc `agents-maj`) ; sinon, demande au serveur écrite et son oui. Changer le kit au-delà de `OB_VERSION`/`OB_SHA512` (notes, commentaires) bloque l'installation seule : les notes vont dans `docs/openbot.md`.
 
 ## Garde-fous (ne pas défaire sans son QCM)
@@ -104,7 +104,7 @@ fichier reçu dans le chat ; rien n'est rangé sans son oui dans JARVIS) : `docs
 - Verrou de lecture de `openbot.db` et de la connexion Claude d'openbot (`/etc/claude-code/managed-settings.json`, 4/12) : essai
   réussi. Consignes des bots : 2000 caractères au plus (limite du champ de l'app ; contrôlé par le banc).
 
-- **« Proactivity » (nouvelle, 0.96.5) est active d'office** : revue des messages qu'il écrit, relances et alertes d'elle-même, sur le forfait. Elle se coupe
+- **« Proactivity » (nouvelle depuis la 0.89.0) est active d'office** : revue des messages qu'il écrit, relances et alertes d'elle-même, sur le forfait. Elle se coupe
   dans l'app (Settings › Proactivity), pas par le kit ; aucune source mail ou agenda ne lui est donnée (`docs/openbot.md`, « 27/12/2026 »).
 
 ## Tenir cette skill

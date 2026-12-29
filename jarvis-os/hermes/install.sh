@@ -12,12 +12,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 # ---- versions figées (relues avant chaque changement : journal des versions d'Hermes, du plugin, de Claude Code)
-HERMES_VERSION=v1.1.1
-HERMES_COMMIT=4f19896848cf7d09d934ec99c12f1c2e6c7de6ec            # tag v1.1.1 (relu le 26/12/2026)
-HERMES_INSTALLEUR_SHA256=4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c   # scripts/install.sh à ce commit (identique à celui de la v1.0.7)
-# avant : v1.0.7, 364f6582025d4c9c85690e1030924699f175b02d, même installeur (retour arrière : ces deux lignes, et celle du plugin)
-PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.1.1 : commit 4ee5f2e, v0.5.10 (avant : 6e95f2c, v0.5.5)
-PLUGIN_COMMIT=4ee5f2e99f354acd93753763439c268fa40af808           # celui du catalogue de la 1.1.1 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; il met Claude Code à jour seul sauf DISABLE_AUTOUPDATER=1 (posé partout où il tourne)
+HERMES_VERSION=v1.1.2
+HERMES_COMMIT=d8778557d325ba4ad5c7da02ec9717c7e7b72e66            # tag v1.1.2 (relu le 29/12/2026)
+HERMES_INSTALLEUR_SHA256=3ed57075cda8a8301b3f39347852db0dbaad6fdd9c2f3c92c8719fd7b93cb084   # scripts/install.sh à ce commit (relu : affichage de la progression et téléchargement par lots, rien d'autre)
+# avant : v1.1.1, 4f19896848cf7d09d934ec99c12f1c2e6c7de6ec, installeur 4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c, plugin 4ee5f2e99f354acd93753763439c268fa40af808 (retour arrière)
+PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.1.2 : commit 1e834f0, v0.5.11 (avant : 4ee5f2e, v0.5.10)
+PLUGIN_COMMIT=1e834f0eec1106d19354d5f58a0e564854ecd73f           # celui du catalogue de la 1.1.2 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; il met Claude Code à jour seul sauf DISABLE_AUTOUPDATER=1 (posé partout où il tourne)
 PLUGIN_ID=claude-subscription-directsdk-experimental
 CLAUDE_CODE_VERSION=2.1.352
 SEUIL_FORFAIT=85                                                   # garde du forfait partagé (son choix du 23/11/2026)
