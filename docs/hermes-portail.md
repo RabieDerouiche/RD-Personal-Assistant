@@ -546,7 +546,8 @@ n'a rien saisi**.
 ## État
 
 - **30/12/2026** : le CRA de la semaine du 21/12 n'est pas passé (connexion Claude finie le 24/12, coffre verrouillé depuis le 25/12) ;
-  portail jamais joint, rien saisi. Correctif 0.219.0, en service après la demande nᵒ 49.
+  portail jamais joint, rien saisi. Correctif 0.219.0, en service depuis le 30/12 (demande nᵒ 49),
+  avec le jeton d'un an ; un passage réel avec ce jeton reste à voir.
 - **29/12/2026** : kit à Hermes 1.1.2 (`d877855`, plugin `1e834f0`), banc `portail` en installation réelle ; en service après la demande nᵒ 46 (au plus tard le 30/12, sinon après la note de télétravail et le CRA). Relecture : skill `hermes`.
 
 - 24/11/2026 (nuit) : kit écrit. Banc 56 sur 56, avec le Hermes principal installé sur la même machine (comme sur le
