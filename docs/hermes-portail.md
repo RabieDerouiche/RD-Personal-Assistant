@@ -484,6 +484,28 @@ Le Hermes de Telegram, lui, a sa mémoire et propose des skills, validées par `
 - **Le chemin de Node de l'agent** est contrôlé (lettres, chiffres, `. _ -`) avant d'entrer dans l'unité d'un passage : un nom de dossier ne peut plus y glisser de lignes.
 - Restent à regarder (non prouvés) : les hôtes multi-clients de la liste blanche du relais, et les ports locaux hauts ouverts aux deux agents (`sortie.nft`).
 
+## Quand Claude ou le coffre manque (30/12/2026, 0.219.0)
+
+- **Deux causes, vues en vrai** : la connexion de `claude auth login` finit environ 30 jours après avoir été faite
+  (`refreshTokenExpiresAt`, `~/.claude/.credentials.json` de l'agent), même si elle sert ; et tout redémarrage de jarvis-coffre le
+  verrouille (la clé ne vit qu'en mémoire), needrestart compris, après une mise à jour automatique du système.
+- **Message trompeur** : sans connexion, le plugin peut rendre « HTTP 429 … returned no plan limits … extra_usage » : ce n'est pas
+  la limite du forfait. `limite.py` (`CONNEXION`) le range en « connexion ».
+- **Avant** chaque passage automatique, `pret` vérifie les deux. Il en manque un : rien n'est tenté ni compté, compte rendu
+  `resultat: "attente"` pour la semaine, avis du jour (`limite/avis-<cause>.txt`). **Après**, `connexion_refusee` : un refus de
+  connexion, portail prouvé jamais joint, n'est pas compté ; nouvel essai dès que la connexion change, sinon après quatre heures.
+- **Reprise seule** : `cra-auto` (cinq minutes) refait la semaine, et relance les notes et le télétravail qui attendaient
+  (`limite/notes-attendent`). La note de télétravail en attente se rattrape jusqu'au 5 du mois suivant (`teletravail/en-attente.txt`).
+- **Avant la panne** : `veiller` (une fois par heure, dans `cra-auto`) prévient sept jours puis deux jours avant la fin de la connexion,
+  et dès que le coffre est refermé. `sudo hermes-portail etat` dit la date.
+- **Jeton d'un an** (`claude setup-token`, `/etc/jarvis-ia/claude.env`, root 600) : `sudo hermes-portail jeton-an oui`. Avec lui, Claude Code
+  ne rend pas les limites du forfait : le plugin refuse tout sous `extra_usage: stop`, donc la commande passe à `notify`. **À ne faire que si
+  l'usage supplémentaire payant est coupé sur le compte** : le garde-fou d'Hermes ne protège plus. `jeton-an non` revient à `stop` et à
+  la connexion. Le jeton passe à l'unité par `/run/hermes-portail-ia.env` (root, effacé après le passage). Sa fin est comptée depuis la
+  date du fichier : le copier avec `cp -p`.
+- **Poser la commande seule** : `install.sh --commande` (commande, `limite.py`, unité d'un passage ; copies d'avant dans
+  `/var/lib/hermes-portail/avant-commande-<date>`), sans changer Hermes, sa politique ni ses services.
+
 ## La limite du forfait Claude (26/11/2026, sa demande)
 
 Le Hermes portail tourne sur le même forfait que JARVIS et Hermes : la limite de 5 heures peut couper un passage.
@@ -513,8 +535,8 @@ n'a rien saisi**.
 - **CRA du mois** (`cra-mois-auto`, 26/11/2026) : coupé avant tout contact avec le portail, le mois n'est pas compté comme tenté
   et repart une fois après la levée (`hermes-portail-cra-mois.service`, connue de `hermes-relance`) ; après contact, ou coupé
   deux fois : compté, compte rendu et avis « à relancer à la main ». `cra-mois` lancé à la main n'a pas de relance.
-- (Likely) Une coupure après le 1er du mois pour la note de télétravail (préparée le dernier jour) n'est pas
-  rattrapée par `teletravail-auto` (il ne tourne que le dernier jour) : elle se fait alors à la main.
+- Une note de télétravail coupée par la limite le dernier jour n'est pas rattrapée après le 1er (seule celle qui attend Claude ou le
+  coffre l'est, jusqu'au 5) : elle se fait alors à la main.
 - Au banc : `HERMES_BANC_PASSAGE` (un passage coupé, sans lancer Hermes), `HERMES_BANC_PASSAGE_SI` (seulement si la
   consigne contient ce texte) et `HERMES_BANC_FILTRE_JOURNAL` (le journal du relais), lus seulement sans systemd.
 - Locale fixée (`LC_ALL=C.UTF-8`) dans la commande : sans LANG, `R[ée]sultat` ne reconnaissait plus « Résultat » et
@@ -523,6 +545,8 @@ n'a rien saisi**.
 
 ## État
 
+- **30/12/2026** : le CRA de la semaine du 21/12 n'est pas passé (connexion Claude finie le 24/12, coffre verrouillé depuis le 25/12) ;
+  portail jamais joint, rien saisi. Correctif 0.219.0, en service après la demande nᵒ 49.
 - **29/12/2026** : kit à Hermes 1.1.2 (`d877855`, plugin `1e834f0`), banc `portail` en installation réelle ; en service après la demande nᵒ 46 (au plus tard le 30/12, sinon après la note de télétravail et le CRA). Relecture : skill `hermes`.
 
 - 24/11/2026 (nuit) : kit écrit. Banc 56 sur 56, avec le Hermes principal installé sur la même machine (comme sur le

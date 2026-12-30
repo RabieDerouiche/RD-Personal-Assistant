@@ -75,6 +75,12 @@ fi
 dire "Service"
 install -d -o root -g root -m 0755 /etc/systemd/system
 install -o root -g root -m 0644 "$ICI/jarvis-coffre.service" "$UNITE"
+# 30/12/2026 : le 25/12, une mise à jour automatique du système (libc6) a fait relancer tous les services par needrestart, la nuit : le coffre s'est
+# refermé sans que personne le demande. needrestart ne relance plus celui-ci ; il prend la bibliothèque neuve à son prochain redémarrage.
+if [ -d /etc/needrestart/conf.d ]; then
+  printf '%s\n' '# JARVIS OS (jarvis-os/coffre/install.sh) : relancer jarvis-coffre le referme ; jamais tout seul.' '$nrconf{override_rc}{qr(^jarvis-coffre\.service$)} = 0;' > /etc/needrestart/conf.d/jarvis-coffre.conf
+  chmod 0644 /etc/needrestart/conf.d/jarvis-coffre.conf; echo "needrestart : jarvis-coffre n'est plus relancé par une mise à jour du système."
+fi
 if [ "$SYSTEMD" = 1 ]; then
   systemctl daemon-reload
   if systemctl is-active --quiet jarvis-coffre.service; then

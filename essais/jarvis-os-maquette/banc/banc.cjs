@@ -2879,7 +2879,8 @@ srv.listen(0, async () => {
       const INIT = (etat) => { const j = (d, n, lieu) => ({date: '2026-11-' + d, jour: n, M: lieu, A: lieu, q: 1, lieu, bloque: ''});
         const s = {lundi: '2026-11-23', libelle: 'du lundi 23 au vendredi 27 novembre', etat, demande: etat === 'a_valider', confirmable: true, empreinte: 'e', erreur: '', valide: etat === 'a_valider' ? null : {at: Date.now() - 4e6}, bloque: false,
           retour: etat === 'soumise' ? {resultat: 'soumise', premiere: true, at: Date.now() - 36e5, texte: 'Les quantités n’ont pas changé : 1 du lundi au vendredi, rien le samedi ni le dimanche. Le total de la ligne est 5.00. J’ai cliqué « Submit » une fois. Résultat : soumise'}
-            : etat === 'a_la_main' ? {resultat: 'echec', premiere: false, at: Date.now() - 36e5, texte: 'La feuille de temps ne s’est pas ouverte : rien n’a été saisi.'} : null,
+            : etat === 'a_la_main' ? {resultat: 'echec', premiere: false, at: Date.now() - 36e5, texte: 'La feuille de temps ne s’est pas ouverte : rien n’a été saisi.'}
+            : etat === 'valide' ? {resultat: 'attente', premiere: false, at: Date.now() - 36e5, texte: 'En attente : la connexion d’Hermes à ton abonnement Claude est tombée. Dans Termius : sudo hermes-portail connexion-claude. Rien d’autre à faire : il repart seul ensuite.'} : null,
           jours: [j(23, 'lundi 23', 'T'), j(24, 'mardi 24', 'T'), j(25, 'mercredi 25', 'T'), j(26, 'jeudi 26', 'S'), j(27, 'vendredi 27', 'S')]};
         window.__JOURS = {mois: '2026-11', libelle: 'novembre 2026', etat: 'valide', demande: false, semaine: s, bilan: null}; };
       const lire = () => { const c = document.querySelector('.cra-card'); if (!c) return null; const cr = c.querySelector('.hm-cr'), cs = cr ? getComputedStyle(cr) : null, W = document.documentElement.clientWidth, vert = (x) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(x) || []; return +m[2] > +m[1] + 40 && +m[2] > +m[3] + 40; };
@@ -2901,6 +2902,11 @@ srv.listen(0, async () => {
         const m = await q.evaluate(lire);
         if (process.env.CRA_CAPTURE) { await q.evaluate(() => document.querySelector('.cra-card').scrollIntoView({block: 'center'})); await q.waitForTimeout(300); await q.screenshot({path: process.env.CRA_CAPTURE + '-main.png'}); }
         ok('0.119 CRA de la semaine en échec : la saisie d’Hermes est l’étape bloquée, son compte rendu reste entier dans un encart ambre', !!m && m.frise[2] === 'bloque:!Saisie par Hermes' && m.cr && m.vert.length === 0, JSON.stringify(m));
+        /* 0.219.0 : Hermes attend Claude ou le coffre : montrée dans « Pour moi » sans notification ouverte, la raison en clair, rien à relancer */
+        await q.evaluate(INIT, 'valide'); await q.evaluate(() => { location.hash = '#accueil'; }); await q.waitForTimeout(500); await q.evaluate(() => { location.hash = '#voir-cra-2026-11-23'; }); await q.waitForTimeout(500);
+        await jusqua(q, () => !!document.querySelector('#view .cra-card .cra-attend')); await q.waitForTimeout(300);
+        const w = await q.evaluate(lire), t = await q.evaluate(() => { const c = document.querySelector('.cra-card'); return {dit: ((c && c.querySelector('.cra-attend')) || {}).textContent || '', relancer: !!(c && c.querySelector('.cra-relancer')), muet: /pas encore rendu compte/.test((c || {}).textContent || '')}; });
+        ok('0.219 CRA de la semaine en attente : saisie en cours (pas bloquée), la raison et le geste en clair, ni « Relancer Hermes » ni « pas encore rendu compte », rien ne dépasse', !!w && w.frise[2] === 'encours:3Saisie par Hermes' && /connexion-claude/.test(t.dit) && !t.relancer && !t.muet && w.dehors === 0, JSON.stringify([w, t]));
         await q.context().close(); }
     });
     await seg(89, async () => {

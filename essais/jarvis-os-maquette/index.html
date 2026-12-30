@@ -11453,9 +11453,10 @@ void main(){
        soumission à vérifier ; Hermes muet plus de 2 heures après son oui), s'il vient d'agir ici, ou si sa notification l'ouvre. Soumise, ou
        confiée à Hermes depuis peu, elle ne se lit que dans Travail. */
     const recent = s.retour && Date.now() - (s.retour.at || 0) < 3 * 864e5, bonR = !!s.retour && (s.retour.resultat === 'soumise' || s.retour.resultat === 'deja');
-    const muet = s.etat === 'valide' && !!s.valide && Date.now() - (s.valide.at || 0) > 2 * 36e5 && (!s.retour || (s.retour.at || 0) < s.valide.at);
+    const muet = !(s.retour && s.retour.resultat === 'attente') && s.etat === 'valide' && !!s.valide && Date.now() - (s.valide.at || 0) > 2 * 36e5 && (!s.retour || (s.retour.at || 0) < s.valide.at);
     const cleMain = s.lundi + '|' + ((s.retour && s.retour.at) || ''), faitMain = (() => { try { return localStorage.getItem('jv-cra-main') === cleMain; } catch (e) { return false; } })();
-    if (!(s.demande || CRA.force || CRA.msg || (s.etat === 'a_la_main' && !faitMain) || muet || (recent && bonR && s.retour.premiere))) return null;
+    const attend = s.etat === 'valide' && !!s.retour && s.retour.resultat === 'attente';   /* 0.219.0 : Hermes attend Claude ou le coffre ; son oui est gardé, rien à relancer */
+    if (!(attend || s.demande || CRA.force || CRA.msg || (s.etat === 'a_la_main' && !faitMain) || muet || (recent && bonR && s.retour.premiere))) return null;
     const kids = [], nom = (d) => (d.lieu === 'C' ? 'Congé' : d.lieu === 'F' ? 'Férié' : d.lieu === 'T' ? 'Télétravail' : d.lieu === 'S' ? 'Sur site' : d.lieu === 'mixte' ? 'Travaillé' : d.lieu === '?' ? 'Non noté' : '—');
     kids.push(h('div', {class: 'cra-jours'}, s.jours.map((d) => h('div', {class: 'cra-j' + (d.bloque ? ' is-bloque' : '') + (d.q === 1 ? ' is-1' : ''), 'data-date': d.date},
       h('b', {text: d.jour.replace(/^(\S{3})\S*/, '$1')}), h('span', {text: d.bloque ? 'à voir' : nom(d)}), h('em', {text: d.bloque ? '?' : d.q === 1 ? '1' : 'rien'})))));
@@ -11464,7 +11465,8 @@ void main(){
       kids.push(h('div', {class: 'trv-et cra-frise', role: 'img', 'aria-label': f + ' étapes sur 4'}, ['Jours notés', 'Ton oui', 'Saisie par Hermes', 'Soumise'].map((t, i) => h('div', {class: i === bl ? 'bloque' : i < f ? 'fait' : i === f ? 'encours' : ''}, h('i', {text: i === bl ? '!' : i < f ? '✓' : String(i + 1)}), t)))); }
     s.jours.filter((d) => d.bloque).forEach((d) => kids.push(h('p', {class: 'jrs-alerte'}, h('b', {text: d.jour + ' : '}), d.bloque + '.')));
     if (s.erreur) kids.push(h('p', {class: 'jrs-alerte', text: s.erreur}));
-    if (s.retour) { const bon = s.retour.resultat === 'soumise' || s.retour.resultat === 'deja';   /* 0.109.0 : court s'il a réussi */
+    if (attend) kids.push(h('p', {class: 'jrs-alerte cra-attend', text: s.retour.texte}));
+    else if (s.retour) { const bon = s.retour.resultat === 'soumise' || s.retour.resultat === 'deja';   /* 0.109.0 : court s'il a réussi */
       kids.push(hmRendu(s.retour.texte || s.retour.resultat, bon)); if (s.retour.premiere) kids.push(h('p', {class: 'cra-verif'}, h('b', {text: 'À vérifier une fois : '}), 'c’est la première soumission d’Hermes, regarde sur le portail ce qui a été saisi.')); }
     else if (muet) { const q = new Date(s.valide.at).toLocaleString('fr-FR', {weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');   /* 0.212.0 */
       kids.push(h('p', {class: 'jrs-alerte', text: 'Confirmé ' + q + ' : Hermes n’a pas encore rendu compte. Regarde son espace avant de le relancer.'}), h('div', {class: 'row jrs-acts'}, btn('Voir Hermes', () => go(VIEWS.hermes ? 'hermes' : 'travail'), 'sm main cra-hermes'))); }

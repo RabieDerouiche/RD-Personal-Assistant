@@ -24,7 +24,10 @@ Environment="PATH=@PATH@"
 Environment="HERMES_HOME=/home/hermes-portail/hermes" "HERMES_MANAGED_DIR=/etc/hermes-portail"
 Environment="HTTPS_PROXY=http://127.0.0.1:@RELAIS@" "https_proxy=http://127.0.0.1:@RELAIS@" "NO_PROXY=localhost,127.0.0.1,::1" "no_proxy=localhost,127.0.0.1,::1"
 Environment="CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/home/hermes-portail/.local/lib/claude-code/node_modules/.bin/claude" "DISABLE_AUTOUPDATER=1"
-UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL ANTHROPIC_TOKEN CLAUDE_CODE_OAUTH_TOKEN OPENROUTER_API_KEY OPENAI_API_KEY
+# Le jeton d'un an de Claude, s'il est permis (« hermes-portail jeton-an ») : posé par root le temps du passage. 30/12/2026 : il était retiré ici
+# par UnsetEnvironment, et n'arrivait donc jamais aux vrais passages (défaut de la 0.201.1).
+EnvironmentFile=-/run/hermes-portail-ia.env
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL ANTHROPIC_TOKEN OPENROUTER_API_KEY OPENAI_API_KEY
 StandardOutput=truncate:/var/lib/hermes-portail/essais/courant.txt
 StandardError=inherit
 TimeoutStartSec=900
