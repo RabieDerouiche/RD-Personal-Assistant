@@ -212,10 +212,11 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    suffisent pour fusionner ; une tâche rouge de la CI sans rapport se dit dans la demande de fusion. Si elle doit vraiment attendre
    (construction longue), elle programme elle-même son réveil (`send_later`, 20 minutes) et écrit la suite `en_cours` avant.
 3. **Le serveur installe lui-même (19/12/2026 ; sans clic depuis le 26/12/2026)**. Pour OpenBot et Nod, quand le changement
-   du kit se limite aux lignes de version figée (OpenBot : `OB_VERSION`, `OB_SHA512` ; Nod : `NOD_VERSION`, `NOD_COMMIT` ; aucune autre
+   du kit se limite aux lignes de version figée (OpenBot : `OB_VERSION`, `OB_SHA512` et, depuis le 30/12/2026, les empreintes `RELUS` des quatre scripts root,
+   **à ne changer qu'après les avoir relus ligne à ligne contre la version d'avant** : plus personne ne les revoit ensuite ; Nod : `NOD_VERSION`, `NOD_COMMIT` ; aucune autre
    ligne de `jarvis-os/<agent>/`, même un commentaire : les notes vont dans `docs/`), elle fusionne puis écrit la suite `prete` (« Le
    serveur l'installe seul dans le quart d'heure ») : le minuteur root `agents-maj` (toutes les 15 min, jamais de 6 h 40 à 7 h 50 ni le
-   vendredi de 11 h à 12 h 15) avance `/root/rd`, lance l'installation, contrôle le service, revient à la version d'avant si ça échoue, met
+   vendredi de 11 h à 12 h 15) avance `/root/rd`, lance l'installation, contrôle le service, revient à la version d'avant si ça échoue (la base d'OpenBot, copiée avant, est remise si la nouvelle version avait pu démarrer), met
    `/opt/rd` à jour et écrit son résultat ; JARVIS le notifie et, en cas de refus ou d'échec, passe la suite à « pas installée » avec la
    raison. Garde-fous et banc : en-tête de `jarvis-os/agents/agents-maj`, banc `agents-maj`. Elle n'a rien d'autre à faire au serveur.
    **`/root/rd` n'avance que par `agents-maj` (20/12/2026)** : son `HEAD` est la base du garde-fou ; un `pull` à la main y ferait entrer, sans
