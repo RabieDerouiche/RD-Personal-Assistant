@@ -166,6 +166,11 @@ try {
     ok('semaine : « rien saisi » : « à la main », notification « pas soumis »', JS.etatSemaine('2026-11-16').etat === 'a_la_main' && /pas soumis/.test(pushS[pushS.length - 1].title) && /À faire à la main/.test(pushS[pushS.length - 1].body));
     { await JS.lireSemaine('2026-11-16'); const e16 = JS.etatSemaine('2026-11-16'), v1 = JS.confirmerSemaine('2026-11-16', e16.empreinte), at1 = JS.brut().semaines['2026-11-16'].valide.at;
       ok('semaine : « à la main », un nouveau oui relance Hermes (nouvelle tentative : un autre instant de oui)', v1.ok && JS.etatSemaine('2026-11-16').etat === 'valide' && at1 > 0, JSON.stringify(v1)); }
+    /* 0.219.0 : Hermes attend Claude ou le coffre : son oui est gardé (root repart seul), aucune notification en double, puis l'échec d'avant se rouvre */
+    { const n0 = pushS.length, fA = path.join(RT, 'cra-2026-11-16.json'), oui = JS.brut().semaines['2026-11-16'].valide.at;
+      fs.writeFileSync(fA, JSON.stringify({semaine: '2026-11-16', at: T + 2, resultat: 'attente', texte: 'En attente : Claude à reconnecter.', premiere: false}));
+      await JS.tic(); const e = JS.etatSemaine('2026-11-16');
+      ok('0.219 semaine « en attente » : elle reste confirmée, le même oui, la raison gardée, pas de notification de plus (root a prévenu)', e.etat === 'valide' && e.valide.at === oui && e.retour.resultat === 'attente' && /Claude à reconnecter/.test(e.retour.texte) && pushS.length === n0, JSON.stringify([e.etat, e.retour, pushS.length - n0])); }
     /* une demi-journée de congé bloque ; une semaine à cheval sur deux mois */
     presS = [...BASE, jour(26, 'Congé matin')];
     s = await (createJours({retours: SANS_RETOURS, file: path.join(SD, 'demi.json'), agenda: agS, now: () => T})).lireSemaine('2026-11-23');

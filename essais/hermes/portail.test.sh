@@ -378,6 +378,62 @@ rm -f $LIMV/relance-cra.json
 cra_auto_lim 2026-12-25 $T/passage-limite $T/relais-portail > $T/lim6.log 2>&1
 R21=/var/lib/hermes-portail-retours/cra-2026-12-21.json
 verif "limite, mais le portail joint avant la coupure : jamais relancée, comptée, le compte rendu dit de vérifier le portail" bash -c "grep -q '^2026-12-21:' /var/lib/hermes-portail/cra/tentees.txt && [ ! -e $LIMV/relance-cra.json ] && python3 -I -c \"import json,sys; r=json.load(open('$R21')); sys.exit(0 if r['resultat']=='echec' and 'vérifie' in r['texte'] else 1)\""
+echo "== Claude déconnecté : rien de compté, le oui gardé, reprise seule (30/12/2026, le CRA de la semaine du 21/12)"
+CR=$H/.claude/.credentials.json; AVISD=/var/lib/hermes-relance-avis
+passee() { python3 -I -c "import json,sys,time; json.dump({'reprise': int(time.time()) - 60}, open(sys.argv[1], 'w'))" $LIMV/attente.json; }
+creds() {   # creds <jours avant la fin> [vide] : une connexion inventée, écrite au nom de l'agent
+  python3 -I -c 'import json,sys,time
+v = len(sys.argv) > 2
+print(json.dumps({"claudeAiOauth": {"accessToken": "" if v else "faux", "refreshToken": "" if v else "faux", "refreshTokenExpiresAt": int((time.time() + 86400 * float(sys.argv[1])) * 1000)}}))' "$@" > $T/creds.json
+  runuser -u $U -- install -d -m 0700 $H/.claude; runuser -u $U -- tee $CR < $T/creds.json > /dev/null; }
+avis_n() { ls $AVISD 2>/dev/null | grep -c -- "-portail-$1\.json"; }
+python3 -I - $FJD/jours.json <<'PY'   # deux semaines de plus, confirmées dans JARVIS (données inventées)
+import json, sys, datetime
+f = sys.argv[1]; D = json.load(open(f))
+for lundi, at in (("2026-12-28", 1796400000000), ("2027-01-04", 1796500000000)):
+    l = datetime.date.fromisoformat(lundi)
+    D["semaines"][lundi] = {"etat": "valide", "valide": {"at": at, "jours": [{"date": (l + datetime.timedelta(days=k)).isoformat(), "q": 1} for k in range(5)]}}
+json.dump(D, open(f, "w"))
+PY
+export HERMES_BANC_CLAUDE=1
+TENT=/var/lib/hermes-portail/cra/tentees.txt; R28=/var/lib/hermes-portail-retours/cra-2026-12-28.json; R04=/var/lib/hermes-portail-retours/cra-2027-01-04.json
+printf "Billing or credits exhausted: HTTP 429: Could not check whether this Claude account is drawing paid extra usage (Claude Code returned no plan limits), and the extra_usage setting is 'stop', so the request was not sent\n" > $T/passage-sans-limites
+printf "Claude Code isn't signed in where Hermes runs it. Sign in with claude auth login.\n\n-- systemd :\nJob for hermes-portail-essai.service failed.\nhermes-portail-essai.service: Failed with result 'exit-code'.\n" > $T/passage-deconnecte
+passee; creds 20; na=$(avis_n claude); n0=$(grep -c CRA-SUBMIT $T/traces/portail.jsonl)
+cra_auto_lim 2027-01-01 $T/passage-sans-limites $T/relais-claude > $T/dec1.log 2>&1; rc=$?
+verif "« no plan limits » (429) sans connexion : pas pris pour la limite du forfait, la semaine pas comptée, aucune reprise promise" bash -c "[ $rc = 0 ] && ! grep -q '^2026-12-28:' $TENT && [ ! -e $LIMV/relance-cra.json ] && python3 -I -c \"import json,time,sys; sys.exit(0 if json.load(open('$LIMV/attente.json'))['reprise'] < time.time() else 1)\""
+verif "… le compte rendu dit « attente » et le geste exact ; un avis part" bash -c "python3 -I -c \"import json,sys; r=json.load(open('$R28')); sys.exit(0 if r['resultat']=='attente' and 'sudo hermes-portail connexion-claude' in r['texte'] else 1)\" && [ \"$(avis_n claude)\" = $((na + 1)) ]"
+m1=$(stat -c %Y $R28 2>/dev/null); d1=$(sha256sum < $LIMV/derniere.json); sleep 1.1
+cra_auto_lim 2027-01-01 $T/passage-sans-limites $T/relais-claude > $T/dec2.log 2>&1
+verif "… cinq minutes plus tard, rien n'a changé : aucun passage relancé, ni avis ni compte rendu en double" bash -c "[ -s $R28 ] && grep -q attente $R28 && [ \"\$(stat -c %Y $R28)\" = '$m1' ] && [ \"\$(sha256sum < $LIMV/derniere.json)\" = '$d1' ] && [ \"$(avis_n claude)\" = $((na + 1)) ]"
+passee; creds 30; cra_suite $T/cra-auto-1228.txt 12/28/2026 1 1 1 1 1 'État : Submitted\nRésultat : soumise'
+cra_auto_lim 2027-01-01 '' '' $T/cra-auto-1228.txt > $T/dec3.log 2>&1
+verif "… Claude reconnecté : la semaine part seule, sans nouveau oui, une fois" bash -c "grep -q 'Résultat CRA : soumise' $T/dec3.log && [ \"\$(grep -c CRA-SUBMIT $T/traces/portail.jsonl)\" = $((n0 + 1)) ] && [ \"\$(grep -c '^2026-12-28:' $TENT)\" = 1 ]"
+passee; creds -1; d1=$(sha256sum < $LIMV/derniere.json)
+cra_auto_lim 2027-01-08 $T/passage-deconnecte $T/relais-claude > $T/dec4.log 2>&1
+verif "connexion déjà expirée : aucun passage tenté, « attente », rien de compté" bash -c "[ \"\$(sha256sum < $LIMV/derniere.json)\" = '$d1' ] && ! grep -q '^2027-01-04:' $TENT && grep -q '\"attente\"' $R04"
+passee; creds 20
+cra_auto_lim 2027-01-08 $T/passage-deconnecte $T/relais-portail > $T/dec5.log 2>&1
+verif "déconnecté APRÈS avoir joint le portail : compté, « echec », et la vraie erreur sans le bruit de systemd" bash -c "grep -q '^2027-01-04:' $TENT && python3 -I -c \"import json,sys; r=json.load(open('$R04')); sys.exit(0 if r['resultat']=='echec' and 'signed in' in r['texte'] and 'systemd' not in r['texte'] and 'exit-code' not in r['texte'] else 1)\""
+creds 3; ne=$(avis_n echeance); touch -d '2 hours ago' $LIMV/veille.txt
+cra_auto_lim 2027-01-08 > $T/veille1.log 2>&1; touch -d '2 hours ago' $LIMV/veille.txt; sleep 1.1; cra_auto_lim 2027-01-08 > $T/veille2.log 2>&1
+verif "la connexion finit dans trois jours : un avis avant la panne, une seule fois" [ "$(avis_n echeance)" = $((ne + 1)) ]
+unset HERMES_BANC_CLAUDE; creds 20 vide
+verif "l'unité d'un passage peut recevoir le jeton d'un an (EnvironmentFile de root, plus retiré par UnsetEnvironment)" bash -c "grep -qx 'EnvironmentFile=-/run/hermes-portail-ia.env' $UNITE && ! grep '^UnsetEnvironment=' $UNITE | grep -q CLAUDE_CODE_OAUTH_TOKEN"
+J_AN=/etc/jarvis-ia/claude.env
+if [ ! -e $J_AN ]; then
+  cp -p /etc/hermes-portail/config.yaml $T/config.avant-jeton
+  bash /usr/local/sbin/hermes-portail jeton-an oui > $T/jeton0.log 2>&1; rc=$?
+  verif "jeton-an oui sans jeton : refusé, extra_usage reste à « stop »" bash -c "[ $rc != 0 ] && grep -q 'rien changé' $T/jeton0.log && grep -q 'extra_usage: stop' /etc/hermes-portail/config.yaml"
+  install -d -m 0700 /etc/jarvis-ia; (umask 077; echo "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-faux_jeton_du_banc_0123456789" > $J_AN)
+  bash /usr/local/sbin/hermes-portail jeton-an oui > $T/jeton1.log 2>&1; a=$(grep -c 'extra_usage: notify' /etc/hermes-portail/config.yaml)
+  bash /usr/local/sbin/hermes-portail jeton-an non > $T/jeton2.log 2>&1; b=$(grep -c 'extra_usage: stop' /etc/hermes-portail/config.yaml)
+  verif "jeton-an oui puis non : extra_usage passe à « notify » puis revient à « stop », le jeton jamais affiché" bash -c "[ '$a' = 1 ] && [ '$b' = 1 ] && [ ! -e /etc/hermes-portail/jeton-an ] && ! grep -q faux_jeton $T/jeton1.log $T/jeton2.log"
+  mv $J_AN $T/claude.env.banc; cat $T/config.avant-jeton > /etc/hermes-portail/config.yaml
+fi
+p0=$(sha256sum < /etc/hermes-portail/config.yaml)
+if grep -q -- '"${1:-}" = --commande' "$KIT/install.sh"; then HERMES_BANC=1 bash "$KIT/install.sh" --commande > $T/commande.log 2>&1; rc=$?; else rc=9; fi
+verif "install.sh --commande : la commande et l'unité seulement, copies d'avant gardées, politique intacte, Hermes pas touché" bash -c "[ $rc = 0 ] && grep -q \"Copies d'avant\" $T/commande.log && ! grep -q 'Paquets du système' $T/commande.log && [ '$p0' = \"\$(sha256sum < /etc/hermes-portail/config.yaml)\" ] && cmp -s $KIT/hermes-portail /usr/local/sbin/hermes-portail && ! grep -q '@PATH@' $UNITE"
 rm -f /etc/hermes-portail/cra.conf $FJD/portail-retours; rm -rf /var/lib/hermes-portail-retours $LIMV
 
 echo "== CRA du mois (26/11/2026 : Hermes à la place de Chronos, le 26)"
@@ -715,6 +771,12 @@ bash /usr/local/sbin/hermes-portail cle > $T/cle2.log 2>&1; rc=$?
 verif "jarvis-coffre verrouillé : « cle » rend le code 3 et dit de l'ouvrir" bash -c "[ $rc = 3 ] && grep -q 'verrouillé' $T/cle2.log && [ ! -e $RAM/vault.key ]"
 bash /usr/local/sbin/hermes-portail essai "http://127.0.0.1:$PP/tableau" --consigne-fichier $T/consigne.txt > $T/essai3.log 2>&1; rc=$?
 verif "jarvis-coffre verrouillé : l'essai ne part pas (code 3)" bash -c "[ $rc = 3 ] && grep -q 'verrouillé' $T/essai3.log"
+# 30/12/2026 : une semaine confirmée pendant que le coffre est verrouillé attend, au lieu d'échouer
+FJC=$T/jarvis-coffre-verrouille; install -d -m 0755 $FJC; printf 'adresse=http://127.0.0.1:%s/feuille\njarvis_donnees=%s\n' "$PP" "$FJC" > /etc/hermes-portail/cra.conf
+python3 -I -c 'import json,datetime; l=datetime.date(2027,2,1); print(json.dumps({"semaines": {"2027-02-01": {"etat": "valide", "valide": {"at": 1798000000000, "jours": [{"date": (l+datetime.timedelta(days=k)).isoformat(), "q": 1} for k in range(5)]}}}}))' > $FJC/jours.json
+HERMES_BANC_AUJOURDHUI=2027-02-05 HERMES_BANC_JARVIS_U=nobody bash /usr/local/sbin/hermes-portail cra-auto > $T/coffre-cra.log 2>&1
+verif "cra-auto, coffre verrouillé : « attente » (ouvrir le coffre), rien de compté" bash -c "! grep -q '^2027-02-01:' /var/lib/hermes-portail/cra/tentees.txt && grep -q '\"attente\"' /var/lib/hermes-portail-retours/cra-2027-02-01.json && grep -q 'coffre est verrouillé' /var/lib/hermes-portail-retours/cra-2027-02-01.json"
+mv /etc/hermes-portail/cra.conf $T/cra.conf.coffre; mv /var/lib/hermes-portail-retours/cra-2027-02-01.json $T/
 verif "sans la clé, Hermes refuse d'ouvrir son coffre et ne l'écrase pas" bash -c "$(declare -f hp propre); H=$H; HH=$HH; U=$U; avant=\$(sha256sum < $HH/vault/vault.json.enc); hp hermes vault list 2>&1 | propre | grep -q 'vault key could not be found' && [ \"\$avant\" = \"\$(sha256sum < $HH/vault/vault.json.enc)\" ] && [ -L $HH/vault/vault.key ]"
 
 echo "== Redémarrage simulé du serveur (mémoire vive vidée, coffre relancé verrouillé)"
@@ -933,6 +995,14 @@ verif "teletravail-auto : le dernier jour, la note à blanc ; compte rendu pour 
 m0=$(stat -c %Y $RT)
 HERMES_BANC_AUJOURDHUI=2026-11-30 HERMES_BANC_CONSIGNE_EN_PLUS=$T/tt-suite-elec.txt bash /usr/local/sbin/hermes-portail teletravail-auto > $T/tta2.log 2>&1; rc=$?
 verif "teletravail-auto : une seule tentative par mois" bash -c "[ $rc = 0 ] && [ \"\$(wc -l < /var/lib/hermes-portail/teletravail/tentes.txt)\" = 1 ] && [ ! -s $T/tta2.log ] && [ \"\$(stat -c %Y $RT)\" = $m0 ]"
+# 30/12/2026 : le dernier jour du mois, Claude déconnecté : la note attend, et se reprend jusqu'au 5 du mois suivant
+TTV=/var/lib/hermes-portail/teletravail
+tt_att() { HERMES_BANC_CLAUDE=1 HERMES_BANC_AUJOURDHUI=$1 bash /usr/local/sbin/hermes-portail teletravail-auto; }
+creds 20 vide; tt_att 2026-12-31 > $T/tta3.log 2>&1
+verif "teletravail-auto, Claude déconnecté le dernier jour : pas comptée, notée en attente" bash -c "! grep -qx 2026-12 $TTV/tentes.txt && [ \"\$(cat $TTV/en-attente.txt)\" = 2026-12 ]"
+tt_att 2027-01-02 > $T/tta4.log 2>&1; tt_att 2027-01-06 > $T/tta5.log 2>&1
+verif "… reprise en janvier jusqu'au 5, plus après" bash -c "grep -q 'En attente' $T/tta4.log && [ ! -s $T/tta5.log ]"
+[ -e $TTV/en-attente.txt ] && mv $TTV/en-attente.txt $T/en-attente.banc
 rm -f /etc/hermes-portail/teletravail.conf
 verif "teletravail-auto : sans teletravail.conf, rien" bash -c "HERMES_BANC_AUJOURDHUI=2026-12-31 bash /usr/local/sbin/hermes-portail teletravail-auto > /dev/null 2>&1 && ! grep -q 2026-12 /var/lib/hermes-portail/teletravail/tentes.txt"
 echo "== Notes de frais en réel (26/11/2026 : la première de chaque sorte validée dans JARVIS, puis seule)"

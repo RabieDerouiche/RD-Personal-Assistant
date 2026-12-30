@@ -31,6 +31,34 @@ done
 [ -f "$ICI/../limite.py" ] && python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$ICI/../limite.py" || { echo "Fichier manquant ou illisible : $ICI/../limite.py"; exit 1; }
 bash -n "$ICI/hermes-portail" && python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$ICI/filtre.py" && python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$ICI/teletravail.py" && python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$ICI/note.py" &&python3 -I -c "import json,sys; json.load(open(sys.argv[1]))" "$ICI/navigateur-regles.json" || { echo "Le code du dépôt ne passe pas le contrôle de syntaxe : rien n'a été posé."; exit 1; }
 
+# 30/12/2026 — « --commande » : seulement les copies root de la commande, de limite.py et de l'unité d'un passage, sans toucher à Hermes, à sa
+# politique, ni aux services (un correctif du kit se pose ainsi sans la place ni le coffre ouvert que demande un changement de version).
+unite_passage() {
+  local node_bin npm_bin chemin d
+  node_bin=$(ls -d "$HH"/tools/node-*/bin 2>/dev/null | sort -V | tail -1)
+  npm_bin=$(ls -d "$HH"/tools/npm-*/bin 2>/dev/null | sort -V | tail -1)
+  # 0.102.0 (relecture de sécurité) : ces deux chemins viennent du dossier de l'agent et entrent dans une unité systemd écrite par root :
+  # un nom de dossier piégé (saut de ligne, « # », « & ») y glissait des lignes (User=root, ExecStartPre=+…). Lettres, chiffres, . _ - seulement.
+  for d in "$node_bin" "$npm_bin"; do
+    [ -z "$d" ] || { [[ "$d" == "$HH"/tools/* ]] && [[ "${d#"$HH"/tools/}" =~ ^(node|npm)-[A-Za-z0-9._-]+/bin$ ]]; } \
+      || { echo "Refus : nom de dossier inattendu sous $HH/tools : je n'écris pas l'unité. Regarde ce dossier avant de relancer."; exit 1; }
+  done
+  chemin="${node_bin:+$node_bin:}${npm_bin:+$npm_bin:}$HH/hermes-agent/node_modules/.bin:$H/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  sed -e "s#@PATH@#$chemin#" -e "s/@RELAIS@/$RELAIS/g" "$ICI/hermes-portail-essai.service" > /etc/systemd/system/hermes-portail-essai.service
+  chmod 0644 /etc/systemd/system/hermes-portail-essai.service
+}
+if [ "${1:-}" = --commande ]; then
+  id "$U" >/dev/null 2>&1 && [ -x "$H/.local/bin/hermes" ] && [ -d "$LIB" ] || { echo "Hermes « portail » n'est pas installé : lance install.sh sans option."; exit 1; }
+  dire "Commande, limite.py et unité d'un passage (rien d'autre)"
+  s=$VAR/avant-commande-$(date +%Y%m%d-%H%M%S); install -d -o root -g root -m 0700 "$s"
+  cp -p /usr/local/sbin/hermes-portail "$LIB/limite.py" /etc/systemd/system/hermes-portail-essai.service "$s/" 2>/dev/null || true
+  install -o root -g root -m 0755 "$ICI/hermes-portail" /usr/local/sbin/hermes-portail
+  install -o root -g root -m 0644 "$ICI/../limite.py" "$LIB/limite.py"
+  unite_passage
+  [ "$BANC" = 1 ] || systemctl daemon-reload
+  echo "Copies d'avant : $s"; exit 0
+fi
+
 NPM_DIR=$(dirname "$(command -v npm 2>/dev/null || echo /usr/bin/npm)")
 passe=()
 for v in HTTPS_PROXY https_proxy NO_PROXY no_proxy SSL_CERT_FILE REQUESTS_CA_BUNDLE CURL_CA_BUNDLE NODE_EXTRA_CA_CERTS GIT_SSL_CAINFO UV_NATIVE_TLS npm_config_cafile; do
@@ -119,6 +147,7 @@ dire "Politique (root) : $ETC"
 install -d -o root -g root -m 0755 "$ETC" "$LIB"
 install -d -o root -g root -m 0700 "$VAR"
 sed "s/@RELAIS@/$RELAIS/g" "$ICI/politique.yaml" > "$ETC/config.yaml.nouveau"
+[ ! -e "$ETC/jeton-an" ] || sed -i -E 's/^( +extra_usage:) stop$/\1 notify/' "$ETC/config.yaml.nouveau"   # « hermes-portail jeton-an oui » reste valable
 chown root:root "$ETC/config.yaml.nouveau" && chmod 0644 "$ETC/config.yaml.nouveau" && mv "$ETC/config.yaml.nouveau" "$ETC/config.yaml"
 printf '%s\n' "# JARVIS OS — valeurs imposées au Hermes portail (root ; aucun secret ici)." "GATEWAY_ALLOW_ALL_USERS=false" > "$ETC/.env"; chmod 0644 "$ETC/.env"
 [ -f "$ETC/domaines" ] || install -o root -g root -m 0644 "$ICI/domaines.defaut" "$ETC/domaines"
@@ -174,18 +203,7 @@ uid=$(id -u "$U")
 sed -e "s/@UID@/$uid/g" -e "s/@RELAIS@/$RELAIS/g" "$ICI/sortie.nft" > "$ETC/sortie.nft"; chmod 0644 "$ETC/sortie.nft"
 install -o root -g root -m 0644 "$ICI/hermes-portail-sortie.service" /etc/systemd/system/hermes-portail-sortie.service
 sed "s/@RELAIS@/$RELAIS/g" "$ICI/hermes-portail-filtre.service" > /etc/systemd/system/hermes-portail-filtre.service; chmod 0644 /etc/systemd/system/hermes-portail-filtre.service
-# l'unité d'un passage : même PATH que le Hermes principal (son Node et son npm à lui)
-node_bin=$(ls -d "$HH"/tools/node-*/bin 2>/dev/null | sort -V | tail -1)
-npm_bin=$(ls -d "$HH"/tools/npm-*/bin 2>/dev/null | sort -V | tail -1)
-# 0.102.0 (relecture de sécurité) : ces deux chemins viennent du dossier de l'agent et entrent dans une unité systemd écrite par root :
-# un nom de dossier piégé (saut de ligne, « # », « & ») y glissait des lignes (User=root, ExecStartPre=+…). Lettres, chiffres, . _ - seulement.
-for d in "$node_bin" "$npm_bin"; do
-  [ -z "$d" ] || { [[ "$d" == "$HH"/tools/* ]] && [[ "${d#"$HH"/tools/}" =~ ^(node|npm)-[A-Za-z0-9._-]+/bin$ ]]; } \
-    || { echo "Refus : nom de dossier inattendu sous $HH/tools : je n'écris pas l'unité. Regarde ce dossier avant de relancer."; exit 1; }
-done
-chemin="${node_bin:+$node_bin:}${npm_bin:+$npm_bin:}$HH/hermes-agent/node_modules/.bin:$H/.local/bin:/usr/local/bin:/usr/bin:/bin"
-sed -e "s#@PATH@#$chemin#" -e "s/@RELAIS@/$RELAIS/g" "$ICI/hermes-portail-essai.service" > /etc/systemd/system/hermes-portail-essai.service
-chmod 0644 /etc/systemd/system/hermes-portail-essai.service
+unite_passage   # l'unité d'un passage : même PATH que le Hermes principal (son Node et son npm à lui)
 install -d -o root -g root -m 0700 "$VAR/essais"
 # le CRA de la semaine (25/11/2026) : la minuterie ne fait rien sans /etc/hermes-portail/cra.conf (posé sur le serveur, jamais dans le dépôt)
 install -o root -g root -m 0644 "$ICI/hermes-portail-cra.service" /etc/systemd/system/hermes-portail-cra.service

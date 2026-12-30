@@ -1,5 +1,23 @@
 # Demandes au serveur en attente
 
+**À ENVOYER DÈS LA FUSION (30/12/2026) : demande nᵒ 49, Hermes attend au lieu d'échouer (0.219.0), jeton d'un an, place sur le disque.**
+Accords reçus : le jeton d'un an déjà sur le serveur pour Hermes, et les deux suppressions de l'étape 5. Une étape qui échoue : son retour arrière, et le dire.
+- Quand : pas dans l'heure qui précède une routine (Réveil 13 h 15 et 18 h 15, Veille 7 h 40, note de télétravail le 31/12, CRA du vendredi midi) ; aucun passage d'Hermes en cours.
+- Avant : révisions de `/opt/rd` et `/root/rd` notées ; `git -C /root/rd status --porcelain` vide ; `df -h /` ; `sudo hermes-portail etat`.
+- 1, JARVIS 0.219.0 : `sudo -u jarvis git -C /opt/rd pull --ff-only && systemctl restart jarvis`. Contrôle : version servie, journal sans erreur.
+- 2, `/root/rd` : `git fetch origin main` ; `git diff --quiet HEAD origin/main -- jarvis-os/nod` (un écart : s'arrêter là et le dire) ; `git merge --ff-only origin/main`. Aucun kit d'OpenBot lancé (demande nᵒ 47 à part).
+- 3, coffre : `bash /root/rd/jarvis-os/coffre/install.sh`. Contrôles : `/etc/needrestart/conf.d/jarvis-coffre.conf` posé et `perl -c` dessus correct ; le service n'a pas été relancé (même PID).
+- 4, Hermes :
+  1. `bash /root/rd/jarvis-os/hermes/portail/install.sh --commande` ; `systemctl cat hermes-portail-essai.service` montre `EnvironmentFile=-/run/hermes-portail-ia.env`.
+  2. Le jeton, sans jamais l'afficher : `/etc/jarvis-ia` (root, 700) ; la seule ligne `CLAUDE_CODE_OAUTH_TOKEN=…` de `/etc/jarvis-secrets/claude-oauth.env` écrite dans `/etc/jarvis-ia/claude.env` (umask 077, root 600, sans guillemets), puis `touch -r` de l'original (sa date sert à l'échéance). L'original reste en place, Panier n'est pas touché.
+  3. `hermes-portail jeton-an oui` ; `hermes-portail etat` doit dire « jeton d'un an, à refaire avant le … » (vers le 20/11/2027) ; `extra_usage: notify` dans `/etc/hermes-portail/config.yaml`.
+- 5, disque : `journalctl --vacuum-size=500M`, suppression de `/root/hermes-portail-avant-1.0.7.tgz`, puis `df -h /`. Rien d'autre.
+- 6, preuve : coffre ouvert, `hermes-portail essai` en lecture seule sur la feuille de temps ; coffre verrouillé, ne pas attendre : `cra-auto` doit seulement dire « en attente » et ne rien compter. **Aucune saisie, aucune validation, aucun ajout ni retrait dans `tentees.txt`** : la semaine du 21/12 repart par « Relancer Hermes » dans JARVIS.
+- Retour arrière : 1, `/opt/rd` à sa révision et redémarrage ; 3, retirer `jarvis-coffre.conf` ; 4, `hermes-portail jeton-an non`, retirer `/etc/jarvis-ia/claude.env`, remettre les trois fichiers de `/var/lib/hermes-portail/avant-commande-<date>` et `systemctl daemon-reload`. L'étape 5 n'a pas de retour.
+- Rendre : résultat de chaque étape et de chaque contrôle, place libre avant et après, tout écart, en réponse finale.
+
+**FAITE (30/12/2026) : demande nᵒ 48, diagnostic d'Hermes en lecture seule.** Connexion Claude d'Hermes finie le 24/12 (30 jours) : les trois passages refusés avant de joindre le portail, rien saisi. Coffre verrouillé depuis le 25/12 à 02:44 UTC (mise à jour automatique, puis needrestart). Disque : 2,9 Go libres.
+
 **PRÊTE, À LANCER (écrite le 30/12/2026 par la tâche quotidienne, qui n'écrit pas au serveur) : demande nᵒ 47, OpenBot 0.97.0.**
 Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière, et le dire.
 - D'abord : noter les comptes rendus des demandes nᵒ 45 et nᵒ 46 sous leurs entrées (absents du dépôt le 30/12 au matin ; JARVIS voit bien le nouveau dépôt d'OpenBot, donc au moins l'étape A de la nᵒ 46 est passée). **Si l'étape B de la nᵒ 46 n'est pas faite** : ne pas chercher la 0.96.9, passer directement à la 0.97.0 ci-dessous (de la 0.89.0, le retour arrière est alors la 0.89.0). Son étape C (Hermes) garde ses dates.
@@ -25,6 +43,7 @@ Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.m
 - Rendre : versions avant et après, résultat de chaque contrôle, tout écart ; le noter sous cette entrée. Compte rendu en réponse finale, sans `send_message`. Effacer les copies d'avant seulement après une semaine sans défaut (Hermes : après un CRA du vendredi réussi).
 
 **ENVOYÉE (26/12/2026, 17 h 52, Paris, à « Serveur JARVIS 6 », modifications à partir de 18 h 45) : demande nᵒ 45, JARVIS 0.218.0, Hermes du portail 1.1.1 et Claude Code 2.1.352.** (La nᵒ 44, JARVIS 0.217.1, a été faite le 24/12 : `e234aec` → `ecd4892`, service actif, journal sans erreur.)
+Compte rendu (lu le 30/12/2026) : A (JARVIS) et C (Claude Code) faites ; **B (Hermes 1.1.1) reportée** : coffre verrouillé et place insuffisante. À remplacer par la 1.1.2 (étape C de la nᵒ 46), après la note de télétravail et le CRA réussis, coffre ouvert et 6 Go libres.
 Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière de l'étape, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucune mission, aucun passage d'Hermes en cours.
 - Lectures d'avant : révisions de `/opt/rd` et de `/root/rd` (ne pas avancer `/root/rd` : réservé à `agents-maj`) ; `claude --version` de JARVIS, d'hermes-portail et de Nod ; `sudo hermes-portail etat` ; coffre ouvert ou non ; mémoire et disque libres (il faut 6 Go sur `/home` : copie comprise).

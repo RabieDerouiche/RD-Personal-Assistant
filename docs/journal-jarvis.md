@@ -904,3 +904,9 @@ Le segment 93 du banc mobile vérifie les boutons, le code, l’image et le cas 
 - **Pourquoi** : le dépôt d'OpenBot a changé d'organisation ; JARVIS ne lisait plus ses versions et la carte disait « À jour » (0.89.0) alors que la 0.96.7 était sortie.
 - **Page** (`agCarte`) : une erreur au dernier regard, sans nouveauté connue, donne « Non vérifié » même quand une dernière version est gardée.
 - **Banc** : `seg(164)`, Hermes de la maquette a maintenant une dernière version et une erreur ; vu rouge sur la page d'avant, puis vert.
+
+### 30/12/2026 — v17.30 (0.219.0), CRA de la semaine : « en attente » au lieu d'un échec (Claude)
+
+- **Pourquoi** : la connexion Claude d'Hermes avait expiré et le coffre s'était refermé ; la carte montrait un échec avec des lignes de systemd et « Relancer Hermes », qui ne pouvait pas réussir.
+- **Page** (`craCard`) : compte rendu `attente` sur une semaine confirmée : la carte reste dans « Pour moi », l'étape « Saisie par Hermes » est en cours, la raison et le geste sont écrits (`.cra-attend`) ; ni « Relancer Hermes », ni « pas encore rendu compte ».
+- **Banc** : segment 0.119, état `valide` avec `attente` ; vu rouge sur la page d'avant, puis vert.

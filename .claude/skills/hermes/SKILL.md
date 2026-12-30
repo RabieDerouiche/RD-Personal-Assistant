@@ -48,6 +48,9 @@ JARVIS la signale dès sa sortie (notification et Équipe › « Versions des ag
 
 ## Garde-fous
 
+- « En attente » (30/12/2026, 0.219.0) : la connexion Claude d'Hermes (30 jours) ou le coffre manque ; rien n'est compté, il repart seul.
+  Regarde `sudo hermes-portail etat` avant de croire une « limite » ou un « 429 » (`docs/hermes-portail.md`, « Quand Claude ou le coffre manque »).
+  Jeton d'un an : `hermes-portail jeton-an oui`, seulement si l'usage supplémentaire payant est coupé sur le compte.
 - La clé du coffre ne vit qu'en mémoire (jarvis-coffre) ; il la saisit dans Termius. Jamais d'identifiant du portail par une session.
 - Rien de lourd dans l'heure avant le CRA du vendredi midi ou la note de télétravail du dernier jour du mois.
 - CRA du mois : le 26, ou dès sept jours avant la date limite que JARVIS a lue dans un mail (0.216.0, `--limite`) ; un questionnaire du

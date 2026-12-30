@@ -4,6 +4,7 @@
 #
 #   sudo hermes-portail etat                       (coffre, clé, identifiants, hôtes permis, derniers essais ; aucun secret)
 #   sudo hermes-portail connexion-claude           (Termius : relie son Claude Code à l'abonnement, une fois)
+#   sudo hermes-portail jeton-an <oui|non>         (le jeton d'un an de Claude à la place de la connexion de 30 jours ; oui : usage supplémentaire payant coupé d'abord)
 #   sudo hermes-portail enregistrer                (Termius : identifiant et mot de passe d'un portail, saisis sans affichage)
 #   sudo hermes-portail domaines [ajouter <hôte> | retirer <hôte>]
 #   sudo hermes-portail essai <adresse> [--consigne-fichier <fichier>] [--code-mail "<recherche Gmail>"] [--telecharger <dossier>]   (lecture seule : se connecte, dit ce qu'il voit ; --code-mail : le site envoie son code de connexion par mail ; --telecharger : il peut rapporter UN fichier, une facture en PDF)
@@ -60,7 +61,7 @@ if [ "$SYSTEMD" = 0 ]; then   # banc seulement (pas de systemd) : un faux JARVIS
 fi
 HOTE='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
 
-usage() { sed -n '4,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,3\}//'; exit "${1:-1}"; }
+usage() { sed -n '4,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,3\}//'; exit "${1:-1}"; }
 [ "$(id -u)" = 0 ] || { echo "À lancer en root : sudo hermes-portail ${1:-etat}"; exit 1; }
 id "$U" >/dev/null 2>&1 && [ -x "$H/.local/bin/hermes" ] || { echo "Hermes « portail » n'est pas installé : sudo bash /opt/rd/jarvis-os/hermes/portail/install.sh"; exit 1; }
 terminal() { [ -t 0 ] || { echo "À lancer dans un vrai terminal (Termius) : cette commande demande une saisie."; exit 1; }; }
@@ -76,9 +77,13 @@ ENVIRONNEMENT=(HOME="$H" USER="$U" LOGNAME="$U" LANG=C.UTF-8 HERMES_HOME="$HH" H
 # 0.201.1 — le jeton d'un an de Claude, connecté une fois dans JARVIS (Réglages › IA) et posé par ia-partager dans /etc/jarvis-ia/claude.env
 # (root, 0600) : donné à l'agent seulement quand Hermes est sur Claude, vérifié par sa forme ; sans lui, sa propre connexion, comme avant.
 J_IA=/etc/jarvis-ia/claude.env
-if [ -f "$J_IA" ] && [ ! -L "$J_IA" ] && [ "$(stat -c %u "$J_IA")" = 0 ] && grep -q '^  provider: "claude-' "$ETC/config.yaml" 2>/dev/null; then
+# 30/12/2026 : avec ce jeton, Claude Code ne dit pas les limites du forfait ; « extra_usage: stop » refuse alors toute demande. Il n'est donc donné
+# que si « hermes-portail jeton-an oui » l'a permis (extra_usage: notify), et les vrais passages le reçoivent aussi (lancer_agent, $JETON_RUN).
+JETON_AN=0; JETON_RUN=/run/hermes-portail-ia.env
+if [ -f "$J_IA" ] && [ ! -L "$J_IA" ] && [ "$(stat -c %u "$J_IA")" = 0 ] && grep -q '^  provider: "claude-' "$ETC/config.yaml" 2>/dev/null \
+  && grep -qE '^ +extra_usage: notify$' "$ETC/config.yaml"; then
   J_V="$(sed -n 's/^CLAUDE_CODE_OAUTH_TOKEN=\(sk-ant-oat[0-9][0-9]-[A-Za-z0-9_-]\{20,300\}\)$/\1/p' "$J_IA" | head -1)"
-  [ -z "$J_V" ] || ENVIRONNEMENT+=(CLAUDE_CODE_OAUTH_TOKEN="$J_V"); unset J_V
+  [ -z "$J_V" ] || { ENVIRONNEMENT+=(CLAUDE_CODE_OAUTH_TOKEN="$J_V"); JETON_AN=1; }; unset J_V
 fi
 comme_portail() { (cd "$H" && runuser -u "$U" -- env -i "${ENVIRONNEMENT[@]}" PATH="$(chemin_hermes)" TERM="${TERM:-xterm}" "$@") 7>&-; }   # 7 : le verrou des passages, jamais donné à l'agent
 
@@ -239,6 +244,10 @@ guetter_code() {  # guetter_code <recherche Gmail> : à lancer en arrière-plan
 
 # Un passage : la question, puis l'arrêt propre de la passerelle qu'Hermes a lancée pour lui. Tuée par un signal, elle
 # se note « en marche » et le passage suivant l'attend jusqu'à l'échéance (« Gateway starting: deadline », vu au banc).
+jeton_pour_passage() {   # le jeton d'un an pour l'unité d'un passage : en mémoire (/run), à root seul, retiré dès la fin du passage
+  local v; rm -f "$JETON_RUN"; [ "$JETON_AN" = 1 ] || return 0
+  for v in "${ENVIRONNEMENT[@]}"; do [[ "$v" != CLAUDE_CODE_OAUTH_TOKEN=* ]] || (umask 077; printf '%s\n' "$v" > "$JETON_RUN"); done
+}
 PASSAGE='"$0" chat -Q --oneshot --max-turns 40 -s portail --query-file "$1"; rc=$?; "$0" gateway stop >/dev/null 2>&1; exit $rc'
 lancer_agent() {   # lancer_agent <fichier de consigne> <fichier de sortie> : un passage sans personne, enfermé
   local consigne=$1 sortie=$2 rc debut_passage
@@ -251,7 +260,9 @@ lancer_agent() {   # lancer_agent <fichier de consigne> <fichier de sortie> : un
     # l'unité hermes-portail-essai (posée par install.sh) lit $H/.consigne et écrit $VAR/essais/courant.txt
     : > "$VAR/essais/courant.txt"; chmod 0600 "$VAR/essais/courant.txt"
     systemctl reset-failed hermes-portail-essai.service 2>/dev/null
+    jeton_pour_passage
     systemctl start hermes-portail-essai.service 2> "$VAR/essais/.lancement"
+    rm -f "$JETON_RUN"
     rc=$(systemctl show -p ExecMainStatus --value hermes-portail-essai.service 2>/dev/null); rc=${rc:-1}
     [ "$(systemctl show -p Result --value hermes-portail-essai.service 2>/dev/null)" = success ] || [ "$rc" != 0 ] || rc=1
     cat "$VAR/essais/courant.txt" > "$sortie"
@@ -297,6 +308,73 @@ limite_planifier() {   # limite_planifier <tâche> <clé> <unité> : 0 = une rel
 oter_ligne() {   # oter_ligne <fichier> <ligne exacte> : la tentative coupée par la limite n'est plus comptée
   local tmp; tmp=$(mktemp); chmod 0600 "$tmp"; grep -vxF -- "$2" "$1" > "$tmp"; cat "$tmp" > "$1"; rm -f "$tmp"
 }
+# ---- 30/12/2026 : prêt, ou en attente. Le CRA de la semaine du 21/12 a échoué trois fois : la connexion Claude de cet utilisateur, valable
+# 30 jours, avait expiré la veille, et le coffre s'était refermé (services relancés par une mise à jour du système) ; chaque échec usait un oui.
+# Avant de noter une tentative, chaque minuterie passe donc par « pret » : Claude relié, clé du coffre en mémoire vive (ou reprise du coffre
+# ouvert). Sinon rien n'est tenté ni compté, un avis part une fois par jour et par cause, et la tâche part seule dès que c'est rétabli.
+CREDS="$H/.claude/.credentials.json"
+sur_claude() {   # la politique d'Hermes est sur l'abonnement Claude (banc : HERMES_BANC_CLAUDE=1 éprouve ce contrôle avec le faux modèle)
+  [ "$SYSTEMD" = 0 ] && [ -n "${HERMES_BANC_CLAUDE:-}" ] && return 0
+  grep -q '^  provider: "claude-' "$ETC/config.yaml" 2>/dev/null
+}
+fin_connexion() {   # la fin (epoch) de ce qui sert vraiment : le jeton d'un an (365 jours après la date de son fichier, copié avec « cp -p »), sinon sa connexion
+  if [ "$JETON_AN" = 1 ]; then echo $(( $(stat -c %Y "$J_IA") + 365 * 86400 )); else claude_echeance; fi
+}
+claude_echeance() {   # « absente », « inconnue » ou la fin (epoch) de sa connexion ; lu sous le nom de l'agent, jamais par root ; aucun jeton affiché
+  (cd / && runuser -u "$U" -- head -c 65536 "$CREDS" 2>/dev/null) | python3 -I -c '
+import json, sys
+try: o = json.loads(sys.stdin.read())["claudeAiOauth"]
+except Exception: o = None
+if not isinstance(o, dict) or not o.get("refreshToken"): print("absente"); sys.exit()
+e = o.get("refreshTokenExpiresAt")
+print(int(e / 1000) if isinstance(e, (int, float)) and not isinstance(e, bool) and e > 1e12 else "inconnue")'
+}
+claude_empreinte() { { (cd / && runuser -u "$U" -- stat -c '%Y-%s' "$CREDS") 2>/dev/null || echo rien; stat -c '%Y-%s' "$J_IA" 2>/dev/null || echo rien; echo "$JETON_AN"; } | paste -sd_ -; }
+claude_relie() {   # 0 : une connexion qui peut servir. Refusée au dernier passage : non, tant qu'elle n'a pas changé (nouvel essai après 4 heures)
+  sur_claude || return 0
+  local f q e
+  if [ -s "$LIM/connexion.txt" ]; then
+    read -r q e < "$LIM/connexion.txt"
+    [ "$e" = "$(claude_empreinte)" ] && [ $(( $(date +%s) - ${q:-0} )) -lt 14400 ] && return 1
+  fi
+  [ "$JETON_AN" = 1 ] && return 0
+  f=$(claude_echeance); case "$f" in absente) return 1 ;; inconnue) return 0 ;; *) [ "$f" -gt $(( $(date +%s) + 600 )) ] ;; esac
+}
+avis_une_fois() {   # avis_une_fois <cause> <marque> <titre> <texte> : une notification par cause et par marque (le jour, l'échéance…)
+  install -d -o root -g root -m 0700 "$LIM"
+  [ "$(cat "$LIM/avis-$1.txt" 2>/dev/null)" = "$2" ] && return 0
+  python3 -I "$LIB/limite.py" aviser --cle "portail-$1" --titre "$3" --texte "$4" > /dev/null 2>&1 && { echo "$2" > "$LIM/avis-$1.txt"; chmod 0600 "$LIM/avis-$1.txt"; }
+}
+RELIER="Dans Termius : sudo hermes-portail connexion-claude"
+[ "$JETON_AN" = 0 ] || RELIER="Dans JARVIS : Réglages › IA › Claude › Connecter"
+PAS_PRET=""
+pret() {   # 0 : un passage peut partir ; 1 : PAS_PRET dit pourquoi, l'avis du jour est posé, rien n'est compté
+  local jour; jour=$(TZ=Europe/Paris date +%F); PAS_PRET=""
+  if ! claude_relie; then
+    PAS_PRET="En attente : la connexion d’Hermes à ton abonnement Claude est tombée. $RELIER. Rien d’autre à faire : il repart seul ensuite."
+    avis_une_fois claude "$jour" "Hermes attend : Claude à reconnecter" "$PAS_PRET"
+  elif ! cle > /dev/null 2>&1 && { coffre_etat; [ $? = 3 ]; }; then   # un autre défaut (pas installé, aucun identifiant) : le passage le dit, comme avant
+    PAS_PRET="En attente : le coffre est verrouillé. Ouvre-le par la carte « Coffre » de JARVIS (ou, dans Termius : sudo jarvis-coffre ouvrir). Rien d’autre à faire : Hermes repart seul ensuite."
+    avis_une_fois coffre "$jour" "Hermes attend : coffre à ouvrir" "$PAS_PRET"
+  fi
+  [ -z "$PAS_PRET" ] || { echo "$PAS_PRET"; return 1; }
+}
+connexion_refusee() {   # connexion_refusee <début> : 0 si le passage a été refusé faute de connexion Claude SANS avoir joint le portail (rien à compter)
+  sur_claude && [ "$(limite_verdict "$1")" = connexion ] || return 1
+  install -d -o root -g root -m 0700 "$LIM"; echo "$(date +%s) $(claude_empreinte)" > "$LIM/connexion.txt"; chmod 0600 "$LIM/connexion.txt"
+  pret || true
+}
+veiller() {   # une fois par heure au plus : le coffre refermé, ou la connexion Claude qui finit dans la semaine, dits AVANT d'en avoir besoin
+  [ -n "$(find "$LIM/veille.txt" -mmin -60 2>/dev/null)" ] && return 0
+  install -d -o root -g root -m 0700 "$LIM"; date +%s > "$LIM/veille.txt"
+  pret > /dev/null || return 0
+  sur_claude || return 0
+  local f j; f=$(fin_connexion); [[ "$f" =~ ^[0-9]+$ ]] || return 0
+  j=$(( (f - $(date +%s)) / 86400 )); [ "$j" -lt 7 ] || return 0
+  avis_une_fois echeance "$f $([ "$j" -lt 2 ] && echo 2 || echo 7)" "Hermes : Claude à reconnecter avant le $(TZ=Europe/Paris date -d "@$f" +%d/%m)" \
+    "Sa connexion finit le $(TZ=Europe/Paris date -d "@$f" '+%d/%m à %H h %M') ; après, plus de CRA ni de note de frais. $RELIER"
+}
+notes_en_attente() { install -d -o root -g root -m 0700 "$LIM"; : > "$LIM/notes-attendent"; }   # cra-auto (5 minutes) relance les notes dès que c'est rétabli
 LIMITE_DEUX="Coupé deux fois par la limite du forfait Claude, avant tout contact avec le portail : rien saisi. À relancer à la main."
 LIMITE_APRES="Coupé par la limite du forfait Claude après avoir commencé sur le portail (ou sans preuve du contraire) : vérifie le portail avant de relancer à la main ; pas de relance automatique."
 
@@ -447,6 +525,10 @@ ndf_creer() {   # ndf_creer <sorte> <mois> : la création réelle (une seule foi
   res=$(propre < "$out" | sed -nE 's/^[[:space:]*•-]*R[ée]sultat[[:space:]]*:[[:space:]]*(.+)$/\1/p' | tail -1 | tr '[:upper:]' '[:lower:]')
   case "$res" in *"déjà présente"*|*"deja presente"*) res=deja ;; *"rien créé"*|*"rien cree"*) res=echec ;; *"créée"*|*"creee"*) res=creee ;; *) res=echec ;; esac
   if [ "$res" = echec ]; then   # 26/11/2026 : coupée par la limite avant tout contact avec le portail → reprise par ndf-auto après la levée
+    if connexion_refusee "$debut_creer"; then   # Claude a refusé la connexion, portail jamais joint : pas compté, ndf-auto reprend
+      oter_ligne "$NDF/tentees.txt" "$tent"; [ "$(cat "$D/etat" 2>/dev/null)" = auto ] && { echo auto_limite > "$D/etat"; chmod 0600 "$D/etat"; }
+      echo "Résultat note : limite"; return 5
+    fi
     case "$(limite_verdict "$debut_creer")" in
       avant)
         if limite_planifier ndf "$s $m $emp" hermes-portail-ndf.service; then
@@ -635,6 +717,7 @@ signe_texte() {   # signe_texte <sortie du passage> <hôte du portail> : ce qu'H
 import re, sys
 src, hote = sys.argv[1:3]
 lignes = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", l).strip() for l in open(src, encoding="utf-8", errors="replace")]
+if "-- systemd :" in lignes: lignes = lignes[:lignes.index("-- systemd :")]   # 30/12/2026 : le bruit de systemd cachait la vraie erreur
 corps = [l for l in lignes if l and not l.startswith(("==", "(gardé", "Notes gardées", "session_id", "-- systemd", "MODE ")) and not re.match(r"^[-*•\s]*(Appris|R[ée]sultat|Connexion|Page d.arriv[ée]e)\s*:", l)]
 t = " ".join(corps)
 t = re.sub(r"\bhttps?://\S+", "(adresse)", t, flags=re.I); t = re.sub(r"\S+@\S+\.\S+", "(adresse)", t)
@@ -664,7 +747,11 @@ case "$commande" in
       if [ -s "$RAM/vault.key" ]; then echo "Identifiants enregistrés (jamais leur mot de passe) :"; comme_portail hermes vault list 2>&1 | propre | grep -E 'vault_|Vault' | head -12
       else echo "Identifiants enregistrés : oui (liste lisible une fois la clé en mémoire)"; fi
     else echo "Identifiants enregistrés : aucun"; fi
-    if comme_portail "$H/.local/lib/claude-code/node_modules/.bin/claude" auth status 2>/dev/null | grep -qi '"loggedIn": *true\|logged in'; then echo "Claude : relié à l'abonnement"; else echo "Claude : pas encore relié (sudo hermes-portail connexion-claude)"; fi
+    if comme_portail "$H/.local/lib/claude-code/node_modules/.bin/claude" auth status 2>/dev/null | grep -qi '"loggedIn": *true\|logged in'; then
+      F=$(fin_connexion); [[ "$F" =~ ^[0-9]+$ ]] && F="à refaire avant le $(TZ=Europe/Paris date -d "@$F" '+%d/%m/%Y')" || F="échéance $F"
+      [ "$JETON_AN" = 0 ] || F="jeton d'un an, $F"
+      echo "Claude : relié à l'abonnement ($F)"
+    else echo "Claude : pas encore relié (sudo hermes-portail connexion-claude)"; fi
     echo "Hôtes permis par le relais : $(grep -vE '^\s*(#|$)' "$ETC/domaines" 2>/dev/null | paste -sd' ' -)"
     if [ "$SYSTEMD" = 1 ]; then
       echo "Relais : $(systemctl is-active hermes-portail-filtre 2>/dev/null) ; règles réseau : $(systemctl is-active hermes-portail-sortie 2>/dev/null)"
@@ -692,6 +779,17 @@ case "$commande" in
     echo "Connexion avec ton abonnement Claude (le compte de ton forfait Max)."
     comme_portail "$CL" auth login --claudeai
     echo; comme_portail "$CL" auth status || true ;;
+  jeton-an)
+    # Le jeton d'un an de Claude ($J_IA) à la place de la connexion de 30 jours. « oui » passe extra_usage de « stop » à « notify » : avec ce jeton,
+    # le plugin ne peut pas lire les limites et « stop » refuserait tout. À n'activer que si l'usage supplémentaire payant est coupé sur le compte.
+    case "${1:-}" in
+      oui) [ -f "$J_IA" ] && [ ! -L "$J_IA" ] && [ "$(stat -c '%u %a' "$J_IA")" = '0 600' ] && grep -qE '^CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat[0-9]{2}-[A-Za-z0-9_-]{20,300}$' "$J_IA" \
+             || { echo "Pas de jeton d'un an dans $J_IA (root, 600) : rien changé."; exit 1; }
+           sed -i -E 's/^( +extra_usage:) stop$/\1 notify/' "$ETC/config.yaml"; : > "$ETC/jeton-an" ;;
+      non) sed -i -E 's/^( +extra_usage:) notify$/\1 stop/' "$ETC/config.yaml"; rm -f "$ETC/jeton-an" ;;
+      *) usage ;;
+    esac
+    rm -f "$LIM/connexion.txt"; echo "Jeton d'un an : $1 ($(grep -oE 'extra_usage: [a-z]+' "$ETC/config.yaml"))."; exit 0 ;;
   enregistrer)
     [ $# = 0 ] || usage
     terminal
@@ -1023,6 +1121,7 @@ print("LE24 " + debut.isoformat()); print("LIBELLE " + ["janvier", "février", "
 import json, os, re, sys, time
 src, dest, mois, res, fin = sys.argv[1:6]
 lignes = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", l).strip() for l in open(src, encoding="utf-8", errors="replace")]
+if "-- systemd :" in lignes: lignes = lignes[:lignes.index("-- systemd :")]   # 30/12/2026 : le bruit de systemd cachait la vraie erreur
 corps = [l for l in lignes if l and not l.startswith(("==", "(gardé", "Notes gardées", "Résultat", "session_id", "Fin de mission")) and not re.match(r"^[-*•]?\s*Appris\s*:", l)]
 tmp = dest + ".tmp"
 fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
@@ -1043,6 +1142,10 @@ os.replace(tmp, dest)
     [ -n "$adresse" ] || { echo "cra.conf sans adresse."; exit 1; }
     install -d -o root -g root -m 0700 "$VAR/cra"; touch "$VAR/cra/soumises.txt" "$VAR/cra/tentees.txt"; chmod 0600 "$VAR/cra/soumises.txt" "$VAR/cra/tentees.txt"
     exec 9> "$VAR/cra/.verrou"; flock -n 9 || exit 0
+    veiller
+    if [ -e "$LIM/notes-attendent" ] && pret > /dev/null; then   # une note attendait Claude ou le coffre : rétabli, sa minuterie repart
+      rm -f "$LIM/notes-attendent"; [ "$SYSTEMD" = 0 ] || systemctl start --no-block hermes-portail-teletravail.service
+    fi
     limite_attente && exit 0   # 26/11/2026 : la limite du forfait tient encore : rien tenté avant sa levée
     aujourdhui=$(TZ=Europe/Paris date +%F); [ "$SYSTEMD" = 0 ] && [ -n "${HERMES_BANC_AUJOURDHUI:-}" ] && aujourdhui=$HERMES_BANC_AUJOURDHUI
     choix=$(python3 -I -c '
@@ -1074,12 +1177,32 @@ for lundi in sorted(sem.keys() if isinstance(sem, dict) else []):
 ' "$donnees/jours.json" "$VAR/cra/tentees.txt" "$VAR/cra/soumises.txt" "$aujourdhui")
     [ -n "$choix" ] || exit 0
     cle_essai=$(sed -n 1p <<< "$choix"); semaine=$(sed -n 2p <<< "$choix"); jours=$(sed -n 3p <<< "$choix")
+    cra_attente() {   # le compte rendu « attente » : la semaine reste confirmée dans JARVIS, la carte dit ce qui bloque ; écrit une fois par cause
+      groupe=$(id -gn "$JARVIS_U" 2>/dev/null) || groupe=root
+      install -d -o root -g "$groupe" -m 0750 "$RETOURS"; chown root:"$groupe" "$RETOURS"; chmod 0750 "$RETOURS"
+      python3 -I -c '
+import json, os, sys, time
+dest, semaine, texte = sys.argv[1:4]
+try:
+    a = json.load(open(dest))
+    if a.get("resultat") == "attente" and a.get("texte") == texte: sys.exit(0)
+except (OSError, ValueError, AttributeError): pass
+fd = os.open(dest + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+os.write(fd, json.dumps({"semaine": semaine, "resultat": "attente", "texte": texte, "premiere": False, "at": int(time.time() * 1000)}, ensure_ascii=False).encode()); os.close(fd)
+os.replace(dest + ".tmp", dest)
+' "$RETOURS/cra-$semaine.json" "$semaine" "$PAS_PRET"
+      chown root:"$groupe" "$RETOURS/cra-$semaine.json"; chmod 0640 "$RETOURS/cra-$semaine.json"
+    }
+    pret || { cra_attente; exit 0; }
     echo "$cle_essai" >> "$VAR/cra/tentees.txt"   # une tentative par oui, notée avant le passage
     premiere=false; grep -q ' soumise$' "$VAR/cra/soumises.txt" || premiere=true
     out=$(mktemp); chmod 0600 "$out"
     debut_cra=$(date +%s); limite_txt=""
     "$0" cra "$adresse" --semaine "$semaine" --jours "$jours" > "$out" 2>&1
     res=$(sed -n 's/^Résultat CRA : //p' "$out" | tail -1); res=${res%% *}; res=${res:-echec}
+    if [ "$res" = echec ] && connexion_refusee "$debut_cra"; then   # Claude a refusé la connexion avant tout contact avec le portail : pas compté
+      oter_ligne "$VAR/cra/tentees.txt" "$cle_essai"; cra_attente; cat "$out"; rm -f "$out"; exit 0
+    fi
     case "$res" in soumise|deja|rien) ;; *)   # 26/11/2026 : coupé par la limite du forfait avant toute saisie → la semaine repart une fois après la levée
       case "$(limite_verdict "$debut_cra")" in
         avant) if limite_planifier cra "$cle_essai" hermes-portail-cra.service; then
@@ -1097,6 +1220,7 @@ for lundi in sorted(sem.keys() if isinstance(sem, dict) else []):
 import json, os, re, sys, time
 src, dest, semaine, res, premiere, limite = sys.argv[1:7]
 lignes = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", l).strip() for l in open(src, encoding="utf-8", errors="replace")]
+if "-- systemd :" in lignes: lignes = lignes[:lignes.index("-- systemd :")]   # 30/12/2026 : le bruit de systemd cachait la vraie erreur
 corps = [l for l in lignes if l and not l.startswith(("==", "(gardé", "Notes gardées", "Résultat CRA", "session_id")) and not re.match(r"^[-*•]?\s*Appris\s*:", l)]
 refus = [l for l in lignes if l.startswith("Refus") or "verrouillé" in l]
 def propre_texte(t, n=650):
@@ -1206,6 +1330,7 @@ dire(" ; ".join(raisons) + ".")
       exit 0
     fi
     cle_essai=$(sed -n 1p <<< "$choix"); mois=$(sed -n 2p <<< "$choix"); conges=$(sed -n 3p <<< "$choix"); feries=$(sed -n 4p <<< "$choix"); limite_mois=$(sed -n 5p <<< "$choix")
+    pret || exit 0
     premiere=false; [ -s "$VAR/cra/mois-tentes.txt" ] || premiere=true   # le premier mois fait par la minuterie : il vérifie sur le portail
     echo "$cle_essai" >> "$VAR/cra/mois-tentes.txt"   # une tentative par oui, notée avant le passage
     out=$(mktemp); chmod 0600 "$out"
@@ -1213,6 +1338,7 @@ dire(" ; ".join(raisons) + ".")
     "$0" cra-mois "$adresse" --mois "$mois" --conges "$conges" --feries "$feries" ${limite_mois:+--limite "$limite_mois"} --par-la-minuterie > "$out" 2>&1
     res=$(sed -n 's/^Résultat CRA du mois : //p' "$out" | tail -1); res=${res%% *}; res=${res:-echec}
     fin=$(sed -n 's/^Fin de mission lue : //p' "$out" | tail -1); [[ "$fin" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fin=""
+    if [ "$res" = echec ] && connexion_refusee "$debut_mois"; then oter_ligne "$VAR/cra/mois-tentes.txt" "$cle_essai"; cat "$out"; rm -f "$out"; exit 0; fi
     # 0.216.0 : bloqué par un questionnaire du portail : ce oui n'est pas usé, nouvel essai toutes les quatre heures ; l'avis part une fois
     deja_bloque=0
     if [ "$res" = bloque ]; then
@@ -1237,6 +1363,7 @@ dire(" ; ".join(raisons) + ".")
 import json, os, re, sys, time
 src, dest, mois, res, fin, premiere, limite = sys.argv[1:8]
 lignes = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", l).strip() for l in open(src, encoding="utf-8", errors="replace")]
+if "-- systemd :" in lignes: lignes = lignes[:lignes.index("-- systemd :")]   # 30/12/2026 : le bruit de systemd cachait la vraie erreur
 corps = [l for l in lignes if l and not l.startswith(("==", "(gardé", "Notes gardées", "Résultat", "session_id", "Fin de mission")) and not re.match(r"^[-*•]?\s*Appris\s*:", l)]
 refus = [l for l in lignes if l.startswith("Refus") or "verrouillé" in l]
 def propre_texte(t, n=650):
@@ -1365,6 +1492,7 @@ os.replace(tmp, dest)
          exit 0 ;;
     esac
     [[ "$mois" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] && [[ "$emp" =~ ^[0-9a-f]{64}$ ]] || { echo "CRA signé : choix illisible."; exit 1; }
+    pret || exit 0
     out=$(mktemp); chmod 0600 "$out"; debut_signe=$(date +%s); limite_txt=""; premiere=false
     if [ "$quoi" = BLANC ]; then
       cle_essai="blanc $mois $emp"; reel=false
@@ -1381,6 +1509,7 @@ os.replace(tmp, dest)
     if [ "$res" = coffre ]; then   # jarvis-coffre verrouillé (après un redémarrage) : pas compté, rien dit à JARVIS ; au quart d'heure suivant
       oter_ligne "$SIGNE/tentes.txt" "$cle_essai"; [ -z "${INVOCATION_ID:-}" ] && cat "$out"; rm -f "$out"; exit 0
     fi
+    if [ "$res" = echec ] && connexion_refusee "$debut_signe"; then oter_ligne "$SIGNE/tentes.txt" "$cle_essai"; cat "$out"; rm -f "$out"; exit 0; fi
     texte=$(sed -n 's/^Texte CRA signé : //p' "$out" | tail -1)
     if [ "$reel" = false ]; then case "$res" in blanc) etat=pret ;; deja) etat=deja ;; introuvable) etat=introuvable ;; *) etat=echec ;; esac
     else case "$res" in depose) etat=depose ;; deja) etat=deja ;; *) etat=echec ;; esac; fi
@@ -1573,17 +1702,26 @@ PY
     [ -f "$ETC/teletravail.conf" ] || exit 0
     aujourdhui=$(TZ=Europe/Paris date +%F); heure=$(TZ=Europe/Paris date +%H%M)
     if [ "$SYSTEMD" = 0 ] && [ -n "${HERMES_BANC_AUJOURDHUI:-}" ]; then aujourdhui=$HERMES_BANC_AUJOURDHUI; heure=1300; fi
-    [ "$(date -d "$aujourdhui + 1 day" +%d)" = 01 ] && [ $((10#$heure)) -ge 1200 ] || exit 0
-    mois=${aujourdhui:0:7}
+    attente="$VAR/teletravail/en-attente.txt"; mois=${aujourdhui:0:7}
+    if [ "$(date -d "$aujourdhui + 1 day" +%d)" = 01 ] && [ $((10#$heure)) -ge 1200 ]; then :
+    else   # 30/12/2026 : la note du mois d'avant attendait Claude ou le coffre : reprise jusqu'au 5
+      [ "$(cat "$attente" 2>/dev/null)" = "$(date -d "$aujourdhui - 10 days" +%Y-%m)" ] && [ $((10#${aujourdhui:8:2})) -le 5 ] || exit 0
+      mois=$(cat "$attente")
+    fi
     install -d -o root -g root -m 0700 "$VAR/teletravail"; touch "$VAR/teletravail/tentes.txt"; chmod 0600 "$VAR/teletravail/tentes.txt"
     exec 9> "$VAR/teletravail/.verrou"; flock -n 9 || exit 0
     grep -qx "$mois" "$VAR/teletravail/tentes.txt" && exit 0
     limite_attente && exit 0   # 26/11/2026 : la limite du forfait tient encore : rien tenté avant sa levée
+    pret || { echo "$mois" > "$attente"; notes_en_attente; exit 0; }
+    rm -f "$attente"
     echo "$mois" >> "$VAR/teletravail/tentes.txt"
     out=$(mktemp); chmod 0600 "$out"
     debut_tt=$(date +%s); limite_txt=""
     "$0" teletravail --mois "$mois" > "$out" 2>&1
     res=$(sed -n 's/^Résultat télétravail : //p' "$out" | tail -1); res=${res%% *}; res=${res:-echec}
+    if [ "$res" != blanc ] && [ "$res" != prete ] && connexion_refusee "$debut_tt"; then
+      oter_ligne "$VAR/teletravail/tentes.txt" "$mois"; echo "$mois" > "$attente"; notes_en_attente; cat "$out"; rm -f "$out"; exit 0
+    fi
     case "$res" in blanc|prete) ;; *)   # 26/11/2026 : coupée par la limite avant tout contact avec le portail → repart une fois après la levée
       case "$(limite_verdict "$debut_tt")" in
         avant) if limite_planifier teletravail "$mois" hermes-portail-teletravail.service; then
@@ -1602,6 +1740,7 @@ jours = None
 try: jours = json.load(open(resultat)).get("jours_tt")
 except (OSError, ValueError): pass
 lignes = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", l).strip() for l in open(src, encoding="utf-8", errors="replace")]
+if "-- systemd :" in lignes: lignes = lignes[:lignes.index("-- systemd :")]   # 30/12/2026 : le bruit de systemd cachait la vraie erreur
 raisons = [l for l in lignes if l.startswith(("Arrêt", "Refus"))][:4]
 texte = limite if limite else " ".join(raisons) if raisons else {"blanc": "Note préparée, dépense remplie puis annulée sur le portail.", "prete": "Note préparée, dépense pas essayée."}.get(res, "Le passage n’a pas abouti : voir le journal du serveur.")
 tmp = dest + ".tmp"
@@ -1719,6 +1858,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
       grep -qE "^$s $mois " "$NDF/creees.txt" 2>/dev/null && continue
       j=$(sed -n 's/^jour=//p' "$ETC/note-$s.conf" | head -1); j=${j:-1}
       [ "$jour" -ge "$((10#$j))" ] || continue
+      pret || { notes_en_attente; break; }
       out=$(mktemp); chmod 0600 "$out"
       debut_note=$(date +%s)
       "$0" note "$s" --mois "$mois" > "$out" 2>&1; rc=$?
@@ -1726,6 +1866,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
       # notes de frais n'est pas comptée comme tentée : elle repart une fois après la levée. Une création coupée (code 5) est reprise
       # par ndf-auto ; une création en échec (code 4) a déjà son compte rendu (ndf_creer). Coupée après, ou une seconde fois :
       # comptée, et son compte rendu le dit.
+      if [ $rc != 0 ] && [ $rc != 5 ] && [ $rc != 6 ] && connexion_refusee "$debut_note"; then notes_en_attente; cat "$out"; rm -f "$out"; break; fi
       if [ $rc != 0 ] && [ $rc != 2 ] && [ $rc != 3 ] && [ $rc != 4 ] && [ $rc != 5 ] && [ $rc != 6 ]; then
         case "$(limite_verdict "$debut_note")" in
           avant) if limite_planifier note "$s $mois" hermes-portail-teletravail.service; then cat "$out"; rm -f "$out"; continue; fi
@@ -1750,6 +1891,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
       e=$(cat "$d/etat")
       if [ "$e" = auto_limite ]; then   # 26/11/2026 : une sorte déjà validée une fois, sa création coupée par la limite avant tout contact
         ndf_validee_une_fois "$s" || continue
+        pret || exit 0
         echo "== Note $s de $m (sorte déjà validée), coupée par la limite du forfait : reprise de la création"
         echo auto > "$d/etat"; ndf_creer "$s" "$m"; continue
       fi
@@ -1762,6 +1904,7 @@ fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 
       fi
       emp=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["empreinte"])' "$d/prepare.json" 2>/dev/null) || continue
       ndf_oui "$s" "$m" "$emp" || continue
+      grep -qxF -- "$s $m $emp $(ndf_oui_heure "$s" "$m")" "$NDF/tentees.txt" 2>/dev/null || pret || exit 0   # déjà tentée pour ce oui : ndf_creer le dit
       echo "== Son oui dans JARVIS pour la note $s de $m : création réelle"
       ndf_creer "$s" "$m"
     done

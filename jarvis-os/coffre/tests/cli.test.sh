@@ -130,5 +130,11 @@ client_strict() { ! "$NODE" "$T/lib/client.mjs" --prise "$T/p/admin.sock" ouvrir
 verif "client : refuse tout argument en trop (aucune place pour un secret)" client_strict
 chmod 666 "$T/lib/client.mjs"; bash "$CLI" etat > "$T/droits.ecran" 2>&1
 verif "client modifiable par un autre que root : la commande refuse de lui confier une saisie" vu droits 'modifiable par un autre que root'
+# 30/12/2026 : une mise à jour automatique du système avait relancé, donc refermé, le coffre. Le réglage posé par install.sh est lu comme needrestart le lit (perl).
+regle_needrestart() {
+  local l; l=$(grep -o '\$nrconf{override_rc}{qr([^)]*)} = 0;' "$SRC/install.sh") && [ -n "$l" ] || return 1
+  perl -e 'our %nrconf; eval $ARGV[0]; die $@ if $@; my ($r) = keys %{$nrconf{override_rc}}; exit(("jarvis-coffre.service" =~ /$r/ && $nrconf{override_rc}{$r} == 0 && "jarvis.service" !~ /$r/ && "jarvis-coffre-app.service" !~ /$r/) ? 0 : 1)' "$l"
+}
+verif "install.sh : needrestart ne relance plus jarvis-coffre (et lui seul) après une mise à jour du système" regle_needrestart
 echo; echo "Commande jarvis-coffre : $ok vérifications réussies, $ko en échec."
 [ $ko = 0 ]

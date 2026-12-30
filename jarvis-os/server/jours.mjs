@@ -475,14 +475,14 @@ export function createJours({file, agenda, claude = null, push = async () => [],
       const cle = String(+r.at || 0); if (D.retoursLus[n] === cle) continue;
       D.retoursLus[n] = cle;
       const garder = Object.keys(D.retoursLus).sort().slice(-60); D.retoursLus = Object.fromEntries(garder.map((k) => [k, D.retoursLus[k]]));
-      const res = ['soumise', 'deja', 'rien', 'echec', 'blanc'].includes(r.resultat) ? r.resultat : 'echec', s = S7(l);
+      const res = ['soumise', 'deja', 'rien', 'echec', 'blanc', 'attente'].includes(r.resultat) ? r.resultat : 'echec', s = S7(l);
       s.retour = {resultat: res, texte: TXT(r.texte, 700), premiere: r.premiere === true, at: +r.at || now()};
-      s.etat = res === 'soumise' ? 'soumise' : res === 'deja' ? 'deja' : res === 'blanc' ? s.etat : 'a_la_main';
+      s.etat = res === 'soumise' ? 'soumise' : res === 'deja' ? 'deja' : res === 'blanc' ? s.etat : res === 'attente' ? (s.etat === 'a_la_main' ? 'valide' : s.etat) : 'a_la_main';   /* 0.219.0 : « attente » (Claude à reconnecter, coffre à ouvrir) : son oui est gardé, root repart seul et a déjà prévenu */
       s.historique.push({at: now(), quoi: 'Hermes : ' + res}); noter();
       const L = libelleSemaine(l), url = '/#voir-cra-' + l, tag = 'cra-' + l;
       if (res === 'soumise') await push({title: s.retour.premiere ? 'Première exécution d’Hermes : CRA de la semaine soumis' : 'CRA de la semaine soumis', body: TXT('Semaine ' + L + '. ' + (s.retour.premiere ? 'Vérifie sur le portail ce qu’Hermes a saisi, et corrige si besoin. ' : '') + s.retour.texte, 230), url, tag}).catch(() => {});
       else if (res === 'deja') await push({title: 'CRA de la semaine : déjà soumis', body: TXT('Semaine ' + L + ' : Hermes n’a rien changé. ' + s.retour.texte, 230), url, tag}).catch(() => {});
-      else if (res !== 'blanc') await push({title: 'CRA de la semaine : pas soumis', body: TXT('Semaine ' + L + ' : ' + s.retour.texte + ' À faire à la main.', 230), url, tag}).catch(() => {});
+      else if (res !== 'blanc' && res !== 'attente') await push({title: 'CRA de la semaine : pas soumis', body: TXT('Semaine ' + L + ' : ' + s.retour.texte + ' À faire à la main.', 230), url, tag}).catch(() => {});
     }
   }
 

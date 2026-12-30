@@ -41,6 +41,11 @@ except ImportError:  # Python trop ancien : UTC seulement
 LIMITE = re.compile(
     r"hit your [^\n]{0,40}?limit|usage limit|rate[ _-]?limit|limit reached|\b429\b|too many requests|out of (?:extra )?usage"
     r"|resets?\s+(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|limite d.utilisation", re.I)
+# 30/12/2026 : pas de connexion Claude valable. « no plan limits » arrive avec « HTTP 429 » mais n'est PAS une limite : le plugin n'a pas pu lire les
+# limites, faute de connexion ; pris pour une limite, il promettait une reprise qui échouait à son tour (25/12/2026).
+CONNEXION = re.compile(
+    r"claude code isn.t signed in|claude auth login|returned no plan limits|no claude subscription login|not logged in|please run /login"
+    r"|oauth (?:token|session)[^\n]{0,40}(?:expired|revoked|invalid)|invalid_grant", re.I)
 MOIS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}
 REPRISE = re.compile(
     r"resets?\s+(?:at\s+)?(?:(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?P<day>\d{1,2})(?:st|nd|rd|th)?,?\s*(?:at\s+)?)?"
@@ -201,12 +206,17 @@ def cmd_passage(a):
     """Après chaque passage du Hermes portail : la limite l'a-t-elle coupé, et le portail a-t-il été joint ? (derniere.json, root 600)"""
     t = lire_texte(a.sortie)
     fin = int(a.fin)
-    lim = est_limite(t)
+    connexion = int(a.code) != 0 and bool(CONNEXION.search(t))
+    lim = est_limite(t) and not connexion
     os.makedirs(os.path.dirname(a.vers), mode=0o700, exist_ok=True)
     d = {"at": fin, "debut": int(a.debut), "code": int(a.code), "limite": lim}
     if lim:
         d["reprise"] = reprise_ou_defaut(t, fin)
         d["touche"] = touche(a.journal, hotes_claude(a.claude))
+    if connexion:
+        d["connexion"] = True
+        d["touche"] = touche(a.journal, hotes_claude(a.claude))
+        print("Connexion Claude refusée pendant ce passage.")
     ecrire_json(a.vers, d)
     if lim:
         print("Limite du forfait Claude pendant ce passage : reprise vers le %s (heure de Paris) ; portail %s."
@@ -214,9 +224,12 @@ def cmd_passage(a):
 
 
 def cmd_verdict(a):
-    """avant : coupé par la limite avant d'avoir joint le portail ; apres : coupé après (ou sans preuve) ; non : pas la limite."""
+    """avant : coupé par la limite avant d'avoir joint le portail ; apres : coupé après (ou sans preuve) ; non : pas la limite ;
+    connexion : refusé faute de connexion Claude, le portail prouvé jamais joint."""
     d = lire_json(a.fichier) or {}
-    if not d.get("limite") or int(d.get("at") or 0) < int(a.debut):
+    if d.get("connexion") and d.get("touche") is False and int(d.get("at") or 0) >= int(a.debut):
+        print("connexion")
+    elif not d.get("limite") or int(d.get("at") or 0) < int(a.debut):
         print("non")
     else:
         print("avant" if d.get("touche") is False else "apres")
