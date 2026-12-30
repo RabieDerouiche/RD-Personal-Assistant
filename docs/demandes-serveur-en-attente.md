@@ -1,6 +1,6 @@
 # Demandes au serveur en attente
 
-**À ENVOYER DÈS LA FUSION (30/12/2026) : demande nᵒ 49, Hermes attend au lieu d'échouer (0.219.0), jeton d'un an, place sur le disque.**
+**FAITE (30/12/2026, 11 h 53, Paris) : demande nᵒ 49, Hermes attend au lieu d'échouer (0.219.0), jeton d'un an, place sur le disque.**
 Accords reçus : le jeton d'un an déjà sur le serveur pour Hermes, et les deux suppressions de l'étape 5. Une étape qui échoue : son retour arrière, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Réveil 13 h 15 et 18 h 15, Veille 7 h 40, note de télétravail le 31/12, CRA du vendredi midi) ; aucun passage d'Hermes en cours.
 - Avant : révisions de `/opt/rd` et `/root/rd` notées ; `git -C /root/rd status --porcelain` vide ; `df -h /` ; `sudo hermes-portail etat`.
@@ -15,6 +15,7 @@ Accords reçus : le jeton d'un an déjà sur le serveur pour Hermes, et les deux
 - 6, preuve : coffre ouvert, `hermes-portail essai` en lecture seule sur la feuille de temps ; coffre verrouillé, ne pas attendre : `cra-auto` doit seulement dire « en attente » et ne rien compter. **Aucune saisie, aucune validation, aucun ajout ni retrait dans `tentees.txt`** : la semaine du 21/12 repart par « Relancer Hermes » dans JARVIS.
 - Retour arrière : 1, `/opt/rd` à sa révision et redémarrage ; 3, retirer `jarvis-coffre.conf` ; 4, `hermes-portail jeton-an non`, retirer `/etc/jarvis-ia/claude.env`, remettre les trois fichiers de `/var/lib/hermes-portail/avant-commande-<date>` et `systemctl daemon-reload`. L'étape 5 n'a pas de retour.
 - Rendre : résultat de chaque étape et de chaque contrôle, place libre avant et après, tout écart, en réponse finale.
+- Compte rendu : `/opt/rd` `2cfacd5` → `b82f6c9`, 0.219.0 servie, journal sans erreur ; `/root/rd` resté à `e234aec` ; jarvis-coffre pas relancé, réglage de needrestart posé ; commande d'Hermes posée (copies : `avant-commande-20261230-104734`) ; `etat` dit « jeton d'un an, à refaire avant le 20/11/2027 » ; disque 2,9 → 5,5 Go libres. **Pas prouvé : un vrai passage d'Hermes avec le jeton** (coffre verrouillé). `/root/pose-0.219.0` à effacer après un CRA réussi.
 
 **FAITE (30/12/2026) : demande nᵒ 48, diagnostic d'Hermes en lecture seule.** Connexion Claude d'Hermes finie le 24/12 (30 jours) : les trois passages refusés avant de joindre le portail, rien saisi. Coffre verrouillé depuis le 25/12 à 02:44 UTC (mise à jour automatique, puis needrestart). Disque : 2,9 Go libres.
 
