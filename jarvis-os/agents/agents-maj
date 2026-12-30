@@ -10,6 +10,11 @@
 #     (OB_VERSION, OB_SHA512 ; NOD_VERSION, NOD_COMMIT ; valeur faite de lettres, chiffres et « +/=._- » seulement, puis un commentaire :
 #     « $(…) », « ; », « ` » refusés) et sur des lignes de commentaire (« # » suivi d'une espace : « #include » n'en est pas une) :
 #     sinon rien n'est touché, et le résultat le dit ;
+#   - OpenBot, depuis le 30/12/2026 (sa décision) : aussi les empreintes des quatre scripts lancés en root (RELUS), relues par Claude Code avant la
+#     fusion : une clé des quatre, 64 chiffres hexadécimaux, chaque clé changée remplacée une fois, aucune ajoutée ni retirée. L'installeur du
+#     kit refuse toujours un script dont l'empreinte n'est pas celle-là ;
+#   - OpenBot : sa base est copiée avant (sans l'arrêter, lue sous l'utilisateur openbot ; $DIR/avant, root seul, une seule copie) ; copie
+#     impossible : rien n'est installé. Elle est remise si la nouvelle version a pu démarrer puis a échoué, pas si l'échec est venu avant ;
 #   - la version du kit est au moins celle demandée ; /root/rd sans modification locale ; avance seulement par fast-forward ;
 #   - jamais pendant l'heure de la Veille (6 h 40 - 7 h 50) ni le vendredi de 11 h à 12 h 15 (CRA de midi) ;
 #   - échec de l'installation ou du contrôle : la version d'avant réinstallée depuis le commit d'avant, /root/rd remis, pas de nouvel
@@ -64,6 +69,36 @@ with open(t, 'w', encoding='utf-8') as o: json.dump(j, o, ensure_ascii=False)
 os.chmod(t, 0o644); os.replace(t, f)
 PY
 }
+# la base d'OpenBot : lue et remise SOUS L'UTILISATEUR openbot (root n'ouvre ni n'écrit rien dans son dossier)
+OBDB="$R/var/lib/openbot/.config/OpenBot/openbot.db"; COPIE="$DIR/avant/openbot.db"
+en_openbot() { if [ -n "$SIMU" ]; then "$@"; else (cd / && runuser -u openbot -- "$@"); fi; }
+copier_base() { # copie cohérente (sqlite backup) dans un fichier temporaire d'openbot, rendue à root par la sortie
+  install -d -m 0700 "$DIR/avant" || return 1
+  (umask 077; en_openbot python3 -I -c '
+import os, shutil, sqlite3, sys, tempfile
+d = tempfile.mkdtemp(prefix="agents-maj-", dir="/var/tmp")
+try:
+    f = os.path.join(d, "b")
+    a, b = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True, timeout=60), sqlite3.connect(f)
+    a.backup(b); b.close(); a.close()
+    with open(f, "rb") as i: shutil.copyfileobj(i, sys.stdout.buffer)
+    sys.stdout.buffer.flush()
+finally: shutil.rmtree(d, ignore_errors=True)
+' "$OBDB" > "$COPIE.neuf" 2>> "$DIR/openbot.log") && [ -s "$COPIE.neuf" ] && mv -f "$COPIE.neuf" "$COPIE" || { rm -f "$COPIE.neuf"; return 1; }
+}
+remettre_base() { # OpenBot arrêté ; le fichier remplacé d'un coup, les journaux de l'ancienne base retirés
+  [ -s "$COPIE" ] || return 1
+  faire systemctl stop openbot.service
+  en_openbot python3 -I -c '
+import os, shutil, sys
+b = sys.argv[1]; t = b + ".agents-maj"
+if os.path.lexists(t): os.unlink(t)
+with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as o: shutil.copyfileobj(sys.stdin.buffer, o); o.flush(); os.fsync(o.fileno())
+for x in ("-wal", "-shm"):
+    if os.path.lexists(b + x): os.unlink(b + x)
+os.replace(t, b)
+' "$OBDB" < "$COPIE" 2>> "$DIR/openbot.log"
+}
 cmpv() { python3 -I -c 'import sys; a, b = ([int(x) for x in s.split(".")] for s in sys.argv[1:3]); print((a > b) - (a < b))' "$1" "$2"; }
 
 git -C "$DEPOT" fetch -q origin main 2>/dev/null || { journal "fetch impossible."; exit 1; }
@@ -89,27 +124,47 @@ while read -r AG VD; do
   DIR_KIT="jarvis-os/$AG/"
   # le garde-fou : dans tout le kit, seules les lignes de version figée changent (et aucun fichier binaire)
   if git -C "$DEPOT" diff --numstat "$AVANT" "$NEUF" -- "$DIR_KIT" | grep -q '^-'; then hors="un fichier binaire"; else
-    hors="$(git -C "$DEPOT" diff --unified=0 --no-color "$AVANT" "$NEUF" -- "$DIR_KIT" | awk -v cles="^[+-]($CLES)=v?[A-Za-z0-9+/=._-]+([ \t]+#.*)?$" '
+    hors="$(git -C "$DEPOT" diff --unified=0 --no-color "$AVANT" "$NEUF" -- "$DIR_KIT" | awk -v agent="$AG" -v kit="$KIT" -v cles="^[+-]($CLES)=v?[A-Za-z0-9+/=._-]+([ \t]+#.*)?$" '
+      # la clé d une empreinte des scripts root (OpenBot), ou rien ; forme exacte, sans intervalle {64} (mawk)
+      function empreinte(l,   k, v, i) {
+        if (agent != "openbot" || f != kit) return ""
+        l = substr(l, 2)
+        if (l ~ /^RELUS="openbot-server-setup=/) sub(/^RELUS="/, "", l); else if (l ~ /^openbot-server-setup=/) return ""
+        if (l ~ /^openbot-hosted-keyring=/) { if (l !~ /"$/) return ""; sub(/"$/, "", l) }
+        i = index(l, "="); k = substr(l, 1, i - 1); v = substr(l, i + 1)
+        if (k != "openbot-server-setup" && k != "openbot-hosted-update" && k != "openbot" && k != "openbot-hosted-keyring") return ""
+        return (length(v) == 64 && v !~ /[^0-9a-f]/) ? k : ""
+      }
       /^diff --git/ {f=$4; sub(/^b\//, "", f); next}
       /^(\+\+\+|---) / || /^@@/ || /^index / || /^(new|deleted) file mode/ || /^(old|new) mode/ || /^similarity/ || /^rename/ {next}
       /^[+-]#( |$)/ {next}
-      /^[+-]/ && $0 !~ cles {print f; exit}')"
+      /^[+-]/ { if ($0 ~ cles) next; k = empreinte($0); if (k == "") {print f; dit=1; exit} if (/^\+/) plus[k]++; else moins[k]++; vues[k]=1 }
+      END { if (!dit) for (k in vues) if (plus[k] != 1 || moins[k] != 1) {print kit; exit} }')"
   fi
   if [ -n "$hors" ]; then
     ecrire "$AG" 0 "$VK" "$NOM $VK : pas installée seule : le kit a changé au-delà de la version ($hors). Une relecture et ton oui dans la session du serveur sont nécessaires." "$NEUF"
     echo "$NEUF" > "$DIR/$AG.echec"; journal "$AG : kit changé au-delà de la version ($hors) : rien."; continue
   fi
+  : > "$DIR/$AG.log"; [ "$AG" != openbot ] || rm -f "$COPIE"   # jamais la copie d'un passage d'avant
+  if [ "$AG" = openbot ] && [ -e "$OBDB" ] && ! copier_base; then
+    ecrire "$AG" 0 "$VK" "$NOM $VK : pas installée : la copie de sa base avant l'installation a échoué (journal : $DIR/$AG.log)." "$NEUF"
+    echo "$NEUF" > "$DIR/$AG.echec"; journal "$AG : copie de la base impossible : rien."; continue
+  fi
   git -C "$DEPOT" merge -q --ff-only "$NEUF" || { ecrire "$AG" 0 "$VK" "$NOM : pas installée : /root/rd n'a pas pu avancer." "$NEUF"; continue; }
   journal "$AG : installation de $VK."
-  if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) > "$DIR/$AG.log" 2>&1 && faire systemctl is-active --quiet "$SERVICE"; then
+  if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) >> "$DIR/$AG.log" 2>&1 && faire systemctl is-active --quiet "$SERVICE"; then
     faire runuser -u jarvis -- git -C /opt/rd pull --ff-only -q || journal "/opt/rd pas mis à jour (JARVIS montrera l'ancienne version)."
     rm -f "$DIR/$AG.echec"
     ecrire "$AG" 1 "$VK" "$NOM $VK installée par le serveur, service actif." "$NEUF"; journal "$AG : $VK installée."
   else
     journal "$AG : échec de l'installation de $VK : retour au commit d'avant."
     git -C "$DEPOT" reset -q --hard "$AVANT"
+    base=""
+    if [ "$AG" = openbot ] && [ -s "$COPIE" ] && grep -q "^== 3\. Installation" "$DIR/$AG.log"; then   # la nouvelle version a pu ouvrir (et migrer) la base
+      if remettre_base; then base=", base d'avant remise"; else base=", base d'avant PAS remise (copie : $COPIE)"; fi
+    fi
     VA="$(git -C "$DEPOT" show "$AVANT:$KIT" | sed -n "s/^$VCLE=v\{0,1\}\([0-9][0-9.]*\).*/\1/p" | head -1)"
-    if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) >> "$DIR/$AG.log" 2>&1; then retour="revenu à $VA"; else retour="le retour à $VA a aussi échoué : à voir par la session du serveur"; fi
+    if ( cd "$DEPOT/jarvis-os/$AG" && MAJ_RACINE="$R" timeout 1800 bash "${INST[@]}" ) >> "$DIR/$AG.log" 2>&1; then retour="revenu à $VA$base"; else retour="le retour à $VA a aussi échoué$base : à voir par la session du serveur"; faire systemctl start "$SERVICE"; fi
     echo "$NEUF" > "$DIR/$AG.echec"
     ecrire "$AG" 0 "$VK" "$NOM $VK : l'installation a échoué ; $retour (journal : $DIR/$AG.log)." "$NEUF"
   fi

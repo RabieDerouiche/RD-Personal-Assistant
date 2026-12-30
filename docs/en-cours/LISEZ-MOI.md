@@ -13,7 +13,7 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
 **OpenBot 0.97.0, Hermes 1.1.2 et JARVIS 0.218.2 (30/12/2026, tâche quotidienne)** — Tout est dans main. JARVIS est en service (il lit le nouveau dépôt d'OpenBot) ; pour OpenBot et
-Hermes, aucun compte rendu des demandes nᵒ 45 et 46 dans le dépôt. Reste : la **demande nᵒ 47** (OpenBot 0.97.0, elle rattrape la nᵒ 46 si besoin), à lancer dans la session du serveur ;
+Hermes, aucun compte rendu des demandes nᵒ 45 et 46 dans le dépôt. Reste : la **demande nᵒ 47** (OpenBot 0.97.0, elle rattrape la nᵒ 46 si besoin ; et `agents-maj`, qui installera ensuite seul même quand les empreintes root changent), à lancer dans la session du serveur ;
 Hermes au plus tard le 30/12 au soir ; puis l'interrupteur « Proactivity » de l'app OpenBot (`docs/openbot.md`, « 27/12/2026 »). Skills servies par MCP (Claude Code 2.1.353) : ni avec
 `claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
 
