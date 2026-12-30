@@ -12,10 +12,10 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 - Pas de travail lourd dans l'heure qui précède ses routines (Veille 7 h 40, CRA de la semaine le vendredi à midi).
 - À décider et risques du chantier F : `suite-mails.md` (dont la structure de `jours.json` pour le dépôt du CRA signé par Hermes) ; le dépôt du CRA signé : `suite-cra-signe.md`.
 
-**OpenBot 0.96.9, Hermes 1.1.2 et JARVIS 0.218.2 (29/12/2026, tâche quotidienne)** — Kits et code prêts dans main, rien d'installé. Reste : la **demande nᵒ 46**, écrite, à lancer
-dans la session du serveur (Hermes au plus tard le 30/12 au soir) ; elle demande aussi le compte rendu de la nᵒ 45, qui manque ; puis l'interrupteur « Proactivity » de l'app
-OpenBot, active d'office (`docs/openbot.md`, « 27/12/2026 »). Les skills servies par MCP (Claude Code 2.1.353) ne marchent ni avec `claude -p`, ni avec l'Agent SDK, ni dans
-les sessions cloud planifiées : pas de routine à y passer aujourd'hui.
+**OpenBot 0.97.0, Hermes 1.1.2 et JARVIS 0.218.2 (30/12/2026, tâche quotidienne)** — Tout est dans main. JARVIS est en service (il lit le nouveau dépôt d'OpenBot) ; pour OpenBot et
+Hermes, aucun compte rendu des demandes nᵒ 45 et 46 dans le dépôt. Reste : la **demande nᵒ 47** (OpenBot 0.97.0, elle rattrape la nᵒ 46 si besoin), à lancer dans la session du serveur ;
+Hermes au plus tard le 30/12 au soir ; puis l'interrupteur « Proactivity » de l'app OpenBot (`docs/openbot.md`, « 27/12/2026 »). Skills servies par MCP (Claude Code 2.1.353) : ni avec
+`claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
 
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
 « Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
