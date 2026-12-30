@@ -1,5 +1,14 @@
 # Demandes au serveur en attente
 
+**PRÊTE, À LANCER (écrite le 30/12/2026 par la tâche quotidienne, qui n'écrit pas au serveur) : demande nᵒ 47, OpenBot 0.97.0.**
+Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière, et le dire.
+- D'abord : noter les comptes rendus des demandes nᵒ 45 et nᵒ 46 sous leurs entrées (absents du dépôt le 30/12 au matin ; JARVIS voit bien le nouveau dépôt d'OpenBot, donc au moins l'étape A de la nᵒ 46 est passée). **Si l'étape B de la nᵒ 46 n'est pas faite** : ne pas chercher la 0.96.9, passer directement à la 0.97.0 ci-dessous (de la 0.89.0, le retour arrière est alors la 0.89.0). Son étape C (Hermes) garde ses dates.
+- Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucun agent d'OpenBot au travail.
+- Faire : comme la nᵒ 46, « `/root/rd` » puis étape B, avec la version 0.97.0 : fetch, `diff --quiet HEAD origin/main -- jarvis-os/nod`, `AVANT` noté ; `systemctl stop openbot.service` ; copie de `/var/lib/openbot/.config/OpenBot` avec ses droits dans `/root/avant-openbot-0.97.0/` (700) ; `git -C /root/rd merge --ff-only origin/main` ; `bash /root/rd/jarvis-os/openbot/install.sh installer` ; puis `sudo -u jarvis git -C /opt/rd pull --ff-only` (sans redémarrer JARVIS).
+- Contrôles : ceux de l'étape B de la nᵒ 46 (avec 0.97.0), et : niveau d'accord de chaque agent lu dans la base ou l'app et comparé à celui voulu (Assistant : « Ask first » ; un agent dupliqué avant la 0.97.0 pouvait perdre ce niveau) ; ne rien changer, dire l'écart.
+- Retour arrière : `systemctl stop openbot.service`, `git -C /root/rd reset --hard $AVANT`, `install.sh installer`, arrêt du service, copie de la base remise avec ses droits, démarrage.
+- Rendre : versions avant et après, résultat de chaque contrôle, tout écart ; le noter sous cette entrée. Compte rendu en réponse finale, sans `send_message`. Effacer les copies d'avant après une semaine sans défaut.
+
 **PRÊTE, À LANCER (écrite le 27/12/2026, complétée le 29/12 ; la tâche quotidienne n'écrit pas au serveur) : demande nᵒ 46, JARVIS 0.218.2, OpenBot 0.96.9 et Hermes du portail 1.1.2.**
 Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière de l'étape, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Veille 7 h 40 en semaine, Réveil 9 h 15, 13 h 15 et 18 h 15, CRA du vendredi midi, note de télétravail le 31/12) ; verrou commun libre ; aucun agent d'OpenBot au travail, aucun passage d'Hermes. **Étape C : au plus tard le 30/12 au soir ; sinon, après la note de télétravail et le CRA de la semaine réussis.** A et B n'attendent pas C.

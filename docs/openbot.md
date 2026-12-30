@@ -622,3 +622,16 @@ change que modèle et compte).
   sur `-.slice`) : posées seulement sur leurs serveurs hébergés (`self_hosted` les saute ; mode `self` écrit par l'installation). La demande nᵒ 46 contrôle qu'elles sont absentes.
 - `openbot-hosted-server` : le chien de garde relance aussi OpenBot quand son démarrage reste bloqué. Paquet en plus : `bzip2`. Tables lues par le garde toujours là.
 - Tout ce qui est dit de la 0.96.5 plus haut (migrations, « Proactivity » active d'office) vaut pour la 0.96.9.
+
+## 30/12/2026 : kit à la 0.97.0
+
+- Diffusée à tous dès sa sortie (29/12). SHA-512 recalculé = manifeste. Scripts root relus contre la 0.96.9 : `openbot-server-setup` et `openbot-hosted-keyring` identiques ;
+  `openbot` : aide affichée quand le trousseau de clés a changé ; `openbot-hosted-update` : un paquet facultatif qui échoue n'arrête plus l'installation. Empreintes changées, donc
+  demande nᵒ 47, pas `agents-maj`. Une seule migration (0092 : ordre des messages), aucune table du garde touchée.
+- À savoir :
+  - un agent **dupliqué** avant la 0.97.0 pouvait perdre « Ask first » : la note de version demande de le remettre ; contrôlé par la nᵒ 47 ;
+  - rappel d'une question, d'un accord ou d'une étape en attente (15 minutes, puis 4 heures) ;
+  - une routine qui échoue de façon répétée est ralentie puis mise en pause par OpenBot, avec un avis : si JARVIS dit un passage manqué, regarder là aussi ;
+  - une routine finit sans poser de question sur un détail manquant (elle choisit et le dit) ; ce qui demande un accord le demande toujours ;
+  - un agent peut confier un sous-travail à un autre fournisseur connecté (`delegate_task`) : sans objet tant que Claude est le seul relié ;
+  - moins de contexte relu à chaque tour, selon leurs notes (à mesurer dans « Consommation »).
