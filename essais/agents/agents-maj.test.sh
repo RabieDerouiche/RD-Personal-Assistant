@@ -116,4 +116,55 @@ sed -i 's/^OB_VERSION=.*/OB_VERSION=0.95.0/' "$W/jarvis-os/openbot/install.sh"; 
 lance
 t "« #include » n'est pas un commentaire : refusé" '[ ! -e "$R/installe.log" ] && [ "$(tete)" = "$avant" ]'
 
+# 8. (30/12/2026) les empreintes des quatre scripts root relus par Claude Code passent aussi, et rien d'autre ; la base d'OpenBot est copiée
+# avant l'installation et remise si la nouvelle version a pu démarrer puis a échoué
+A64=$(printf 'a%.0s' $(seq 64)); B64=$(printf 'b%.0s' $(seq 64))
+cat > "$W/jarvis-os/openbot/install.sh" <<EOF
+#!/bin/bash
+set -e
+OB_VERSION=0.95.0
+OB_SHA512=x
+RELUS="openbot-server-setup=$A64
+openbot-hosted-update=$A64
+openbot=$A64
+openbot-hosted-keyring=$A64"
+[ ! -e "\$MAJ_RACINE/telechargement-ko" ] || exit 3
+echo "== 3. Installation par le script d'OpenBot"
+if [ -e "\$MAJ_RACINE/echouer-\$OB_VERSION" ]; then python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("update t set v=?",("migree",)); c.commit()' "\$MAJ_RACINE/var/lib/openbot/.config/OpenBot/openbot.db"; exit 3; fi
+echo "openbot \$OB_VERSION \$*" >> "\$MAJ_RACINE/installe.log"
+EOF
+pousser "kit 0.95.0"; git -C "$R/root/rd" pull -q --ff-only 2>/dev/null
+BASE="$R/var/lib/openbot/.config/OpenBot"; mkdir -p "$BASE"
+sql() { python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); r=c.execute(sys.argv[2]).fetchall(); c.commit(); print(r[0][0] if r else "")' "$1" "$2"; }
+sql "$BASE/openbot.db" "create table t(v)" >/dev/null; sql "$BASE/openbot.db" "insert into t values('origine')" >/dev/null
+maj_kit() { sed -i "s/^OB_VERSION=.*/OB_VERSION=$1/; s/$A64/$B64/; s/$B64/$B64/" "$W/jarvis-os/openbot/install.sh"; }
+pret() { demande "{\"demandes\":{\"openbot\":{\"version\":\"$1\",\"at\":1,\"suite\":{\"etat\":\"prete\"}}}}"; }
+rm -f "$R/installe.log"; maj_kit 0.96.0; pousser "0.96.0 et quatre empreintes"; pret 0.96.0; lance
+t "version et empreintes des quatre scripts root changées : installée" 'grep -qx "openbot 0.96.0 installer" "$R/installe.log" && [ "$(tete)" = "$(origine)" ]'
+COPIE="$R/var/lib/jarvis-agents-maj/avant/openbot.db"
+t "la base d'OpenBot est copiée avant l'installation, lisible par root seul" '[ "$(sql "$COPIE" "select v from t")" = origine ] && [ "$(stat -c %a "$(dirname "$COPIE")")" = 700 ] && [ "$(stat -c %a "$COPIE")" = 600 ]'
+refuse() { rm -f "$R/installe.log"; local avant; avant="$(tete)"; pousser "$2"; pret 0.97.0; lance
+  if [ ! -e "$R/installe.log" ] && [ "$(tete)" = "$avant" ] && [ "$(res "j[\"openbot\"][\"ok\"]")" = False ] && [ "$(tete)" != "$(origine)" ]; then ok=$((ok+1)); echo "OK    $1"; else ko=$((ko+1)); echo "ÉCHEC $1"; fi
+  ( cd "$W" && git revert --no-edit HEAD && git push -q origin main ) >/dev/null 2>&1; rm -f "$R/var/lib/jarvis-agents-maj/openbot.echec"; }
+K="$W/jarvis-os/openbot/install.sh"; v97() { sed -i 's/^OB_VERSION=.*/OB_VERSION=0.97.0/' "$K"; }
+v97; sed -i "s/^openbot=.*/openbot=\$(touch \"\$MAJ_RACINE\/pirate\")/" "$K"; refuse "une « empreinte » qui contient du code : refusée" piege
+t "  et rien n'a été lancé" '[ ! -e "$R/pirate" ]'
+v97; sed -i "s/^openbot=.*/openbot=${B64}c/" "$K"; refuse "une empreinte de 65 caractères : refusée" longue
+v97; sed -i "s/^openbot=.*/openbot=${B64:0:63}g/" "$K"; refuse "une empreinte qui n'est pas de l'hexadécimal : refusée" hexa
+v97; sed -i "/^openbot=/a openbot-autre=$B64" "$K"; refuse "un cinquième script ajouté à la liste : refusé" cinquieme
+v97; sed -i "/^openbot=/d" "$K"; refuse "un des quatre scripts retiré de la liste : refusé" retire
+v97; sed -i "/^OB_SHA512=/a openbot=$B64" "$K"; refuse "une ligne d'empreinte ajoutée ailleurs : refusée" ailleurs
+# l'installation échoue après le démarrage de la nouvelle version : la base d'avant est remise
+rm -f "$R/installe.log"; v97; pousser "0.97.0"; pret 0.97.0; touch "$R/echouer-0.97.0"; lance
+t "échec après le démarrage de la nouvelle version : version d'avant réinstallée et base d'avant remise" 'grep -qx "openbot 0.96.0 installer" "$R/installe.log" && [ "$(sql "$BASE/openbot.db" "select v from t")" = origine ] && [ "$(stat -c %a "$BASE/openbot.db")" = 600 ]'
+t "  et c'est dit" 'res "j[\"openbot\"][\"texte\"]" | grep -q "base d.avant remise"'
+# l'échec arrive avant (téléchargement) : la base n'est pas touchée, rien de ce qu'il a écrit entre-temps n'est perdu
+rm -f "$R/echouer-0.97.0" "$R/var/lib/jarvis-agents-maj/openbot.echec" "$R/installe.log"; touch "$R/telechargement-ko"
+lance; sql "$BASE/openbot.db" "update t set v='recent'" >/dev/null; rm -f "$R/var/lib/jarvis-agents-maj/openbot.echec"; sql "$COPIE" "update t set v='vieille copie'" >/dev/null; lance
+t "échec avant le démarrage (téléchargement) : la base n'est pas remise en arrière" '[ "$(sql "$BASE/openbot.db" "select v from t")" = recent ]'
+rm -f "$R/telechargement-ko" "$R/var/lib/jarvis-agents-maj/openbot.echec"
+# la copie est impossible : on n'installe pas
+rm -f "$R/installe.log"; echo "pas une base" > "$BASE/openbot.db"; avant="$(tete)"; lance
+t "base impossible à copier : rien d'installé, et c'est dit" '[ ! -e "$R/installe.log" ] && [ "$(tete)" = "$avant" ] && [ "$(res "j[\"openbot\"][\"ok\"]")" = False ] && res "j[\"openbot\"][\"texte\"]" | grep -q "copie"'
+
 echo "agents-maj : $ok passés, $ko en échec"; [ "$ko" = 0 ]
