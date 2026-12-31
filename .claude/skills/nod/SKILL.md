@@ -25,7 +25,7 @@ ses prix passent d'abord par les comparateurs (0.167.0). Après un changement de
 
 | Quoi | Où |
 |---|---|
-| Installation (version épinglée), retrait | `jarvis-os/nod/install.sh`, `jarvis-os/nod/desinstaller.sh`, `jarvis-os/nod/versions.conf` |
+| Installation (version épinglée), retrait | `jarvis-os/nod/install.sh`, `jarvis-os/nod/desinstaller.sh`, `jarvis-os/nod/versions.conf` ; place sur le disque, vieilles images effacées (31/12/2026) : `jarvis-os/nod/menage-images.sh`, banc `nod-images` |
 | Liaisons (Claude, Telegram, JARVIS, lancement) | `jarvis-os/nod/relier.sh` (par lui dans Termius, sauf `lancement`) |
 | Routines : horaires et textes | `jarvis-os/nod/routines.conf`, `jarvis-os/nod/routines/` (règles communes : `jarvis-os/nod/routines/_commun.md`), posées par `jarvis-os/nod/routines.sh` |
 | Veille IA : la liste de ses outils (0.178.0) | `jarvis-os/nod/outils.conf` (lue par `jarvis-os/server/veille-ia.mjs`, rendue à Nod par `digest_deja_dit`) |

@@ -62,6 +62,15 @@ if ip -4 route 2>/dev/null | grep -q "^172\.31\.250\." && ! ip link show br-nod-
   echo "Le réseau $PONT_RESEAU est déjà utilisé sur cette machine : rien n'a été changé."; exit 1
 fi
 
+# La place : les images des vieilles versions s'effacent (la version qui tourne reste, pour un retour arrière), puis 8 Go libres exigés (la 0.11.4 en a pris environ 4)
+AVANT_V=$(sed -n 's/^NOD_IMAGE_TAG=//p' "$SH/.env" 2>/dev/null | head -1 || true)   # première installation : pas de .env
+if [ "$BANC" != 1 ]; then
+  if command -v docker >/dev/null && [ -n "$AVANT_V" ] && [ "$AVANT_V" != "$NOD_VERSION" ]; then
+    bash "$ICI/menage-images.sh" menage "$NOD_VERSION" "$AVANT_V"
+  fi
+  bash "$ICI/menage-images.sh" place 8000 || exit 1
+fi
+
 # 1. Docker
 if [ "$BANC" != 1 ]; then
   dire "Docker (paquets d'Ubuntu)"
@@ -146,6 +155,7 @@ poser TZ Europe/Paris
 dire "Images de Nod (construites ici ; plusieurs minutes la première fois)"
 DC=(docker compose --project-directory "$SH" --file "$SH/compose.yaml" --file "$ICI/compose.jarvis.yaml" --env-file "$SH/.env")
 [ "$BANC" = 1 ] || "${DC[@]}" build -q
+[ "$BANC" = 1 ] || docker builder prune -f >/dev/null 2>&1 || true   # le cache de construction : plusieurs Go par version
 
 # 6. Le pont (OCP)
 dire "Pont OCP (nod-ocp)"

@@ -17,10 +17,11 @@ finie (30 jours) et coffre refermé par une mise à jour automatique du système
 « Quand Claude ou le coffre manque »). En service depuis le 30/12 à 11 h 53 (demande nᵒ 49 faite, jeton d'un an en place). Reste : le coffre à rouvrir par lui, puis « Relancer Hermes » pour la semaine du 21/12 ; c'est aussi la première preuve d'un passage réel avec le jeton ; ensuite la note de
 télétravail du 31/12 et le CRA du 1/1 à voir passer. Hermes 1.1.2 (nᵒ 46, étape C) seulement après ces deux-là.
 
-**OpenBot 0.97.0, Nod 0.11.4 et JARVIS 0.219.1 (31/12/2026, tâche quotidienne)** — Tournaient le 31/12 au matin : OpenBot 0.89.0, Nod 0.11.1, Hermes 1.0.7 ; JARVIS affichait les versions du dépôt
-(corrigé en 0.219.1). La **demande nᵒ 47** est envoyée, posée à partir de 13 h 30 : OpenBot, Nod, `agents-maj` (empreintes root relues, relevé des versions qui tournent), JARVIS. Reste ensuite :
-Hermes 1.1.2 (nᵒ 46, étape C), après la note du 31/12 et le CRA du 1/1 ; puis l'interrupteur « Proactivity » de l'app OpenBot (`docs/openbot.md`, « 27/12/2026 »). Skills servies par MCP (Claude Code 2.1.353) : ni avec
-`claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
+**OpenBot 0.97.0, Nod 0.11.4 et JARVIS 0.219.1 (31/12/2026)** — En service depuis 14 h 24 (demande nᵒ 47 faite) ; JARVIS lit les versions qui tournent.
+Reste : le Réveil de 18 h 15 à voir passer avec la 0.97.0 ; Hermes 1.1.2 (nᵒ 46, étape C) après le CRA du 1/1 et la note de télétravail de décembre, arrêtée le 31/12 par son garde-fou
+(appel de charges qui ne couvre pas le mois) ; joindre à cette demande `git -C /root/rd pull` (ménage des images de Nod, `docs/nod.md`, « La place sur le disque ») et l'effacement de
+`/root/avant-openbot-0.97.0` ; « Proactivity » et le niveau d'accord des agents, dans l'app OpenBot. OpenBot 0.98.1 : à prendre quand sa sortie n'est plus par paliers (50 % le 31/12). Suite tenue par la session « Mises à jour des agents 5 » : le 1/1 à 9 h 40, contrôler le Réveil du 31/12 ; le 2/1, si le CRA du 1/1 est passé, envoyer la demande d'Hermes 1.1.2 (la note de télétravail, en attente d'un document, ne la retient plus). Skills servies par MCP
+(Claude Code 2.1.353) : ni avec `claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
 
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
 « Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
