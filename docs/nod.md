@@ -82,6 +82,14 @@ Pas prouvé au banc (à voir sur le serveur) : le vrai `claude` derrière OCP (a
 Telegram, la liaison au vrai JARVIS en HTTPS public (depuis un conteneur, vers l'adresse publique du serveur), une
 vraie routine avec le navigateur.
 
+## La place sur le disque (31/12/2026)
+
+Chaque version construit trois images (environ 6 Go) et du cache ; rien ne les effaçait, et l'installation de la 0.11.4 a rempli le disque.
+`install.sh` appelle maintenant `menage-images.sh` : avant de construire, il efface les images `nod-*` des versions autres que la neuve et celle
+qui tourne (gardée pour un retour arrière), puis refuse s'il reste moins de 8 Go ; après, il vide le cache de construction. Jamais de force, jamais
+un volume ni un conteneur. Banc : `node essais/bancs.mjs nod-images`. Sur le serveur dès que `/root/rd` avance (à joindre à la prochaine demande,
+nᵒ 46, étape C ; d'ici là `agents-maj` refuserait une version de Nod, le kit ayant changé hors des lignes de version).
+
 ## État
 
 - 2/12/2026 : kit écrit, banc 23 sur 23.
