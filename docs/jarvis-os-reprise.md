@@ -177,7 +177,7 @@ quotidienne crée sa remplaçante elle-même depuis le 26/12/2026 (`create_sessi
 tâche coupée) : c'est après cela, et seulement alors, qu'elle peut accepter la carte et écrire au serveur. Un passage sans demande ne coûte presque rien
 sur une session neuve : c'est le remplacement qui fait l'économie, pas l'horaire.
 
-**Elle n'écrit jamais à la session du serveur (19/12/2026)**. Du 9 au 19/12, aucun réveil n'a tourné : la session « Mises à jour
+**Elle n'écrit jamais à la session du serveur tant que la tâche planifiée est liée à elle (19/12/2026)**. Du 9 au 19/12, aucun réveil n'a tourné : la session « Mises à jour
 des agents 2 » avait envoyé sa demande nᵒ 15 au serveur le 8/12, donc accepté la carte « appareil de confiance » ; une session qui
 l'a acceptée n'est plus utilisable que depuis ses appareils, et chaque réveil planifié est refusé (`ACCESS_DENIED` ; message de
 « Exécuter maintenant » : « its session can only be used from your trusted devices now, so scheduled runs can't continue it »).
@@ -186,6 +186,11 @@ tâche planifiée ne joint jamais une autre session** (ni `send_message`, ni `li
 n'appelle jamais `confirm_repository_trust`. Si un refus le lui propose : elle s'arrête là, sans la carte, et le dit. Une session
 déjà verrouillée ne se déverrouille pas : on la remplace (`create_session`, puis tâche neuve, l'ancienne désactivée). Contrôle d'un
 passage : `get_trigger` (`last_run.status`) ; `ACCESS_DENIED` = session verrouillée.
+**Envoyer une demande soi-même (31/12/2026)** : ne plus faire recopier une demande au propriétaire. Quand `agents-maj` ne peut pas l'installer seul (Hermes,
+JARVIS, Claude Code, kit changé), la session quotidienne, dans cet ordre : écrit et fusionne la demande ; crée sa remplaçante (`create_session`, même environnement,
+« Mises à jour des agents N ») ; lui lie une tâche quotidienne neuve (même horaire, même texte) ; prouve son réveil par une tâche ponctuelle (`last_run.status` et la réponse) ;
+désactive l'ancienne tâche ; note le nouvel identifiant dans `docs/en-cours/LISEZ-MOI.md` ; **seulement ensuite**, envoie la demande à la session du serveur
+(`send_message`), touche par lui de la carte « appareil de confiance » comprise, suit jusqu'au compte rendu et le note. Plusieurs demandes en attente partent ensemble.
 **Lancer un passage hors horaire** (19/12/2026) : `fire_trigger` **sans** `text` (avec `text`, la plateforme ouvre une session neuve,
 sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; pour une consigne du jour, une tâche ponctuelle
 (`create_trigger`, `run_once_at` à +5 min, `persistent_session_id` de la session quotidienne). Et ne pas écrire de suite
@@ -223,10 +228,9 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    contrôle, un changement d'OpenBot ou de Nod pas encore installé. Une demande à la main ne fait un `pull` que si
    `git -C /root/rd diff --quiet HEAD origin/main -- jarvis-os/openbot jarvis-os/nod` (après un `fetch`) ; sinon, et toujours pour un kit hors
    d'`agents-maj` (Hermes), elle extrait le kit de main à part (`git -C /root/rd archive origin/main jarvis-os/<kit> | tar -x -C /root/kit-…`).
-   **Sinon** (script du kit changé, Hermes, OCP, Claude Code) : la demande au serveur est écrite, pas envoyée : tout le plan (git pull de `/root/rd`, lancer le kit depuis
+   **Sinon** (script du kit changé, Hermes, OCP, Claude Code) : la demande au serveur est écrite puis envoyée par elle : tout le plan (git pull de `/root/rd`, lancer le kit depuis
    `/root/rd`, contrôles, retour arrière) en une entrée numérotée de `docs/demandes-serveur-en-attente.md`, fusionnée ; puis la
-   suite `prete` dans JARVIS, dont le texte lui dit quoi faire : « Ouvre la session Serveur JARVIS et écris : traite la demande
-   nᵒ N de docs/demandes-serveur-en-attente.md ». Il y valide. Rien d'installé sans ce oui. Un compte rendu se relit au passage
+   suite `en_cours` dans JARVIS, et la session l'envoie elle-même (« Envoyer une demande soi-même », plus haut ; `prete` une fois envoyée). Un compte rendu se relit au passage
    suivant dans `docs/demandes-serveur-en-attente.md` (la session du serveur l'y note), jamais par `list_events`.
    Une demande de mise à jour porte la mention « accord permanent du 26/12/2026 » : la session du serveur la déroule sans reposer de
    question, sauf ce que le point 0 réserve ou un contrôle qui échoue (elle revient alors en arrière et le dit).
