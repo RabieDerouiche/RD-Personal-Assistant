@@ -201,7 +201,8 @@ sans le dépôt : essai du 19/12, rien de fait, deux notifications inutiles) ; p
    (deux au plus par passage ; la plus en retard d'abord). La relecture, les bancs et le retour arrière restent obligatoires : ce sont eux
    qui remplacent l'accord. Elle s'arrête et le dit seulement pour : un secret ou un compte à relier, un port ouvert vers Internet, une
    dépense, une perte de données, un droit nouveau donné à un agent sur ses mails, son agenda ou ses papiers.
-1. `jarvis_versions` (connecteur JARVIS) : le retard de chaque agent, et les demandes faites depuis JARVIS (Équipe).
+1. `jarvis_versions` (connecteur JARVIS) : le retard de chaque agent (depuis la 0.219.1, d'après la version qui tourne sur le serveur, plus celle du kit ; avec
+   `prete`, donner `version` quand la version fusionnée n'est pas la dernière publiée), et les demandes faites depuis JARVIS (Équipe).
    **Aucun retard et rien de la Veille IA (point 6) : elle s'arrête là**, en une ligne. Depuis la 0.218.0, `jarvis_versions_suite` avec
    `en_cours` ou `prete` ouvre elle-même la demande vers la dernière version que JARVIS connaît (avant, elle répondait 409 sans clic).
    **Chaque demande reçoit une suite, écrite dans JARVIS** (`jarvis_versions_suite`, depuis la 0.177.0) : `en_cours` dès qu'elle la

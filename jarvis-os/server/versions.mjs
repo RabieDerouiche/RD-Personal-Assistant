@@ -42,12 +42,18 @@ export function notesDe(corps) {
 }
 
 export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lireKit = () => null, lire = () => null, ecrire = () => {}, notifier = async () => {},
-  pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES, lireAuto = () => null} = {}) {
+  pause = () => false, log = () => {}, api = API, periode = 6 * 3600e3, delai = 10000, sources = SOURCES, lireAuto = () => null, lireInstallees = () => null} = {}) {
   const st = Object.assign({vu: {}, agents: {}, verifieLe: 0, erreur: '', demandes: {}}, (() => { try { return lire() || {}; } catch { return {}; } })());
   if (!st.demandes || typeof st.demandes !== 'object' || Array.isArray(st.demandes)) st.demandes = {};
   if (Object.values(st.agents || {}).some((a) => a && datee(a.derniere))) st.verifieLe = 0;   /* 0.177.0 : un état gardé avec une étiquette datée se relit au premier tour */
   let occupe = null;
-  const installee = (s) => { const t = lireKit(s.kit); const m = t && String(t).match(s.pin); return m ? m[1] : null; };
+  /* 31/12/2026 : la version qui TOURNE, relevée par root toutes les 15 minutes (agents-maj, installees.json : une DONNÉE) ; un agent absent du
+     relevé : inconnue. Sans relevé du tout (serveur pas encore à jour, banc) : la version du kit, comme avant. */
+  const X_Y_Z = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+  const installee = (s) => { let r = null; try { r = lireInstallees(); } catch { r = null; }
+    if (r && typeof r === 'object' && r.versions && typeof r.versions === 'object' && !Array.isArray(r.versions)) { const v = Object.hasOwn(r.versions, s.id) ? String(r.versions[s.id]) : ''; return X_Y_Z.test(v) ? v : null; }
+    return duKit(s); };
+  const duKit = (s) => { const t = lireKit(s.kit); const m = t && String(t).match(s.pin); return m ? m[1] : null; };
   async function get(chemin) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), delai);
     try {
@@ -101,15 +107,21 @@ export function createVersions({fetch: f = globalThis.fetch, now = Date.now, lir
     return v === d.version ? d : {...d, version: v}; };
   const suiteDe = (d) => (d && d.suite && Object.hasOwn(SUITES, d.suite.etat) ? {etat: d.suite.etat, texte: d.suite.texte || '', at: d.suite.at || 0} : null);
   /* la suite d'une demande, écrite par Claude Code : elle remplace la précédente et relance le délai d'alerte */
-  function suite(id, {etat: e, texte = ''} = {}) {
+  function suite(id, {etat: e, texte = '', version = ''} = {}) {
     const s = sources.find((x) => x.id === id); if (!s) return {ok: false, status: 404, error: 'Agent inconnu.'};
     if (!Object.hasOwn(SUITES, String(e))) return {ok: false, status: 400, error: '« etat » : en_cours, prete, refusee ou reportee.'};
+    /* 31/12/2026 : « prête » vise la version fusionnée : celle donnée, sinon celle du kit si elle est plus récente que celle qui tourne ; jamais
+       la dernière publiée quand Claude ne l'a pas prise (agents-maj l'attendrait sans fin) */
+    const tourne = installee(s), dern = (st.agents[s.id] || {}).derniere, k = duKit(s);
+    if (version && (!X_Y_Z.test(String(version)) || !tourne || cmpVersion(version, tourne) <= 0 || !dern || cmpVersion(version, dern) > 0)) return {ok: false, status: 400, error: '« version » : x.y.z, plus récente que celle qui tourne (' + (tourne || '?') + ') et déjà publiée.'};
+    const visee = String(version || (e === 'prete' && k && tourne && cmpVersion(k, tourne) > 0 && dern && cmpVersion(k, dern) <= 0 ? k : ''));
     /* 0.218.0 (26/12/2026) : les mises à jour n'attendent plus un clic : « en cours » ou « prête » ouvre la demande, vers la dernière version
        publiée que JARVIS a vue lui-même ; un agent à jour n'en ouvre aucune, et le garde-fou d'agents-maj reste le même */
     if (!demandeVive(s)) { const a = etat().agents.find((x) => x.id === s.id);
       if (!['en_cours', 'prete'].includes(String(e)) || !a || !a.installee || !a.nouvelles.length) return {ok: false, status: 409, error: s.nom + ' : aucune demande de mise à jour en attente.'};
       st.demandes[s.id] = {version: a.derniere, at: now(), par: 'claude'}; }
-    const d = st.demandes[s.id]; d.suite = {etat: String(e), texte: TXT(String(texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300), at: now()}; delete d.alerte;
+    const d = st.demandes[s.id]; if (visee) d.version = visee;
+    d.suite = {etat: String(e), texte: TXT(String(texte || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' '), 300), at: now()}; delete d.alerte;
     try { ecrire(st); } catch (err) { log('versions : suite non écrite (' + TXT(err && err.message, 120) + ')'); }
     return {ok: true, etat: etat()};
   }

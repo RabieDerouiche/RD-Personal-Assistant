@@ -167,4 +167,18 @@ rm -f "$R/telechargement-ko" "$R/var/lib/jarvis-agents-maj/openbot.echec"
 rm -f "$R/installe.log"; echo "pas une base" > "$BASE/openbot.db"; avant="$(tete)"; lance
 t "base impossible à copier : rien d'installé, et c'est dit" '[ ! -e "$R/installe.log" ] && [ "$(tete)" = "$avant" ] && [ "$(res "j[\"openbot\"][\"ok\"]")" = False ] && res "j[\"openbot\"][\"texte\"]" | grep -q "copie"'
 
+# 9. (31/12/2026) le relevé des versions qui tournent vraiment, à chaque passage, même sans demande et même pendant l'heure de la Veille
+rm -f "$JV"; mkdir -p "$R/opt/OpenBot/app" "$R/opt/nod/src/deployment/self-host" "$R/home/hermes-portail/hermes/hermes-agent/.git" "$R/home/hermes-portail/.local/bin"
+INS="$R/var/lib/jarvis-agents-maj/installees.json"; ins() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["versions"].get(sys.argv[2]))' "$INS" "$1" 2>/dev/null; }
+printf '[Desktop Entry]\nX-AppImage-Version=0.89.0\n' > "$R/opt/OpenBot/app/openbot.desktop"
+printf 'SECRET=tres-secret\nNOD_IMAGE_TAG=0.11.1\n' > "$R/opt/nod/src/deployment/self-host/.env"
+printf "%040d\n" 7 > "$R/home/hermes-portail/hermes/hermes-agent/.git/HEAD"
+printf '#!/bin/bash\necho x >> "%s/hermes-lance"\necho "Hermes Agent v1.0.7 · local 364f6582025d"\necho "Update available: v9.9.9"\n' "$R" > "$R/home/hermes-portail/.local/bin/hermes"; chmod +x "$R/home/hermes-portail/.local/bin/hermes"
+rm -f "$INS"; H="2 0700" lance
+t "relevé des versions qui tournent : OpenBot 0.89.0, Nod 0.11.1, Hermes 1.0.7, même à 7 h et sans demande" '[ "$(ins openbot)" = 0.89.0 ] && [ "$(ins nod)" = 0.11.1 ] && [ "$(ins hermes)" = 1.0.7 ]'
+t "relevé lisible par JARVIS (0644), sans rien d'autre que des versions" '[ "$(stat -c %a "$INS")" = 644 ] && ! grep -q secret "$INS"'
+printf 'X-AppImage-Version=$(touch x)\n' > "$R/opt/OpenBot/app/openbot.desktop"; rm -f "$R/opt/nod/src/deployment/self-host/.env"; lance
+t "une version illisible ou absente : pas inventée" '[ "$(ins openbot)" = None ] && [ "$(ins nod)" = None ] && [ "$(ins hermes)" = 1.0.7 ]'
+t "Hermes n'est lancé qu'une fois tant que son code ne change pas (un passage toutes les 15 minutes)" '[ "$(wc -l < "$R/hermes-lance")" = 1 ]'
+
 echo "agents-maj : $ok passés, $ko en échec"; [ "$ko" = 0 ]
