@@ -20,6 +20,8 @@
 #   - échec de l'installation ou du contrôle : la version d'avant réinstallée depuis le commit d'avant, /root/rd remis, pas de nouvel
 #     essai sur le même commit ;
 #   - réussite : /opt/rd mis à jour en tant que jarvis (git pull --ff-only, sans redémarrer JARVIS) pour que JARVIS voie la version.
+# À chaque passage, avant tout le reste (31/12/2026) : le relevé des versions qui TOURNENT (OpenBot, Nod, Hermes du portail), installees.json
+# (0644, des numéros x.y.z seulement). JARVIS le lit à la place de la version du kit : /opt/rd à jour ne veut pas dire « installé ».
 # Le résultat (sans secret) : /var/lib/jarvis-agents-maj/resultats.json (0644), lu par JARVIS qui le notifie.
 # Banc : essais/agents/agents-maj.test.sh. MAJ_RACINE : racine simulée ; MAJ_SIMULER=1 : systemctl et runuser écrits au lieu d'être lancés ;
 # MAJ_HORLOGE="<jour 1-7> <HHMM>" : l'heure de Paris simulée.
@@ -32,6 +34,29 @@ faire() { if [ -n "$SIMU" ]; then printf '%s\n' "$*" >> "$DIR/simule.log"; else 
 [ -n "$SIMU" ] || [ "$(id -u)" = 0 ] || { journal "à lancer par root."; exit 1; }
 mkdir -p "$DIR"
 if [ -z "$SIMU" ]; then exec 9>/run/agents-maj.lock; flock -n 9 || { journal "un autre passage tourne."; exit 0; }; fi
+
+# le relevé des versions qui tournent ; ce qui ne se lit pas n'est pas inventé
+HP="$R/home/hermes-portail"
+en_hermes() { if [ -n "$SIMU" ]; then env PATH="$HP/.local/bin:/usr/bin:/bin" "$@"; else (cd "$HP" && runuser -u hermes-portail -- env -i HOME="$HP" USER=hermes-portail LOGNAME=hermes-portail LANG=C.UTF-8 PATH="$HP/.local/bin:/usr/bin:/bin" HERMES_HOME="$HP/hermes" HERMES_MANAGED_DIR=/etc/hermes-portail "$@"); fi; }
+relever() {
+  local ob="" nod="" he="" tete="" f
+  for f in "$R"/opt/OpenBot/app/*.desktop; do [ -f "$f" ] && { ob="$(sed -n 's/^X-AppImage-Version=//p' "$f" | head -1)"; break; }; done
+  f="$R/opt/nod/src/deployment/self-host/.env"; [ -f "$f" ] && nod="$(sed -n 's/^NOD_IMAGE_TAG=//p' "$f" | head -1)"
+  if [ -d "$HP/hermes/hermes-agent" ]; then
+    tete="$(en_hermes timeout 10 head -c 100 "$HP/hermes/hermes-agent/.git/HEAD" 2>/dev/null | tr -cd 'A-Za-z0-9/:._ -')"
+    # son programme n'est lancé que si son code a changé depuis le dernier relevé
+    if [ -n "$tete" ] && [ "$(sed -n 1p "$DIR/hermes.vu" 2>/dev/null)" = "$tete" ]; then he="$(sed -n 2p "$DIR/hermes.vu")"
+    else he="$(en_hermes timeout 60 hermes --version 2>/dev/null | sed -n 's/^Hermes Agent v\([0-9][0-9.]*\).*/\1/p' | head -1)"; [[ ! "$tete" =~ ^[0-9a-f]{40}$ ]] || [ -z "$he" ] || printf '%s\n%s\n' "$tete" "$he" > "$DIR/hermes.vu"; fi
+  fi
+  python3 -I - "$DIR/installees.json" "$ob" "$nod" "$he" <<'PY'
+import json, os, re, sys, time
+f, *v = sys.argv[1:]
+r = {k: x for k, x in zip(('openbot', 'nod', 'hermes'), v) if re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', x)}
+with open(f + '.tmp', 'w', encoding='utf-8') as o: json.dump({'at': int(time.time() * 1000), 'versions': r}, o)
+os.chmod(f + '.tmp', 0o644); os.replace(f + '.tmp', f)
+PY
+}
+relever || journal "relevé des versions impossible."
 
 # l'heure de Paris : rien pendant la Veille ni avant le CRA du vendredi
 read -r JOUR HM <<< "${MAJ_HORLOGE:-$(TZ=Europe/Paris date '+%u %H%M')}"
@@ -169,4 +194,5 @@ while read -r AG VD; do
     ecrire "$AG" 0 "$VK" "$NOM $VK : l'installation a échoué ; $retour (journal : $DIR/$AG.log)." "$NEUF"
   fi
 done <<< "$pretes"
+relever || true   # après une installation, JARVIS voit la nouvelle version tout de suite
 exit 0

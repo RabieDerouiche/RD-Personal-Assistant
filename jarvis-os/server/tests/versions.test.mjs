@@ -112,6 +112,21 @@ if (M) try {
     const o1 = (await V5.verifier()).agents.find((a) => a.id === 'openbot'); dem = true; appels5 = 0; const o2 = (await V5.verifier()).agents.find((a) => a.id === 'openbot');
     ok('0.218.1 versions : à jour quand le regard a réussi ; dépôt déménagé (301) : la redirection n’est pas suivie, c’est dit, et l’agent n’est plus « à jour »',
       o1.aJour === true && o2.aJour === false && /déménagé/.test(o2.erreur) && o2.derniere === '0.89.0' && appels5 === 5, JSON.stringify([o1.aJour, o2, appels5])); }
+  /* 31/12/2026 (défaut constaté : /opt/rd à jour mais rien d'installé ; JARVIS lisait la version du kit, disait « installée 0.97.0 » quand la
+     0.89.0 tournait, et la demande tombait d'elle-même : agents-maj n'avait plus rien à installer) : la version qui tourne, relevée par root */
+  { const K6 = {'openbot/install.sh': 'OB_VERSION=0.97.0\n', 'nod/versions.conf': 'NOD_VERSION=0.11.4\n', 'hermes/install.sh': 'HERMES_VERSION=v1.1.2\n'}; let reel = {at: 1, versions: {openbot: '0.89.0', nod: '0.11.4'}}, s6 = null;
+    const V6 = createVersions({fetch: async (u) => new Response(JSON.stringify(u.includes('openbot/releases') ? [{tag_name: 'v0.98.0', draft: false, prerelease: false, body: '-'}, {tag_name: 'v0.97.0', draft: false, prerelease: false, body: '-'}] : u.includes('nod/tags') ? [{name: 'nod-v0.11.4'}] : []), {status: 200}), now: () => T,
+      lireKit: (k) => K6[k] || null, lireInstallees: () => reel, lire: () => s6, ecrire: (x) => { s6 = JSON.parse(JSON.stringify(x)); }});
+    const e = await V6.verifier(), de = (id) => e.agents.find((a) => a.id === id);
+    ok('31/12 versions : la version installée est celle qui tourne (0.89.0), pas celle du kit (0.97.0) ; un agent absent du relevé : inconnue, jamais celle du kit',
+      de('openbot').installee === '0.89.0' && !de('openbot').aJour && de('openbot').nouvelles.length === 2 && de('nod').installee === '0.11.4' && de('nod').aJour && de('hermes').installee === null, JSON.stringify(e.agents.map((a) => [a.id, a.installee, a.aJour])));
+    const p1 = V6.suite('openbot', {etat: 'prete', texte: 'x'}), d1 = V6.demandes()[0];
+    ok('31/12 versions : « prête » demande la version du kit (0.97.0), pas la dernière publiée que Claude n’a pas prise (0.98.0)', p1.ok && d1 && d1.demandee === '0.97.0' && d1.installee === '0.89.0', JSON.stringify([p1.ok, d1]));
+    const p2 = V6.suite('openbot', {etat: 'prete', texte: 'x', version: '0.98.0'}), d2 = V6.demandes()[0], p3 = V6.suite('openbot', {etat: 'prete', texte: 'x', version: '0.99.0'}), p4 = V6.suite('openbot', {etat: 'prete', texte: 'x', version: '0.88.0'}), p5 = V6.suite('openbot', {etat: 'prete', texte: 'x', version: '1;rm'});
+    ok('31/12 versions : la version fusionnée peut être donnée ; inconnue, plus vieille que celle qui tourne ou mal écrite : refusée (400)', p2.ok && d2.demandee === '0.98.0' && p3.status === 400 && p4.status === 400 && p5.status === 400 && V6.demandes()[0].demandee === '0.98.0', JSON.stringify([d2, p3, p4, p5]));
+    V6.suite('openbot', {etat: 'prete', texte: 'x', version: '0.97.0'}); reel = {at: 2, versions: {openbot: '0.97.0', nod: '0.11.4', hermes: '1.0.7'}};
+    ok('31/12 versions : la demande ne tombe qu’une fois la version vraiment installée', V6.demandes().length === 0 && V6.etat().agents.find((a) => a.id === 'hermes').installee === '1.0.7', JSON.stringify(V6.demandes()));
+    reel = 'illisible'; ok('31/12 versions : sans relevé lisible, la version du kit comme avant', V6.etat().agents.find((a) => a.id === 'openbot').installee === '0.97.0'); }
   /* 19/12/2026 (sa décision : son clic dans JARVIS suffit) : le serveur installe lui-même (agents-maj, root) et écrit son résultat ;
      JARVIS le lit, le lui notifie une fois, et une installation refusée ou ratée devient la suite « pas installée » avec la raison */
   { const KITS3 = {'openbot/install.sh': 'OB_VERSION=0.86.1\n', 'nod/versions.conf': 'NOD_VERSION=0.10.9\n', 'hermes/install.sh': 'HERMES_VERSION=v0.23.3\n'};
