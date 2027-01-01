@@ -22,19 +22,19 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
-OB_VERSION=0.97.0
-OB_SHA512=oIT7tBn9gC0VB7S2w8vx9PoepNpya6c+wfeVns0Igr3EqLpbgOYbEiiiyHRaqMKemctaUo/DsRjcwQjoOzbZCg==   # manifeste du 29/12/2026, vérifié le 30/12 (téléchargé, SHA-512 recalculé)
-# avant : 0.96.9 ; retour arrière : le kit du commit 2cfacd5 (version, SHA-512 et empreintes vont ensemble)
+OB_VERSION=0.98.1
+OB_SHA512=RksVDXoyWQYn01p3X4EZein/o+RMIPxuGDVcjoahnjvXbiuNkWiVyrQRTULi5UdXpxUrnVlrJ+Ky1J8w6wkbaA==   # manifeste du 31/12/2026, vérifié le 1/1/2027 (téléchargé, SHA-512 recalculé)
+# avant : 0.97.0 ; retour arrière : le kit du commit ee4608d (version, SHA-512 et empreintes vont ensemble)
 # les scripts de la version qui tournent en root, relus le 3/12/2026 (AppImage 0.82.0) ; 0.83.0 comparée le 4/12 : seul « openbot » change ;
 # 0.85.0 comparée le 5/12 (dossier resources/hosting déplié sans lancer l'AppImage) : les 4 identiques à la 0.83.0 ; changent seulement
 # openbot.service (TimeoutStopSec 60 → 120), packages.txt (+ fonts-liberation) et leaseweb-bootstrap.sh (leurs serveurs, jamais lancé ici)
 # 0.86.1 comparée le 8/12 : tout le dossier resources/hosting identique à la 0.85.0 (diff -r)
 # 0.89.0 comparée le 19/12 : les 4 identiques ; changent seulement openbot-container et move-from-boat.sh, + pool-move-user-state.sh
 # (conteneur Docker et serveurs hébergés chez eux : appelés par aucun des 4 ni par openbot.service)
-# 0.96.5 relue le 27/12, 0.96.9 le 29/12, 0.97.0 le 30/12 : trois des quatre ont changé (détail : docs/openbot.md, depuis « 27/12/2026 ») ; openbot-hosted-keyring identique
+# 0.96.5 relue le 27/12, 0.96.9 le 29/12, 0.97.0 le 30/12, 0.98.1 le 1/1/2027 : trois des quatre ont changé (détail : docs/openbot.md, depuis « 27/12/2026 ») ; openbot-hosted-keyring identique
 RELUS="openbot-server-setup=72e46162677c9d30079e91159c88bc08e4bbf38684067821241720e1ebe04775
-openbot-hosted-update=d11a2f94178dd9457434f73bcd47699f33b30f3a144cb915722fcad84b60c501
-openbot=cbc233bc784666cea1b655e6933a60425b2d846e3273fe7fae7f1c8d6b7f976b
+openbot-hosted-update=61220684e33eb0fac09d1bcb34fd5bfe1622f72e885d0179fffcbb56453595e1
+openbot=b43e9051d9244dc695bd611b734a62ef3bf85e5650cbbdcd1435d6f9f5e22a58
 openbot-hosted-keyring=29da3f37b5bba873ea0b247b6a7f68f155a33d690ae2109e02708b4756321a1d"
 MEMOIRE=2500M                    # plafond d'OpenBot (1 500 Mo atteint le 4/12/2026 ; 2 000 Mo atteint et freiné 804 fois en 5 min le 8/12 en 0.86.1 : relevé à 2 500)
 MEMOIRE_AVANT=2000M              # retour arrière de « reglages »

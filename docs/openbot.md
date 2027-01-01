@@ -635,3 +635,17 @@ change que modèle et compte).
   - une routine finit sans poser de question sur un détail manquant (elle choisit et le dit) ; ce qui demande un accord le demande toujours ;
   - un agent peut confier un sous-travail à un autre fournisseur connecté (`delegate_task`) : sans objet tant que Claude est le seul relié ;
   - moins de contexte relu à chaque tour, selon leurs notes (à mesurer dans « Consommation »).
+
+## 1/1/2027 : kit à la 0.98.1
+
+- La 0.98.0 est sautée ; la 0.98.1 (31/12), par paliers le 31/12, est diffusée à tous le 1/1 (plus de `stagingPercentage` au manifeste). SHA-512 recalculé = manifeste.
+- Scripts root relus ligne à ligne contre la 0.97.0 : `openbot-server-setup` et `openbot-hosted-keyring` identiques ; `openbot` : sa commande `update` passe `--requested` (jamais
+  lancée chez lui) ; `openbot-hosted-update` : les sorties par paliers sont respectées (un identifiant tiré au sort dans `/opt/OpenBot/hosted/rollout-id`, lu dans le dossier
+  d'`openbot` sous son utilisateur), une sortie mise en pause n'est plus prise, et des règles de mémoire du système (`system.slice`, `ssh.service`, `/dev/shm`, `/tmp`) **sautées sur un
+  serveur à soi** (`self_hosted`). Ni paquet, ni port, ni hôte, ni sudo nouveau.
+- Base : migrations 0093 et 0094, deux colonnes ajoutées (CRM, workflows) ; aucune table du garde touchée.
+- « Local scripts » a trois niveaux (Off, View only, Full) : un agent où il était activé passe à « Full », donc le relais `confier.sh` marche sans rien changer ; « View only » le
+  bloquerait (403).
+- Utile ici : un agent Claude relit son `AGENTS.md` après un résumé de sa conversation (nos consignes y sont) ; envois approuvés plus refusés à tort ; cache de consigne plus stable, moins de
+  jetons selon leurs notes (à mesurer dans « Consommation ») ; Proactivity ne propose plus ce qui est déjà fait.
+- Installation : `agents-maj`, seul (version, SHA-512 et empreintes ; première fois avec des empreintes changées).
