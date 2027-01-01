@@ -18,9 +18,9 @@ finie (30 jours) et coffre refermé par une mise à jour automatique du système
 télétravail du 31/12 et le CRA du 1/1 à voir passer. Hermes 1.1.2 (nᵒ 46, étape C) seulement après ces deux-là.
 
 **OpenBot 0.97.0, Nod 0.11.4 et JARVIS 0.219.1 (31/12/2026)** — En service depuis 14 h 24 (demande nᵒ 47 faite) ; JARVIS lit les versions qui tournent.
-Reste : le Réveil de 18 h 15 à voir passer avec la 0.97.0 ; Hermes 1.1.2 (nᵒ 46, étape C) après le CRA du 1/1 et la note de télétravail de décembre, arrêtée le 31/12 par son garde-fou
+Réveil du 31/12 à 18 h 15 et Veille du 1/1 passés avec la 0.97.0. Reste : Hermes 1.1.2 (nᵒ 46, étape C) après le CRA du 1/1 et la note de télétravail de décembre, arrêtée le 31/12 par son garde-fou
 (appel de charges qui ne couvre pas le mois) ; joindre à cette demande `git -C /root/rd pull` (ménage des images de Nod, `docs/nod.md`, « La place sur le disque ») et l'effacement de
-`/root/avant-openbot-0.97.0` ; « Proactivity » et le niveau d'accord des agents, dans l'app OpenBot. OpenBot 0.98.1 : à prendre quand sa sortie n'est plus par paliers (50 % le 31/12). Suite tenue par la session « Mises à jour des agents 5 » : le 1/1 à 9 h 40, contrôler le Réveil du 31/12 ; le 2/1, si le CRA du 1/1 est passé, envoyer la demande d'Hermes 1.1.2 (la note de télétravail, en attente d'un document, ne la retient plus). Skills servies par MCP
+`/root/avant-openbot-0.97.0` ; « Proactivity » et le niveau d'accord des agents, dans l'app OpenBot. OpenBot 0.98.1 (diffusée à tous le 1/1) : dans le kit le 1/1/2027, installée par `agents-maj` (première fois avec des empreintes root changées : résultat à lire dans JARVIS au passage suivant) ; `/root/rd` avance alors seul, avec le ménage des images de Nod. Suite tenue par la session « Mises à jour des agents 5 » : le 2/1, si le CRA du 1/1 est passé, envoyer la demande d'Hermes 1.1.2 (la note de télétravail, en attente d'un document, ne la retient plus). Skills servies par MCP
 (Claude Code 2.1.353) : ni avec `claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
 
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
