@@ -15,17 +15,17 @@ Sa remarque du 26/11/2026. **Un chantier à la fois ; chaque chantier fini est f
 **Hermes attend au lieu d'échouer (0.219.0, page v17.30, 30/12/2026 ; branche `claude/sleepy-gauss-4jxd9i`)** — Cause du CRA de la semaine du 21/12 non passé : connexion Claude d'Hermes
 finie (30 jours) et coffre refermé par une mise à jour automatique du système. Le correctif vérifie les deux avant chaque passage, garde le oui, prévient et repart seul (`docs/hermes-portail.md`,
 « Quand Claude ou le coffre manque »). En service depuis le 30/12 à 11 h 53 (demande nᵒ 49 faite, jeton d'un an en place). Reste : le coffre à rouvrir par lui, puis « Relancer Hermes » pour la semaine du 21/12 ; c'est aussi la première preuve d'un passage réel avec le jeton ; ensuite la note de
-télétravail du 31/12 et le CRA du 1/1 à voir passer. Hermes 1.1.2 (nᵒ 46, étape C) seulement après ces deux-là.
+télétravail du 31/12 et le CRA du 1/1 à voir passer. La mise à jour d'Hermes (1.1.3, nᵒ 50) attend le CRA du 1/1, plus la note.
 
 **OpenBot 0.97.0, Nod 0.11.4 et JARVIS 0.219.1 (31/12/2026)** — En service depuis 14 h 24 (demande nᵒ 47 faite) ; JARVIS lit les versions qui tournent.
-Réveil du 31/12 à 18 h 15 et Veille du 1/1 passés avec la 0.97.0. Reste : Hermes 1.1.2 (nᵒ 46, étape C) après le CRA du 1/1 et la note de télétravail de décembre, arrêtée le 31/12 par son garde-fou
+Réveil du 31/12 à 18 h 15 et Veille du 1/1 passés avec la 0.97.0. Reste : Hermes 1.1.3 (**demande nᵒ 50**, envoyée le 2/1 par « Mises à jour des agents 5 » ; installée seulement si le CRA du 1/1 est passé) ; la note de télétravail de décembre, arrêtée le 31/12 par son garde-fou
 (appel de charges qui ne couvre pas le mois) ; joindre à cette demande `git -C /root/rd pull` (ménage des images de Nod, `docs/nod.md`, « La place sur le disque ») et l'effacement de
-`/root/avant-openbot-0.97.0` ; « Proactivity » et le niveau d'accord des agents, dans l'app OpenBot. OpenBot 0.98.1 (diffusée à tous le 1/1) : dans le kit le 1/1/2027, installée par `agents-maj` (première fois avec des empreintes root changées : résultat à lire dans JARVIS au passage suivant) ; `/root/rd` avance alors seul, avec le ménage des images de Nod. Suite tenue par la session « Mises à jour des agents 5 » : le 2/1, si le CRA du 1/1 est passé, envoyer la demande d'Hermes 1.1.2 (la note de télétravail, en attente d'un document, ne la retient plus). Skills servies par MCP
+`/root/avant-openbot-0.97.0` ; « Proactivity » et le niveau d'accord des agents, dans l'app OpenBot. OpenBot 0.98.1 installée par `agents-maj` le 1/1 (empreintes root changées comprises). OpenBot 0.99.0 : à prendre quand sa sortie n'est plus par paliers (`stagingPercentage: 20` le 2/1). Skills servies par MCP
 (Claude Code 2.1.353) : ni avec `claude -p`, ni avec l'Agent SDK, ni dans les sessions cloud planifiées.
 
 **Mises à jour en autonomie (26/12/2026)** — OpenBot, Nod, Hermes, Claude Code et JARVIS se mettent à jour sans demande ni accord (`docs/jarvis-os-reprise.md`,
 « Mises à jour des agents », point 0). Dans les kits : Nod 0.11.4, Hermes 1.1.1 (plugin `4ee5f2e`, Claude Code 2.1.352), JARVIS 0.218.0 (`jarvis_versions_suite`
-ouvre la demande sans clic). En service après la **demande nᵒ 45** (envoyée le 26/12), dont le compte rendu dit le reste. Session du réveil de 9 h 40 : « Mises à jour des agents 5 » (`session_01JvDfwwziiZ8zXwwM9bdHiZ`, depuis le 31/12) ; la 4 envoie les demandes au serveur, sa tâche est coupée ; la 3 a accepté la carte « appareil de confiance » et sa tâche est coupée. Pas encore fait : le Claude Code du
+ouvre la demande sans clic). En service après la **demande nᵒ 45** (envoyée le 26/12), dont le compte rendu dit le reste. Session du réveil de 9 h 40 : « Mises à jour des agents 6 » (`session_01JvDfwwfGSbAh66FDbkcDiL`, depuis le 2/1/2027, réveil prouvé) ; la 5 a envoyé la demande nᵒ 50 au serveur, sa tâche est coupée, comme celle de la 4 ; la 3 a accepté la carte « appareil de confiance » et sa tâche est coupée. Pas encore fait : le Claude Code du
 pont de Nod (2.1.332), les réglages propres des versions de Claude Code retenues dans la Veille IA.
 
 **CRA du mois et CRA signé (0.216.0 et 0.217.0, 22/12/2026, Claude ; branche `claude/relaxed-einstein-tirvlf`)** — Le CRA de décembre est
