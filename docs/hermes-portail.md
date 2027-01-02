@@ -545,6 +545,7 @@ n'a rien saisi**.
 
 ## État
 
+- **2/1/2027** : kit à Hermes 1.1.3 (`2973aca`, plugin `8fc7b92` v0.5.14), banc `portail` en installation réelle ; en service après la demande nᵒ 50, si le CRA de la semaine du 28/12 est passé. Les 1.1.1 et 1.1.2 n'ont jamais été installées ici. Relecture : skill `hermes`.
 - **30/12/2026** : le CRA de la semaine du 21/12 n'est pas passé (connexion Claude finie le 24/12, coffre verrouillé depuis le 25/12) ;
   portail jamais joint, rien saisi. Correctif 0.219.0, en service depuis le 30/12 (demande nᵒ 49),
   avec le jeton d'un an ; un passage réel avec ce jeton reste à voir.

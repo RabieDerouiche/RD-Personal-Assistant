@@ -37,9 +37,9 @@ HERMES_BANC=1 bash "$KIT/install.sh" > $T/install.log 2>&1; rc=$?
 echo "  durée : $(( $(date +%s) - debut )) s, code $rc (journal : $T/install.log)"
 verif "install.sh se termine sans erreur" [ $rc = 0 ]
 [ $rc = 0 ] || { tail -15 $T/install.log; echo "Banc arrêté : installation en échec."; exit 1; }
-verif "Hermes v1.1.2 au commit figé (d877855)" bash -c "$(declare -f hx); HH=$HH; hx hermes --version 2>/dev/null | grep -q 'd8778557d325'"
+verif "Hermes v1.1.3 au commit figé (2973aca)" bash -c "$(declare -f hx); HH=$HH; hx hermes --version 2>/dev/null | grep -q '2973acab88a1'"
 verif "Claude Code 2.1.352 pour hermes" bash -c "$(declare -f hx); HH=$HH; hx /home/hermes/.local/lib/claude-code/node_modules/.bin/claude --version | grep -q '^2.1.352'"
-verif "plugin de l'abonnement épinglé (1e834f0)" grep -q 1e834f0eec1106d19354d5f58a0e564854ecd73f $HH/plugins/.install-metadata.json
+verif "plugin de l'abonnement épinglé (8fc7b92)" grep -q 8fc7b928c80c1401b52ff7b0228e80e0437b05c0 $HH/plugins/.install-metadata.json
 verif "utilisateur hermes sans shell" [ "$(getent passwd hermes | cut -d: -f7)" = /usr/sbin/nologin ]
 verif "utilisateur hermes sans groupe sudo/adm/docker" bash -c "! id -nG hermes | grep -qwE 'sudo|adm|docker|lxd'"
 verif "/home/hermes en 0700" [ "$(stat -c %a /home/hermes)" = 700 ]

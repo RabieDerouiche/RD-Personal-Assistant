@@ -169,7 +169,7 @@ par une tâche planifiée. Elle ne fait rien de plus que ceci, à chaque réveil
 
 **Son poids (mesuré le 8/12/2026)** : la première session a atteint 270 000 jetons de contexte en un jour de travail réel (une mise à
 jour de Nod, demande de fusion comprise) et 15 millions de jetons relus dans le cache ; chaque réveil suivant, même pour une ligne,
-relit ce contexte. Règle : **elle se remplace dès qu'elle dépasse 150 000 jetons** (`get_session`, `context_usage.used_tokens` : une
+relit ce contexte. Mesuré le 2/1/2027 : une session neuve pèse déjà 148 000 jetons après un seul `jarvis_versions` (consignes et listes d'outils des connecteurs). Règle : **elle se remplace dès qu'elle dépasse 250 000 jetons** (150 000 jusqu'au 1/1/2027) (`get_session`, `context_usage.used_tokens` : une
 lecture, par la session de développement qui passe), par `create_session` puis une tâche planifiée neuve liée à la nouvelle session,
 l'ancienne désactivée. Deux voies essayées le 8/12 et fermées : une tâche « session neuve à chaque passage » part sans connecteur
 (donc sans `jarvis_versions` : le paramètre `connectors` de `create_trigger` est refusé pour cette organisation) ; la session
