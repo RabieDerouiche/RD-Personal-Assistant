@@ -1,5 +1,21 @@
 # Demandes au serveur en attente
 
+**PRÊTE (écrite le 2/1/2027, envoyée par « Mises à jour des agents 5 » une fois remplacée) : demande nᵒ 50, Hermes du portail 1.0.7 → 1.1.3.** Remplace l'étape C de la nᵒ 46 et l'étape B de la nᵒ 45.
+Accord permanent du 26/12/2026 pour les mises à jour (`docs/jarvis-os-reprise.md`, « Mises à jour des agents », point 0) : à dérouler sans reposer de question ; un contrôle qui échoue : retour arrière, et le dire.
+- Condition : **le CRA de la semaine du 28/12 est passé** (le lire dans les derniers passages et les comptes rendus d'Hermes). Sinon : ne rien installer, rendre seulement l'état (`sudo hermes-portail etat`, dernier passage, raison). La note de télétravail de décembre, en attente d'un document, ne retient pas la mise à jour.
+- Quand : aucun passage d'Hermes en cours ou prêt à partir (`systemctl list-timers 'hermes-portail*'`, aucune unité `hermes-portail*` de passage active) ; verrou commun libre ; pas dans l'heure qui précède une routine (Réveil 9 h 15, 13 h 15 et 18 h 15, Veille 7 h 40 en semaine).
+- Avant (lecture) : `sudo hermes-portail etat` (coffre ouvert, « jeton d'un an ») ; 6 Go libres sur `/home` et `/` ; `/etc/hermes-portail/jeton-an` présent ; révision de `/root/rd` notée, **à ne pas avancer**. Coffre verrouillé ou place insuffisante : s'arrêter et le dire.
+- Copie d'avant, dans `/root/avant-hermes-1.1.3/` (700) : `tar -C /home/hermes-portail -czf /root/avant-hermes-1.1.3/hermes.tgz --exclude=hermes/tools --exclude=hermes/hermes-agent hermes .claude` (la clé du coffre n'y est pas : c'est un lien vers la mémoire vive ; vérifier qu'aucune `vault.key` ordinaire n'est dans l'archive) et `cp -a /etc/hermes-portail /root/avant-hermes-1.1.3/etc-hermes-portail`.
+- Faire : `git -C /root/rd fetch -q origin main`, puis `install -d -m 700 /root/kit-hermes-1.1.3 && git -C /root/rd archive origin/main jarvis-os/hermes | tar -x -C /root/kit-hermes-1.1.3` ; vérifier `grep -E '^(HERMES_COMMIT|PLUGIN_COMMIT|CLAUDE_CODE_VERSION)=' /root/kit-hermes-1.1.3/jarvis-os/hermes/install.sh` (`2973aca…`, `8fc7b92…`, `2.1.352`) ; `bash /root/kit-hermes-1.1.3/jarvis-os/hermes/portail/install.sh`.
+- Contrôles :
+  1. `hermes --version` : 1.1.3 (`2973aca`) ; `hermes config check` : réglages en version 69 ; plugin `8fc7b92`, seule extension chargée ; `hermes plugins auto-update` : `off` ; Claude Code 2.1.352 avant et après un passage.
+  2. `/etc/hermes-portail/config.yaml` : `extra_usage: notify` (avec « stop », le jeton d'un an est refusé à chaque demande), `single_query_mode: approve`, `approvals.tools` (terminal, process, execute_code : deny).
+  3. `hermes-portail etat` : coffre ouvert, jeton d'un an, relais et règles réseau actifs ; minuteries actives.
+  4. Un essai **en lecture seule** sur la feuille de temps : `hermes-portail essai "$(sed -n 's/^adresse=//p' /etc/hermes-portail/cra.conf)"`, réussi. Aucune saisie, aucune validation, aucun dépôt, `tentees.txt` inchangé.
+- Retour arrière : dans une copie du kit ci-dessus, remplacer `jarvis-os/hermes/install.sh` par celui de la 1.0.7 (`git -C /root/rd show e3630a8:jarvis-os/hermes/install.sh`) et relancer `portail/install.sh` ; puis remettre `hermes.tgz` et `/etc/hermes-portail` (les réglages passés en version 69 ne se relisent pas en 1.0.7). La commande `hermes-portail` d'aujourd'hui reste ainsi en place.
+- Ensuite : `systemctl start agents-maj.service`, puis Hermes 1.1.3 dans `/var/lib/jarvis-agents-maj/installees.json`. `/root/pose-0.219.0` s'efface si l'essai du point 4 a réussi. `/root/avant-hermes-1.1.3` et `/root/avant-openbot-0.97.0` restent.
+- Rendre : versions avant et après, chaque contrôle, place libre, tout écart ; le noter sous cette entrée et en réponse finale.
+
 **FAITE (30/12/2026, 11 h 53, Paris) : demande nᵒ 49, Hermes attend au lieu d'échouer (0.219.0), jeton d'un an, place sur le disque.**
 Accords reçus : le jeton d'un an déjà sur le serveur pour Hermes, et les deux suppressions de l'étape 5. Une étape qui échoue : son retour arrière, et le dire.
 - Quand : pas dans l'heure qui précède une routine (Réveil 13 h 15 et 18 h 15, Veille 7 h 40, note de télétravail le 31/12, CRA du vendredi midi) ; aucun passage d'Hermes en cours.

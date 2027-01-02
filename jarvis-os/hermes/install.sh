@@ -12,12 +12,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 # ---- versions figées (relues avant chaque changement : journal des versions d'Hermes, du plugin, de Claude Code)
-HERMES_VERSION=v1.1.2
-HERMES_COMMIT=d8778557d325ba4ad5c7da02ec9717c7e7b72e66            # tag v1.1.2 (relu le 29/12/2026)
-HERMES_INSTALLEUR_SHA256=3ed57075cda8a8301b3f39347852db0dbaad6fdd9c2f3c92c8719fd7b93cb084   # scripts/install.sh à ce commit (relu : affichage de la progression et téléchargement par lots, rien d'autre)
-# avant : v1.1.1, 4f19896848cf7d09d934ec99c12f1c2e6c7de6ec, installeur 4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c, plugin 4ee5f2e99f354acd93753763439c268fa40af808 (retour arrière)
-PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.1.2 : commit 1e834f0, v0.5.11 (avant : 4ee5f2e, v0.5.10)
-PLUGIN_COMMIT=1e834f0eec1106d19354d5f58a0e564854ecd73f           # celui du catalogue de la 1.1.2 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; il met Claude Code à jour seul sauf DISABLE_AUTOUPDATER=1 (posé partout où il tourne)
+HERMES_VERSION=v1.1.3
+HERMES_COMMIT=2973acab88a1580343b65a9811748f0c3e14840f            # tag v1.1.3 (relu le 2/1/2027)
+HERMES_INSTALLEUR_SHA256=80750f93ed5cf7a78ebebb58626dae41cc443f75d63feceb2f0051d10d15873e   # scripts/install.sh à ce commit (relu : téléchargement coupé s'il cale, second clone sans filtre si le premier échoue, PATH de zsh et fish ; ni hôte ni sudo nouveau)
+# avant : v1.1.2, d8778557d325ba4ad5c7da02ec9717c7e7b72e66, installeur 3ed57075cda8a8301b3f39347852db0dbaad6fdd9c2f3c92c8719fd7b93cb084, plugin 1e834f0eec1106d19354d5f58a0e564854ecd73f (en service : v1.0.7, 364f658)
+PLUGIN_CATALOGUE=claude-subscription-directsdk                     # catalogue d'Hermes v1.1.3 : commit 8fc7b92, v0.5.14 (avant : 1e834f0, v0.5.11)
+PLUGIN_COMMIT=8fc7b928c80c1401b52ff7b0228e80e0437b05c0           # celui du catalogue de la 1.1.3 : un autre commit passe pour « hors épingle » et son scan demande [y/N] ; il met Claude Code à jour seul sauf DISABLE_AUTOUPDATER=1 (posé partout où il tourne)
 PLUGIN_ID=claude-subscription-directsdk-experimental
 CLAUDE_CODE_VERSION=2.1.352
 SEUIL_FORFAIT=85                                                   # garde du forfait partagé (son choix du 23/11/2026)
